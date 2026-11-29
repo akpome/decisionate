@@ -20,6 +20,7 @@ def creation_content(decision):
     if decision.metric_review:
         content["metric_plan"] = decision.metric_review["plan"]
     content["review_date"] = decision.review_date.isoformat() if decision.review_date else None
+    content["planned_start_date"] = decision.planned_start_date
     content["evidence_dataset_ids"] = sorted({decision.dataset_id, *(decision.evidence_dataset_ids or [])})
     content["evidence_metrics"] = sorted(
         (json.dumps(item, sort_keys=True) for item in (decision.evidence_metrics or [])),

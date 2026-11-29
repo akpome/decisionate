@@ -1244,6 +1244,9 @@ def _create_decision(payload, x_user_id, x_workspace_id, idempotency_key):
         if is_legacy_evidence_placeholder(clean_title, clean_action):
             raise HTTPException(400, "Record the action you have decided to take, not a placeholder to review evidence.")
 
+        if payload.planned_start_date and payload.review_date and payload.planned_start_date > payload.review_date.date():
+            raise HTTPException(400, "Choose a review date on or after the planned start.")
+
         decision = Decision(
             clerk_user_id=clean_user_id,
             workspace_id=get_active_workspace_id(
@@ -1292,6 +1295,7 @@ def _create_decision(payload, x_user_id, x_workspace_id, idempotency_key):
             review_date=normalize_decision_datetime(
                 payload.review_date,
             ),
+            planned_start_date=payload.planned_start_date,
         )
         decision.evidence_dataset_ids = evidence_dataset_ids
         decision.evidence_metrics = evidence_metrics
@@ -1302,8 +1306,9 @@ def _create_decision(payload, x_user_id, x_workspace_id, idempotency_key):
                 [clean_user_id, decision.workspace_id, idempotency_key],
                 separators=(",", ":"),
             ).encode()).hexdigest()
+            omitted = {field for field in ("metric_plan", "planned_start_date") if getattr(payload, field) is None}
             decision.creation_payload_hash = sha256(json.dumps(
-                payload.model_dump(mode="json", exclude={"metric_plan"} if not payload.metric_plan else set()), sort_keys=True, separators=(",", ":"),
+                payload.model_dump(mode="json", exclude=omitted), sort_keys=True, separators=(",", ":"),
             ).encode()).hexdigest()
             existing = get_replayed_decision(db, decision)
             if existing is not None:
@@ -2508,8 +2513,12 @@ async def update_decision_details(
 
         changed = False
         metric_changed = False
-        if decision.metric_review_json and payload.model_fields_set & {"outcome_dataset_id", "metric_column", "action"}:
+        if decision.metric_review_json and payload.model_fields_set & {"outcome_dataset_id", "metric_column", "action", "planned_start_date"}:
             raise HTTPException(409, "The metrics and action are part of the saved measurement plan.")
+
+        if "planned_start_date" in payload.model_fields_set and decision.planned_start_date != payload.planned_start_date:
+            decision.planned_start_date = payload.planned_start_date
+            changed = True
 
         if "outcome_dataset_id" in payload.model_fields_set:
             outcome_dataset_id = payload.outcome_dataset_id

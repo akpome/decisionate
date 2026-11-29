@@ -78,8 +78,26 @@ test("the report leads with a business answer, original units and a next step", 
   assert.match(html, /20 complete weeks after the change/)
   assert.match(html, /What to do next/)
   assert.match(html, /Estimated impact/)
-  assert.match(html, /<details[^>]*>/)
+  assert.match(html, /<details[^>]*>\s*<summary[^>]*>Show the evidence/)
   assert.doesNotMatch(html, /<details[^>]*open|p-value|statistically significant|95% probability of causation/)
+})
+
+test("measurement dates and the next step are visible before optional technical evidence", () => {
+  const phases = [
+    { phase: "early", start: "2026-01-05", end: "2026-01-11", observations: 1, effect: 20, lower: -5, upper: 45 },
+    { phase: "later", start: "2026-01-12", end: "2026-11-22", observations: 45, effect: 180, lower: 90, upper: 260 },
+  ]
+  const html = renderToStaticMarkup(React.createElement(ImpactResult, { analysis: { ...analysis, phases } }, React.createElement("figure", {}, "Impact chart")))
+  const [main, details] = html.split("<details")
+  assert.match(main, /Results measured: 2026-01-05 to 2026-11-22/)
+  assert.match(main, /What to do next/)
+  assert.match(main, /not proof of cause and effect/)
+  assert.doesNotMatch(main, /Estimated range|Earlier results matched|Impact chart|Later results/)
+  assert.match(details, /Estimated range \(95%\)/)
+  assert.match(details, /2026-01-11 \/ 1 week</)
+  assert.match(details, /Impact chart/)
+  assert.match(render({ ...analysis, trend: [{ period: "2025-01-06", after_change: true }] }), /2025-01-06 to 2025-01-12/)
+  assert.match(render({ ...analysis, grain: "monthly", trend: [{ period: "2024-02-01", after_change: true }] }), /2024-02-01 to 2024-02-29/)
 })
 
 test("a withheld estimate has no invented numbers or business win", () => {
@@ -100,7 +118,7 @@ test("new results disclose the validated comparison baseline while old snapshots
 test("average metrics explicitly avoid total language and outcomes respect a worthwhile target", () => {
   const html = render({ ...analysis, estimate: { ...analysis.estimate, is_total: false, worthwhile_change: 250, worthwhile_result: "unclear" } })
   assert.match(html, /Average difference per week, not a total/)
-  assert.match(html, /range does not clearly meet or fall short/)
+  assert.match(html, /It is not clear whether your change reached this goal/)
   assert.match(html, /250 per week/)
 })
 

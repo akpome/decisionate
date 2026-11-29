@@ -126,9 +126,12 @@ from the Analysis tool dropdown instead.
    or business line that was unaffected. Check the Date column and any optional
    dimension filter. Explain why the comparison was unaffected and say whether
    anything else major changed at the same time.
-4. Select Analyze business impact. In Assessment preview, review what the result
-   suggests and how certain it is. If the data does not support a reliable estimate,
-   the preview explains why. An estimate does not prove what caused the result.
+4. Select Analyze business impact. Assessment preview starts with whether the
+   change appears to have helped, the estimated difference and measured dates
+   when available, and a next step. If the data does not support a reliable
+   estimate, the reason stays visible. Open Show the evidence for the
+   uncertainty range, early and later results, chart, and data checks.
+   An estimate does not prove what caused the result.
 5. Select Save assessment to decision to attach the preview to the original
    decision without changing its recorded outcome. Reopen it from Saved assessments.
 
@@ -162,8 +165,9 @@ The decision's action and outcome metric are
 reused, not entered as a second decision. The Edit decision pencil beside the
 selected decision opens its Decision Details. Use it to update the original action
 or outcome metric; it appears only after a decision is selected. If no outcome
-metric was recorded, choose it in Decision Details first. Confirm when the action actually started;
-the decision creation date is not assumed to be the implementation date.
+metric was recorded, choose it in Decision Details first. Confirm when the action
+actually started; the planned start and decision creation dates are not assumed
+to be the implementation date.
 When did you implement the change? means the real action date, not the date you
 expect results. Do not shift it to make the result look better.
 

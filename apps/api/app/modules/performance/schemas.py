@@ -76,6 +76,7 @@ def selections(definition):
 
 
 class PerformanceDecision(StrictModel):
+    planned_start_date: date | None = None
     title: str = Field(min_length=3, max_length=200)
     action: str = Field(min_length=8, max_length=5000)
     expected_outcome: str = Field(min_length=8, max_length=3000)

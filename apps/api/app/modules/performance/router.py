@@ -139,6 +139,7 @@ async def create_performance_decision(analysis_id: str, payload: PerformanceDeci
         outcome_dataset_id=outcome.dataset_id if outcome else None, metric_column=outcome.metric_key if outcome else None,
         evidence_dataset_ids=list(datasets), evidence_metrics=list(evidence.values()),
         title=payload.title, action=payload.action, expected_outcome=payload.expected_outcome,
+        planned_start_date=payload.planned_start_date,
         review_date=datetime.combine(payload.review_date, time.min), recommendation_source="rules",
         recommendation_text=result["headline"] + " " + result["next_action"],
         recommendation_context=encode({"evidence_kind": "performance", **result, "analysis_id": analysis.id})),

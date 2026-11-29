@@ -191,14 +191,15 @@ function detailFunction(name) {
 
 test("loading the edit form does not put the generated all-column snapshot into its description", () => {
   const values = {}
-  const names = ["Title", "OriginalTitle", "Action", "OriginalAction", "Description", "OriginalDescription", "MetricColumn", "OriginalMetricColumn", "OutcomeDatasetId", "OriginalOutcomeDatasetId"]
+  const names = ["Title", "OriginalTitle", "Action", "OriginalAction", "PlannedStart", "Description", "OriginalDescription", "MetricColumn", "OriginalMetricColumn", "OutcomeDatasetId", "OriginalOutcomeDatasetId"]
   const bindings = { decisionNarrativeText, ...Object.fromEntries(names.map(name => [`set${name}`, value => { values[name] = value }])) }
   const sync = vm.runInNewContext(detailFunction("syncDetailsFormFromDecision"), bindings)
-  const record = { title: "Budget test", action: "Keep spend steady", description: legacyDescription }
+  const record = { title: "Budget test", action: "Keep spend steady", description: legacyDescription, planned_start_date: "2026-12-03" }
   sync(record)
   assert.equal(values.Description, "")
   assert.equal(values.OriginalDescription, "")
   assert.equal(values.Title, record.title)
+  assert.equal(values.PlannedStart, record.planned_start_date)
   assert.equal(record.description, legacyDescription)
 })
 
@@ -207,7 +208,7 @@ test("saving a title-only change does not overwrite the stored original descript
   const bindings = {
     user: { id: "owner" }, decision: { id: 42, description: legacyDescription }, activeWorkspaceId: "workspace",
     title: "Updated budget test", originalTitle: "Budget test", action: "Keep spend steady", originalAction: "Keep spend steady",
-    description: "", originalDescription: "", metricColumn: "", originalMetricColumn: "", outcomeDatasetId: null, originalOutcomeDatasetId: null,
+    plannedStart: "", description: "", originalDescription: "", metricColumn: "", originalMetricColumn: "", outcomeDatasetId: null, originalOutcomeDatasetId: null,
     detailsDecisionActivity: "details", setSavingSection() {}, setSaveError() {}, setDecision() {},
     syncDetailsFormFromDecision() {}, loadActivities: async () => {}, showSectionSaved() {}, setDetailsSaved() {},
     getSaveErrorMessage: error => error.message, console,

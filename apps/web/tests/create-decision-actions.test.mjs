@@ -72,8 +72,8 @@ test("decision reviews distinguish the action from its outcome and missing data 
     checks: { input: { baseline: 100, target: 110, actual: 115, status: "met" } },
   } })
   const visible = html.replace(/<details\b[^>]*>.*?<\/details>/gs, "")
-  assert.match(visible, /What you planned to change.*Ad spend.*Target met/s)
-  assert.match(visible, /What you wanted to achieve.*Orders.*Waiting for data/s)
+  assert.match(visible, /Did you make the planned change.*Ad spend.*Target met/s)
+  assert.match(visible, /Did the result reach your target.*Orders.*Waiting for data/s)
   assert.doesNotMatch(visible, /Target not met|Date column:/)
   assert.match(html, /Action metric:.*Advertising.*Outcome metric:.*Sales/s)
 })

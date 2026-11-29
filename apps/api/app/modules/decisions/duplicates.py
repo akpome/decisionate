@@ -19,7 +19,7 @@ def legacy_join_draft_key(record):
     if not is_legacy_evidence_placeholder(record["title"], record["action"]):
         return None
     # Do not combine drafts with recorded work or deliberately assigned review responsibilities.
-    if any(record[name] not in (None, "") for name in (
+    if record.get("planned_start_date") is not None or any(record[name] not in (None, "") for name in (
         "notes", "actual_outcome", "lessons_learned", "outcome_status", "review_date",
         "assigned_user_id", "confidence_score", "outcome_baseline_value", "outcome_measured_value",
         "outcome_delta_percent", "outcome_measured_at",

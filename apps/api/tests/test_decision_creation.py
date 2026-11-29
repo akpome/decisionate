@@ -77,6 +77,19 @@ class DecisionCreationTests(unittest.TestCase):
             self.assertEqual(db.query(Decision).count(), 1)
             self.assertEqual(db.query(Decision).one().action, payload()["action"])
 
+    def test_planned_start_is_saved_as_a_date_and_does_not_start_a_measurement_plan(self):
+        body = payload(planned_start_date="2026-12-01", review_date="2026-12-15")
+        created = self.create(body=body)
+        self.assertEqual(created.status_code, 200, created.text)
+        self.assertEqual(created.json()["planned_start_date"], "2026-12-01")
+        self.assertIsNone(created.json()["metric_review"])
+        self.assertEqual(self.create(body=body).json()["id"], created.json()["id"])
+        another_start = self.create(key="other-start", body={**body, "planned_start_date": "2026-12-02"})
+        self.assertEqual(another_start.status_code, 200, another_start.text)
+        self.assertNotEqual(another_start.json()["id"], created.json()["id"])
+        response = self.create(key="before-start", body={**body, "review_date": "2026-11-30"})
+        self.assertEqual(response.status_code, 400, response.text)
+
     def test_measure_two_targets_save_replay_and_reopen_with_corrected_data(self):
         import pandas as pd
         from app.modules.decisions import metric_plans

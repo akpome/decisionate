@@ -1753,6 +1753,7 @@ export type DecisionRecord = {
   category?: DecisionCategory | null
   confidence_score?: DecisionConfidenceScore | null
   review_date?: string | null
+  planned_start_date?: string | null
   expected_outcome?: string | null
   actual_outcome?: string | null
   outcome_baseline_value?: number | null
@@ -1851,6 +1852,7 @@ export type DecisionCreatePayload = {
   category?: DecisionCategory
   confidence_score?: DecisionConfidenceScore
   review_date?: string
+  planned_start_date?: string
 }
 
 export type DecisionTemplate = {
@@ -1875,6 +1877,7 @@ export type DecisionOverviewPayload = {
 }
 
 export type DecisionDetailsPayload = {
+  planned_start_date?: string | null
   title?: string
   action?: string | null
   description?: string | null

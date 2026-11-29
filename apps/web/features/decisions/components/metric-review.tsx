@@ -16,23 +16,26 @@ export function readMetricReview(record: object) {
 }
 
 export function MetricReviewSummary({review}: {review: MetricReview}) {
-  return <section className="space-y-4" aria-label="Action and result">
-    <p className="text-sm font-medium">{review.summary}</p>
+  return <section className="space-y-4" aria-label="Decision target checks">
+    {review.status === "scheduled" && <p className="text-sm font-medium">{review.summary}</p>}
     <div className="grid gap-4 sm:grid-cols-2">{roles.map(role => {
       const target = review.plan[role], check = review.checks[role]
       const format = (n?: number | null) => n == null ? "Not available" : formatReportValue(n, target.currency)
+      const fromZero = check?.baseline === 0 && target.unit === "percent"
+      const status = check?.status === "met" ? "Target met" : check?.status === "missed" ? "Target not met" : fromZero ? "Cannot check" : "Waiting for data"
       return <div key={role} className="min-w-0 space-y-2 border-t py-3">
-        <h3 className="font-semibold">{role === "input" ? "What you planned to change" : "What you wanted to achieve"}</h3>
+        <h3 className="font-semibold">{role === "input" ? "Did you make the planned change?" : "Did the result reach your target?"}</h3>
         <p className="break-words text-sm">{target.direction === "increase" ? "Increase" : "Decrease"} {target.label} by at least {target.unit === "percent" ? target.change + "%" : format(target.change)}</p>
         <dl className="space-y-1 text-sm">
-          <div><dt className="inline">Starting value: </dt><dd className="inline font-medium">{format(check?.baseline)}</dd></div>
           <div><dt className="inline">Target: </dt><dd className="inline font-medium">{format(check?.target)}</dd></div>
-          {review.status !== "scheduled" && <div><dt className="inline">Actual: </dt><dd className="inline font-medium">{format(check?.actual)} · {check?.status === "met" ? "Target met" : check?.status === "missed" ? "Target not met" : "Waiting for data"}</dd></div>}
+          {review.status !== "scheduled" && <div><dt className="inline">Actual: </dt><dd className="inline font-medium">{format(check?.actual)} · {status}</dd></div>}
         </dl>
         {check?.baseline == null && <p className="text-xs text-amber-800">There are not enough records to calculate the starting value.</p>}
+        {fromZero && <p className="text-xs text-amber-800">A percentage change cannot be measured from zero.</p>}
         <details className="text-sm text-gray-600">
-          <summary className="cursor-pointer">Data and dates</summary>
+          <summary className="cursor-pointer">Show the evidence</summary>
           <dl className="mt-2 space-y-1">
+            <div><dt className="inline">Starting value: </dt><dd className="inline">{format(check?.baseline)}</dd></div>
             <div><dt className="inline">{role === "input" ? "Action metric" : "Outcome metric"}: </dt><dd className="inline">{target.dataset_label} / {target.label}</dd></div>
             <div><dt className="inline">Date column: </dt><dd className="inline">{target.date_column}</dd></div>
             {target.filter && <div><dt className="inline">{target.filter.column}: </dt><dd className="inline">{target.filter.values.map(v => v ?? "Missing").join(", ")}</dd></div>}
@@ -42,7 +45,10 @@ export function MetricReviewSummary({review}: {review: MetricReview}) {
         </details>
       </div>
     })}</div>
-    {review.plan.lag_days > 0 && <p className="text-sm">The source report suggests a {review.plan.lag_days}-day delay. The result window starts after that delay. Suggested review: {review.plan.suggested_review}.</p>}
+    {review.plan.lag_days > 0 && <details className="text-sm text-gray-600">
+      <summary className="cursor-pointer">Timing from the source report</summary>
+      <p className="mt-2">The source report suggests a {review.plan.lag_days}-day delay. The result window starts after that delay.{review.plan.suggested_review && ` Suggested review: ${review.plan.suggested_review}.`}</p>
+    </details>}
     {review.status === "ready" && <p className="text-sm text-gray-600">These checks show whether the numbers reached your targets, not whether the action caused the result.</p>}
   </section>
 }

@@ -238,7 +238,8 @@ function NewDecisionContent() {
     const [createDecisionError, setCreateDecisionError] =
         useState("")
     const [reportOutcome, setReportOutcome] = useState("")
-    const [reviewMode, setReviewMode] = useState(initialTemplateSlug ? "manual" : "automatic")
+    const [plannedStart, setPlannedStart] = useState("")
+    const [reviewMode, setReviewMode] = useState("manual")
     const reportEvidence = useDecisionReportEvidence(
         user?.id, activeWorkspaceId, !loadingWorkspaceAccess && canCreateDecisions,
         searchParams.get("report") || ""
@@ -294,6 +295,7 @@ function NewDecisionContent() {
         if (createDecisionExpectedOutcome.trim().length < minimumLength) return "Describe the result you expect."
         if (reportEvidence.reportId && createDecisionDescription.trim().length < 3) return "Record why you are taking this action."
         if (reportEvidence.reportId && !createDecisionReviewDate) return "Choose when to review the result."
+        if (plannedStart && createDecisionReviewDate && createDecisionReviewDate < plannedStart) return "Choose a review date on or after the planned start."
         return ""
     }
     const setupIssue = decisionSetupIssue()
@@ -744,6 +746,7 @@ function NewDecisionContent() {
                 }
             }
             const requestPayload = { ...payload, priority: createDecisionPriority, category: createDecisionCategory,
+                planned_start_date: plannedStart || undefined,
                 confidence_score: createDecisionConfidence || undefined }
             const signature = JSON.stringify([user.id, activeWorkspaceId, requestPayload])
             if (submissionRequest.current?.signature !== signature) {
@@ -802,7 +805,7 @@ function NewDecisionContent() {
             <DashboardCard>
                 <label className="mb-4 block max-w-xs text-sm font-medium">Review method
                     <select className="mt-1 block h-10 w-full rounded-md border bg-white px-2" value={reviewMode} onChange={event => setReviewMode(event.target.value)}>
-                        <option value="automatic">Measure an action and a result</option><option value="manual">Review manually</option>
+                        <option value="manual">Review the result myself</option><option value="automatic">Track metric targets automatically</option>
                     </select>
                 </label>
 
@@ -836,16 +839,11 @@ function NewDecisionContent() {
                             onReportChange={id => { reportEvidence.select(id); setReportOutcome(""); setCreateDecisionError("") }}
                             onOutcomeChange={id => { setReportOutcome(id); setCreateDecisionError("") }} />
                         {decisionTemplates.length > 0 && (
-                            <div className="min-w-0 lg:col-span-3">
-                                <label
-                                    htmlFor="decision-template"
-                                    className="text-xs font-medium uppercase tracking-wider text-gray-500"
-                                >
-                                    Decision template
-                                </label>
-
+                            <details className="min-w-0 lg:col-span-3">
+                                <summary className="cursor-pointer text-sm font-medium">{selectedDecisionTemplate ? `Template: ${selectedDecisionTemplate.name}` : "Use a template (optional)"}</summary>
                                 <select
                                     id="decision-template"
+                                    aria-label="Decision template"
                                     value={selectedTemplateSlug}
                                     onChange={(event) =>
                                         handleTemplateChange(
@@ -868,15 +866,12 @@ function NewDecisionContent() {
                                     ))}
                                 </select>
 
-                                <p className="mt-2 text-xs text-gray-500">
-                                    Choose a starting structure, then adjust every field for this decision.
-                                </p>
                                 {selectedDecisionTemplate && (
                                     <p className="mt-1 text-xs text-gray-600">
                                         {selectedDecisionTemplate.description}
                                     </p>
                                 )}
-                            </div>
+                            </details>
                         )}
 
                         <div className={`min-w-0 ${reportEvidence.reportId ? "lg:col-span-3" : ""}`}>
@@ -1028,7 +1023,7 @@ function NewDecisionContent() {
                                 htmlFor="decision-action"
                                 className="text-xs font-medium uppercase tracking-wider text-gray-500"
                             >
-                                Action
+                                What will you change?
                                 <span className="ml-1 text-amber-600">
                                     Required
                                 </span>
@@ -1057,7 +1052,7 @@ function NewDecisionContent() {
                                 htmlFor="decision-description"
                                 className="text-xs font-medium uppercase tracking-wider text-gray-500"
                             >
-                                {reportEvidence.reportId ? "Reasoning, alternatives and assumptions" : "Description"}
+                                {reportEvidence.reportId ? "Why are you making this change?" : "Notes (optional)"}
                             </label>
 
                             <textarea
@@ -1083,7 +1078,7 @@ function NewDecisionContent() {
                                 htmlFor="decision-expected-outcome"
                                 className="text-xs font-medium uppercase tracking-wider text-gray-500"
                             >
-                                Expected Outcome
+                                What result do you want?
                                 <span className="ml-1 text-amber-600">
                                     Required
                                 </span>
@@ -1108,18 +1103,25 @@ placeholder="For example: Increase weekly orders from 100 to 110."
                         </div>
 
                         <div className="min-w-0">
+                            <label htmlFor="decision-planned-start" className="text-xs font-medium uppercase tracking-wider text-gray-500">Planned start (optional)</label>
+                            <input id="decision-planned-start" type="date" value={plannedStart} onChange={event => {
+                                setCreateDecisionError("")
+                                setPlannedStart(event.target.value)
+                            }} className="mt-1 h-10 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-700" />
+                        </div>
+                        <div className="min-w-0">
                             <label
                                 htmlFor="decision-review-date"
                                 className="text-xs font-medium uppercase tracking-wider text-gray-500"
                             >
-                                Review Date
+                                Review on
                             </label>
 
                             <input
                                 id="decision-review-date"
                                 type="date"
                                 required={Boolean(reportEvidence.reportId)}
-                                min={reportEvidence.reportId ? getDateInputValueFromToday(0) : undefined}
+                                min={reportEvidence.reportId ? [getDateInputValueFromToday(0), plannedStart].sort()[1] : plannedStart || undefined}
                                 value={createDecisionReviewDate}
                                 onChange={(event) => {
                                     setCreateDecisionError("")
@@ -1156,7 +1158,7 @@ placeholder="For example: Increase weekly orders from 100 to 110."
                         </div>
 
                         <details className="lg:col-span-3">
-                            <summary className="cursor-pointer text-sm font-medium">Priority, category and your confidence (optional)</summary>
+                            <summary className="cursor-pointer text-sm font-medium">More options</summary>
                             <div className="mt-3 grid gap-4 sm:grid-cols-3">
                                 <div className="min-w-0">
                                     <label

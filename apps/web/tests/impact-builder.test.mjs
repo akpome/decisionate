@@ -90,7 +90,7 @@ test("the impact builder keeps the comparison date column beside its one dimensi
   const html = render()
   assert.match(html, /1\. Which decision are you checking/)
   assert.match(html, /2\. What can we fairly compare it with/)
-  assert.match(html, /3\. Check the analysis/)
+  assert.match(html, /3\. Review the setup/)
   assert.match(html, /Comparison dataset/)
   assert.match(html, /Comparison metric/)
   assert.match(html, /52 full weeks before the change and 8 weeks after/)
@@ -108,8 +108,9 @@ test("the impact builder keeps the comparison date column beside its one dimensi
   const main = html.replace(/<details[\s\S]*?<\/details>/g, "")
   assert.equal((main.match(/type="date"/g) || []).length, 1)
   assert.doesNotMatch(main, /History starts|History ends|busy and quiet seasons|Seasonal businesses need/)
-  assert.match(main, /Analysis period: 2023-01-02 to 2025-12-28/)
-  assert.match(main, /Expected result without the action/)
+  assert.match(html, /Dates and data requirements/)
+  assert.match(html, /Analysis period: 2023-01-02 to 2025-12-28/)
+  assert.doesNotMatch(main, /Analysis period:|Minimum history:/)
   assert.doesNotMatch(html, /Report details|Report name|Business question|Check this decision/)
   assert.match(html, /<summary[^>]*>Improvement target \(optional\)/)
   assert.doesNotMatch(html, /report-builder-scroll|Maximum lag|Minimum historical observations|Select metrics/)
@@ -158,9 +159,9 @@ test("missing comparison and timing retain their warnings without a shortcut tha
 test("the decision fixes the outcome without adding a second dataset filter picker", () => {
   const html = render({ definition: { ...definition, metrics: [outcome], impact: { ...definition.impact, comparison: null } } })
   assert.match(html, /Outcome metric/)
-  assert.match(html, /aria-label="Decision data period"/)
+  assert.doesNotMatch(html, /aria-label="Decision data period"/)
   assert.match(html, /aria-label="Outcome date column"/)
-  assert.doesNotMatch(html, /Dimension filter|3\. Check the analysis/)
+  assert.doesNotMatch(html, /Dimension filter|3\. Review the setup/)
   assert.equal(dimensionProps.size, 0)
 })
 
@@ -191,8 +192,7 @@ test("weekly impact setup keeps automatic weekly history and never exposes manua
   assert.deepEqual([...dimensionProps.keys()], [2])
   assert.doesNotMatch(html, /Analysis settings|History starts|History ends|Compare results by/)
   assert.equal((html.match(/aria-label="Outcome date column"/g) || []).length, 1)
-  assert.match(html, /role="status"[\s\S]*Minimum history: 52 full weeks before the change and 8 weeks after/)
-  assert.doesNotMatch(html.match(/<section aria-labelledby="impact-history-heading"[\s\S]*?<\/section>/)?.[0], /Minimum history/)
+  assert.match(html, /Dates and data requirements[\s\S]*Minimum history: 52 full weeks before the change and 8 weeks after/)
   assert.equal((html.match(/Analyze business impact/g) || []).length, 1)
   assert.doesNotMatch(html, /Save weekly settings|Save and preview|Save weekly report|Save snapshot/)
 })
@@ -232,11 +232,13 @@ test("unavailable saved outcome dates and sources remain explicit instead of sil
   assert.doesNotMatch(missing, /aria-label="Outcome date column"/)
 })
 
-test("history requirements remain visible beside readiness for every analysis grouping", () => {
+test("history requirements are available for every analysis grouping without hiding readiness warnings", () => {
   for (const [grain, requirement] of [["daily", "90 days before the change and 28 days after"], ["weekly", "52 full weeks before the change and 8 weeks after"], ["monthly", "24 full months before the change and 6 months after"]]) {
-    const html = render({ definition: { ...definition, grain } }).replace(/<details[\s\S]*?<\/details>/g, "")
+    const html = render({ definition: { ...definition, grain } })
     assert.ok(html.includes(requirement))
-    assert.match(html, /role="status"[\s\S]*Minimum history/)
+    const main = html.replace(/<details[\s\S]*?<\/details>/g, "")
+    assert.match(main, /role="status"/)
+    assert.doesNotMatch(main, /Minimum history/)
     assert.match(html, /The required later periods start after the timing reference date/)
   }
 })

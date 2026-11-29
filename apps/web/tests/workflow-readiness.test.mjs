@@ -60,7 +60,7 @@ function decisionIssue(patch = {}) {
   return vm.runInNewContext(ts.transpileModule(`${declaration}\ndecisionSetupIssue()`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, {
     selectedFindingId: "", findingDraft: null, reportEvidence: { reportId: "report", report: { status: "ready" }, loadingReport: false },
     reportOutcomeMetric: "revenue", createDatasetId: "4", createDecisionTitle: "Pricing test", createDecisionAction: "Test a new price",
-    createDecisionExpectedOutcome: "Increase revenue", createDecisionDescription: "The report suggests testing price sensitivity.", createDecisionReviewDate: "2026-12-01", ...patch,
+    createDecisionExpectedOutcome: "Increase revenue", createDecisionDescription: "The report suggests testing price sensitivity.", createDecisionReviewDate: "2026-12-01", plannedStart: "", ...patch,
   })
 }
 test("decision creation gives the next missing requirement and keeps report evidence safeguards", () => {

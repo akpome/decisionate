@@ -254,6 +254,7 @@ class MetricPlan(BaseModel, extra="forbid"):
 
 class DecisionCreate(BaseModel):
     metric_plan: MetricPlan | None = None
+    planned_start_date: date | None = None
     dataset_id: int
     metric_column: str | None = None
     outcome_dataset_id: int | None = None
@@ -302,6 +303,7 @@ class DecisionOverviewUpdate(BaseModel):
 
 
 class DecisionDetailsUpdate(BaseModel):
+    planned_start_date: date | None = None
     title: str | None = None
     action: str | None = None
     description: str | None = None
@@ -315,6 +317,7 @@ class DecisionDetailsUpdate(BaseModel):
 
 class DecisionResponse(BaseModel):
     metric_review: dict | None = None
+    planned_start_date: date | None = None
     id: int
     workspace_id: str | None = None
     owner_user_id: str | None = None

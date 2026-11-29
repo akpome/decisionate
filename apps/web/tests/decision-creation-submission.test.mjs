@@ -39,7 +39,7 @@ function submission(createDecision) {
     submissionInFlight: { current: false }, submissionRequest: { current: null },
     createDatasetId: "1", createDecisionTitle: "Shift campaign budget", createDecisionAction: "Move 10% of budget to campaign B",
     createDecisionExpectedOutcome: "Increase orders without additional spend", createDecisionDescription: "Test the cross-source finding",
-    createDecisionReviewDate: "2026-11-01", createDecisionPriority: "medium", createDecisionCategory: "marketing", createDecisionConfidence: "",
+    createDecisionReviewDate: "2026-11-01", plannedStart: "", createDecisionPriority: "medium", createDecisionCategory: "marketing", createDecisionConfidence: "",
     selectedMetric: "orders", reportEvidence: { reportId: "" }, reportOutcomeMetric: undefined, selectedFindingId: "", findingDraft: null,
     getCreateDecisionDatasetId: Number, setCreatingDecision: () => {}, setCreateDecisionError: message => errors.push(message),
     getDecisionPageErrorMessage: error => error.message, returnPath: "/decisions",
@@ -79,6 +79,16 @@ test("a form remount or page reload keeps the same submission key without storin
   assert.equal(first.calls[0][3], reloaded.calls[0][3])
   const saved = JSON.stringify([...storage])
   assert.doesNotMatch(saved, /campaign|orders|owner|workspace|finding/)
+})
+
+test("the simple decision form saves the planned start and rejects a review before it", async () => {
+  const form = submission(() => ({ id: 1 }))
+  form.bindings.plannedStart = "2026-11-02"
+  await form.submit()
+  assert.equal(form.calls.length, 0)
+  form.bindings.plannedStart = "2026-10-31"
+  await form.submit()
+  assert.equal(form.calls[0][0].planned_start_date, "2026-10-31")
 })
 
 test("submission keys remain scoped to the action, user and workspace after a reload", async () => {

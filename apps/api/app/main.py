@@ -945,6 +945,7 @@ def ensure_decision_optional_columns():
             ("metric_review_json", "TEXT"),
             ("metric_scope_hash", "VARCHAR(64)"),
             ("next_metric_check", "TIMESTAMP"),
+            ("planned_start_date", "DATE"),
         ]:
             if column_name not in column_names:
                 connection.execute(

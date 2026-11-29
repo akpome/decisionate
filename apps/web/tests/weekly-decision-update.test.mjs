@@ -58,6 +58,6 @@ test("assessment forms have no analysis-type tabs; switching legacy weekly setup
   assert.match(source, /if \(weekly \|\| !canEditDecisions \|\| busy \|\| managementAction.current\) return/)
   assert.match(source, /if \(window.confirm\("Switch this weekly setup[^\n]+\)\) edit\(\{ impact: null \}\)/)
   assert.match(source, /weekly && <WeeklyDecisionUpdate report=\{report\}/)
-  assert.match(source, /!weekly && report.impact_analysis && <ImpactChart/)
+  assert.match(source, /!weekly && report\.impact_analysis && <ImpactResult[^>]*>\s*<ImpactChart/)
   assert.match(source, /collapsed=\{!weekly && Boolean\(report.impact_analysis\)\}/)
 })

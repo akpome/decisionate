@@ -267,6 +267,7 @@ export default function DecisionPage() {
 
   const [action, setAction] = useState("")
   const [originalAction, setOriginalAction] = useState("")
+  const [plannedStart, setPlannedStart] = useState("")
 
   const [description, setDescription] = useState("")
   const [originalDescription, setOriginalDescription] = useState("")
@@ -856,6 +857,7 @@ export default function DecisionPage() {
     setOriginalTitle(nextDecision.title ?? "")
     setAction(nextDecision.action ?? "")
     setOriginalAction(nextDecision.action ?? "")
+    setPlannedStart(nextDecision.planned_start_date ?? "")
     const nextDescription = decisionNarrativeText(nextDecision.description)
     setDescription(nextDescription)
     setOriginalDescription(nextDescription)
@@ -920,6 +922,7 @@ export default function DecisionPage() {
   const detailsChanged =
     title !== originalTitle ||
     action !== originalAction ||
+    plannedStart !== (decision?.planned_start_date ?? "") ||
     description !== originalDescription ||
     metricColumn !== originalMetricColumn ||
     outcomeDatasetId !== originalOutcomeDatasetId
@@ -981,6 +984,7 @@ export default function DecisionPage() {
   function handleCancelDetails() {
     setTitle(originalTitle)
     setAction(originalAction)
+    setPlannedStart(decision?.planned_start_date ?? "")
     setDescription(originalDescription)
     setMetricColumn(originalMetricColumn)
     setOutcomeDatasetId(originalOutcomeDatasetId)
@@ -1003,6 +1007,9 @@ export default function DecisionPage() {
 
       if (action !== originalAction) {
         detailsPayload.action = action
+      }
+      if (plannedStart !== (decision.planned_start_date ?? "")) {
+        detailsPayload.planned_start_date = plannedStart || null
       }
 
       if (description !== originalDescription) {
@@ -1774,6 +1781,10 @@ export default function DecisionPage() {
   const decisionDescription = decisionNarrativeText(decision.description)
   const automatic = readMetricReview(decision)
   const MoreDetails = automatic ? "details" : "div"
+  const impactReviews = <DashboardCard>
+    <DecisionImpactReviews key={`${user?.id}:${activeWorkspaceId}:${decision.id}:${decision.updated_at || ""}`} decision={decision} userId={user!.id} workspaceId={activeWorkspaceId}
+      canReview={!decisionIsReadOnly && !isArchivedDecision && decision.status !== "cancelled" && !isLegacyEvidencePlaceholder(decision)} />
+  </DashboardCard>
 
   return (
     <div className="space-y-6">
@@ -1794,7 +1805,7 @@ export default function DecisionPage() {
 
       {automatic && <section className="space-y-4">
         <h1 className="text-2xl font-semibold">{decision.title}</h1>
-        <p className="text-sm text-gray-600">{decision.status === "completed" ? "Closed" : formatDecisionLabel(decision.status)} · Review date: {automatic.plan.review}</p>
+        <p className="text-sm text-gray-600">{decision.status === "completed" ? "Closed" : formatDecisionLabel(decision.status)} · Planned start: {automatic.plan.start} · Review on: {automatic.plan.review}</p>
         <MetricReviewSummary review={automatic}/>
         {automatic.plan.report_id && <Link className="block text-sm text-blue-700 underline" href={"/business-analysis?report=" + encodeURIComponent(automatic.plan.report_id)}>View source report</Link>}
         {(decision.status === "planned" || decision.status === "in_progress") && !decisionIsReadOnly && (lifecycleAccess?.is_decision_owner || lifecycleAccess?.is_workspace_owner) && <button type="button" disabled={!!savingSection} className="rounded-md border bg-white px-4 py-2 text-sm" onClick={async () => {
@@ -1808,6 +1819,7 @@ export default function DecisionPage() {
         }}>Close decision</button>}
         {saveError && <p role="alert">{saveError.message}</p>}
       </section>}
+      {automatic && impactReviews}
       <MoreDetails className="space-y-6">
       {automatic && <summary className="cursor-pointer text-sm font-medium">Evidence, notes and decision history</summary>}
       {!automatic && <DashboardCard>
@@ -1844,6 +1856,7 @@ export default function DecisionPage() {
         <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
           <div><dt className="font-medium">Action to take</dt><dd className="mt-1 whitespace-pre-wrap break-words">{(!isLegacyEvidencePlaceholder(decision) && decision.action?.trim()) || "No action recorded."}</dd></div>
           <div><dt className="font-medium">Expected result</dt><dd className="mt-1 whitespace-pre-wrap break-words">{decision.expected_outcome?.trim() || "No expected result recorded."}</dd></div>
+          {decision.planned_start_date && <div><dt className="font-medium">Planned start</dt><dd className="mt-1">{decision.planned_start_date}</dd></div>}
         </dl>
 
         <div className="mt-4 flex flex-wrap gap-2">
@@ -2220,6 +2233,15 @@ export default function DecisionPage() {
             />
           </Field>
 
+          {!automatic && <Field label="Planned start (optional)">
+            <input type="date" aria-label="Planned start" className={inputClass} value={plannedStart}
+              disabled={decisionIsReadOnly || isArchivedDecision} onChange={event => {
+                clearSaveErrorForSection(detailsDecisionActivity)
+                setDetailsSaved(false)
+                setPlannedStart(event.target.value)
+              }} />
+          </Field>}
+
           <Field
             label="Description"
             className="lg:col-span-3"
@@ -2401,10 +2423,7 @@ export default function DecisionPage() {
       </details>
 
       </>}
-      <DashboardCard>
-        <DecisionImpactReviews key={`${user?.id}:${activeWorkspaceId}:${decision.id}:${decision.updated_at || ""}`} decision={decision} userId={user!.id} workspaceId={activeWorkspaceId}
-          canReview={!decisionIsReadOnly && !isArchivedDecision && decision.status !== "cancelled" && !isLegacyEvidencePlaceholder(decision)} />
-      </DashboardCard>
+      {!automatic && impactReviews}
 
       {!automatic && <><div className="grid gap-6 xl:grid-cols-2">
         <DashboardCard className="flex h-full flex-col">

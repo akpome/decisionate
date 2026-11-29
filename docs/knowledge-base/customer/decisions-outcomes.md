@@ -7,16 +7,18 @@ does not automatically create an accountable decision.
 ## How do I follow through on a change I make?
 
 Open Decisions > Create decision, or choose Create decision from your analysis
-results. Record what you plan to change, when it will start, and the date
-you'll review it.
+results. The default review method is Review the result myself. Record what
+you will change, the result you want, and when you'll review it. You can add
+a planned start date. In the full decision form, More options contains
+priority, category and your personal confidence.
 
-1. Choose Measure an action and a result when both can be tracked from data.
+1. Choose Track metric targets automatically when both can be tracked from data.
    Pick the action metric (for example, ad spend) and a direction and target
    change, such as increase by 10%. Pick a separate result metric (for example,
    orders) and its direction and target, such as increase by 20 orders.
 2. Choose Preview targets. Check the data, baseline, target values and dates
    before creating the decision. For a change you cannot track with two
-   usable metrics, choose Review manually and record what you'll look for.
+   usable metrics, keep Review the result myself and record what you'll look for.
 3. On or after the review date, open the decision. A measured decision with
    enough data shows what actually happened next to each target. The action
    can meet its target while the result misses. If data is missing, that is
@@ -54,7 +56,7 @@ not a reason to include unrelated source columns.
 
 ## How do I check whether spending more brought the orders I wanted?
 
-In Create decision, use **Measure an action and a result**. For example, choose
+In Create decision, use **Track metric targets automatically**. For example, choose
 ad spend as the action, Increase, Percentage, 10. Choose orders as the result,
 Increase, Amount, 20. Enter the day the change starts and the date to review it.
 Choose **Preview targets** to see the actual baseline, target and dates for
@@ -76,7 +78,7 @@ separately: spending can reach its target even if orders do not. Complete
 results appear in Action Needed and in matching weekly reports with a decision
 link. The owner can close the decision to keep the last assessment. Meeting a
 target does not prove that the action caused the change. Choose **Review
-manually** for qualitative decisions or where daily records aren't available.
+the result myself** for qualitative decisions or where daily records aren't available.
 
 ## What does confidence mean in a decision review?
 
@@ -100,9 +102,11 @@ not by itself mean that your data or decision is poor.
 
 In Decisions, start with Needs attention for pending follow-ups, or choose a
 record under Your decisions to see its action, expected result and review date.
-A measured decision shows What you planned to change and What you wanted to
-achieve separately. Expand Data and dates under either one to see its source,
-filter and periods. For a manual review, follow the next action on the decision;
+A measured decision asks Did you make the planned change? and Did the result
+reach your target? separately. Expand Show the evidence under either question
+to see the starting value, source, filter and dates. Business impact review is
+a separate question: does an unaffected comparison suggest the change helped?
+For a manual review, follow the next action on the decision;
 record the outcome and capture a lesson. Extra planning details are optional.
 
 Edit an existing decision to update that record; do not create a new one merely
@@ -137,7 +141,8 @@ Choose Assess business impact on the decision page, or open Business Analysis
 and choose Business impact. The assessment setup reuses
 the recorded action and outcome metric, and asks for the actual action start
 date, an unaffected comparison from another dataset and the business context.
-The action date is independent of when the decision record was created.
+Use the date the action really happened. This can differ from the planned start
+and from when the decision record was created.
 
 Choose Save assessment to decision after reviewing the calculation. It attaches
 one assessment to the existing decision and preserves its report snapshot.

@@ -6,6 +6,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    Date,
     DateTime,
     Float,
     Index,
@@ -56,6 +57,7 @@ class Decision(Base):
     metric_review_json = Column(Text, nullable=True)
     metric_scope_hash = Column(String(64), nullable=True)
     next_metric_check = Column(DateTime, nullable=True)
+    planned_start_date = Column(Date, nullable=True)
 
     @property
     def metric_review(self):
