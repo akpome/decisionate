@@ -1156,7 +1156,7 @@ placeholder="For example: Increase weekly orders from 100 to 110."
                         </div>
 
                         <details className="lg:col-span-3">
-                            <summary className="cursor-pointer text-sm font-medium">Priority, category and confidence (optional)</summary>
+                            <summary className="cursor-pointer text-sm font-medium">Priority, category and your confidence (optional)</summary>
                             <div className="mt-3 grid gap-4 sm:grid-cols-3">
                                 <div className="min-w-0">
                                     <label
@@ -1223,11 +1223,12 @@ placeholder="For example: Increase weekly orders from 100 to 110."
                                         htmlFor="decision-confidence"
                                         className="text-xs font-medium uppercase tracking-wider text-gray-500"
                                     >
-                                        Confidence
+                                        Your confidence in the decision (optional)
                                     </label>
 
                                     <select
                                         id="decision-confidence"
+                                        aria-describedby="new-decision-confidence-hint"
                                         value={createDecisionConfidence}
                                         onChange={(event) => {
                                             setCreateDecisionError("")
@@ -1249,6 +1250,7 @@ placeholder="For example: Increase weekly orders from 100 to 110."
                                             </option>
                                         ))}
                                     </select>
+                                    <p id="new-decision-confidence-hint" className="mt-1 text-xs leading-5 text-gray-500">Your own assessment. Not calculated from the data and not a statistical confidence level.</p>
                                 </div>
                             </div>
                         </details>

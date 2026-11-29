@@ -27,6 +27,11 @@ provider request triggers fallback for report previews without blocking the
 computed metric, anomaly and relationship results. A
 successful report or Configured status alone does not prove external AI ran.
 
+Outcome review and other AI analysis panels label the AI's qualitative rating
+AI interpretation confidence. It is not a measured probability of success or a
+statistical confidence level. A fallback panel says Rules-based review rather
+than presenting its default Low as an AI judgment.
+
 Provider and model names can be displayed without an API key. A key is required
 to call the provider, not to render those names. Customer users should not add
 platform credentials or paste a secret into chat; configuration is an operator

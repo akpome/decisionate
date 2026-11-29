@@ -78,6 +78,24 @@ link. The owner can close the decision to keep the last assessment. Meeting a
 target does not prove that the action caused the change. Choose **Review
 manually** for qualitative decisions or where daily records aren't available.
 
+## What does confidence mean in a decision review?
+
+Your confidence in the decision is an optional personal rating: High, Medium or
+Low. Set it in the decision's optional settings. It can also start from a
+decision template. It is not calculated from the data and does not contribute
+to the Review progress completion percentage.
+
+Outcome review has a different label, AI interpretation confidence. This is
+the AI's own High, Medium or Low rating of its interpretation of the recorded
+results, not a statistically calculated or calibrated score. It is not a
+probability that your decision succeeded or caused the result. Neither rating
+is the 95% statistical confidence level used for Business impact ranges.
+
+If the AI cannot provide an interpretation, the panel says Rules-based review
+instead of displaying the fallback's default Low as an AI judgment. No AI
+confidence rating is available for that rules-based interpretation. This does
+not by itself mean that your data or decision is poor.
+
 ## Updates and duplicate-looking drafts
 
 In Decisions, start with Needs attention for pending follow-ups, or choose a

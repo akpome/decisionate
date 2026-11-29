@@ -1,5 +1,19 @@
 import type { AIAnalysis } from "@/lib/api"
 
+export function getAIInterpretationConfidence(analysis: AIAnalysis) {
+  if (analysis.source === "rules") {
+    return {
+      label: "Rules-based review",
+      description: "No AI confidence rating is available for this rules-based interpretation.",
+    }
+  }
+  const rating = { high: "High", medium: "Medium", low: "Low" }[analysis.confidence] || "Not rated"
+  return {
+    label: `AI interpretation confidence: ${rating}`,
+    description: "Rated by the AI, not a measured probability of success or a statistical confidence level.",
+  }
+}
+
 export function getAIAnalysisSourceLabel(
   analysis: AIAnalysis
 ) {

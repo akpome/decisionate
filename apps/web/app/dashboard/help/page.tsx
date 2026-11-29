@@ -677,7 +677,7 @@ const referenceChapters: ReferenceChapter[] = [
           "Replace the unique generated decision name with a concise title that states the choice, not just the observation. The name is a label, not a reason to overwrite another decision.",
           "Complete Action with the concrete action, scope, owner responsibility, and timing. For example, state what will change and for how long.",
           "Complete Expected outcome with a measurable success condition, target, review date, or hypothesis.",
-          "Set priority, category, confidence, review date, and owner fields available on the form, then create the decision.",
+          "Set the review date and owner fields offered by the form. Your confidence in the decision is an optional personal rating, not calculated statistical confidence. Outcome review separately labels AI interpretation confidence, or Rules-based review when no AI rating is available.",
         ],
       },
       {

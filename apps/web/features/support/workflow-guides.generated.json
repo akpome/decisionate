@@ -1444,7 +1444,7 @@
           {
             "id": "ai-interpretation:understand-the-source-label",
             "title": "Understand the source label",
-            "body": "A source of rules means deterministic fallback, not an external AI response.\nMissing configuration, an unsupported provider, exhausted credits or a failed\nprovider request triggers fallback for report previews without blocking the\ncomputed metric, anomaly and relationship results. A\nsuccessful report or Configured status alone does not prove external AI ran.\n\nProvider and model names can be displayed without an API key. A key is required\nto call the provider, not to render those names. Customer users should not add\nplatform credentials or paste a secret into chat; configuration is an operator\nresponsibility.",
+            "body": "A source of rules means deterministic fallback, not an external AI response.\nMissing configuration, an unsupported provider, exhausted credits or a failed\nprovider request triggers fallback for report previews without blocking the\ncomputed metric, anomaly and relationship results. A\nsuccessful report or Configured status alone does not prove external AI ran.\n\nOutcome review and other AI analysis panels label the AI's qualitative rating\nAI interpretation confidence. It is not a measured probability of success or a\nstatistical confidence level. A fallback panel says Rules-based review rather\nthan presenting its default Low as an AI judgment.\n\nProvider and model names can be displayed without an API key. A key is required\nto call the provider, not to render those names. Customer users should not add\nplatform credentials or paste a secret into chat; configuration is an operator\nresponsibility.",
             "route": "/business-analysis",
             "questions": []
           },
@@ -1853,6 +1853,19 @@
             "questions": [
               "How do automatic decision reviews work?",
               "How do I set targets for my action and outcome?"
+            ]
+          },
+          {
+            "id": "decisions-outcomes:what-does-confidence-mean-in-a-decision-review",
+            "title": "What does confidence mean in a decision review?",
+            "body": "Your confidence in the decision is an optional personal rating: High, Medium or\nLow. Set it in the decision's optional settings. It can also start from a\ndecision template. It is not calculated from the data and does not contribute\nto the Review progress completion percentage.\n\nOutcome review has a different label, AI interpretation confidence. This is\nthe AI's own High, Medium or Low rating of its interpretation of the recorded\nresults, not a statistically calculated or calibrated score. It is not a\nprobability that your decision succeeded or caused the result. Neither rating\nis the 95% statistical confidence level used for Business impact ranges.\n\nIf the AI cannot provide an interpretation, the panel says Rules-based review\ninstead of displaying the fallback's default Low as an AI judgment. No AI\nconfidence rating is available for that rules-based interpretation. This does\nnot by itself mean that your data or decision is poor.",
+            "route": "/decisions",
+            "questions": [
+              "What is confidence in Review progress?",
+              "What is confidence in Outcome review?",
+              "Is decision confidence the same as 95% confidence?",
+              "What does AI interpretation confidence mean?",
+              "Why does the outcome review say Rules-based review?"
             ]
           },
           {

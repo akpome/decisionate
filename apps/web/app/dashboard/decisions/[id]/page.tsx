@@ -2387,7 +2387,8 @@ export default function DecisionPage() {
           />
 
           <HealthItem
-            title="Confidence"
+            title="Your confidence in the decision"
+            description="Optional personal rating, not a calculated confidence level."
             complete={Boolean(decision.confidence_score)}
             muted={healthStatusLabel === archivedDecisionHealthLabel}
             optional
@@ -2586,7 +2587,7 @@ export default function DecisionPage() {
         <DashboardCard className="flex h-full flex-col">
           <CardHeader
             title="Decision Overview"
-            description="Manage decision status, priority, category, confidence and review schedule."
+            description="Manage decision status, priority, category, your confidence and review schedule."
             icon={
               overviewSaved ? (
                 <SavedBadge />
@@ -2726,10 +2727,11 @@ export default function DecisionPage() {
               </select>
             </Field>
 
-            <Field label="Confidence">
+            <Field label="Your confidence in the decision (optional)">
               <select
                 id="decision-confidence-score"
-                aria-label="Decision confidence"
+                aria-label="Your confidence in the decision"
+                aria-describedby="decision-confidence-hint"
                 value={confidenceScore}
                 disabled={decisionIsReadOnly || isArchivedDecision}
                 onChange={(e) => {
@@ -2753,6 +2755,7 @@ export default function DecisionPage() {
                   )
                 )}
               </select>
+              <p id="decision-confidence-hint" className="mt-1 text-xs leading-5 text-gray-500">Your own assessment. Not calculated from the data and not a statistical confidence level.</p>
             </Field>
 
             <Field label="Review Date">
@@ -3350,12 +3353,14 @@ function SaveFeedback({
 
 function HealthItem({
   title,
+  description,
   value,
   complete,
   muted = false,
   optional = false,
 }: {
   title: string
+  description?: string
   value: string
   complete: boolean
   muted?: boolean
@@ -3376,6 +3381,7 @@ function HealthItem({
       <p className="mt-1 text-sm font-semibold">
         {value}
       </p>
+      {description && <p className="mt-1 text-xs leading-5 text-gray-500">{description}</p>}
     </div>
   )
 }
@@ -3790,7 +3796,7 @@ function getNextAction(decision: DecisionRecord) {
   }
 
   if (!decision.confidence_score) {
-    return "Set confidence to clarify how strong the decision signal is."
+    return "You can optionally record your confidence in this decision."
   }
 
   return "This decision is fully documented."
@@ -3848,7 +3854,7 @@ function getNextActionTarget(
   if (!decision.confidence_score) {
     return {
       elementId: "decision-confidence-score",
-      label: "Set Confidence",
+      label: "Add your confidence (optional)",
     }
   }
 

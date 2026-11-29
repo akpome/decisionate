@@ -9,6 +9,7 @@ import type { AIAnalysis } from "@/lib/api"
 import {
   getAIAnalysisLearningContext,
   getAIAnalysisProvenance,
+  getAIInterpretationConfidence,
 } from "@/features/ai/lib/analysis-copy"
 
 type AIAnalysisPanelProps = {
@@ -38,6 +39,7 @@ export function AIAnalysisPanel({
 }: AIAnalysisPanelProps) {
   const learningContextCopy =
     getAIAnalysisLearningContext(analysis)
+  const confidence = getAIInterpretationConfidence(analysis)
 
   return (
     <div
@@ -47,14 +49,15 @@ export function AIAnalysisPanel({
         <p className="text-sm font-semibold text-[var(--decisionate-brand-primary-text)]">
           {title}
         </p>
-        <span className="rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--decisionate-brand-primary-text)]">
-          {analysis.confidence} confidence
+        <span title={confidence.description} className="max-w-full break-words rounded-md bg-white/70 px-2 py-1 text-xs font-medium text-[var(--decisionate-brand-primary-text)]">
+          {confidence.label}
         </span>
       </div>
 
       <p className="mt-1 text-xs text-gray-500">
         {getAIAnalysisProvenance(analysis)}
       </p>
+      {!compact && <p className="mt-1 text-xs leading-5 text-gray-600">{confidence.description}</p>}
 
       {!compact && metric && (
         <p className="mt-1 text-xs font-medium text-gray-600">
