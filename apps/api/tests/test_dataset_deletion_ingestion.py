@@ -99,6 +99,10 @@ class DatasetDeletionDuringIngestionTests(unittest.TestCase):
     def test_old_connector_data_without_a_connection_id_is_still_protected(self):
         dataset_id = self.create_dataset("shopify", workspace=None)
         self.create_job("running", 5, workspace=None)
+        with self.assertRaises(HTTPException) as denied:
+            router.delete_dataset(self.request, dataset_id)
+        self.assertEqual(denied.exception.status_code, 403)
+        self.request.state._decisionate_auth_context = AuthContext("owner", "owner", "owner")
         self.assert_delete_blocked(dataset_id)
 
     def test_unknown_dataset_returns_not_found_even_if_an_import_is_active(self):
