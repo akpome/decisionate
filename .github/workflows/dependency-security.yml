@@ -54,7 +54,8 @@ jobs:
           persist-credentials: false
       - name: Scan Git history without printing secret values
         run: |
-          curl --fail --silent --show-error --location https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
+            "https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz?run=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" -o "$RUNNER_TEMP/gitleaks.tar.gz"
           echo "fa0500f6b7e41d28791ebc680f5dd9899cd42b58629218a5f041efa899151a8e  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --no-banner --redact=100 .
@@ -99,6 +100,11 @@ jobs:
                             for component in components for rule in component.get("rules", [])}
                   for item in run.get("results", []):
                       counts[(item["ruleId"], scores.get(item["ruleId"], "unrated"))] += 1
+                      for location in item.get("locations", []):
+                          physical = location.get("physicalLocation", {})
+                          path = physical.get("artifactLocation", {}).get("uri", "")
+                          line = physical.get("region", {}).get("startLine", 0)
+                          print(f"Review {item['ruleId']}: {path}:{line}")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
               print("CodeQL findings by rule and severity (review before releasing):", file=summary)
               for (rule, score), count in sorted(counts.items()):
