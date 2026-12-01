@@ -3,7 +3,7 @@ import json
 import os
 
 from fastapi import HTTPException
-from sqlalchemy import or_, and_
+from app.security.workspace_rows import workspace_rows
 
 from app.db.models import Dataset
 from app.modules.datasets.services.ownership import verify_dataset_owner
@@ -102,4 +102,4 @@ def card(result, run):
 
 
 def dataset_scope(user_id, workspace_id):
-    return or_(Dataset.workspace_id == workspace_id, and_(Dataset.workspace_id.is_(None), Dataset.user_id == user_id))
+    return workspace_rows(Dataset.workspace_id, Dataset.user_id, user_id, workspace_id)

@@ -1,13 +1,32 @@
 from __future__ import annotations
 
+from ipaddress import ip_address
 from urllib.parse import urlparse
 
 from app.configuration import get_runtime_configuration
 from app.security.secrets import secret_encryption_is_configured
 
+
 def _is_https_url(value: str) -> bool:
     parsed = urlparse(value)
     return parsed.scheme == "https" and bool(parsed.netloc)
+
+
+def _secure_origin(value: str) -> bool:
+    try:
+        url = urlparse(value)
+        host = (url.hostname or "").rstrip(".").lower()
+        if (url.scheme != "https" or not host or "*" in host or url.username is not None
+                or "\\" in value or any(char.isspace() for char in value)
+                or url.netloc.endswith(":") or url.path or url.params or url.query or url.fragment
+                or host == "localhost" or host.endswith(".localhost") or url.port == 0):
+            return False
+    except ValueError:
+        return False
+    try:
+        return not ip_address(host).is_loopback
+    except ValueError:
+        return True
 
 
 def build_security_configuration_status() -> dict:
@@ -26,6 +45,8 @@ def build_security_configuration_status() -> dict:
             issues.append("AUTH_JWKS_URL or CLERK_JWKS_URL is required")
         elif not _is_https_url(runtime.auth_jwks_url):
             issues.append("AUTH_JWKS_URL must use HTTPS")
+        elif not runtime.auth_jwt_issuer:
+            issues.append("Configure AUTH_JWT_ISSUER for a nonstandard signing-key URL")
         if not secret_encryption_is_configured():
             issues.append("OAUTH_TOKEN_ENCRYPTION_KEY is required")
         if not runtime.sentry_dsn:
@@ -44,6 +65,8 @@ def build_security_configuration_status() -> dict:
             issues.append("CORS_ALLOWED_ORIGINS must be explicitly configured")
         if "*" in cors_origins:
             issues.append("production CORS origins cannot use a wildcard")
+        if any(not _secure_origin(origin) for origin in cors_origins):
+            issues.append("production CORS requires explicit non-loopback HTTPS origins")
         if any(
             origin.startswith("http://localhost")
             or origin.startswith("http://127.0.0.1")

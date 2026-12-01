@@ -1,6 +1,7 @@
 from sqlalchemy import and_, func, or_
 
 from app.modules.decisions.models import Decision
+from app.security.workspace_rows import workspace_rows
 
 
 MAX_LEARNING_EXAMPLES = 12
@@ -57,13 +58,7 @@ def build_workspace_decision_learning_context(
             "examples": [],
         }
 
-    scope_filter = or_(
-        Decision.workspace_id == clean_workspace_id,
-        and_(
-            Decision.workspace_id.is_(None),
-            Decision.clerk_user_id == clean_user_id,
-        ),
-    )
+    scope_filter = workspace_rows(Decision.workspace_id, Decision.clerk_user_id, clean_user_id, clean_workspace_id)
     filter_parts = [scope_filter]
     if base_filter is not None:
         filter_parts.append(base_filter)

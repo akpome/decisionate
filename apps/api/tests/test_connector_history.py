@@ -389,8 +389,10 @@ class ConnectorPartitionMergeTests(unittest.TestCase):
     def test_purge_deletes_expired_partitions_and_exact_boundary_rows(self):
         cutoff = retention.connector_retention_cutoff_date()
         yesterday = cutoff - timedelta(days=1)
-        self.write(yesterday.strftime("%Y-%m"), [{"date": yesterday.isoformat(), "charge_id": "old", "amount": 1},
-                                               {"date": cutoff.isoformat(), "charge_id": "keep", "amount": 2}])
+        rows = pd.DataFrame([{"date": yesterday.isoformat(), "charge_id": "old", "amount": 1},
+                             {"date": cutoff.isoformat(), "charge_id": "keep", "amount": 2}])
+        for month, batch in rows.groupby(rows["date"].str[:7]):
+            self.write(month, batch)
         self.write("2020-01", [{"date": "2020-01-01", "charge_id": "expired", "amount": 3}])
         _, result, _, _ = merge_connector_partitions(self.connection, pd.DataFrame(), {"date_column": "date"}, self.partition, self.storage)
         stored = routes.load_connector_raw_dataframe(result["partition_dir"])

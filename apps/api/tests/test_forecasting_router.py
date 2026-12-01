@@ -31,7 +31,7 @@ from app.modules.forecasting.services import (
 
 
 class ForecastingRouterTests(unittest.TestCase):
-    def test_forecast_dataset_filter_scopes_by_workspace_or_legacy_owner(self):
+    def test_forecast_dataset_filter_excludes_legacy_rows_in_other_workspaces(self):
         expression = filter_forecast_dataset_for_workspace(
             7,
             "user-1",
@@ -55,7 +55,7 @@ class ForecastingRouterTests(unittest.TestCase):
             "datasets.workspace_id = 'workspace-1'",
             sql,
         )
-        self.assertIn(
+        self.assertNotIn(
             "datasets.user_id = 'user-1'",
             sql,
         )
@@ -64,7 +64,7 @@ class ForecastingRouterTests(unittest.TestCase):
         expression = filter_forecast_dataset_for_workspace(
             7,
             " user-1 ",
-            " workspace-1 ",
+            " user-1 ",
         )
 
         sql = str(
@@ -77,7 +77,7 @@ class ForecastingRouterTests(unittest.TestCase):
         )
 
         self.assertIn(
-            "datasets.workspace_id = 'workspace-1'",
+            "datasets.workspace_id = 'user-1'",
             sql,
         )
         self.assertIn(

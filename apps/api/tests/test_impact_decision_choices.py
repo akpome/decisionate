@@ -103,7 +103,9 @@ class ImpactDecisionChoiceTests(unittest.TestCase):
         self.db.commit()
         before = [(row.id, row.recommendation_context, row.status) for row in self.db.query(Decision).order_by(Decision.id)]
         result = self.choices()
-        self.assertEqual([item["id"] for item in result["decisions"]], [legacy_owner.id, eligible.id])
+        self.assertEqual([item["id"] for item in result["decisions"]], [eligible.id])
+        personal = review_choices(self.db, "owner", "owner")
+        self.assertEqual([item["id"] for item in personal["decisions"]], [legacy_owner.id])
         self.assertIsNone(result["next_offset"])
         self.assertEqual(before, [(row.id, row.recommendation_context, row.status) for row in self.db.query(Decision).order_by(Decision.id)])
 

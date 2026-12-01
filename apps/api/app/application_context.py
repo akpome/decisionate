@@ -175,6 +175,9 @@ def validate_applications():
         with application_scope(app):
             issuer = scoped_setting("AUTH_JWT_ISSUER") or scoped_setting("CLERK_JWT_ISSUER")
             jwks = scoped_setting("AUTH_JWKS_URL") or scoped_setting("CLERK_JWKS_URL")
+            if app.is_default and not issuer:
+                from app.configuration import clerk_well_known_issuer
+                issuer = clerk_well_known_issuer(jwks or "")
             if not app.is_default and (not issuer or not jwks):
                 raise ValueError(f"{app.id}: configure AUTH_JWT_ISSUER and AUTH_JWKS_URL before registration")
             if issuer and issuer in issuers:

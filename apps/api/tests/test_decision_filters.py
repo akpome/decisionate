@@ -253,11 +253,11 @@ class DecisionFilterTests(unittest.TestCase):
             "decisions.workspace_id = 'workspace-1'",
             sql,
         )
-        self.assertIn(
+        self.assertNotIn(
             "decisions.workspace_id IS NULL",
             sql,
         )
-        self.assertIn(
+        self.assertNotIn(
             "decisions.clerk_user_id = 'user-1'",
             sql,
         )
@@ -286,11 +286,11 @@ class DecisionFilterTests(unittest.TestCase):
             "datasets.workspace_id = 'workspace-1'",
             sql,
         )
-        self.assertIn(
+        self.assertNotIn(
             "datasets.workspace_id IS NULL",
             sql,
         )
-        self.assertIn(
+        self.assertNotIn(
             "datasets.user_id = 'user-1'",
             sql,
         )
@@ -494,12 +494,13 @@ class DecisionFilterTests(unittest.TestCase):
                 ).id,
                 workspace_dataset.id,
             )
+            self.assertIsNone(get_accessible_dataset(db, 2, "user-1", "workspace-1"))
             self.assertEqual(
                 get_accessible_dataset(
                     db,
                     2,
                     "user-1",
-                    "workspace-1",
+                    "user-1",
                 ).id,
                 legacy_dataset.id,
             )
@@ -550,12 +551,15 @@ class DecisionFilterTests(unittest.TestCase):
                 ).id,
                 workspace_decision.id,
             )
+            with self.assertRaises(HTTPException) as denied:
+                get_accessible_decision_or_404(db, 2, "user-1", "workspace-1")
+            self.assertEqual(denied.exception.status_code, 404)
             self.assertEqual(
                 get_accessible_decision_or_404(
                     db,
                     2,
                     "user-1",
-                    "workspace-1",
+                    "user-1",
                 ).id,
                 legacy_decision.id,
             )
@@ -1700,7 +1704,6 @@ class DecisionFilterTests(unittest.TestCase):
                 counts,
                 {
                     DEFAULT_DECISION_STATUS: 1,
-                    "completed": 1,
                 },
             )
 
@@ -1785,7 +1788,7 @@ class DecisionFilterTests(unittest.TestCase):
             self.assertEqual(
                 counts,
                 {
-                    "2026-01": 2,
+                    "2026-01": 1,
                     "2026-02": 1,
                 },
             )

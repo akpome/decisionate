@@ -1,7 +1,5 @@
-import ast
 import json
 import unittest
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -12,7 +10,8 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.db.database import Base, get_table_columns
+from app.db.database import Base
+from app.db import legacy_schema
 from app.db.models import Dataset, DatasetRelationship
 from app.modules.datasets import router as routes
 from app.modules.datasets.services.metric_selection import filter_dataframe_to_selected_metrics
@@ -224,11 +223,9 @@ class RelationshipFilterMigrationTests(unittest.TestCase):
         with engine.begin() as connection:
             connection.execute(text("CREATE TABLE dataset_relationships (id INTEGER PRIMARY KEY, name TEXT)"))
             connection.execute(text("INSERT INTO dataset_relationships (id, name) VALUES (1, 'Existing monitor')"))
-        source = ast.parse(Path("app/main.py").read_text())
-        declaration = next(node for node in source.body if isinstance(node, ast.FunctionDef) and node.name == "ensure_dataset_relationship_columns")
-        scope = {"engine": engine, "get_table_columns": get_table_columns, "text": text}
-        exec(compile(ast.Module(body=[declaration], type_ignores=[]), "relationship_migration", "exec"), scope)
-        scope["ensure_dataset_relationship_columns"](); scope["ensure_dataset_relationship_columns"]()
+        with patch.object(legacy_schema, "engine", engine):
+            legacy_schema.ensure_dataset_relationship_columns()
+            legacy_schema.ensure_dataset_relationship_columns()
         with engine.connect() as connection:
             row = connection.execute(text("SELECT name, lag_mode, left_dimension_filter, right_dimension_filter, minimum_observations, maximum_lag, lag_direction FROM dataset_relationships")).one()
         self.assertEqual(tuple(row), ("Existing monitor", "manual", None, None, 24, 12, "a_leads_b"))

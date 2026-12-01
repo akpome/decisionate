@@ -43,6 +43,23 @@ def frames():
 
 
 class PerformanceCalculationTests(unittest.TestCase):
+    def test_refunded_sales_and_separate_daily_cost_ledger(self):
+        sources = frames()
+        sales, costs = sources[1][1], sources[2][1]
+        sales["revenue"] = [240, -40, 100]
+        costs["ad_spend"] = [30, 20, 25]
+        item = dict(name="Store", revenue=selection(1), costs=[selection(2, "ad_spend")])
+        for kind in ("return", "profit"):
+            report = calculate(sources, definition(kind=kind, items=[item]))
+            self.assertEqual(report["status"], "ready", report)
+            row = report["rows"][0]
+            self.assertEqual((row["revenue"], row["costs"], row["money_left"]), (300, 75, 225))
+            self.assertEqual((row["return_per_dollar"], row["margin_percent"]), (4, 75))
+        for bad_currency in ("USD", None):
+            costs.loc[1, "currency"] = bad_currency
+            report = calculate(sources, definition(kind="profit", items=[item]))
+            self.assertFalse(report["rows"][0]["ready"])
+            self.assertIsNone(report["rows"][0]["money_left"])
     def test_return_uses_ratio_of_totals_not_mean_of_row_ratios(self):
         source = frames()
         source[1][1]["ad_spend"] = [1, 49, 100]
@@ -265,6 +282,9 @@ class PerformanceRoutesTests(unittest.TestCase):
             for path in (f"/{identity}", f"/jobs/{job}"):
                 self.assertEqual(self.client.get("/api/v2/performance-analyses" + path).status_code, 404)
             self.assertEqual(self.client.get("/api/v2/performance-analyses?kind=return").json()["analyses"], [])
+            self.assertEqual(self.client.post(f"/api/v2/performance-analyses/jobs/{job}/save").status_code, 404)
+            self.assertEqual(self.client.delete(f"/api/v2/performance-analyses/{identity}").status_code, 404)
+        self.assertEqual(self.client.get(f"/api/v2/performance-analyses/{identity}").status_code, 200)
         with self.sessions() as db:
             db.get(ReportAnalysisJob, job).kind = "report"; db.commit()
         self.assertEqual(self.client.get(f"/api/v2/performance-analyses/jobs/{job}").status_code, 404)

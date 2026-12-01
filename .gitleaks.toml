@@ -1,0 +1,19 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Generated documentation manifests contain SHA-256 file digests"
+condition = "AND"
+paths = ['''^docs/(knowledge-base/source-snapshot|CHATGPT_PROJECT_TECHNICAL_INVENTORY)\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"[^"]+\.(py|tsx?|md)": "[0-9a-f]{64}",?\s*$''']
+
+[[rules.allowlists]]
+description = "Non-secret publishable key for the example.test frontend build fixture"
+condition = "AND"
+paths = ['''^\.github/workflows/ci\.yml$''']
+regexTarget = "line"
+regexes = ['''^\s*NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZGVjaXNpb25hdGUuZXhhbXBsZS50ZXN0JA\s*$''']

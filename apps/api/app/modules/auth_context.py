@@ -443,6 +443,8 @@ def verify_clerk_bearer_token_identity(
     jwt_issuer = get_auth_issuer()
     jwks_url = get_auth_jwks_url()
 
+    if not jwt_issuer and get_runtime_configuration().app_env == "production":
+        raise HTTPException(status_code=503, detail="Token issuer verification is not configured")
     if not jwks_url:
         raise HTTPException(
             status_code=500,

@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import and_, or_
+from app.security.workspace_rows import workspace_rows
 
 from app.modules.correlation.schemas import DateRange
 from app.modules.correlation.service import authorize_datasets, digest, encode
@@ -21,8 +21,7 @@ REVIEW_ROLES = {"owner", "member", "managed_client"}
 
 
 def decision_scope(user, workspace):
-    return or_(Decision.workspace_id == workspace,
-               and_(Decision.workspace_id.is_(None), Decision.clerk_user_id == user))
+    return workspace_rows(Decision.workspace_id, Decision.clerk_user_id, user, workspace)
 
 
 def allowed_decision(db, identity, user, workspace, *, lock=False):

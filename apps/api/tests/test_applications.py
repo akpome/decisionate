@@ -147,6 +147,99 @@ class ApplicationIsolationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 403, response.text)
         self.assertEqual(self.client.get("/identity", headers=self.headers(workspace=ai)).status_code, 403)
 
+    def test_beta_workspace_access_matrix_preserves_client_boundaries(self):
+        from app.modules import platform_admin
+        from app.modules.hosted_subdomains.context import PortalContext, portal_scope
+
+        actors = ("pro1", "pro2", "agency1", "agency2", "client11", "client12",
+                  "client21", "client22", "outsider", "admin")
+        headers = {actor: self.headers(subject=actor, email=actor + "@example.test") for actor in actors}
+        ids = {actor: self.client.get("/identity", headers=item).json()["user"] for actor, item in headers.items()}
+        homes = {}
+        with self.Session() as db:
+            for name in actors[:-2]:
+                agency = "agency" + name[-2] if name.startswith("client") else None
+                workspace = ids[agency] + ":client:" + name if agency else ids[name]
+                org = Organization(name=name, owner_user_id=workspace, managing_agency_workspace_id=ids[agency] if agency else None)
+                db.add(org)
+                db.flush()
+                if agency:
+                    db.add(OrganizationMember(organization_id=org.id, clerk_user_id=ids[name], role="client_owner"))
+                homes[name] = workspace
+            db.commit()
+        for actor in actors:
+            for owner, workspace in homes.items():
+                with self.subTest(actor=actor, owner=owner):
+                    response = self.client.get("/identity", headers={**headers[actor], "X-Workspace-Id": workspace})
+                    if actor == owner:
+                        self.assertEqual(response.status_code, 200)
+                        self.assertEqual(response.json()["workspace"], workspace)
+                    else:
+                        self.assertEqual(response.status_code, 403)
+                        self.assertEqual(set(response.json()), {"detail"})
+        with self.Session() as db, portal_scope(PortalContext("a1", ids["agency1"], "a1.decisionate.app", {}, True)):
+            for owner, workspace in homes.items():
+                self.assertEqual(app_services.workspace_belongs_to_application(db, workspace),
+                                 owner in ("agency1", "client11", "client12"))
+        foreign = {**headers["pro2"], "X-Workspace-Id": homes["pro1"]}
+        for method, path, body in (
+            ("GET", "/organizations/me", None), ("PATCH", "/organizations/me", {"name": "Unapproved"}),
+            ("POST", "/organizations/invites", {"email": "invitee@example.test"}),
+            ("DELETE", "/organizations/invites/1", None),
+        ):
+            with self.subTest(method=method):
+                response = self.client.request(method, path, headers=foreign, json=body)
+                self.assertEqual(response.status_code, 403)
+                self.assertEqual(set(response.json()), {"detail"})
+        with self.Session() as db:
+            self.assertEqual(db.query(Organization).filter_by(owner_user_id=homes["pro1"]).one().name, "pro1")
+            self.assertEqual(db.query(OrganizationInvite).count(), 0)
+        with patch.object(platform_admin, "get_platform_admin_user_ids", return_value={ids["admin"]}):
+            for actor in actors:
+                request = Request({"type": "http", "path": "/admin", "method": "GET",
+                                   "headers": [(k.lower().encode(), v.encode()) for k, v in headers[actor].items()]})
+                if actor == "admin":
+                    self.assertEqual(platform_admin.require_platform_admin(request).user_id, ids[actor])
+                else:
+                    with self.assertRaises(HTTPException) as denied:
+                        platform_admin.require_platform_admin(request)
+                    self.assertEqual(denied.exception.status_code, 403)
+
+    def test_production_canonical_key_endpoint_binds_issuer_even_without_audience(self):
+        settings = {"APP_ENV": "production", "DATABASE_URL": "postgresql://db.test/local",
+                    "OBJECT_STORAGE_PROVIDER": "s3", "AUTH_JWKS_URL": "https://ca.identity.test/.well-known/jwks.json",
+                    "AUTH_JWT_ISSUER": "", "AUTH_JWT_AUDIENCE": ""}
+        with patch.dict(os.environ, settings):
+            for issuer, expected in (("https://ca.identity.test", 200), ("https://ai.identity.test", 401), (None, 401)):
+                claims = {"sub": "fixture", "exp": int(time.time()) + 60}
+                if issuer:
+                    claims["iss"] = issuer
+                bearer = "Bearer " + jwt.encode(claims, self.keys[DEFAULT_APPLICATION_ID], algorithm="RS256")
+                if expected == 200:
+                    self.assertEqual(auth_context.verify_clerk_bearer_token(bearer), "fixture")
+                else:
+                    with self.assertRaises(HTTPException) as denied:
+                        auth_context.verify_clerk_bearer_token(bearer)
+                    self.assertEqual(denied.exception.status_code, expected)
+
+    def test_ingestion_result_from_personal_scope_is_not_visible_in_other_workspace(self):
+        import asyncio
+        from app.db.models import DataIngestionJob
+        from app.modules.datasets import router as datasets
+
+        with self.Session() as db:
+            db.add(DataIngestionJob(id=123, user_id="same-owner", status="succeeded",
+                                    result_payload='{"fixture":"personal-result"}'))
+            db.commit()
+        with (patch.object(datasets, "SessionLocal", self.Session),
+              patch.object(datasets, "get_user_id", return_value="same-owner"),
+              patch.object(datasets, "require_workspace_connection_viewer"),
+              patch.object(datasets, "get_workspace_id", side_effect=["another-workspace", "same-owner"])):
+            with self.assertRaises(HTTPException) as missing:
+                asyncio.run(datasets.get_ingestion_job(None, 123))
+            self.assertEqual(missing.exception.status_code, 404)
+            self.assertEqual(asyncio.run(datasets.get_ingestion_job(None, 123))["result"], {"fixture": "personal-result"})
+
     def test_token_for_other_issuer_cannot_be_used_with_application_header_or_origin(self):
         headers = self.headers()
         headers["Origin"] = "https://decisionate.ai"

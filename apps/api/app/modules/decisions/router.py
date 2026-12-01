@@ -115,6 +115,7 @@ from fastapi import (
     Response,
 )
 from sqlalchemy import and_, extract, func, or_
+from app.security.workspace_rows import workspace_rows
 from sqlalchemy.exc import IntegrityError
 
 from app.modules.auth_context import (
@@ -253,24 +254,7 @@ def filter_decision_for_workspace(
     x_user_id: str,
     x_workspace_id: str | None,
 ):
-    clean_user_id = get_active_user_id(
-        x_user_id
-    )
-    workspace_id = get_active_workspace_id(
-        x_user_id,
-        x_workspace_id,
-    )
-
-    return and_(
-        Decision.id == decision_id,
-        or_(
-            Decision.workspace_id == workspace_id,
-            and_(
-                Decision.workspace_id.is_(None),
-                Decision.clerk_user_id == clean_user_id,
-            ),
-        ),
-    )
+    return and_(Decision.id == decision_id, filter_decisions_for_workspace(x_user_id, x_workspace_id))
 
 
 def filter_decisions_for_workspace(
@@ -285,15 +269,7 @@ def filter_decisions_for_workspace(
         x_workspace_id,
     )
 
-    return and_(
-        or_(
-            Decision.workspace_id == workspace_id,
-            and_(
-                Decision.workspace_id.is_(None),
-                Decision.clerk_user_id == clean_user_id,
-            ),
-        ),
-    )
+    return workspace_rows(Decision.workspace_id, Decision.clerk_user_id, clean_user_id, workspace_id)
 
 
 # =========================
@@ -363,13 +339,7 @@ def filter_dataset_for_workspace(
 
     return and_(
         Dataset.id == dataset_id,
-        or_(
-            Dataset.workspace_id == workspace_id,
-            and_(
-                Dataset.workspace_id.is_(None),
-                Dataset.user_id == clean_user_id,
-            ),
-        ),
+        workspace_rows(Dataset.workspace_id, Dataset.user_id, clean_user_id, workspace_id),
     )
 
 

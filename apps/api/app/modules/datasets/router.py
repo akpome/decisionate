@@ -165,6 +165,7 @@ from app.modules.ai.learning import (
 from app.modules.datasets.services.ownership import (
     verify_dataset_owner,
 )
+from app.security.workspace_rows import workspace_rows
 from app.modules.organizations.router import (
     DEFAULT_SELECTED_DASHBOARD,
     VALID_SELECTED_DASHBOARDS,
@@ -2921,13 +2922,7 @@ def filter_datasets_for_workspace(
     user_id: str,
     workspace_id: str,
 ):
-    return or_(
-        Dataset.workspace_id == workspace_id,
-        and_(
-            Dataset.workspace_id.is_(None),
-            Dataset.user_id == user_id,
-        ),
-    )
+    return workspace_rows(Dataset.workspace_id, Dataset.user_id, user_id, workspace_id)
 
 
 def filter_source_connections_for_workspace(
@@ -3863,13 +3858,7 @@ async def get_ingestion_job(
             db.query(DataIngestionJob)
             .filter(
                 DataIngestionJob.id == job_id,
-                or_(
-                    DataIngestionJob.workspace_id == workspace_id,
-                    and_(
-                        DataIngestionJob.workspace_id.is_(None),
-                        DataIngestionJob.user_id == user_id,
-                    ),
-                ),
+                workspace_rows(DataIngestionJob.workspace_id, DataIngestionJob.user_id, user_id, workspace_id),
             )
             .first()
         )

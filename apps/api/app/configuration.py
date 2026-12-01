@@ -9,6 +9,16 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from urllib.parse import urlsplit
+
+
+def clerk_well_known_issuer(jwks_url: str) -> str:
+    """Use only a configured canonical Clerk key endpoint, never a token claim."""
+    url = urlsplit(jwks_url)
+    if (url.scheme == "https" and url.hostname and url.username is None
+            and not url.query and not url.fragment and url.path == "/.well-known/jwks.json"):
+        return "https://" + url.netloc
+    return ""
 
 
 def _env(name: str, default: str = "") -> str:
@@ -232,6 +242,8 @@ def get_runtime_configuration() -> RuntimeConfiguration:
             auth_jwt_issuer=scoped_setting("AUTH_JWT_ISSUER") or scoped_setting("CLERK_JWT_ISSUER"),
             auth_jwt_audience=scoped_setting("AUTH_JWT_AUDIENCE") or scoped_setting("CLERK_JWT_AUDIENCE"),
         )
+    if runtime.app_env == "production" and runtime.auth_provider == "clerk" and not runtime.auth_jwt_issuer:
+        runtime = replace(runtime, auth_jwt_issuer=clerk_well_known_issuer(runtime.auth_jwks_url))
     from app.modules.hosted_subdomains.context import current_portal
     portal = current_portal()
     if portal and application.is_default:

@@ -213,7 +213,7 @@ class GuidanceTests(unittest.TestCase):
             ("See how many buyers come back.", "/business-analysis/retention",
              ("Purchase ID column", "30, 60 or 90 days", "choose a reminder timing", "send reminders")),
             ("Follow through on the change you make.", "/decisions/new",
-             ("Measure an action and a result", "Preview targets", "On or after the review date", "next to each target")),
+             ("Track metric targets automatically", "Preview targets", "On or after the review date", "next to each target")),
         ]
         for heading, route, steps in promises:
             with self.subTest(heading=heading):

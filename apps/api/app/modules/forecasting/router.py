@@ -5,7 +5,8 @@ from fastapi import Body, HTTPException
 from fastapi import Query
 from fastapi import Request, APIRouter
 
-from sqlalchemy import and_, or_
+from sqlalchemy import and_
+from app.security.workspace_rows import workspace_rows
 
 from app.db.database import SessionLocal
 from app.db.models import Dataset
@@ -55,13 +56,8 @@ def filter_forecast_dataset_for_workspace(
 
     return and_(
         Dataset.id == dataset_id,
-        or_(
-            Dataset.workspace_id == clean_workspace_id,
-            and_(
-                Dataset.workspace_id.is_(None),
-                Dataset.user_id == clean_user_id,
-            ),
-        ),
+        workspace_rows(Dataset.workspace_id, Dataset.user_id, clean_user_id,
+                       None if workspace_id is None else clean_workspace_id),
     )
 
 

@@ -137,10 +137,12 @@ def main() -> int:
             else verify_database_url(args.database_url)
         )
     except Exception as error:
+        # Driver errors may echo credentials, DSNs or customer identifiers.
+        message = f"{type(error).__name__}: check the isolated restore target and permissions"
         if args.json:
-            print(json.dumps({"verified": False, "error": str(error)}))
+            print(json.dumps({"verified": False, "error": message}))
         else:
-            print(f"Restore verification failed: {error}", file=sys.stderr)
+            print(f"Restore verification failed: {message}", file=sys.stderr)
         return 1
 
     result["verified"] = bool(

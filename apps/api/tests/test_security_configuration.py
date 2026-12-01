@@ -2,10 +2,18 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from app.security.config import build_security_configuration_status
+from app.security.config import _secure_origin, build_security_configuration_status
 
 
 class SecurityConfigurationTests(unittest.TestCase):
+    def test_production_origin_is_https_exact_and_non_loopback(self):
+        self.assertTrue(_secure_origin("https://portal.example:8443"))
+        for origin in ["http://portal.example", "https://portal.example/path", "https://portal.example?q=1",
+                       "https://user@portal.example", "https://127.0.0.2", "https://[::1]",
+                       "https://localhost.example.localhost", "https://*.example", "https://portal.example:invalid"]:
+            with self.subTest(origin=origin):
+                self.assertFalse(_secure_origin(origin))
+
     def test_production_requires_security_dependencies(self):
         with patch.dict(
             "os.environ",

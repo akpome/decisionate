@@ -7,8 +7,7 @@ import pandas as pd
 from fastapi import APIRouter
 from fastapi import HTTPException
 from fastapi import Response
-from sqlalchemy import and_
-from sqlalchemy import or_
+from app.security.workspace_rows import workspace_rows
 from app.db.database import SessionLocal
 from app.db.models import DashboardShare
 from app.db.models import DatasetJoinCache
@@ -221,21 +220,8 @@ def build_public_decision_summary(
         Decision.dataset_id == dataset.id,
     )
 
-    if dataset.workspace_id:
-        query = query.filter(
-            or_(
-                Decision.workspace_id == dataset.workspace_id,
-                and_(
-                    Decision.workspace_id.is_(None),
-                    Decision.clerk_user_id == dataset.user_id,
-                ),
-            )
-        )
-    else:
-        query = query.filter(
-            Decision.workspace_id.is_(None),
-            Decision.clerk_user_id == dataset.user_id,
-        )
+    query = query.filter(workspace_rows(Decision.workspace_id, Decision.clerk_user_id,
+                                        dataset.user_id, dataset.workspace_id))
 
     decisions = query.order_by(
         Decision.created_at.asc(),
