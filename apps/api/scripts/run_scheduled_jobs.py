@@ -20,6 +20,10 @@ from urllib.parse import urlparse
 
 DEFAULT_API_URL = "http://localhost:8000"
 DEFAULT_TIMEOUT_SECONDS = 60
+LOG_COUNTERS = frozenset({
+    "processed", "processed_count", "synced_count", "queued_count", "deferred_count",
+    "failed", "failed_count", "data_purge_failed", "sent", "sent_count", "skipped", "skipped_count",
+})
 
 
 @dataclass(frozen=True)
@@ -142,6 +146,11 @@ def run_job(
         if not isinstance(result, dict):
             result = {"response": result}
         failed_count = reported_failure_count(result)
+        # Scheduler stdout is a deployment log, not a workspace activity feed.
+        result = {key: value for key, value in result.items()
+                  if key in LOG_COUNTERS and type(value) is int and value >= 0}
+        if failed_count:
+            result["failed_count"] = failed_count
         has_failed_work = failed_count > 0
         if has_failed_work:
             return {
@@ -159,23 +168,24 @@ def run_job(
             "result": result,
         }
     except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
+        error.close()
+        hint = " Check ingestion worker and API readiness." if job.name == "connectors" and error.code == 503 else ""
         return {
             "job": job.name,
             "status": "failed",
-            "detail": f"HTTP {error.code}: {detail[:500]}",
+            "detail": f"HTTP {error.code}.{hint}",
         }
-    except (OSError, TimeoutError) as error:
+    except (OSError, TimeoutError):
         return {
             "job": job.name,
             "status": "failed",
-            "detail": f"Request failed: {error}",
+            "detail": "Scheduler API request failed. Check connectivity and API readiness.",
         }
-    except (TypeError, ValueError) as error:
+    except (TypeError, ValueError):
         return {
             "job": job.name,
             "status": "failed",
-            "detail": f"Invalid scheduler response: {error}",
+            "detail": "Invalid scheduler response.",
         }
 
 
@@ -195,8 +205,8 @@ def main(argv: list[str] | None = None) -> int:
             1,
         )
         jobs = selected_jobs()
-    except (TypeError, ValueError) as error:
-        print(f"Scheduler configuration error: {error}", file=sys.stderr)
+    except (TypeError, ValueError):
+        print("Scheduler configuration error: check the API URL, timeout and job names.", file=sys.stderr)
         return 1
 
     if not jobs:
@@ -208,7 +218,6 @@ def main(argv: list[str] | None = None) -> int:
         for job in jobs
     ]
     payload = {
-        "api_url": api_url,
         "jobs": results,
         "failed_count": sum(
             result["status"] == "failed"

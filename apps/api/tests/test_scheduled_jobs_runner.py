@@ -87,6 +87,7 @@ class ScheduledJobsRunnerTests(unittest.TestCase):
 
         self.assertEqual(result["status"], "succeeded")
         self.assertEqual(result["result"]["failed_count"], 1)
+        self.assertNotIn("results", result["result"])
 
     def test_api_without_reported_failures_succeeds(self):
         job = ScheduledJob(
@@ -176,7 +177,7 @@ class ScheduledJobsRunnerTests(unittest.TestCase):
 
     def test_worker_unavailability_fails_connectors_but_still_runs_alerts_and_billing(self):
         error = HTTPError("https://api.example.com", 503, "Unavailable", {}, io.BytesIO(
-            b'{"detail":"The ingestion worker is unavailable."}',
+            b'{"detail":"private-test-marker"}',
         ))
         with patch.dict(os.environ, {
             "DECISIONATE_API_URL": "https://api.example.com",
@@ -192,6 +193,7 @@ class ScheduledJobsRunnerTests(unittest.TestCase):
         self.assertEqual(requests.call_count, 3)
         self.assertEqual(result["failed_count"], 1)
         self.assertIn("ingestion worker", result["jobs"][0]["detail"])
+        self.assertNotIn("private-test-marker", output.getvalue())
         self.assertEqual([job["status"] for job in result["jobs"]], ["failed", "succeeded", "succeeded"])
 
     def test_http_errors_are_not_silently_treated_as_success(self):

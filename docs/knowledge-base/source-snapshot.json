@@ -1,11 +1,8 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-11-29",
-  "base_git_revision": "a3d26e9d888cf0e7faa579cc7842039d22ecaed2",
-  "referenced_sources_modified_in_worktree": [
-    "apps/api/app/main.py",
-    "apps/api/app/modules/datasets/router.py"
-  ],
+  "base_git_revision": "826a17f6829dd4e29be9e651a27bd576e44ec102",
+  "referenced_sources_modified_in_worktree": [],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
     "apps/api/app/application_context.py": "3b54a42418474109490f9c302a95e0b26065449e8117cf519ca9b4b3970cfe03",
