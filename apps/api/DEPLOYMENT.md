@@ -40,7 +40,24 @@ behavior and rules-only AI until production services are configured.
 
 ## API on Railway
 
-Use the API directory as the Railway service root. Start the service with:
+Use the API directory as the Railway service root. On the API and both
+persistent worker services, set the Railway [Pre-Deploy Command](https://docs.railway.com/deployments/pre-deploy-command)
+to:
+
+```bash
+python -m app.db.schema_migrations
+```
+
+All three services use the same PostgreSQL database. An advisory lock
+serializes overlapping deploys, and a completed revision is not replayed.
+Take a fresh backup before the first upgrade. After verifying the pre-deploy
+step in staging, set `DATABASE_REQUIRE_MIGRATED_SCHEMA=true` on each runtime
+service so startup does not apply pending migrations. Without that setting,
+the first rollout can apply a pending revision at startup; later restarts
+only read the migration ledger. To check the schema without changing it,
+run `python -m app.db.schema_migrations --check`.
+
+Start the API service with:
 
 ```bash
 python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT

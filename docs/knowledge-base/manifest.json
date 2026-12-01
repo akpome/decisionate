@@ -1803,6 +1803,8 @@
         "apps/web/features/decisions/components/decision-impact-reviews.tsx",
         "apps/web/app/dashboard/decisions/new/page.tsx",
         "apps/web/app/dashboard/decisions/[id]/page.tsx",
+        "apps/web/features/decisions/components/decision-review-checklist.tsx",
+        "apps/web/features/decisions/components/decision-timeline.tsx",
         "docs/CROSS_DATASET_REPORTS.md",
         "apps/web/app/dashboard/action-needed/page.tsx"
       ],

@@ -25,6 +25,8 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import Column, DateTime, Integer, String, Text
 from sqlalchemy import and_, case, func, or_
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from app.db.database import Base, SessionLocal
 from app.modules.applications import workspace_application_scope, workspace_belongs_to_application, workspace_scoped
@@ -570,6 +572,7 @@ def ensure_platform_admin_roles() -> None:
 
     db = SessionLocal()
     try:
+        insert_role = postgres_insert if db.get_bind().dialect.name == "postgresql" else sqlite_insert
         for configured_id in configured_ids:
             internal_user_id = find_internal_user_id(
                 db,
@@ -585,10 +588,10 @@ def ensure_platform_admin_roles() -> None:
                 .first()
             )
             if existing_role is None:
-                db.add(
-                    PlatformAdminRole(
-                        user_id=internal_user_id,
-                    )
+                db.execute(
+                    insert_role(PlatformAdminRole)
+                    .values(user_id=internal_user_id)
+                    .on_conflict_do_nothing(index_elements=[PlatformAdminRole.user_id])
                 )
         db.commit()
     except Exception:

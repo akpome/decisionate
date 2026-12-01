@@ -19,7 +19,7 @@ class WorkerBootstrapTests(unittest.TestCase):
         spec.loader.exec_module(module)
         return script, module
 
-    def test_supervisors_keep_schema_bootstrap_without_an_unused_module_binding(self):
+    def test_supervisors_prepare_schema_before_starting_the_queue(self):
         for script_name, worker_module in (
             ("run_ingestion_worker", ingestion_worker),
             ("run_analysis_worker", analysis_worker),
@@ -29,7 +29,7 @@ class WorkerBootstrapTests(unittest.TestCase):
                 spec = importlib.util.spec_from_file_location(script_name, script)
                 module = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(module)
-                with patch.object(module, "import_module") as bootstrap, patch.object(subprocess, "run") as bootstrap_child, patch.object(
+                with patch("app.db.schema_migrations.prepare_runtime_schema") as bootstrap, patch.object(subprocess, "run") as bootstrap_child, patch.object(
                     worker_module, "run_worker"
                 ) as run, patch(
                     "app.db.database.engine", SimpleNamespace(dialect=SimpleNamespace(name="postgresql"))
@@ -47,9 +47,9 @@ class WorkerBootstrapTests(unittest.TestCase):
                     self.assertEqual(bootstrap_child.call_args.kwargs["env"]["OMP_THREAD_LIMIT"], "1")
                     configure_monitoring.assert_called_once_with()
                 else:
-                    bootstrap.assert_called_once_with("app.main")
+                    bootstrap.assert_called_once_with()
                     bootstrap_child.assert_not_called()
-                    configure_monitoring.assert_not_called()
+                    configure_monitoring.assert_called_once_with()
                 run.assert_called_once_with(str(script), once=True)
 
     def test_analysis_queue_does_not_start_after_failed_schema_bootstrap(self):
@@ -65,9 +65,9 @@ class WorkerBootstrapTests(unittest.TestCase):
         run.assert_not_called()
         configure_monitoring.assert_not_called()
 
-    def test_bootstrap_child_initializes_api_schema_without_running_queue_or_job(self):
+    def test_bootstrap_child_prepares_schema_without_running_queue_or_job(self):
         script, module = self.analysis_script()
-        with patch.object(module, "import_module") as bootstrap, patch.object(analysis_worker, "run_worker") as run, \
+        with patch("app.db.schema_migrations.prepare_runtime_schema") as bootstrap, patch.object(analysis_worker, "run_worker") as run, \
              patch.object(analysis_worker, "execute_job") as execute, \
              patch.object(module.ctypes, "CDLL") as library, patch.object(module.os, "getppid", return_value=123), \
              patch("resource.setrlimit") as limit, patch.object(sys, "platform", "linux"), \
@@ -76,7 +76,7 @@ class WorkerBootstrapTests(unittest.TestCase):
              patch.object(module.logging, "basicConfig"):
             library.return_value.prctl.return_value = 0
             module.main()
-        bootstrap.assert_called_once_with("app.main")
+        bootstrap.assert_called_once_with()
         run.assert_not_called()
         execute.assert_not_called()
         limit.assert_not_called()

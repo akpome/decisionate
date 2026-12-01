@@ -370,15 +370,17 @@ class AgencyOwnershipMigrationTests(unittest.TestCase):
             connection.execute(text("INSERT INTO organizations VALUES (1, 'agency:client:accepted'), (2, 'agency:client:pending'), (3, 'agency:client:legacy')"))
             connection.execute(text("INSERT INTO organization_members VALUES (1, 'client_owner')"))
             connection.execute(text("INSERT INTO organization_invites VALUES (2, 'pending', 'client_owner'), (3, 'accepted', 'client')"))
-        with patch.object(invitation_tests.main, "engine", engine):
-            invitation_tests.main.ensure_agency_relationship_columns()
+        from app.db import legacy_schema
+
+        with patch.object(legacy_schema, "engine", engine):
+            legacy_schema.ensure_agency_relationship_columns()
             with engine.begin() as connection:
                 rows = connection.execute(text("SELECT id, client_owner_accepted_at FROM organizations ORDER BY id")).all()
                 self.assertIsNotNone(rows[0][1])
                 self.assertIsNone(rows[1][1])
                 self.assertIsNotNone(rows[2][1])
                 connection.execute(text("UPDATE organizations SET agency_detached_at = '2026-11-12', independent_trial_started_at = '2026-11-12' WHERE id = 1"))
-            invitation_tests.main.ensure_agency_relationship_columns()
+            legacy_schema.ensure_agency_relationship_columns()
         with engine.connect() as connection:
             row = connection.execute(text("SELECT managing_agency_workspace_id, agency_detached_at, independent_trial_started_at, client_owner_accepted_at FROM organizations WHERE id = 1")).one()
             self.assertEqual(tuple(row[:3]), (None, '2026-11-12', '2026-11-12'))

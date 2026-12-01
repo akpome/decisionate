@@ -89,14 +89,14 @@ class AdminPricingSettingsTests(unittest.TestCase):
             self.assertNotIn("agency_client", service.get_ai_credit_allocations(db))
 
     def test_bootstrap_restores_column_for_databases_created_after_it_was_removed(self):
-        from app import main
+        from app.db import legacy_schema
         with self.sessions() as db:
             db.add(PlatformBillingSettings(id=1, professional_monthly_price_cents=1337)); db.commit()
         with self.engine.begin() as connection:
             connection.execute(text("ALTER TABLE platform_billing_settings DROP COLUMN agency_client_ai_credits"))
-        with patch.object(main, "engine", self.engine):
-            main.ensure_platform_billing_columns()
-            main.ensure_platform_billing_columns()
+        with patch.object(legacy_schema, "engine", self.engine):
+            legacy_schema.ensure_platform_billing_columns()
+            legacy_schema.ensure_platform_billing_columns()
         loaded = self.client.get("/admin/credit-settings")
         self.assertEqual(loaded.status_code, 200, loaded.text)
         self.assertEqual(loaded.json()["professional_monthly_price_cents"], 1337)

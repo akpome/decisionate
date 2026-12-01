@@ -1,19 +1,18 @@
-import ast
 import os
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 from starlette.requests import Request
 
+from app.db import legacy_schema
 from app.db.models import (
     BillingWebhookEvent, Dataset, HostedSubdomainAddress, HostedSubdomainEntitlement,
     HostedSubdomainEvent, HostedSubdomainOAuthReturn, HostedSubdomainPortal,
@@ -500,12 +499,9 @@ class BillingRenewalTests(unittest.IsolatedAsyncioTestCase):
         with engine.begin() as connection:
             connection.execute(text("CREATE TABLE workspace_subscriptions (current_period_start TIMESTAMP, ai_credits_used INTEGER)"))
             connection.execute(text("INSERT INTO workspace_subscriptions VALUES ('2026-10-01 00:00:00', 321)"))
-        tree = ast.parse((Path(__file__).parents[1] / "app/main.py").read_text())
-        function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "ensure_billing_subscription_columns")
-        namespace = {"engine": engine, "text": text, "get_table_columns": lambda connection, name: {col["name"] for col in inspect(connection).get_columns(name)}}
-        exec(compile(ast.Module(body=[function], type_ignores=[]), "billing-migration", "exec"), namespace)
-        namespace["ensure_billing_subscription_columns"]()
-        namespace["ensure_billing_subscription_columns"]()
+        with patch.object(legacy_schema, "engine", engine):
+            legacy_schema.ensure_billing_subscription_columns()
+            legacy_schema.ensure_billing_subscription_columns()
         with engine.connect() as connection:
             row = connection.execute(text("SELECT ai_credit_period_start, ai_recurring_credits_used FROM workspace_subscriptions")).one()
         self.assertEqual(row[0], "2026-10-01 00:00:00")
@@ -522,11 +518,8 @@ class PostgresRenewalConcurrencyTests(unittest.TestCase):
         engine = create_engine(os.environ["DECISIONATE_TEST_POSTGRES_URL"])
         for table in (WorkspaceApplication.__table__, WorkspaceSubscription.__table__, AIUsageEvent.__table__, HostedSubdomainEntitlement.__table__):
             table.create(engine, checkfirst=True)
-        tree = ast.parse((Path(__file__).parents[1] / "app/main.py").read_text())
-        function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "ensure_billing_subscription_columns")
-        namespace = {"engine": engine, "text": text, "get_table_columns": lambda connection, name: {col["name"] for col in inspect(connection).get_columns(name)}}
-        exec(compile(ast.Module(body=[function], type_ignores=[]), "billing-migration", "exec"), namespace)
-        namespace["ensure_billing_subscription_columns"]()
+        with patch.object(legacy_schema, "engine", engine):
+            legacy_schema.ensure_billing_subscription_columns()
         sessions = sessionmaker(bind=engine)
         workspace = f"renewal-test-{uuid4().hex}"
         now = utc_now().replace(microsecond=0)

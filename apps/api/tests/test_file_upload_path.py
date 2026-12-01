@@ -92,6 +92,44 @@ class FileUploadPathTests(unittest.TestCase):
             frame = pd.read_parquet(saved.file_path)
             self.assertEqual(frame.revenue.tolist(), [10, 20])
 
+    def test_uploaded_google_ads_conversion_value_is_usable_for_return_on_spend(self):
+        from app.modules.correlation.catalog import metric_catalog
+        from app.modules.datasets.services.dataset_loader import load_dataframe_from_dataset
+        from app.modules.performance.schemas import PerformanceDefinition
+        from app.modules.performance.service import generate
+        from app.modules.reports.catalog import prepare_report_source
+
+        queued = self.upload(
+            b"date,campaign_name,currency,conversions,conversions_value,cost\n"
+            b"2026-10-01,Search,CAD,4,220.00,50.00\n"
+            b"2026-10-02,Search,CAD,8,480.00,100.00\n",
+            "google_ads_export.csv",
+        )
+        routes.run_file_ingestion_job(queued["job_id"])
+        status = asyncio.run(routes.get_ingestion_job(SimpleNamespace(), queued["job_id"]))
+        self.assertEqual(status["status"], "succeeded", status)
+        dataset_id = status["result"]["id"]
+        def column(metric):
+            return {"dataset_id": dataset_id, "metric_key": metric, "date_column": "date"}
+        definition = PerformanceDefinition.model_validate({
+            "kind": "return", "date_range": {"start": "2026-10-01", "end": "2026-10-02"},
+            "currency": "CAD", "amounts_confirmed": True, "revenue_basis": "platform_reported",
+            "items": [{"name": "Google Ads", "revenue": column("conversions_value"), "costs": [column("cost")]}],
+        })
+        with self.sessions() as db:
+            dataset = db.get(Dataset, dataset_id)
+            prepared = prepare_report_source(dataset, load_dataframe_from_dataset(dataset, apply_metric_selection=False))
+            metrics = {metric["metric_key"]: metric for metric in metric_catalog(*prepared)["metrics"]}
+            self.assertEqual(metrics["conversions"]["unit"], "count")
+            self.assertEqual(metrics["conversions_value"]["unit"], "currency")
+            self.assertEqual(metrics["conversions_value"]["currency"], "CAD")
+            result = generate(db, definition, "owner", "workspace")
+        self.assertEqual(result["status"], "ready", result)
+        self.assertEqual(result["rows"][0]["revenue"], 700)
+        self.assertEqual(result["rows"][0]["costs"], 150)
+        self.assertAlmostEqual(result["rows"][0]["return_per_dollar"], 4.6667)
+        self.assertIsNone(result["winner"])
+
     def test_repeated_filenames_do_not_overwrite_existing_files(self):
         first, second = self.upload(), self.upload(b"date,revenue\n2026-11-05,90\n")
         for item in (first, second):

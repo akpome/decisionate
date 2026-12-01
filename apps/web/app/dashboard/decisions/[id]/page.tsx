@@ -19,10 +19,8 @@ import { useUser } from "@clerk/nextjs"
 import {
   ArrowLeft,
   Archive,
-  Calendar,
   ClipboardList,
   FileText,
-  HeartPulse,
   Lightbulb,
   Pencil,
   Target,
@@ -49,10 +47,6 @@ import {
   updateDecisionLearning,
   updateDecisionAssignee,
 } from "@/lib/api"
-import {
-  getDecisionActivityDotClass,
-  getDecisionActivityTitleClass,
-} from "@/lib/decision-activity-style"
 import { getDecisionDisplayTitle, isLegacyEvidencePlaceholder } from "@/features/decisions/lib/decision-title"
 import { DecisionEvidenceContext } from "@/features/decisions/components/decision-evidence-context"
 import { DecisionImpactReviews } from "@/features/decisions/components/decision-impact-reviews"
@@ -66,17 +60,6 @@ import {
   hasPlannedOutcome,
   hasRecordedOutcome,
 } from "@/lib/decision-outcomes"
-import {
-  archivedDecisionHealthLabel,
-  cancelledDecisionHealthLabel,
-  getDecisionHealth,
-  healthyDecisionHealthLabel,
-  inProgressDecisionHealthLabel,
-  needsReviewDecisionHealthLabel,
-} from "@/lib/decision-health"
-import type {
-  DecisionHealthLabel,
-} from "@/lib/decision-health"
 import {
   archiveDecisionActivity,
   archivedDecisionStatus,
@@ -138,6 +121,11 @@ import type {
   DecisionStatus,
   OrganizationMemberRecord,
 } from "@/lib/api"
+
+import { CardHeader, DashboardCard, IconBadge } from "@/features/decisions/components/decision-detail-ui"
+import { DecisionReviewChecklist } from "@/features/decisions/components/decision-review-checklist"
+import { DecisionTimeline } from "@/features/decisions/components/decision-timeline"
+import { getDecisionDateValue } from "@/features/decisions/lib/decision-detail-dates"
 
 const inputClass =
   "mt-2 h-10 w-full rounded-lg border border-gray-200 px-3 focus:border-[var(--decisionate-brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--decisionate-brand-primary-ring)] disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500"
@@ -1617,27 +1605,8 @@ export default function DecisionPage() {
     )
   }
 
-  const outcomeRecorded =
-    hasRecordedOutcome(decision)
-  const outcomePending =
-    hasPendingOutcome(decision)
   const nextAction =
     getNextAction(decision)
-
-  const healthItems = [
-    outcomeRecorded,
-    hasCapturedLearning(decision),
-    Boolean(decision.review_date),
-    hasAddedNotes(decision),
-  ]
-
-  const completedHealthItems =
-    healthItems.filter(Boolean).length
-
-  const healthScore =
-    Math.round(
-      (completedHealthItems / healthItems.length) * 100
-    )
 
   const reviewDateValue =
     getDecisionDateValue(
@@ -1652,9 +1621,6 @@ export default function DecisionPage() {
     hasPendingOutcome(decision) ||
     hasPendingLearning(decision) ||
     hasOverdueReview(decision)
-
-  const healthStatusLabel =
-    getDecisionHealth(decision)
 
   const isArchivedDecision =
     decision.status === archivedDecisionStatus
@@ -2307,120 +2273,7 @@ export default function DecisionPage() {
           Decision Health Completion Score And Next Action Section
       ========================= */}
 
-      <details className="rounded-lg border border-gray-200 bg-white p-4">
-        <summary className="cursor-pointer text-sm font-medium">Review checklist</summary>
-        <CardHeader
-          title="Review progress"
-          description="What has been recorded for this decision."
-          icon={
-            <IconBadge
-              className={getHealthIconClass(
-                healthStatusLabel
-              )}
-              icon={<HeartPulse size={22} />}
-            />
-          }
-        />
-
-        <div className="mt-4">
-          <p className="text-3xl font-bold">
-            {getHealthScoreDisplay(
-              healthStatusLabel,
-              healthScore
-            )}
-          </p>
-
-          <div className="mt-1 flex items-center gap-2">
-            <p className="text-sm text-gray-500">
-              {getHealthRequirementDisplay(
-                healthStatusLabel,
-                completedHealthItems,
-                healthItems.length
-              )}
-            </p>
-
-            <HealthLevelBadge
-              statusLabel={healthStatusLabel}
-            />
-          </div>
-
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100">
-            <div
-              className={`h-full rounded-full ${getHealthProgressClass(
-                healthStatusLabel,
-                healthScore
-              )}`}
-              style={{
-                width: `${healthScore}%`,
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="mt-4 grid gap-3 md:grid-cols-5">
-          <HealthItem
-            title="Outcome"
-            complete={outcomeRecorded}
-            muted={healthStatusLabel === archivedDecisionHealthLabel}
-            value={
-              decision.outcome_status
-                ? formatDecisionLabel(decision.outcome_status)
-                : outcomeRecorded
-                  ? "Actual Recorded"
-                  : outcomePending
-                    ? "Outcome Pending"
-                : "Not Recorded"
-            }
-          />
-
-          <HealthItem
-            title="Learning"
-            complete={hasCapturedLearning(decision)}
-            muted={healthStatusLabel === archivedDecisionHealthLabel}
-            value={
-              hasCapturedLearning(decision)
-                ? "Captured"
-                : "Not Captured"
-            }
-          />
-
-          <HealthItem
-            title="Review"
-            complete={Boolean(decision.review_date)}
-            muted={healthStatusLabel === archivedDecisionHealthLabel}
-            value={
-              decision.review_date
-                ? reviewUrgency === "Review Overdue"
-                  ? `Overdue: ${formatDecisionDate(decision.review_date)}`
-                  : formatDecisionDate(decision.review_date)
-                : "Not Scheduled"
-            }
-          />
-
-          <HealthItem
-            title="Notes"
-            complete={hasAddedNotes(decision)}
-            muted={healthStatusLabel === archivedDecisionHealthLabel}
-            value={
-              hasAddedNotes(decision)
-                ? "Added"
-                : "Not Added"
-            }
-          />
-
-          <HealthItem
-            title="Your confidence in the decision"
-            description="Optional personal rating, not a calculated confidence level."
-            complete={Boolean(decision.confidence_score)}
-            muted={healthStatusLabel === archivedDecisionHealthLabel}
-            optional
-            value={formatDecisionLabel(
-              decision.confidence_score
-            )}
-          />
-        </div>
-
-      </details>
+      <DecisionReviewChecklist decision={decision} reviewOverdue={reviewUrgency === "Review Overdue"} />
 
       </>}
       {!automatic && impactReviews}
@@ -2986,89 +2839,9 @@ export default function DecisionPage() {
         </DashboardCard>
       </div>
 
-      {/* =========================
-          Decision Timeline Feed For Recorded Activity Events
-      ========================= */}
-
-      <DashboardCard>
-        <CardHeader
-          title="Decision Timeline"
-          description="Key events in the lifecycle of this decision."
-          icon={
-            <IconBadge
-              className="bg-gray-100 text-gray-600"
-              icon={<Calendar size={22} />}
-            />
-          }
-        />
-
-        {/* =========================
-            Decision Timeline Activity Load Error Message
-        ========================= */}
-
-        {activityLoadError && (
-          <div className="mt-4 flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm font-medium text-red-700">
-              {activityLoadError}
-            </p>
-
-            <button
-              type="button"
-              onClick={handleRetryActivities}
-              disabled={activitiesLoading}
-              className="w-fit rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:text-red-300"
-            >
-              {activitiesLoading
-                ? "Retrying..."
-                : "Retry Timeline"}
-            </button>
-          </div>
-        )}
-
-        <div className="mt-4 space-y-4 border-l-2 border-gray-200 pl-4 md:max-h-96 md:overflow-y-auto md:pr-2">
-          {activitiesLoading && activities.length === 0 ? (
-            <p className="text-sm text-gray-500">
-              Loading timeline...
-            </p>
-          ) : activities.length > 0 ? (
-            <>
-              {activities.map((activity) => (
-                <TimelineEvent
-                  key={activity.id}
-                  color={getDecisionActivityDotClass(
-                    activity.activity_type
-                  )}
-                  title={activity.message}
-                  actor={activity.actor_user_id}
-                  date={formatActivityDateTime(
-                    activity.created_at
-                  )}
-                  titleClassName={getDecisionActivityTitleClass(
-                    activity.activity_type
-                  )}
-                />
-              ))}
-
-              {hasMoreActivities && (
-                <button
-                  type="button"
-                  onClick={handleLoadMoreActivities}
-                  disabled={activitiesLoading}
-                  className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 transition hover:border-[var(--decisionate-brand-primary-ring)] hover:text-[var(--decisionate-brand-primary-text)] disabled:cursor-not-allowed disabled:text-gray-300"
-                >
-                  {activitiesLoading
-                    ? "Loading timeline..."
-                    : "Load more timeline"}
-                </button>
-              )}
-            </>
-          ) : (
-            <FallbackTimeline
-              decision={decision}
-            />
-          )}
-        </div>
-      </DashboardCard>
+      <DecisionTimeline decision={decision} activities={activities} activitiesLoading={activitiesLoading}
+        activityLoadError={activityLoadError} hasMoreActivities={hasMoreActivities}
+        onRetry={handleRetryActivities} onLoadMore={handleLoadMoreActivities} />
       </MoreDetails>
     </div>
   )
@@ -3077,70 +2850,6 @@ export default function DecisionPage() {
 /* =========================
    Decision Detail Reusable Card Header Badge And Field Components
 ========================= */
-
-function DashboardCard({
-  children,
-  className = "",
-}: {
-  children: ReactNode
-  className?: string
-}) {
-  return (
-    <div
-      className={`min-w-0 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm ${className}`}
-    >
-      {children}
-    </div>
-  )
-}
-
-function CardHeader({
-  title,
-  description,
-  icon,
-}: {
-  title: string
-  description: string
-  icon: ReactNode
-}) {
-  return (
-    <div className="flex min-w-0 items-start justify-between gap-4">
-      <div className="min-w-0">
-        <h2 className="break-words text-xl font-semibold tracking-tight">
-          {title}
-        </h2>
-
-        <p className="mt-1 break-words text-sm text-gray-600">
-          {description}
-        </p>
-      </div>
-
-      {icon}
-    </div>
-  )
-}
-
-function IconBadge({
-  icon,
-  className,
-  large = false,
-}: {
-  icon: ReactNode
-  className: string
-  large?: boolean
-}) {
-  return (
-    <div
-      className={`flex shrink-0 items-center justify-center rounded-full ${
-        large
-          ? "h-14 w-14"
-          : "h-12 w-12"
-      } ${className}`}
-    >
-      {icon}
-    </div>
-  )
-}
 
 function Badge({
   children,
@@ -3370,250 +3079,6 @@ function SaveFeedback({
    Decision Health Score Badge And Requirement Item Components
 ========================= */
 
-function HealthItem({
-  title,
-  description,
-  value,
-  complete,
-  muted = false,
-  optional = false,
-}: {
-  title: string
-  description?: string
-  value: string
-  complete: boolean
-  muted?: boolean
-  optional?: boolean
-}) {
-  return (
-    <div
-      className={`rounded-xl border px-4 py-3 ${getHealthItemClass(
-        complete,
-        muted,
-        optional
-      )}`}
-    >
-      <p className="text-sm text-gray-500">
-        {title}
-      </p>
-
-      <p className="mt-1 text-sm font-semibold">
-        {value}
-      </p>
-      {description && <p className="mt-1 text-xs leading-5 text-gray-500">{description}</p>}
-    </div>
-  )
-}
-
-function getHealthItemClass(
-  complete: boolean,
-  muted: boolean,
-  optional: boolean
-) {
-  if (muted || optional) {
-    if (optional && complete && !muted) {
-      return "border-[var(--decisionate-brand-primary-ring)] bg-[var(--decisionate-brand-primary-soft)]"
-    }
-
-    return "border-gray-200 bg-gray-50"
-  }
-
-  return complete
-    ? "border-green-200 bg-green-50"
-    : "border-amber-200 bg-amber-50"
-}
-
-function HealthLevelBadge({
-  statusLabel,
-}: {
-  statusLabel: DecisionHealthLabel
-}) {
-  return (
-    <span
-      className={`rounded-full border px-2 py-1 text-xs font-medium ${getHealthBadgeClass(
-        statusLabel
-      )}`}
-    >
-      {statusLabel}
-    </span>
-  )
-}
-
-function getHealthIconClass(
-  statusLabel: DecisionHealthLabel
-) {
-  if (statusLabel === archivedDecisionHealthLabel) {
-    return "bg-gray-100 text-gray-600"
-  }
-
-  if (statusLabel === healthyDecisionHealthLabel) {
-    return "bg-green-50 text-green-600"
-  }
-
-  if (statusLabel === inProgressDecisionHealthLabel) {
-    return "bg-[var(--decisionate-brand-primary-soft)] text-[var(--decisionate-brand-primary-text)]"
-  }
-
-  if (statusLabel === cancelledDecisionHealthLabel) {
-    return "bg-red-50 text-red-600"
-  }
-
-  if (statusLabel === needsReviewDecisionHealthLabel) {
-    return "bg-amber-50 text-amber-600"
-  }
-
-  return "bg-gray-50 text-gray-600"
-}
-
-function getHealthBadgeClass(
-  statusLabel: DecisionHealthLabel
-) {
-  if (statusLabel === archivedDecisionHealthLabel) {
-    return "border-gray-200 bg-gray-50 text-gray-600"
-  }
-
-  if (statusLabel === healthyDecisionHealthLabel) {
-    return "border-green-200 bg-green-50 text-green-700"
-  }
-
-  if (statusLabel === needsReviewDecisionHealthLabel) {
-    return "border-amber-200 bg-amber-50 text-amber-700"
-  }
-
-  if (statusLabel === inProgressDecisionHealthLabel) {
-    return "border-[var(--decisionate-brand-primary-ring)] bg-[var(--decisionate-brand-primary-soft)] text-[var(--decisionate-brand-primary-text)]"
-  }
-
-  if (statusLabel === cancelledDecisionHealthLabel) {
-    return "border-red-200 bg-red-50 text-red-700"
-  }
-
-  return "border-gray-200 bg-gray-50 text-gray-700"
-}
-
-function getHealthProgressClass(
-  statusLabel: DecisionHealthLabel,
-  score: number
-) {
-  if (statusLabel === archivedDecisionHealthLabel) {
-    return "bg-gray-400"
-  }
-
-  return score === 100
-    ? "bg-green-500"
-    : "bg-amber-500"
-}
-
-function getHealthScoreDisplay(
-  statusLabel: DecisionHealthLabel,
-  score: number
-) {
-  return statusLabel === archivedDecisionHealthLabel
-    ? "Archived Record"
-    : `${score}% Complete`
-}
-
-function getHealthRequirementDisplay(
-  statusLabel: DecisionHealthLabel,
-  completedItems: number,
-  totalItems: number
-) {
-  return statusLabel === archivedDecisionHealthLabel
-    ? "Historical decision record"
-    : `${completedItems} of ${totalItems} requirements completed`
-}
-
-/* =========================
-   Decision Timeline Event Row Component
-========================= */
-
-function TimelineEvent({
-  color,
-  title,
-  date,
-  actor,
-  titleClassName = "",
-}: {
-  color: string
-  title: string
-  date: string
-  actor?: string | null
-  titleClassName?: string
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <div
-        className={`mt-1 h-3 w-3 rounded-full ${color}`}
-      />
-
-      <div>
-        <p className={`font-medium ${titleClassName}`}>
-          {title}
-        </p>
-
-        <p className="text-sm text-gray-500">
-          {date}
-        </p>
-
-        <p className="text-xs text-gray-400">
-          By {actor || "workspace user"}
-        </p>
-      </div>
-    </div>
-  )
-}
-
-/* =========================
-   Decision Timeline Fallback And Activity Styling Helpers
-========================= */
-
-function FallbackTimeline({
-  decision,
-}: {
-  decision: DecisionRecord
-}) {
-  return (
-    <>
-      <TimelineEvent
-        color="bg-[var(--decisionate-brand-primary)]"
-        title="Decision created"
-        date={formatActivityDateTime(
-          decision.created_at
-        )}
-      />
-
-      {decision.review_date && (
-        <TimelineEvent
-          color="bg-amber-500"
-          title="Review scheduled"
-          date={formatActivityDateTime(
-            decision.review_date
-          )}
-          titleClassName="text-amber-700"
-        />
-      )}
-
-      {hasRecordedOutcome(decision) && (
-        <TimelineEvent
-          color="bg-green-500"
-          title="Outcome recorded"
-          date="—"
-          titleClassName="text-green-700"
-        />
-      )}
-
-      {decision.lessons_learned && (
-      <TimelineEvent
-          color="bg-[var(--decisionate-brand-accent)]"
-          title="Learning captured"
-          date="—"
-          titleClassName="text-[var(--decisionate-brand-accent-text)]"
-        />
-      )}
-    </>
-  )
-}
-
 function getSaveButtonClass(disabled: boolean) {
   return `w-full rounded-lg border px-4 py-2 font-medium transition sm:w-36 ${
     disabled
@@ -3646,52 +3111,6 @@ function formatDecisionDatasetLabel(
     )
 
   return `${dataset.file_name} (${sourceDetails.label})`
-}
-
-/* =========================
-   Decision Timeline Date Formatting Helper For Activity Audit Readability
-========================= */
-
-function formatActivityDateTime(
-  value: string
-) {
-  const date = getDecisionDateValue(value)
-
-  if (!date) {
-    return "Unknown time"
-  }
-
-  return date.toLocaleString(
-    undefined,
-    {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }
-  )
-}
-
-function getDecisionDateValue(
-  value?: string | null
-) {
-  if (!value) {
-    return null
-  }
-
-  const date = new Date(value)
-
-  return Number.isNaN(date.getTime())
-    ? null
-    : date
-}
-
-function formatDecisionDate(
-  value?: string | null
-) {
-  return (
-    getDecisionDateValue(value)
-      ?.toLocaleDateString() ??
-    "Unknown date"
-  )
 }
 
 function getDateInputValueFromToday(days: number) {

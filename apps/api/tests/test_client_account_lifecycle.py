@@ -176,15 +176,15 @@ class ClientAccountLifecycleTests(unittest.TestCase):
             self.assertEqual(db.query(WeeklyReportPreference).one().enabled, 1)
 
     def test_existing_workspaces_default_to_active_after_schema_upgrade(self):
-        from app import main
+        from app.db import legacy_schema
         legacy = create_engine("sqlite:///:memory:")
         self.addCleanup(legacy.dispose)
         with legacy.begin() as connection:
             connection.execute(text("CREATE TABLE organizations (id INTEGER PRIMARY KEY, name VARCHAR, owner_user_id VARCHAR)"))
             connection.execute(text("INSERT INTO organizations VALUES (1, 'Existing client', 'agency:client:existing')"))
-        with patch.object(main, "engine", legacy):
-            main.ensure_organization_branding_columns()
-            main.ensure_organization_branding_columns()
+        with patch.object(legacy_schema, "engine", legacy):
+            legacy_schema.ensure_organization_branding_columns()
+            legacy_schema.ensure_organization_branding_columns()
         with legacy.connect() as connection:
             self.assertEqual(connection.execute(text("SELECT is_paused FROM organizations WHERE id=1")).scalar(), 0)
 

@@ -1,6 +1,4 @@
-import ast
 import json
-from pathlib import Path
 import unittest
 from datetime import date, timedelta
 from unittest.mock import patch
@@ -9,8 +7,7 @@ import pandas as pd
 
 from fastapi import HTTPException
 from sqlalchemy import create_engine, text
-from app.db.database import get_table_columns
-
+from app.db import legacy_schema
 from app.db.models import AppUser, Organization, WeeklyReportPreference
 from app.infrastructure import analysis_worker
 from app.modules.alerts import router as alerts
@@ -517,36 +514,29 @@ class WeeklyReportSettingsTests(unittest.TestCase):
         self.assertEqual(report["findings"][0]["observations"], expected)
 
     def test_startup_migration_copies_only_same_workspace_legacy_settings_once(self):
-        source = Path(__file__).resolve().parents[1] / "app/main.py"
-        function = next(node for node in ast.parse(source.read_text()).body
-                        if isinstance(node, ast.FunctionDef) and node.name == "ensure_weekly_report_delivery_columns")
         engine = create_engine("sqlite://")
         self.addCleanup(engine.dispose)
+        self.enterContext(patch.object(legacy_schema, "engine", engine))
         with engine.begin() as connection:
             connection.execute(text("CREATE TABLE weekly_report_preferences (id INTEGER PRIMARY KEY, workspace_id TEXT, enabled INTEGER, delivery_day TEXT, business_report_id TEXT)"))
             connection.execute(text("CREATE TABLE business_reports (id TEXT PRIMARY KEY, workspace_id TEXT, definition TEXT)"))
             connection.execute(text("INSERT INTO business_reports VALUES ('saved', 'owner', :definition)"), {"definition": json.dumps(fixtures.definition())})
             connection.execute(text("INSERT INTO weekly_report_preferences VALUES (1, 'owner', 1, 'friday', 'saved'), (2, 'other', 1, 'monday', 'saved')"))
-        namespace = {"engine": engine, "text": text, "get_table_columns": get_table_columns}
-        exec(compile(ast.Module(body=[function], type_ignores=[]), str(source), "exec"), namespace)
-        migrate = namespace[function.name]
-        migrate()
+        legacy_schema.ensure_weekly_report_delivery_columns()
         with engine.begin() as connection:
             records = connection.execute(text("SELECT weekly_report_definition, enabled, delivery_day FROM weekly_report_preferences ORDER BY id")).all()
             self.assertEqual(json.loads(records[0][0]), fixtures.definition())
             self.assertEqual(records[0][1:], (1, "friday"))
             self.assertIsNone(records[1][0])
             connection.execute(text("UPDATE business_reports SET definition = '{}'"))
-        migrate()
+        legacy_schema.ensure_weekly_report_delivery_columns()
         with engine.begin() as connection:
             self.assertEqual(json.loads(connection.execute(text("SELECT weekly_report_definition FROM weekly_report_preferences WHERE id=1")).scalar()), fixtures.definition())
 
     def test_startup_migration_enables_untouched_reports_but_preserves_explicit_pauses(self):
-        source = Path(__file__).resolve().parents[1] / "app/main.py"
-        function = next(node for node in ast.parse(source.read_text()).body
-                        if isinstance(node, ast.FunctionDef) and node.name == "ensure_weekly_report_delivery_columns")
         engine = create_engine("sqlite://")
         self.addCleanup(engine.dispose)
+        self.enterContext(patch.object(legacy_schema, "engine", engine))
         with engine.begin() as connection:
             connection.execute(text("""CREATE TABLE weekly_report_preferences (
                 id INTEGER PRIMARY KEY, workspace_id TEXT, enabled INTEGER, delivery_day TEXT,
@@ -558,14 +548,11 @@ class WeeklyReportSettingsTests(unittest.TestCase):
                 (3, 'paused_tested', 0, 'monday', '{}', '["team@example.test"]', 'test_sent'),
                 (4, 'enabled', 1, 'friday', '{}', '["team@example.test"]', 'sent'),
                 (5, 'no_report', 0, 'monday', NULL, NULL, NULL)"""))
-        namespace = {"engine": engine, "text": text, "get_table_columns": get_table_columns}
-        exec(compile(ast.Module(body=[function], type_ignores=[]), str(source), "exec"), namespace)
-        migrate = namespace[function.name]
-        migrate()
+        legacy_schema.ensure_weekly_report_delivery_columns()
         with engine.begin() as connection:
             rows = connection.execute(text("SELECT enabled, delivery_settings_configured, delivery_day FROM weekly_report_preferences ORDER BY id")).all()
             self.assertEqual(rows, [(1, 0, "monday"), (0, 1, "friday"), (0, 1, "monday"), (1, 1, "friday"), (0, 0, "monday")])
             connection.execute(text("UPDATE weekly_report_preferences SET enabled=0, delivery_settings_configured=1 WHERE id=1"))
-        migrate()
+        legacy_schema.ensure_weekly_report_delivery_columns()
         with engine.begin() as connection:
             self.assertEqual(connection.execute(text("SELECT enabled FROM weekly_report_preferences WHERE id=1")).scalar(), 0)

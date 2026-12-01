@@ -58,14 +58,15 @@ test("unrecognized ratings do not silently invent a high, medium or low confiden
 
 test("decision confidence is a personal optional rating distinct from review completion and AI interpretation", () => {
   const detail = read("../app/dashboard/decisions/[id]/page.tsx")
+  const review = read("../features/decisions/components/decision-review-checklist.tsx")
   const create = read("../app/dashboard/decisions/new/page.tsx")
-  assert.match(detail, /title="Your confidence in the decision"[\s\S]*?optional/)
+  assert.match(review, /title="Your confidence in the decision"[\s\S]*?optional/)
   assert.match(detail, /aria-label="Your confidence in the decision"\s+aria-describedby="decision-confidence-hint"/)
   assert.match(detail, /<p id="decision-confidence-hint"[^>]*>Your own assessment\. Not calculated from the data and not a statistical confidence level\./)
   assert.match(create, /Your confidence in the decision \(optional\)/)
   assert.match(create, /aria-describedby="new-decision-confidence-hint"/)
   assert.doesNotMatch(detail + create, /title="Confidence"|<Field label="Confidence">|Set confidence to clarify how strong the decision signal is/)
-  const checklist = detail.match(/const healthItems =\s*\[([\s\S]*?)\]/)?.[1]
+  const checklist = review.match(/const healthItems =\s*\[([\s\S]*?)\]/)?.[1]
   assert.ok(checklist)
   assert.doesNotMatch(checklist, /confidence_score/)
 })

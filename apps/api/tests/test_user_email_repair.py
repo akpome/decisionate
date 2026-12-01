@@ -231,6 +231,18 @@ class UserEmailRepairTests(unittest.TestCase):
             self.assertEqual(db.query(AppUser).count(), 0)
             self.assertEqual(db.query(admin.PlatformAdminRole).count(), 0)
 
+    def test_configured_admin_bootstrap_preserves_existing_permissions(self):
+        self.add_user(email="admin@example.test", provider="clerk", subject="user_admin")
+        with patch.dict("os.environ", {"DECISIONATE_PLATFORM_ADMIN_USER_IDS": "user_admin,usr_empty"}):
+            admin.ensure_platform_admin_roles()
+            with self.sessions.begin() as db:
+                db.query(admin.PlatformAdminRole).one().permissions = '["billing"]'
+            admin.ensure_platform_admin_roles()
+        with self.sessions() as db:
+            role = db.query(admin.PlatformAdminRole).one()
+            self.assertEqual(role.user_id, "usr_empty")
+            self.assertEqual(role.permissions, '["billing"]')
+
     def test_nonblocking_repair_lock_rejects_another_operation_without_waiting(self):
         from app.infrastructure.ingestion_jobs import lock_workspace_queue
         db = Mock()

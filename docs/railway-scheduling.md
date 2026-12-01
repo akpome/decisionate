@@ -202,10 +202,11 @@ the new service waits for the existing owner. It does not share the ingestion
 queue, lock or heartbeat. Three queued/running analyses per workspace provide
 backpressure, and scheduling gives waiting workspaces a turn.
 
-Schema initialization runs through the API's existing serialized bootstrap in a
-short-lived subprocess before the supervisor starts. Ordinary queue supervision
-does not import the API or numeric-analysis libraries; each analysis child loads
-its own dependencies. `ANALYSIS_JOB_MEMORY_MB` now budgets the child's resident
+Configure the database pre-deploy command in the [API runbook](../apps/api/DEPLOYMENT.md)
+for both workers. A short-lived analysis subprocess checks the migration ledger
+before the supervisor starts. Ordinary queue supervision does not import the API
+or numeric-analysis libraries; each analysis child loads its own dependencies.
+`ANALYSIS_JOB_MEMORY_MB` now budgets the child's resident
 memory (RAM), not its virtual address space. The supervisor samples Linux
 `/proc/<pid>/status` once per loop and kills the process group on an observed
 budget excess, preserving the job's failure and delivery boundary. This is a

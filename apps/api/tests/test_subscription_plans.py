@@ -1,17 +1,16 @@
 from datetime import timedelta
-import ast
 import os
-from pathlib import Path
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.db import legacy_schema
 from app.db.database import Base
 from app.db.models import Organization, PlatformBillingSettings, WhiteLabelAvailability, WorkspaceSubscription, utc_now
 from app.modules import applications, platform_admin, hosted_portals, white_label_availability
@@ -63,12 +62,9 @@ class SubscriptionPlanTests(unittest.TestCase):
         with engine.begin() as connection:
             connection.execute(text("CREATE TABLE platform_billing_settings (id INTEGER PRIMARY KEY, professional_monthly_price_cents INTEGER, agency_monthly_price_cents INTEGER)"))
             connection.execute(text("INSERT INTO platform_billing_settings VALUES (1, 1234, 5678)"))
-        tree = ast.parse((Path(__file__).parents[1] / "app/main.py").read_text())
-        function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "ensure_platform_billing_columns")
-        namespace = {"engine": engine, "text": text, "get_table_columns": lambda connection, name: {col["name"] for col in inspect(connection).get_columns(name)}}
-        exec(compile(ast.Module(body=[function], type_ignores=[]), "pricing-migration", "exec"), namespace)
-        namespace["ensure_platform_billing_columns"]()
-        namespace["ensure_platform_billing_columns"]()
+        with patch.object(legacy_schema, "engine", engine):
+            legacy_schema.ensure_platform_billing_columns()
+            legacy_schema.ensure_platform_billing_columns()
         with engine.connect() as connection:
             row = connection.execute(text("SELECT * FROM platform_billing_settings")).mappings().one()
         self.assertEqual(row["professional_monthly_price_cents"], 1234)

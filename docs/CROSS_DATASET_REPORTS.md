@@ -512,9 +512,10 @@ reconnect using the job URL. The worker rejects source revisions changing during
 calculation instead of mixing different versions into a report. Queued weekly
 jobs freeze their reporting date, preserve the three-year seasonal lookback,
 and cannot silently use changed preferences or send an expired reporting week.
-Schema bootstrap runs in a short-lived subprocess. Ordinary queue supervision
-does not retain the API or numerical libraries, and error monitoring is
-initialized separately in the persistent supervisor.
+Versioned database upgrades run in the deployment's migration step. A
+short-lived subprocess checks the schema revision before analysis can start.
+Ordinary queue supervision does not retain the API or numerical libraries, and
+error monitoring is initialized separately in the persistent supervisor.
 Unexpected exits record the child return code and last job phase; the customer
 interruption message is not a diagnosis of memory exhaustion. Reloads preserve
 failed-job state; a deliberate new preview is required to retry.

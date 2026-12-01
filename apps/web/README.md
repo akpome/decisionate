@@ -41,3 +41,10 @@ docker build \
 ```
 
 For shared dashboard links to work in deployment, the API must also allow the deployed web origin in `CORS_ALLOWED_ORIGINS`.
+
+## Browser regression tests
+
+Run `npx playwright-core install chromium`, then `npm run test:browser`.
+The decision browser fixture mounts the real decision page in Chromium with
+test workspace and API responses. It does not require Clerk credentials or a
+real database.

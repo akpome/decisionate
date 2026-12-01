@@ -3,7 +3,6 @@
 
 import argparse
 import ctypes
-from importlib import import_module
 import logging
 import os
 from pathlib import Path
@@ -44,7 +43,16 @@ def main():
         configure_error_monitoring()
         execute_job(args.job_id)
     else:
-        import_module("app.main")  # Initialize the schema once, not for every job.
+        from app.db.schema_migrations import prepare_runtime_schema
+        from app.security.config import validate_production_security_configuration
+        from app.application_context import validate_applications
+        from app.infrastructure.monitoring import configure_error_monitoring
+        from app.modules.marketing.hooks import install_marketing_hooks
+        validate_production_security_configuration()
+        validate_applications()
+        configure_error_monitoring()
+        prepare_runtime_schema()
+        install_marketing_hooks()
         run_worker(str(Path(__file__).resolve()), once=args.once)
 
 

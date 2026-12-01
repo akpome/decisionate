@@ -1,5 +1,3 @@
-import ast
-from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
 from uuid import uuid4
@@ -10,6 +8,7 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.db import legacy_schema
 from app.db.database import Base
 from app.db.models import Dataset
 from app.modules.decisions import router
@@ -329,13 +328,9 @@ class DecisionCreationMigrationTests(unittest.TestCase):
         Decision.__table__.create(engine, checkfirst=True)
         DecisionCreationRequest.__table__.create(engine, checkfirst=True)
         DecisionCreationRequest.__table__.create(engine, checkfirst=True)
-        source = ast.parse((Path(__file__).parents[1] / "app/main.py").read_text())
-        function = next(node for node in source.body if isinstance(node, ast.FunctionDef) and node.name == "ensure_decision_optional_columns")
-        namespace = {"engine": engine, "text": text,
-                     "get_table_columns": lambda connection, table: {item["name"] for item in inspect(connection).get_columns(table)}}
-        exec(compile(ast.Module(body=[function], type_ignores=[]), "decision_migration", "exec"), namespace)
-        namespace[function.name]()
-        namespace[function.name]()
+        with patch.object(legacy_schema, "engine", engine):
+            legacy_schema.ensure_decision_optional_columns()
+            legacy_schema.ensure_decision_optional_columns()
         with engine.connect() as connection:
             row = connection.execute(text("SELECT title, action, creation_request_key FROM decisions")).one()
             self.assertEqual(tuple(row), ("Keep the chosen action", "Keep the chosen action", None))

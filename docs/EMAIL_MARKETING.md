@@ -14,7 +14,7 @@
 
 ## Database Rollout
 
-Back up the database first. The API's existing serialized startup schema bootstrap creates these additive tables. For an explicit pre-deployment migration, from `apps/api`:
+Back up the database first. The [versioned database migration](../apps/api/DEPLOYMENT.md) creates these tables. The following marketing-only commands are also available from `apps/api`:
 
 ```sh
 python scripts/migrate_marketing.py

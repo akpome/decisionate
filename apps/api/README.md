@@ -537,8 +537,9 @@ automated tests do not replace acceptance testing against the deployed services.
 ### API and Worker
 
 1. Back up PostgreSQL and object storage, and verify a restore into a separate
-   environment before deployment. Database bootstrap changes run at startup
-   under a PostgreSQL lock; they are not a substitute for a backup.
+   environment before deployment. Configure the versioned database migration
+   step in [the deployment runbook](DEPLOYMENT.md) before requiring the
+   API and workers to start without database upgrades.
 2. Configure `APP_ENV=production`, a PostgreSQL `DATABASE_URL`, HTTPS web/API
    URLs, explicit `CORS_ALLOWED_ORIGINS`, Clerk JWKS verification, encrypted OAuth
    token storage, R2/S3 credentials, email delivery, and `SENTRY_DSN`. The API

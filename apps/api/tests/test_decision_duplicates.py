@@ -1,7 +1,5 @@
-import ast
 from datetime import datetime
 import json
-from pathlib import Path
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -12,6 +10,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.db import legacy_schema
 from app.db.database import Base
 from app.db.models import Dataset
 from app.modules.ai.schemas import AIAnalysis
@@ -299,12 +298,9 @@ class DecisionDuplicateTests(unittest.TestCase):
             self.assertEqual({item.decision_id for item in db.query(DecisionActivity)}, {first, second})
 
     def test_bootstrap_runs_the_shared_repair_inside_a_transaction(self):
-        source = ast.parse((Path(__file__).parents[1] / "app/main.py").read_text())
-        function = next(node for node in source.body if isinstance(node, ast.FunctionDef) and node.name == "ensure_canonical_decisions")
-        namespace = {"engine": self.engine}
-        exec(compile(ast.Module(body=[function], type_ignores=[]), "duplicate_bootstrap", "exec"), namespace)
         first, second = self.seed_pair()
-        namespace[function.name]()
-        namespace[function.name]()
+        with patch.object(legacy_schema, "engine", self.engine):
+            legacy_schema.ensure_canonical_decisions()
+            legacy_schema.ensure_canonical_decisions()
         with self.Session() as db:
             self.assertEqual(db.get(DecisionDuplicate, second).canonical_id, first)

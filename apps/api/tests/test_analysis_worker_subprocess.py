@@ -76,7 +76,9 @@ class AnalysisWorkerSubprocessTests(unittest.TestCase):
 
     def test_real_child_completes_budget_plan_without_api_process_or_ai(self):
         from tests.test_budget_planner import observations, definition
-        from datetime import date, timedelta
+        from datetime import datetime, timedelta
+        from zoneinfo import ZoneInfo
+        from app.modules.correlation.catalog import reporting_timezone
 
         with tempfile.TemporaryDirectory() as directory:
             url = "sqlite:///" + str(Path(directory) / "budget.db")
@@ -84,7 +86,7 @@ class AnalysisWorkerSubprocessTests(unittest.TestCase):
             self.addCleanup(engine.dispose)
             Decision.metadata.create_all(engine)
             sessions = sessionmaker(bind=engine)
-            today = date.today()
+            today = datetime.now(ZoneInfo(reporting_timezone())).date()
             monday = today - timedelta(days=today.weekday())
             dates = pd.date_range(end=monday - timedelta(days=7), periods=156, freq="W-MON")
             spend, outcome = observations()

@@ -3,7 +3,6 @@
 
 import argparse
 import ctypes
-from importlib import import_module
 import logging
 import os
 from pathlib import Path
@@ -33,7 +32,12 @@ def main():
         if os.getppid() != args.parent_pid:
             return
     if args.bootstrap:
-        import_module("app.main")
+        from app.db.schema_migrations import prepare_runtime_schema
+        from app.security.config import validate_production_security_configuration
+        from app.application_context import validate_applications
+        validate_production_security_configuration()
+        validate_applications()
+        prepare_runtime_schema()
         return
     if args.job_id or args.decision_id:
         from app.security.config import validate_production_security_configuration
@@ -52,7 +56,7 @@ def main():
         from app.db.database import engine
         if engine.dialect.name != "postgresql":
             raise RuntimeError("The durable analysis worker requires PostgreSQL.")
-        # Release the API/bootstrap imports before starting the persistent supervisor.
+        # Release the schema upgrade imports before starting the persistent supervisor.
         subprocess.run([sys.executable, "-B", str(Path(__file__).resolve()), "--bootstrap",
                         "--parent-pid", str(os.getpid())], check=True, env=child_environment())
         from app.infrastructure.monitoring import configure_error_monitoring

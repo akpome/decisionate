@@ -14,6 +14,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app import main
+from app.db import legacy_schema
 from app.db.database import Base
 from app.db.models import AppUser, AuthIdentity, Organization, OrganizationInvite, OrganizationMember, WorkspaceApplication, WorkspaceSubscription, utc_now
 from app.modules import auth_context, platform_admin, workspace_lifecycle
@@ -437,9 +438,9 @@ class ClientInvitationFlowTests(unittest.TestCase):
         with legacy.begin() as connection:
             connection.execute(text("CREATE TABLE organization_invites (id INTEGER PRIMARY KEY, status VARCHAR)"))
             connection.execute(text("INSERT INTO organization_invites VALUES (1, 'pending')"))
-        with patch.object(main, "engine", legacy):
-            main.ensure_organization_invite_email_columns()
-            main.ensure_organization_invite_email_columns()
+        with patch.object(legacy_schema, "engine", legacy):
+            legacy_schema.ensure_organization_invite_email_columns()
+            legacy_schema.ensure_organization_invite_email_columns()
         with legacy.connect() as connection:
             row = connection.execute(text("SELECT status, email_status, email_sent_at FROM organization_invites")).one()
             self.assertEqual(tuple(row), ("pending", None, None))
