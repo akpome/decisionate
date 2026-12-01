@@ -135,10 +135,10 @@ test("workspace ownership changes refresh the shell without changing the workspa
   assert.match(access, /forceRefresh: accessRefreshKey > 0/)
 })
 
-test("refocusing a report keeps its builder mounted while rechecking access to the same workspace", async () => {
+function analysisPageHarness(tool) {
   const window = new EventTarget(), state = [], effects = [], scheduled = [], reads = []
   let activeWorkspaceId = "agency", stateIndex = 0, effectIndex = 0
-  const user = { id: "agency" }, ReportWorkspace = () => null
+  const user = { id: "agency" }, Workspace = () => null
   const clerk = { useUser: () => ({ user, isLoaded: true }) }
   function load(path, imports) {
     const loaded = { exports: {} }
@@ -169,38 +169,60 @@ test("refocusing a report keeps its builder mounted while rechecking access to t
     "@/lib/use-active-workspace": { useActiveWorkspace: () => ({ activeWorkspaceId }) },
     "@/lib/workspace-context": { workspaceAccessChangedEvent: "decisionate:workspace-access-changed", setActiveWorkspaceId: assert.fail },
   })
-  const { default: ReportPage } = load("../features/reports/report-page.tsx", {
-    "@clerk/nextjs": clerk, "@/lib/use-workspace-access": access,
-    "@/features/reports/report-workspace": { ReportWorkspace },
+  const { default: Page } = load(tool.kind ? "../features/performance/performance-page.tsx" : "../features/reports/report-page.tsx", {
+    "@clerk/nextjs": clerk, "@/lib/use-workspace-access": access, "@/lib/use-active-workspace": { useActiveWorkspace: () => ({ activeWorkspaceId }) },
+    "@/features/reports/report-workspace": { ReportWorkspace: Workspace },
+    "./performance-workspace": { PerformanceWorkspace: Workspace },
   })
   function render() {
     stateIndex = effectIndex = 0
-    const element = ReportPage({})
+    const element = Page(tool)
     for (const run of scheduled.splice(0)) run()
     return element
   }
-  assert.equal(render().props.children, "Loading workspace...")
-  reads.shift().resolve([own]); await setImmediate()
-  const initial = render()
-  assert.equal(initial.type, ReportWorkspace)
-  assert.equal(initial.props.canSave, true)
 
-  window.dispatchEvent(new Event("focus"))
-  render()
-  const pending = render()
-  assert.equal(pending.type, ReportWorkspace)
-  assert.equal(pending.key, initial.key)
-  assert.equal(pending.props.canManage, initial.props.canManage)
-  const refresh = reads.shift()
-  assert.equal(refresh.options.forceRefresh, true)
-  refresh.resolve([]); await setImmediate()
-  assert.equal(render().props.canSave, false)
+  return { window, reads, render, Workspace, switchWorkspace: id => { activeWorkspaceId = id } }
+}
 
-  activeWorkspaceId = "another-workspace"
-  assert.equal(render().props.children, "Loading workspace...")
-  reads.shift().resolve([{ ...own, owner_user_id: activeWorkspaceId }]); await setImmediate()
-  assert.notEqual(render().key, initial.key)
-})
+for (const [name, tool] of [
+  ["Compare metrics (multi-dataset)", {}],
+  ["Compare metrics (single dataset)", { scope: "single" }],
+  ["Business impact", { impactPage: true }],
+  ["Return on spend", { kind: "return" }],
+  ["Profitability", { kind: "profit" }],
+  ["Customer retention", { kind: "retention" }],
+  ["Sales conversion", { kind: "conversion" }],
+  ["Cash flow planning", { kind: "cashflow" }],
+]) {
+  test(`${name} stays mounted on focus without reusing permissions across workspaces`, async () => {
+    const { window, reads, render, Workspace, switchWorkspace } = analysisPageHarness(tool)
+    assert.equal(render().props.children, "Loading workspace...")
+    reads.shift().resolve([own]); await setImmediate()
+    const initial = render()
+    assert.equal(initial.type, Workspace)
+    assert.equal(initial.props.canSave, true)
+
+    window.dispatchEvent(new Event("focus"))
+    render()
+    const pending = render()
+    assert.equal(pending.type, Workspace)
+    assert.equal(pending.key, initial.key)
+    assert.equal(pending.props.canManage, initial.props.canManage)
+    const refresh = reads.shift()
+    assert.equal(refresh.options.forceRefresh, true)
+    refresh.resolve([]); await setImmediate()
+    const refreshed = render()
+    assert.equal(refreshed.key, initial.key)
+    assert.equal(refreshed.props.canSave, false)
+
+    switchWorkspace("another-workspace")
+    assert.equal(render().props.children, "Loading workspace...")
+    reads.shift().resolve([{ ...own, owner_user_id: "another-workspace" }]); await setImmediate()
+    const switched = render()
+    assert.notEqual(switched.key, initial.key)
+    assert.equal(switched.props.workspaceId, "another-workspace")
+  })
+}
 
 test("workspace status refresh bypasses cached records for agency-initiated removals", async () => {
   let record = { ...client, role: "client_owner", agency_removed: false }, pending, loaded, invalidated
