@@ -60,6 +60,7 @@ class PerformanceCalculationTests(unittest.TestCase):
             report = calculate(sources, definition(kind="profit", items=[item]))
             self.assertFalse(report["rows"][0]["ready"])
             self.assertIsNone(report["rows"][0]["money_left"])
+
     def test_return_uses_ratio_of_totals_not_mean_of_row_ratios(self):
         source = frames()
         source[1][1]["ad_spend"] = [1, 49, 100]

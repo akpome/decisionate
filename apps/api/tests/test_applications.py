@@ -223,8 +223,6 @@ class ApplicationIsolationTests(unittest.TestCase):
                     self.assertEqual(denied.exception.status_code, expected)
 
     def test_ingestion_result_from_personal_scope_is_not_visible_in_other_workspace(self):
-        import asyncio
-        from app.db.models import DataIngestionJob
         from app.modules.datasets import router as datasets
 
         with self.Session() as db:
@@ -239,6 +237,43 @@ class ApplicationIsolationTests(unittest.TestCase):
                 asyncio.run(datasets.get_ingestion_job(None, 123))
             self.assertEqual(missing.exception.status_code, 404)
             self.assertEqual(asyncio.run(datasets.get_ingestion_job(None, 123))["result"], {"fixture": "personal-result"})
+
+    def test_decision_export_contains_only_records_for_the_authorized_workspace(self):
+        from app.modules.decisions import router as decisions
+        from app.modules.decisions.models import Decision
+
+        headers = self.headers(subject="export-owner", email="export-owner@example.test")
+        user = self.client.get("/identity", headers=headers).json()["user"]
+        with self.Session() as db:
+            client = Organization(name="Client", owner_user_id="agency:client:example",
+                                  managing_agency_workspace_id="agency")
+            db.add(client)
+            db.flush()
+            db.add(OrganizationMember(organization_id=client.id, clerk_user_id=user, role="client_owner"))
+            for scope, title in [(None, "Personal fixture"), (client.owner_user_id, "Client fixture"), ("other", "Other fixture")]:
+                db.add(Decision(clerk_user_id=user, workspace_id=scope, title=title, action="Review", dataset_id=1))
+            db.commit()
+        application = FastAPI()
+        application.include_router(decisions.router)
+        with TestClient(application) as http, patch.object(decisions, "SessionLocal", self.Session):
+            for scope, title in [(user, "Personal fixture"), (client.owner_user_id, "Client fixture")]:
+                response = http.get("/decisions/export?format=json", headers={**headers, "X-Workspace-Id": scope})
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual([row["title"] for row in response.json()], [title])
+            denied = http.get("/decisions/export?format=csv", headers={**headers, "X-Workspace-Id": "other"})
+            self.assertEqual(denied.status_code, 403)
+            self.assertNotIn("Other fixture", denied.text)
+
+    def test_signed_token_must_have_valid_expiry_signature_and_configured_audience(self):
+        claims = {"sub": "fixture", "exp": int(time.time()) + 60, "iss": "https://ca.identity.test", "aud": "ca-api"}
+        for change, omit, signer in [({"exp": int(time.time()) - 60}, (), DEFAULT_APPLICATION_ID),
+                                      ({}, ("exp",), DEFAULT_APPLICATION_ID), ({"aud": "other"}, (), DEFAULT_APPLICATION_ID),
+                                      ({}, (), "decisionate-ai")]:
+            token = jwt.encode({k: v for k, v in (claims | change).items() if k not in omit},
+                               self.keys[signer], algorithm="RS256")
+            with self.assertRaises(HTTPException) as denied:
+                auth_context.verify_clerk_bearer_token("Bearer " + token)
+            self.assertEqual(denied.exception.status_code, 401)
 
     def test_token_for_other_issuer_cannot_be_used_with_application_header_or_origin(self):
         headers = self.headers()

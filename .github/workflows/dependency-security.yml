@@ -78,3 +78,32 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: none
       - uses: github/codeql-action/analyze@v4
+        with:
+          output: ${{ runner.temp }}/codeql-results
+      - name: Record static-analysis findings for operator triage
+        env:
+          RESULTS: ${{ runner.temp }}/codeql-results
+        run: |
+          python - <<'PY'
+          import collections, json, os
+          from pathlib import Path
+          counts = collections.Counter()
+          reports = list(Path(os.environ["RESULTS"]).glob("*.sarif"))
+          if not reports:
+              raise SystemExit("Missing CodeQL results")
+          for report in reports:
+              for run in json.loads(report.read_text())["runs"]:
+                  driver = run["tool"]["driver"]
+                  components = [driver, *run["tool"].get("extensions", [])]
+                  scores = {rule["id"]: rule.get("properties", {}).get("security-severity", "unrated")
+                            for component in components for rule in component.get("rules", [])}
+                  for item in run.get("results", []):
+                      counts[(item["ruleId"], scores.get(item["ruleId"], "unrated"))] += 1
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print("CodeQL findings by rule and severity (review before releasing):", file=summary)
+              for (rule, score), count in sorted(counts.items()):
+                  print(f"- {rule} (severity {score}): {count}", file=summary)
+                  print(f"{rule} (severity {score}): {count}")
+              print(f"Total results: {sum(counts.values())}", file=summary)
+              print(f"Total results: {sum(counts.values())}")
+          PY
