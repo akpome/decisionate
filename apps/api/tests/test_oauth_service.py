@@ -5,7 +5,10 @@ import os
 import types
 import unittest
 from datetime import datetime, timedelta
+from io import BytesIO
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlparse
+from urllib.request import Request
 from unittest.mock import patch
 
 from cryptography.fernet import Fernet
@@ -43,6 +46,17 @@ from app.modules.datasets.services.scheduling import (
 
 
 class OAuthAndSchedulingTests(unittest.TestCase):
+    def test_token_failure_identifies_known_errors_without_exposing_provider_body(self):
+        url = "https://example.test/token"
+        for code, expected in (("invalid_grant", ": invalid_grant"), ("private-marker", "")):
+            error = HTTPError(url, 400, "Bad request", {}, BytesIO(json.dumps({
+                "error": code, "error_description": "private-marker",
+            }).encode()))
+            with self.subTest(code=code), patch("app.modules.oauth.service.urlopen", side_effect=error), \
+                    self.assertRaises(OAuthTokenExchangeError) as failure:
+                read_token_response("google_ads", Request(url), "token exchange")
+            self.assertEqual(str(failure.exception), f"OAuth token exchange failed with HTTP 400{expected}")
+
     def test_sage_business_selection_requires_a_choice_for_multiple_businesses(self):
         config = apply_sage_business_selection(
             {},

@@ -1,16 +1,10 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-11-29",
-  "base_git_revision": "4e76eafae6e70e1581eded52b9735b3ff8e0138a",
+  "base_git_revision": "a3d26e9d888cf0e7faa579cc7842039d22ecaed2",
   "referenced_sources_modified_in_worktree": [
-    "apps/api/app/application_context.py",
-    "apps/api/app/configuration.py",
-    "apps/api/app/modules/auth_context.py",
-    "apps/api/app/modules/datasets/router.py",
-    "apps/api/app/modules/decisions/router.py",
-    "apps/api/app/modules/forecasting/router.py",
-    "apps/api/app/modules/public_dashboard.py",
-    "apps/api/app/modules/reports/decision_reviews.py"
+    "apps/api/app/main.py",
+    "apps/api/app/modules/datasets/router.py"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -22,7 +16,7 @@
     "apps/api/app/infrastructure/email_branding.py": "c2f5e05eedd66552ad77504a84a7654f22c398269ecabdbb2f2e621a6f46ed93",
     "apps/api/app/infrastructure/ingestion_worker.py": "95a0677f2aca032f2a85646b736120de5d76cc3e4a6df24a13364b3a05489063",
     "apps/api/app/infrastructure/readiness.py": "c834ea7e9333ce02ef6b696aff7ca19bfcb698d953383cb1ebc9005364f5e012",
-    "apps/api/app/main.py": "292a5c7c868eb736dc1027d86cf1fef065f5366e2d60fd2db6ad00629711c22f",
+    "apps/api/app/main.py": "e27d2b3d49ec49ba9331fe00d73f7c68970abbca0a37030e6be032b09a026c56",
     "apps/api/app/modules/ai/credits.py": "068d91125d498d9315db9b33c34c9b745c14b654e097fb08d009d81e20deb9ea",
     "apps/api/app/modules/ai/router.py": "59cb0eafc4da4d174943bc531f594cec855098b1c6ecee00d3c6db530bd915cb",
     "apps/api/app/modules/ai/service.py": "745d1211cdec3fbfe39a0c7b0c3f50fe2c6aaca118e44107aa25c53e8ddfebf7",
@@ -43,7 +37,7 @@
     "apps/api/app/modules/correlation/defaults.py": "6f835bc95725d263bec8d1ec296529b6c3500a372e6b37d7c22651ed2feb0f08",
     "apps/api/app/modules/correlation/direction.py": "31ac71f6c0dbc03fab8054c97b02dd84b1ab265683d4b0d8aea6514289973f1b",
     "apps/api/app/modules/correlation/engine.py": "ad042891837b6b7a1e7bc54dea96ca73feef53af0fc4bef797332af0df86eecf",
-    "apps/api/app/modules/datasets/router.py": "de526d8f7131aa33be2c1e0c2c7c90142bb39d5dff24e5400f6ea6e72580b405",
+    "apps/api/app/modules/datasets/router.py": "8c9055b722217df42928877a155bee648a8ba564fc8776615dcb35a789ac3b30",
     "apps/api/app/modules/datasets/schemas.py": "acbff96696289e9b216946c1dfe0775192ef6f0028112f1ae9d652f5a259cde8",
     "apps/api/app/modules/datasets/services/connector_history.py": "855d0e0d7a218b5819b09965859c51a689a0ec29dfe8c12ef372bd15ba9084df",
     "apps/api/app/modules/datasets/services/connector_range_sync.py": "231bba5e0aff328e1cdfa9c93f9a1bbc7164075e9f78f1f8a75022fee6025e02",

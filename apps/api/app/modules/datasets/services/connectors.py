@@ -4,7 +4,9 @@ import base64
 import importlib
 import json
 import logging
+import math
 from datetime import UTC, date, datetime, timedelta
+from email.utils import parsedate_to_datetime
 import re
 from time import sleep
 from urllib.error import HTTPError, URLError
@@ -6221,14 +6223,12 @@ def load_sage_dataframe(
                 headers=request_headers,
                 source_type="sage",
             )
-        except ConnectorUnavailable as business_error:
+        except ConnectorUnavailable:
             logger.warning(
                 "Sage business preflight failed after resource request "
-                "error connection_id=%s resource=%s business_id=%s error=%s",
+                "error connection_id=%s resource=%s",
                 getattr(connection, "id", None),
                 resource_type,
-                business_id,
-                business_error,
             )
             raise ConnectorUnavailable(
                 "Sage could not open the selected business "
@@ -6237,10 +6237,9 @@ def load_sage_dataframe(
             ) from error
         logger.warning(
             "Sage business preflight succeeded after resource request error "
-            "connection_id=%s resource=%s business_id=%s",
+            "connection_id=%s resource=%s",
             getattr(connection, "id", None),
             resource_type,
-            business_id,
         )
         raise ConnectorUnavailable(
             f"{error} Sage object '{resource_path}' could not be loaded "
@@ -7506,6 +7505,24 @@ def _curl_connector_response(url, headers):
     return response, body.decode("utf-8", errors="replace")
 
 
+def _connector_retry_delay(headers, attempt: int, fallback_cap: int) -> float:
+    value = headers.get("Retry-After") if headers else None
+    fallback = min(2 ** attempt, fallback_cap)
+    if not value:
+        return fallback
+    try:
+        seconds = float(value)
+    except (ValueError, TypeError):
+        try:
+            when = parsedate_to_datetime(value)
+            seconds = (when - datetime.now(UTC)).total_seconds()
+        except (TypeError, ValueError, OverflowError):
+            return fallback
+    if not math.isfinite(seconds) or seconds > 60:
+        raise ConnectorUnavailable("Provider requested a longer retry delay. Try syncing later.")
+    return max(0.0, seconds)
+
+
 def connector_json_request(
     url: str,
     headers: dict[str, str],
@@ -7546,10 +7563,9 @@ def connector_json_request_with_headers(
                 # based path below instead of making the connector unusable.
                 logger.warning(
                     "%s browser-compatible request failed; falling back "
-                    "to urllib url=%s error=%s",
+                    "to urllib (%s)",
                     connector_display_name(normalized_source_type),
-                    url,
-                    error,
+                    type(error).__name__,
                 )
             else:
                 response_headers = {
@@ -7568,27 +7584,13 @@ def connector_json_request_with_headers(
                     504,
                 }
                 if retryable and attempt < max_attempts - 1:
-                    retry_after = None
-                    try:
-                        retry_after = float(
-                            response.headers.get("Retry-After")
-                        )
-                    except (AttributeError, TypeError, ValueError):
-                        pass
+                    delay = _connector_retry_delay(response.headers, attempt, 4)
                     logger.warning(
-                        "Sage data request failed; retrying status=%s "
-                        "url=%s request_id=%s attempt=%s",
+                        "Sage data request failed; retrying status=%s attempt=%s",
                         response.status_code,
-                        url,
-                        response.headers.get("x-request-id")
-                        or response.headers.get("x_request_id"),
                         attempt + 1,
                     )
-                    sleep(
-                        max(retry_after, 0)
-                        if retry_after is not None
-                        else min(2 ** attempt, 4)
-                    )
+                    sleep(delay)
                     continue
                 request_id = (
                     response.headers.get("x-request-id")
@@ -7630,16 +7632,7 @@ def connector_json_request_with_headers(
                 and retryable
                 and attempt < max_attempts - 1
             ):
-                retry_after = None
-                try:
-                    retry_after = float(error.headers.get("Retry-After"))
-                except (AttributeError, TypeError, ValueError):
-                    pass
-                sleep(
-                    max(retry_after, 0)
-                    if retry_after is not None
-                    else min(2 ** attempt, 4)
-                )
+                sleep(_connector_retry_delay(error.headers, attempt, 4))
                 continue
             request_id = (
                 error.headers.get("x-request-id")
@@ -7708,16 +7701,7 @@ def connector_json_post_request(
                 and retryable
                 and attempt < max_attempts - 1
             ):
-                retry_after = None
-                try:
-                    retry_after = float(error.headers.get("Retry-After"))
-                except (AttributeError, TypeError, ValueError):
-                    pass
-                sleep(
-                    max(retry_after, 0)
-                    if retry_after is not None
-                    else min(2 ** attempt, 8)
-                )
+                sleep(_connector_retry_delay(error.headers, attempt, 8))
                 continue
             raise ConnectorUnavailable(
                 f"Connector request failed with HTTP {error.code}: "

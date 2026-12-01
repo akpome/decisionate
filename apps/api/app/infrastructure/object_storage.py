@@ -488,11 +488,19 @@ class ObjectStorage:
             credential=credential,
         )
 
+    def _local_destination(self, key: str) -> Path:
+        root = Path(self.config.local_root)
+        destination = root / key
+        if (not key or Path(key).is_absolute() or ".." in Path(key).parts
+                or root.resolve() not in destination.resolve().parents):
+            raise ObjectStorageUnavailable("Invalid local storage destination.")
+        return destination
+
     def put_file(self, local_path: str, key: str | None = None) -> str:
         clean_key = str(key or Path(local_path).name).lstrip("/")
         if not self.is_remote:
             if key:
-                destination = Path(self.config.local_root) / clean_key
+                destination = self._local_destination(key)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 if Path(local_path).resolve() != destination.resolve():
                     shutil.copy2(local_path, destination)
@@ -517,6 +525,8 @@ class ObjectStorage:
 
     def put_directory(self, local_directory: str, key_prefix: str) -> str:
         clean_prefix = key_prefix.strip("/")
+        if not self.is_remote:
+            self._local_destination(key_prefix)
         root = Path(local_directory)
         for path in root.rglob("*"):
             if path.is_file():

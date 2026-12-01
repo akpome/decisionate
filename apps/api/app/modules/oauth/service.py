@@ -207,10 +207,10 @@ def validate_meta_ads_token(payload: dict) -> None:
         with urlopen(request, timeout=20) as response:
             body = response.read().decode("utf-8")
     except HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
+        error.close()
         raise OAuthTokenExchangeError(
             "Meta Ads permission verification failed with HTTP "
-            f"{error.code}: {detail[:240]}"
+            f"{error.code}"
         ) from error
     except (URLError, TimeoutError, OSError) as error:
         raise OAuthTokenExchangeError(
@@ -288,10 +288,10 @@ def get_meta_ads_ad_accounts(access_token: str) -> list[dict]:
             with urlopen(request, timeout=20) as response:
                 body = response.read().decode("utf-8")
         except HTTPError as error:
-            detail = error.read().decode("utf-8", errors="replace")
+            error.close()
             raise OAuthTokenExchangeError(
                 "Meta Ads account discovery failed with HTTP "
-                f"{error.code}: {detail[:240]}"
+                f"{error.code}"
             ) from error
         except (URLError, TimeoutError, OSError) as error:
             raise OAuthTokenExchangeError(
@@ -702,10 +702,10 @@ def get_zoho_books_organizations(
         with urlopen(request, timeout=20) as response:
             body = response.read().decode("utf-8")
     except HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
+        error.close()
         raise OAuthTokenExchangeError(
             "Zoho Books organization lookup failed with "
-            f"HTTP {error.code}: {detail[:240]}"
+            f"HTTP {error.code}"
         ) from error
     except (URLError, TimeoutError, OSError) as error:
         raise OAuthTokenExchangeError(
@@ -1136,6 +1136,21 @@ def build_token_request(
     )
 
 
+def _token_error_suffix(body: str) -> str:
+    # Provider descriptions may contain identifiers, authorization codes or URLs.
+    try:
+        payload = json.loads(body)
+    except (ValueError, RecursionError):
+        return ""
+    code = payload.get("error") if isinstance(payload, dict) else None
+    if isinstance(code, str) and code in {
+        "invalid_client", "invalid_grant", "invalid_request", "invalid_scope", "invalid_code",
+        "access_denied", "unauthorized_client", "unsupported_grant_type", "temporarily_unavailable",
+    }:
+        return f": {code}"
+    return ""
+
+
 def read_token_response(
     source_type: str,
     request: Request,
@@ -1207,16 +1222,17 @@ def read_token_response(
 
             raise OAuthTokenExchangeError(
                 f"OAuth {operation} failed with HTTP "
-                f"{last_status}: {last_body[:240]}"
+                f"{last_status}{_token_error_suffix(last_body[:4096])}"
             )
 
     try:
         with urlopen(request, timeout=20) as response:
             return response.read().decode("utf-8")
     except HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
+        with error:
+            suffix = _token_error_suffix(error.read(4096).decode("utf-8", errors="replace"))
         raise OAuthTokenExchangeError(
-            f"OAuth {operation} failed with HTTP {error.code}: {detail[:240]}"
+            f"OAuth {operation} failed with HTTP {error.code}{suffix}"
         ) from error
     except (URLError, TimeoutError, OSError) as error:
         raise OAuthTokenExchangeError(
@@ -1333,13 +1349,12 @@ def exchange_code(
                 source_type == "zoho_books"
                 and provider_detail.lower() == "invalid_code"
             ):
-                provider_detail = (
-                    "authorization code expired or was already used; "
+                raise OAuthTokenExchangeError(
+                    "Zoho Books token exchange rejected: authorization code expired or was already used; "
                     "start a new authorization and complete it once"
                 )
             raise OAuthTokenExchangeError(
-                f"{source_type.replace('_', ' ').title()} token exchange rejected: "
-                f"{provider_detail[:160]}"
+                f"{source_type.replace('_', ' ').title()} token exchange rejected"
             )
         raise OAuthTokenExchangeError(
             "OAuth provider returned no access token"
@@ -1377,11 +1392,11 @@ def _read_sage_businesses_response(
             if response.status_code < 500:
                 raise OAuthTokenExchangeError(
                     f"Sage business lookup failed with HTTP "
-                    f"{response.status_code}: {response.text[:240]}"
+                    f"{response.status_code}"
                 )
             browser_transport_error = OAuthTokenExchangeError(
                 f"Sage browser-compatible lookup failed with HTTP "
-                f"{response.status_code}: {response.text[:240]}"
+                f"{response.status_code}"
             )
 
     request = Request(
@@ -1399,15 +1414,14 @@ def _read_sage_businesses_response(
         with urlopen(request, timeout=20) as response:
             return response.read().decode("utf-8")
     except HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
+        error.close()
         if error.code in {401, 403}:
             raise OAuthTokenExchangeError(
                 "Sage rejected the stored authorization while loading "
                 "businesses. Reconnect Sage with OAuth."
             ) from error
         raise OAuthTokenExchangeError(
-            f"Sage business lookup failed with HTTP {error.code}: "
-            f"{detail[:240]}"
+            f"Sage business lookup failed with HTTP {error.code}"
         ) from error
     except (URLError, TimeoutError, OSError) as error:
         if browser_transport_error is not None:
@@ -1545,9 +1559,9 @@ def get_freshbooks_businesses(access_token: str) -> list[dict]:
         with urlopen(request, timeout=20) as response:
             body = response.read().decode("utf-8")
     except HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
+        error.close()
         raise OAuthTokenExchangeError(
-            f"FreshBooks account discovery failed with HTTP {error.code}: {detail[:240]}"
+            f"FreshBooks account discovery failed with HTTP {error.code}"
         ) from error
     except (URLError, TimeoutError, OSError) as error:
         raise OAuthTokenExchangeError(
@@ -1709,10 +1723,9 @@ def revoke_oauth_token(
         with urlopen(request, timeout=20):
             return
     except HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
+        error.close()
         raise OAuthTokenExchangeError(
-            f"OAuth token revocation failed with HTTP {error.code}: "
-            f"{detail[:240]}"
+            f"OAuth token revocation failed with HTTP {error.code}"
         ) from error
     except (URLError, TimeoutError, OSError) as error:
         raise OAuthTokenExchangeError(
@@ -1738,9 +1751,9 @@ def get_xero_connections(access_token: str) -> list[dict]:
         with urlopen(request, timeout=20) as response:
             body = response.read().decode("utf-8")
     except HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
+        error.close()
         raise OAuthTokenExchangeError(
-            f"Xero organisation lookup failed with HTTP {error.code}: {detail[:240]}"
+            f"Xero organisation lookup failed with HTTP {error.code}"
         ) from error
     except (URLError, TimeoutError, OSError) as error:
         raise OAuthTokenExchangeError(

@@ -983,13 +983,12 @@ def remove_dataset_file(
         get_object_storage().delete(file_path)
     except FileNotFoundError:
         return
-    except Exception:
+    except Exception as error:
         # Cleanup must never replace the exception that caused the request to
         # fail. The object can be retried or removed by retention cleanup.
         logger.warning(
-            "Unable to remove dataset file during cleanup",
-            extra={"file_path": str(file_path)},
-            exc_info=True,
+            "Unable to remove dataset file during cleanup (%s)",
+            type(error).__name__,
         )
 
 

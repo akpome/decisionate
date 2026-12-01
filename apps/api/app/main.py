@@ -415,12 +415,12 @@ def health():
     try:
         analytics_status = build_analytics_engine_status()
         health_status = "ok"
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError):
         health_status = "degraded"
         analytics_status = {
             "engine": "unavailable",
             "storage_format": "unknown",
-            "error": str(error),
+            "error": "Analytics status could not be checked.",
         }
 
     return JSONResponse(

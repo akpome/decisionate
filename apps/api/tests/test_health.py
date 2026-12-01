@@ -7,6 +7,12 @@ from app.main import get_allowed_origins, health
 
 
 class HealthEndpointTests(unittest.TestCase):
+    def test_degraded_health_does_not_echo_internal_diagnostics(self):
+        with patch("app.main.build_analytics_engine_status", side_effect=OSError("private-test-marker")):
+            response = health()
+        self.assertEqual(json.loads(response.body)["status"], "degraded")
+        self.assertNotIn(b"private-test-marker", response.body)
+
     def test_allowed_origins_include_decisionate_www_alias(self):
         with patch(
             "app.main.get_runtime_configuration",

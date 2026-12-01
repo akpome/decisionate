@@ -15,6 +15,7 @@ from app.db.models import DataIngestionJob, DataSourceConnection, WorkspaceAppli
 from app.db.database import Base
 from app.modules.datasets import router as routes
 from app.modules.datasets.services import connector_history as history
+from app.modules.datasets.services import connectors
 from app.modules.datasets.services import retention
 from app.modules.datasets.services.connector_partition_merge import merge_connector_partitions
 from app.modules.datasets.services.connectors import ConnectorNoData, ConnectorUnavailable
@@ -22,6 +23,26 @@ from app.modules.datasets.schemas import DataSourceConnectionSync
 
 
 class ConnectorHistoryPolicyTests(unittest.TestCase):
+    def test_retry_delays_are_bounded_and_long_wait_releases_worker(self):
+        for value, expected in (("2.5", 2.5), ("invalid", 2), ("0", 0)):
+            self.assertEqual(connectors._connector_retry_delay({"Retry-After": value}, 1, 4), expected)
+        for header in ("3600", "inf", "Tue, 01 Jan 2100 00:00:00 GMT"):
+            response = SimpleNamespace(status_code=429, headers={"Retry-After": header})
+            with self.subTest(header=header), patch.object(connectors, "curl_requests", object()), \
+                    patch.object(connectors, "_curl_connector_response", return_value=(response, "")) as fetch, \
+                    patch.object(connectors, "sleep") as sleep, self.assertRaisesRegex(ConnectorUnavailable, "later"):
+                connectors.connector_json_request("https://example.test", {}, "sage")
+            fetch.assert_called_once()
+            sleep.assert_not_called()
+
+    def test_transport_fallback_warning_omits_request_and_exception_data(self):
+        with patch.object(connectors, "curl_requests", object()), \
+                patch.object(connectors, "_curl_connector_response", side_effect=OSError("test-private-detail")), \
+                patch.object(connectors, "urlopen", side_effect=TimeoutError()), \
+                self.assertLogs(connectors.logger, "WARNING") as messages, self.assertRaises(ConnectorUnavailable):
+            connectors.connector_json_request("https://example.test/?key=test-private-query", {}, "sage")
+        self.assertNotIn("test-private", str(messages.output))
+
     def test_summary_columns_preserve_dimensions_and_metric_sum_aliases(self):
         frame = pd.DataFrame({
             "date": ["2026-01-01", "2026-01-02", "2026-01-01"],
