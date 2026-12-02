@@ -24,6 +24,7 @@ import { DashboardTrendChart, FullscreenChartArea, indexDashboardChartRows } fro
 import { useDecisionateText } from "@/app/use-decisionate-language"
 import { DatasetDimensionFilter, dimensionFilterLabel } from "@/features/datasets/components/dimension-filter"
 import { sameDimensionFilter, useDashboardDimensionData } from "@/features/dashboard/lib/use-dimension-data"
+import { sameDashboardPreferences } from "@/features/dashboard/lib/preference-equality"
 import type { DashboardGroupPreference, DashboardGroupQuery, DimensionFilter } from "@/lib/api"
 import { CorrelationWidgets } from "@/features/relationships/correlation-widgets"
 import {
@@ -1705,10 +1706,7 @@ export default function DashboardPage() {
     const savedDatasetTargets =
       metricTargetsByDataset[datasetKey] ?? {}
 
-    if (
-      JSON.stringify(savedDatasetTargets) ===
-      JSON.stringify(targets)
-    ) {
+    if (sameDashboardPreferences(savedDatasetTargets, targets)) {
       return
     }
 
@@ -2397,10 +2395,7 @@ export default function DashboardPage() {
           }
           : currentDashboardPreference
 
-      if (
-        JSON.stringify(savedDashboardPreference) ===
-        JSON.stringify(preferenceToSave)
-      ) {
+      if (sameDashboardPreferences(savedDashboardPreference, preferenceToSave)) {
         return
       }
 

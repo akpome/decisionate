@@ -131,3 +131,41 @@ mapping separately. `AUTH_PROVIDER`, `AUTH_JWKS_URL`, `AUTH_JWT_AUDIENCE`, and
 accepted as compatibility aliases. A future Auth0, WorkOS, or self-managed
 adapter should implement the same verified identity contract instead of
 rewriting workspace ownership queries.
+## Request Logs and Operational Cleanup
+
+Routine signed-in request telemetry is written as JSON Lines to
+`USAGE_ACTIVITY_LOG_DIR` (default: the container's temporary directory under
+`decisionate-usage`). Files rotate at 4 MiB, with at most five files including
+the active file. Only matched route templates, timestamps, HTTP methods,
+statuses and durations are recorded. No raw request paths, identifiers,
+query strings, headers, or bodies are recorded. AI credit records, admin
+audit records and email consent remain in PostgreSQL.
+
+For logs to survive API redeployments, mount a private volume on the API
+service and set `USAGE_ACTIVITY_LOG_DIR` to a writable directory on it.
+Otherwise logs are local to each container and can disappear on redeploy.
+Platform Admin reads the files available to the API instance serving the
+request, up to 30 days. It does not combine logs from separate replicas.
+For multi-replica deployments collect the JSON Lines files with a log
+collector if consolidated history is required.
+
+The ingestion worker's hourly retention pass removes old successful
+marketing jobs and successful imports in bounded batches after 30 days.
+It also removes processed, routine Resend contact updates that did not
+unsubscribe anyone and are not linked to a pending job or consent record.
+Pending/retry jobs, opt-outs, delivery records and active import dependencies
+remain protected by this shorter retention policy.
+
+The old request-log table is not read or written by the new API. After all
+instances have switched, checked file logging, and verified a database
+backup, inspect the old log and then explicitly remove it from the intended
+environment. From `apps/api`, using that environment's database configuration:
+
+```sh
+python -m scripts.retire_legacy_usage_logs
+python -m scripts.retire_legacy_usage_logs --apply
+```
+
+The second command permanently removes only the superseded request-log
+table and its indexes. Batches of ordinary PostgreSQL deletes make space
+reusable; they do not necessarily shrink the volume's reported usage.

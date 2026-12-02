@@ -1,4 +1,5 @@
 import unittest
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from sqlalchemy import func, select
@@ -6,7 +7,7 @@ from sqlalchemy import func, select
 from app.db.database import Base
 from app.db.models import (
     AICreditPurchase, AppUser, AuthIdentity, CanonicalEntity, DataIngestionJob, Dataset, EntityIdentity,
-    AgencyClientInvitation, Organization, OrganizationMember, UsageActivityEvent,
+    AgencyClientInvitation, Organization, OrganizationMember,
     UserPreference, WorkspaceSubscription, utc_now,
 )
 from app.modules import usage_activity
@@ -25,9 +26,8 @@ class ClientWorkspaceDeletionTests(unittest.TestCase):
 
     def setUp(self):
         ownership_tests.AgencyClientOwnershipTests.setUp(self)
-        item = patch.object(usage_activity, "SessionLocal", self.Session)
-        item.start()
-        self.addCleanup(item.stop)
+        self.log_dir = self.enterContext(TemporaryDirectory())
+        self.enterContext(patch.dict("os.environ", {"USAGE_ACTIVITY_LOG_DIR": self.log_dir}))
         self.client.app.middleware("http")(usage_activity.collect_usage_activity)
         self.actor, self.email, self.verified = "client", "client@example.test", True
         with self.Session() as db:
@@ -49,9 +49,9 @@ class ClientWorkspaceDeletionTests(unittest.TestCase):
             self.assertIsNone(db.get(AppUser, "client"))
             self.assertEqual(db.query(AuthIdentity).filter_by(user_id="client").count(), 0)
             self.assertEqual(db.query(OrganizationMember).filter_by(organization_id=2).count(), 0)
-            self.assertEqual(db.query(UsageActivityEvent).filter_by(workspace_id=self.workspace).count(), 0)
             self.assertIsNotNone(db.get(Organization, 1))
             self.assertEqual(db.query(WorkspaceSubscription).filter_by(workspace_id="agency").one().status, "active")
+        self.assertFalse(usage_activity.log_path(usage_activity.log_directory(), 0).exists())
         self.actor = "agency"
         listing = self.client.get("/organizations/workspaces?include_managed_client_workspaces=true", headers=self.headers())
         self.assertEqual(listing.status_code, 200, listing.text)

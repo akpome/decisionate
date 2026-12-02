@@ -1,121 +1,149 @@
-import re
+"""Bounded operational request logs, separate from billing and audit records."""
+
+import fcntl
+import json
+import logging
+import os
+from collections import Counter, deque
+from contextlib import ExitStack, contextmanager
+from datetime import datetime, timedelta
+from pathlib import Path
+from tempfile import gettempdir
 from time import perf_counter
 
-from fastapi import Request
+from starlette.concurrency import run_in_threadpool
 
-from app.db.database import SessionLocal
-from app.db.models import UsageActivityEvent
-from app.modules.auth_context import get_auth_context
+from app.db.models import utc_now
 
-
-IGNORED_ROUTE_PREFIXES = (
-    "/docs",
-    "/public",
-    "/redoc",
-    "/static",
-)
-IGNORED_ROUTES = {
-    "/",
-    "/favicon.ico",
-    "/health",
-    "/openapi.json",
-}
-
+logger = logging.getLogger(__name__)
+HISTORY_DAYS = 30
+FILE_BYTES = 4 * 1024 * 1024
+FILE_COUNT = 5
 USAGE_ROUTE = "/admin/usage-activity"
-UUID_PATTERN = re.compile(
-    r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-    re.IGNORECASE,
-)
+IGNORED_PATHS = {"/", "/favicon.ico", "/health", "/ready", "/openapi.json",
+                 USAGE_ROUTE, "/admin/overview"}
+IGNORED_PREFIXES = ("/docs", "/public", "/redoc", "/static")
 
 
-def is_tracked_route(path: str) -> bool:
-    clean_path = str(path or "").rstrip("/") or "/"
-    if clean_path == USAGE_ROUTE:
-        return False
-
-    if clean_path in IGNORED_ROUTES:
-        return False
-
-    return not any(
-        clean_path == prefix
-        or clean_path.startswith(f"{prefix}/")
-        for prefix in IGNORED_ROUTE_PREFIXES
-    )
+def log_directory():
+    return Path(os.getenv("USAGE_ACTIVITY_LOG_DIR") or Path(gettempdir()) / "decisionate-usage")
 
 
-def normalize_usage_route(path: str) -> str:
-    segments = str(path or "").split("/")
-    normalized_segments = []
-
-    for segment in segments:
-        if segment.isdigit() or UUID_PATTERN.fullmatch(segment):
-            normalized_segments.append(":id")
-        else:
-            normalized_segments.append(segment)
-
-    normalized_path = "/".join(normalized_segments).rstrip("/")
-    return normalized_path or "/"
+def log_path(directory, index):
+    return directory / ("requests.jsonl" if not index else f"requests.jsonl.{index}")
 
 
-def get_request_auth_context(request: Request):
-    auth_context = getattr(
-        request.state,
-        "auth_context",
-        None,
-    )
-    if auth_context is not None:
-        return auth_context
-
-    try:
-        return get_auth_context(request)
-    except Exception:
-        return None
+@contextmanager
+def log_lock(directory, *, shared=False):
+    with os.fdopen(os.open(directory / "requests.lock", os.O_CREAT | os.O_RDWR, 0o600), "rb") as stream:
+        fcntl.flock(stream, fcntl.LOCK_SH if shared else fcntl.LOCK_EX)
+        yield
 
 
-def record_usage_activity(
-    request: Request,
-    status_code: int,
-    duration_ms: int,
-) -> None:
-    if getattr(request.state, "workspace_deleted", False) or not is_tracked_route(request.url.path):
+def record_usage_activity(request, status_code, duration_ms):
+    state = request.state
+    if not getattr(state, "auth_context", None) or getattr(state, "workspace_deleted", False):
         return
-
-    auth_context = get_request_auth_context(request)
-    if auth_context is None:
+    # Only matched route templates are allowed; raw paths can contain tokens or names.
+    route = getattr(request.scope.get("route"), "path", None)
+    if not route or route in IGNORED_PATHS or any(
+        route == prefix or route.startswith(prefix + "/") for prefix in IGNORED_PREFIXES
+    ):
         return
-
-    db = SessionLocal()
+    line = (json.dumps({"created_at": utc_now().isoformat(), "route": route,
+                        "method": request.method, "status_code": status_code,
+                        "duration_ms": max(0, duration_ms)}, separators=(",", ":")) + "\n").encode()
+    directory = log_directory()
     try:
-        db.add(
-            UsageActivityEvent(
-                actor_user_id=auth_context.user_id,
-                workspace_id=auth_context.workspace_id,
-                route=normalize_usage_route(request.url.path),
-                method=request.method,
-                status_code=int(status_code),
-                duration_ms=max(int(duration_ms), 0),
-            )
-        )
-        db.commit()
-    except Exception:
-        db.rollback()
-    finally:
-        db.close()
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with log_lock(directory):
+            current = log_path(directory, 0)
+            if current.exists() and current.stat().st_size + len(line) > FILE_BYTES:
+                for index in range(FILE_COUNT - 1, 0, -1):
+                    previous = log_path(directory, index - 1)
+                    if previous.exists():
+                        previous.replace(log_path(directory, index))
+            fd = os.open(current, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+            try:
+                os.write(fd, line)
+            finally:
+                os.close(fd)
+    except OSError:
+        # Operational telemetry must not fail an application request.
+        logger.warning("Could not append request activity to file")
 
 
-async def collect_usage_activity(request: Request, call_next):
+@contextmanager
+def log_snapshot():
+    directory = log_directory()
+    with ExitStack() as stack:
+        files = []
+        try:
+            if directory.is_dir():
+                with log_lock(directory, shared=True):
+                    for index in range(FILE_COUNT - 1, -1, -1):
+                        path = log_path(directory, index)
+                        if path.is_file():
+                            stream = stack.enter_context(path.open("rb"))
+                            files.append((stream, stream.seek(0, os.SEEK_END)))
+                            stream.seek(0)
+        except OSError:
+            logger.warning("Could not open request activity files")
+            files = []
+        yield files
+
+
+def activity_summary(period_start, period_end, *, limit=0, scoped=False):
+    recent = deque(maxlen=limit)
+    routes = Counter()
+    failures = Counter()
+    total = failed = duration = 0
+    if not scoped:
+        period_start = max(period_start, period_end - timedelta(days=HISTORY_DAYS))
+        with log_snapshot() as files:
+            for stream, size in files:
+                try:
+                    lines = stream.read(size).splitlines()
+                except OSError:
+                    continue
+                for line in lines:
+                    try:
+                        event = json.loads(line)
+                        timestamp = datetime.fromisoformat(event["created_at"])
+                        if not period_start <= timestamp <= period_end:
+                            continue
+                        key = (event["route"], event["method"])
+                        is_failure = event["status_code"] >= 400
+                        duration += event["duration_ms"]
+                    except (ValueError, KeyError, TypeError):
+                        continue
+                    total += 1
+                    failed += is_failure
+                    routes[key] += 1
+                    failures[key] += is_failure
+                    if limit:
+                        recent.append({"id": total, **event})
+    return {
+        "total_events": total,
+        "successful_events": total - failed,
+        "failed_events": failed,
+        "average_duration_ms": round(duration / total) if total else 0,
+        "top_routes": [
+            {"route": route, "method": method, "event_count": count,
+             "successful_count": count - failures[(route, method)], "failed_count": failures[(route, method)]}
+            for (route, method), count in routes.most_common(20)
+        ],
+        "recent_events": list(reversed(recent)),
+    }
+
+
+async def collect_usage_activity(request, call_next):
     started_at = perf_counter()
     response = None
-
     try:
         response = await call_next(request)
         return response
     finally:
-        duration_ms = round(
-            (perf_counter() - started_at) * 1000
-        )
-        record_usage_activity(
-            request,
-            response.status_code if response is not None else 500,
-            duration_ms,
-        )
+        if getattr(request.state, "auth_context", None):
+            await run_in_threadpool(record_usage_activity, request, response.status_code if response is not None else 500,
+                                    round((perf_counter() - started_at) * 1000))

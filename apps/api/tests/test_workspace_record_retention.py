@@ -19,6 +19,7 @@ from app.modules.datasets.services.retention import connector_retention_cutoff_d
 from app.modules import workspace_record_retention as retention
 from app.modules.decisions.activity_models import DecisionActivity
 from app.modules.decisions.models import Decision
+from app.modules.marketing.models import MarketingConsentEvent, MarketingJob, MarketingWebhook
 from app.modules.reports.models import BusinessReport, CurrentWeeklyReport, ReportShare
 from app.modules.sharing_links import SharedLink
 
@@ -43,6 +44,33 @@ class WorkspaceRecordRetentionTests(unittest.TestCase):
                        file_path=str(path), storage_provider="local", source_type=kind, row_count=1, column_count=2,
                        source_config=json.dumps(config) if config else None, created_at=age or self.expired))
         return path
+
+    def test_short_retention_only_removes_completed_operational_history(self):
+        old = self.now - timedelta(days=31)
+        with self.sessions() as db:
+            for name, unsubscribed in (("routine", False), ("pending", False), ("evidence", False),
+                                       ("opt-out", True), ("unknown", None)):
+                db.add(MarketingWebhook(event_id=name, event_type="contact.updated", received_at=old,
+                                        processed_at=old, payload=json.dumps({"data": {"unsubscribed": unsubscribed}})))
+                db.add(MarketingJob(dedupe_key=name, entity_id=name, job_type="webhook",
+                                    status="queued" if name == "pending" else "succeeded", completed_at=old))
+            db.add(MarketingConsentEvent(contact_id=1, revision=1, status="unsubscribed",
+                                          source="provider_webhook", evidence_reference="evidence"))
+            db.add(MarketingJob(dedupe_key="recent", entity_id="1", job_type="contact",
+                                status="succeeded", completed_at=self.now))
+            for id_, status, parent in ((1, "succeeded", None), (2, "failed", None),
+                                        (3, "running", None), (4, "succeeded", 3),
+                                        (5, "succeeded", None), (6, "queued", 5)):
+                db.add(DataIngestionJob(id=id_, user_id="owner", status=status,
+                                        completed_at=old, parent_job_id=parent))
+            db.commit()
+            self.assertEqual(retention.retire_completed_operational_history(db, self.now), 6)
+            db.commit()
+            self.assertEqual({job.dedupe_key for job in db.query(MarketingJob)}, {"pending", "recent"})
+            self.assertEqual({event.event_id for event in db.query(MarketingWebhook)},
+                             {"pending", "evidence", "opt-out", "unknown"})
+            self.assertEqual(db.query(MarketingConsentEvent).count(), 1)
+            self.assertEqual({job.id for job in db.query(DataIngestionJob)}, {2, 3, 4, 5, 6})
 
     def test_expiry_keeps_workspace_member_subscription_and_connector(self):
         with self.sessions() as db:

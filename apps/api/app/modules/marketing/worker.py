@@ -50,12 +50,15 @@ def sync_contact(db, contact, provider):
         if remote.get("unsubscribed") and eligible(contact) and not contact.resubscribe_revision:
             withdraw(db, contact, "provider_reconciliation")
             desired = set()
-        payload = {"first_name": contact.first_name or ""}
-        if not eligible(contact):
+        payload = {}
+        if (remote.get("first_name") or "") != (contact.first_name or ""):
+            payload["first_name"] = contact.first_name or ""
+        if not eligible(contact) and remote.get("unsubscribed") is not True:
             payload["unsubscribed"] = True
-        elif contact.resubscribe_revision:
+        elif eligible(contact) and contact.resubscribe_revision and remote.get("unsubscribed") is not False:
             payload["unsubscribed"] = False
-        provider.request("PATCH", f"/contacts/{contact.provider_contact_id}", payload)
+        if payload:
+            provider.request("PATCH", f"/contacts/{contact.provider_contact_id}", payload)
     elif eligible(contact):
         result = provider.request("POST", "/contacts", {"email": contact.email,
             "first_name": contact.first_name or "", "unsubscribed": False})

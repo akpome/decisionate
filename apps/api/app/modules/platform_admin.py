@@ -27,6 +27,7 @@ from sqlalchemy import Column, DateTime, Integer, String, Text
 from sqlalchemy import and_, case, func, or_
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from starlette.concurrency import run_in_threadpool
 
 from app.db.database import Base, SessionLocal
 from app.modules.applications import workspace_application_scope, workspace_belongs_to_application, workspace_scoped
@@ -59,7 +60,6 @@ from app.db.models import (
     UserPreference,
     WeeklyReportDeliveryLog,
     WeeklyReportPreference,
-    UsageActivityEvent,
     WorkspaceSubscription,
     WorkspaceApplication,
     WorkspaceRequestBudget,
@@ -72,6 +72,7 @@ from app.modules.alerts.email_delivery import (
     send_platform_system_email,
 )
 from app.modules.auth_context import get_auth_context
+from app.modules.usage_activity import HISTORY_DAYS, activity_summary
 from app.infrastructure.ingestion_jobs import ensure_workspace_jobs_idle, delete_workspace_ingestion_jobs
 from app.modules.billing.notifications import get_workspace_owner_email
 from app.modules.organizations.branding import get_client_email_branding
@@ -381,9 +382,9 @@ class PlatformAdminUsageRouteResponse(BaseModel):
 
 class PlatformAdminUsageEventResponse(BaseModel):
     id: int
-    actor_user_id: str | None
-    workspace_id: str | None
-    organization_name: str | None
+    actor_user_id: str | None = None
+    workspace_id: str | None = None
+    organization_name: str | None = None
     route: str
     method: str
     status_code: int
@@ -1666,26 +1667,22 @@ def build_platform_admin_organization_context(
                     row.last_activity,
                 )
 
-        # Usage and AI events are separate tables but contribute the same
-        # customer-facing value: the most recent activity for that workspace.
-        for model in (UsageActivityEvent, AIUsageEvent):
-            activity_rows = (
-                db.query(
-                    model.workspace_id,
-                    func.max(model.created_at).label("last_activity"),
-                )
-                .filter(model.workspace_id.in_(workspace_ids))
-                .group_by(model.workspace_id)
-                .all()
+        activity_rows = (
+            db.query(
+                AIUsageEvent.workspace_id,
+                func.max(AIUsageEvent.created_at).label("last_activity"),
             )
-            for row in activity_rows:
-                workspace_key = str(row.workspace_id)
-                if row.last_activity:
-                    last_activity_at[workspace_key] = max(
-                        last_activity_at.get(workspace_key)
-                        or row.last_activity,
-                        row.last_activity,
-                    )
+            .filter(AIUsageEvent.workspace_id.in_(workspace_ids))
+            .group_by(AIUsageEvent.workspace_id)
+            .all()
+        )
+        for row in activity_rows:
+            workspace_key = str(row.workspace_id)
+            if row.last_activity:
+                last_activity_at[workspace_key] = max(
+                    last_activity_at.get(workspace_key) or row.last_activity,
+                    row.last_activity,
+                )
 
     return PlatformAdminOrganizationContext(
         subscriptions=subscriptions,
@@ -1710,6 +1707,10 @@ async def get_platform_admin_overview(
     request: Request,
 ):
     require_platform_admin(request)
+    period_end = utc_now()
+    usage_event_count = (await run_in_threadpool(
+        activity_summary, period_end - timedelta(days=HISTORY_DAYS), period_end,
+    ))["total_events"]
     db = SessionLocal()
 
     try:
@@ -1750,16 +1751,6 @@ async def get_platform_admin_overview(
             if evaluated_recommendation_count
             else None
         )
-        usage_event_count = (
-            db.query(func.count(UsageActivityEvent.id))
-            .filter(
-                UsageActivityEvent.created_at
-                >= utc_now() - timedelta(days=30),
-            )
-            .scalar()
-            or 0
-        )
-
         try:
             analytics_status = build_analytics_engine_status()
         except (OSError, ValueError) as error:
@@ -2272,9 +2263,6 @@ def platform_admin_last_activity_at(
         .scalar(),
         db.query(func.max(Decision.created_at))
         .filter(decision_filter)
-        .scalar(),
-        db.query(func.max(UsageActivityEvent.created_at))
-        .filter(UsageActivityEvent.workspace_id == workspace_id)
         .scalar(),
         db.query(func.max(AIUsageEvent.created_at))
         .filter(AIUsageEvent.workspace_id == workspace_id)
@@ -3708,7 +3696,6 @@ def delete_workspace_records(
         OAuthCredential,
         WorkspaceSubscription,
         AIUsageEvent,
-        UsageActivityEvent,
         WeeklyReportPreference,
         WeeklyReportDeliveryLog,
         DatasetAnalysis,
@@ -3803,7 +3790,7 @@ def delete_workspace_records(
                 PlatformAdminAuditEvent.target_user_id == member_user_id
             ).delete(synchronize_session=False)
             db.query(UserPreference).filter_by(clerk_user_id=member_user_id).delete(synchronize_session=False)
-            for model in (AIUsageEvent, UsageActivityEvent, DecisionActivity):
+            for model in (AIUsageEvent, DecisionActivity):
                 db.query(model).filter_by(actor_user_id=member_user_id).update(
                     {"actor_user_id": None}, synchronize_session=False,
                 )
@@ -4036,68 +4023,18 @@ async def get_platform_admin_usage_activity(
 ):
     require_platform_admin(request)
     safe_days = min(max(days, 1), 3650)
-    safe_limit = None if limit <= 0 else min(limit, 5000)
+    safe_limit = 5000 if limit <= 0 else min(limit, 5000)
     period_end = utc_now()
     period_start = period_end - timedelta(days=safe_days)
-    filters = [
-        UsageActivityEvent.created_at >= period_start,
-    ]
-
     clean_workspace_id = str(workspace_id or "").strip()
-    if clean_workspace_id:
-        filters.append(
-            UsageActivityEvent.workspace_id == clean_workspace_id,
-        )
-
     clean_actor_user_id = str(actor_user_id or "").strip()
-    if clean_actor_user_id:
-        filters.append(
-            UsageActivityEvent.actor_user_id == clean_actor_user_id,
-        )
-
+    # Anonymous request events cannot be returned for an identity-scoped query.
+    activity = await run_in_threadpool(
+        activity_summary, period_start, period_end, limit=safe_limit,
+        scoped=bool(clean_workspace_id or clean_actor_user_id),
+    )
     db = SessionLocal()
     try:
-        total_events = (
-            db.query(func.count(UsageActivityEvent.id))
-            .filter(*filters)
-            .scalar()
-            or 0
-        )
-        successful_events = (
-            db.query(func.count(UsageActivityEvent.id))
-            .filter(
-                *filters,
-                UsageActivityEvent.status_code < 400,
-            )
-            .scalar()
-            or 0
-        )
-        failed_events = (
-            db.query(func.count(UsageActivityEvent.id))
-            .filter(
-                *filters,
-                UsageActivityEvent.status_code >= 400,
-            )
-            .scalar()
-            or 0
-        )
-        active_users = (
-            db.query(func.count(func.distinct(UsageActivityEvent.actor_user_id)))
-            .filter(*filters)
-            .scalar()
-            or 0
-        )
-        active_workspaces = (
-            db.query(func.count(func.distinct(UsageActivityEvent.workspace_id)))
-            .filter(*filters)
-            .scalar()
-            or 0
-        )
-        average_duration = (
-            db.query(func.avg(UsageActivityEvent.duration_ms))
-            .filter(*filters)
-            .scalar()
-        )
         ai_filters = [
             AIUsageEvent.created_at >= period_start,
             AIUsageEvent.status == "completed",
@@ -4288,102 +4225,19 @@ async def get_platform_admin_usage_activity(
             )[:50]
         ]
 
-        route_rows = (
-            db.query(
-                UsageActivityEvent.route,
-                UsageActivityEvent.method,
-                func.count(UsageActivityEvent.id),
-                func.sum(
-                    case(
-                        (UsageActivityEvent.status_code < 400, 1),
-                        else_=0,
-                    )
-                ),
-                func.sum(
-                    case(
-                        (UsageActivityEvent.status_code >= 400, 1),
-                        else_=0,
-                    )
-                ),
-            )
-            .filter(*filters)
-            .group_by(
-                UsageActivityEvent.route,
-                UsageActivityEvent.method,
-            )
-            .order_by(
-                func.count(UsageActivityEvent.id).desc(),
-                UsageActivityEvent.route.asc(),
-            )
-            .limit(20)
-            .all()
-        )
-        recent_event_query = (
-            db.query(UsageActivityEvent)
-            .filter(*filters)
-            .order_by(
-                UsageActivityEvent.created_at.desc(),
-                UsageActivityEvent.id.desc(),
-            )
-        )
-        recent_events = (
-            recent_event_query.all()
-            if safe_limit is None
-            else recent_event_query.limit(safe_limit).all()
-        )
-
         return PlatformAdminUsageResponse(
             period_days=safe_days,
             period_start=period_start.isoformat(),
             period_end=period_end.isoformat(),
-            total_events=total_events,
-            successful_events=successful_events,
-            failed_events=failed_events,
-            active_users=active_users,
-            active_workspaces=active_workspaces,
-            average_duration_ms=round(average_duration or 0),
+            active_users=0,
+            active_workspaces=0,
             ai_requests=int(ai_requests),
             ai_tokens=int(ai_tokens),
             ai_credits=int(ai_credits),
             ai_credit_segments=ai_credit_segment_responses,
             ai_credit_users=ai_credit_user_responses,
             ai_credit_workspaces=ai_credit_workspace_responses,
-            top_routes=[
-                PlatformAdminUsageRouteResponse(
-                    route=str(route),
-                    method=str(method),
-                    event_count=int(event_count or 0),
-                    successful_count=int(successful_count or 0),
-                    failed_count=int(failed_count or 0),
-                )
-                for (
-                    route,
-                    method,
-                    event_count,
-                    successful_count,
-                    failed_count,
-                ) in route_rows
-            ],
-            recent_events=[
-                PlatformAdminUsageEventResponse(
-                    id=event.id,
-                    actor_user_id=event.actor_user_id,
-                    workspace_id=event.workspace_id,
-                    organization_name=organizations.get(
-                        event.workspace_id
-                    ),
-                    route=event.route,
-                    method=event.method,
-                    status_code=event.status_code,
-                    duration_ms=event.duration_ms,
-                    created_at=(
-                        event.created_at.isoformat()
-                        if event.created_at
-                        else None
-                    ),
-                )
-                for event in recent_events
-            ],
+            **activity,
         )
     finally:
         db.close()

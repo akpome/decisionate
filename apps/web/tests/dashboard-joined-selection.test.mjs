@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import test from "node:test"
 import vm from "node:vm"
+import { sameDashboardPreferences } from "../features/dashboard/lib/preference-equality.ts"
 
 const require = createRequire(import.meta.url), ts = require("typescript")
 const source = readFileSync(new URL("../app/dashboard/page.tsx", import.meta.url), "utf8")
@@ -204,6 +205,7 @@ test("saving a dashboard view changes only the selected dataset, not all origina
     dashboardViewsByDataset: views, dashboardDatasetIds: { business: 30 }, selectedDashboardSharedMetric: "revenue",
     dashboardPreferenceSaveVersionRef: { current: 0 }, dashboardPreferenceContextRef: { current: "context" },
     dashboardPreferenceSaveQueueRef: { current: Promise.resolve() },
+    sameDashboardPreferences,
     updateDatasetPreference: async (...args) => requests.push(args),
     setDashboardPreferencesByDataset() {}, setDashboardViewsByDataset() {}, setDashboardError() {}, setDashboardErrorRetryMode() {},
   })

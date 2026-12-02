@@ -544,6 +544,18 @@ class MarketingTests(unittest.TestCase):
         removals = {call.args[1] for call in self.provider.request.call_args_list if call.args[0] == "DELETE"}
         self.assertEqual(removals, {f"/contacts/provider-contact/segments/{name}" for name in self.provider.segments.return_value})
 
+    def test_unchanged_provider_contact_is_not_patched(self):
+        self.provider.get_contact.return_value.update(first_name="Sam", unsubscribed=False)
+        worker.sync_contact(self.db, self.contact, self.provider)
+        self.provider.get_contact.assert_called_once()
+        patches = [call for call in self.provider.request.call_args_list if call.args[0] == "PATCH"]
+        self.assertEqual(patches, [])
+
+    def test_new_name_only_patches_name(self):
+        self.provider.get_contact.return_value.update(first_name="Old name", unsubscribed=False)
+        worker.sync_contact(self.db, self.contact, self.provider)
+        self.provider.request.assert_any_call("PATCH", "/contacts/provider-contact", {"first_name": "Sam"})
+
     def test_partial_segment_mapping_moves_ready_trial_into_configured_expired_group(self):
         self.config["segments"] = {"trial_data_ready": "segment-ready", "trial_expired": "segment-expired"}
         self.dataset()

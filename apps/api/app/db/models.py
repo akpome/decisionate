@@ -1455,57 +1455,6 @@ class AIUsageEvent(Base):
     )
 
 
-class UsageActivityEvent(Base):
-    __tablename__ = "usage_activity_events"
-
-    id = Column(
-        Integer,
-        primary_key=True,
-        index=True,
-    )
-
-    actor_user_id = Column(
-        String,
-        nullable=True,
-        index=True,
-    )
-
-    workspace_id = Column(
-        String,
-        nullable=True,
-        index=True,
-    )
-
-    route = Column(
-        String,
-        nullable=False,
-        index=True,
-    )
-
-    method = Column(
-        String,
-        nullable=False,
-    )
-
-    status_code = Column(
-        Integer,
-        nullable=False,
-        default=200,
-    )
-
-    duration_ms = Column(
-        Integer,
-        nullable=False,
-        default=0,
-    )
-
-    created_at = Column(
-        DateTime,
-        default=utc_now,
-        index=True,
-    )
-
-
 class PlatformEmailSettings(Base):
     __tablename__ = "platform_email_settings"
 

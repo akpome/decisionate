@@ -6,14 +6,14 @@ from datetime import datetime, time, timedelta
 from types import SimpleNamespace
 
 from fastapi import HTTPException
-from sqlalchemy import func, or_, select
+from sqlalchemy import JSON, cast, func, or_, select, type_coerce
 
 from app.db.database import SessionLocal
 from app.db.models import (
     AgencyClientInvitation, DashboardShare, DataIngestionJob, DataSourceConnection, Dataset, DatasetAnalysis,
     DatasetJoinCache, DatasetRelationship, ExpiredDatasetObject, HostedSubdomainOAuthReturn,
     OAuthConnectionState, OrganizationInvite,
-    UsageActivityEvent, WeeklyReportDeliveryLog, utc_now,
+    WeeklyReportDeliveryLog, utc_now,
 )
 from app.infrastructure.ingestion_jobs import cleanup_ingestion_staging, lock_workspace_queue
 from app.infrastructure.object_storage import get_dataset_storage_reference, get_object_storage
@@ -24,6 +24,7 @@ from app.modules.datasets.services.retention import connector_retention_cutoff_d
 from app.modules.datasets.services.sources import IMPLEMENTED_CONNECTOR_TYPES
 from app.modules.decisions.activity_models import DecisionActivity
 from app.modules.decisions.models import Decision, DecisionCreationRequest, DecisionDuplicate
+from app.modules.marketing.models import MarketingConsentEvent, MarketingJob, MarketingWebhook
 from app.modules.performance.models import PerformanceAnalysis
 from app.modules.reports import cleanup as report_cleanup
 from app.modules.reports.models import BusinessReport, CurrentWeeklyReport, DecisionImpactReview, ReportAnalysisJob
@@ -36,6 +37,7 @@ FILE_DATASET_TYPES = frozenset({"csv", "excel", "json", "parquet", "joined", "en
 DATASET_BATCH = 20
 RECORD_BATCH = 250
 ACTIVE = frozenset({"queued", "running"})
+OPERATIONAL_HISTORY_DAYS = 30
 
 
 def record_cutoff(now):
@@ -234,7 +236,6 @@ def retire_expired_database_records(db, cutoff):
         (ShareEmailDelivery, ShareEmailDelivery.id, ShareEmailDelivery.created_at),
         (OrganizationInvite, OrganizationInvite.id, OrganizationInvite.created_at),
         (AgencyClientInvitation, AgencyClientInvitation.id, AgencyClientInvitation.created_at),
-        (UsageActivityEvent, UsageActivityEvent.id, UsageActivityEvent.created_at),
     )
     count = len(expired_reports) + len(decisions) + len(analysis_ids) + len(runs)
     for model, identity, recorded_at in tables:
@@ -263,6 +264,48 @@ def retire_expired_database_records(db, cutoff):
     return count
 
 
+def retire_completed_operational_history(db, now):
+    cutoff = now - timedelta(days=OPERATIONAL_HISTORY_DAYS)
+    count = remove_expired_rows(db, MarketingJob, MarketingJob.id, MarketingJob.completed_at,
+                                cutoff, MarketingJob.status == "succeeded")
+    # Keep opt-out evidence and receipts that can still be replayed by our queue.
+    pending = select(MarketingJob.id).where(
+        MarketingJob.job_type == "webhook",
+        MarketingJob.entity_id == MarketingWebhook.event_id,
+        MarketingJob.status != "succeeded",
+    ).exists()
+    consent_evidence = select(MarketingConsentEvent.id).where(
+        MarketingConsentEvent.evidence_reference == MarketingWebhook.event_id,
+    ).exists()
+    # Only explicit non-opt-out updates are safe to forget: a replay cannot
+    # withdraw consent or resurrect it. Keep events with missing state as well.
+    coerce_payload = cast if db.get_bind().dialect.name == "postgresql" else type_coerce
+    unsubscribed = coerce_payload(MarketingWebhook.payload, JSON)["data"]["unsubscribed"].as_boolean()
+    count += remove_expired_rows(db, MarketingWebhook, MarketingWebhook.event_id, MarketingWebhook.received_at,
+                                 cutoff, MarketingWebhook.processed_at < cutoff,
+                                 MarketingWebhook.event_type == "contact.updated", unsubscribed.is_(False),
+                                 ~pending, ~consent_evidence)
+
+    # Failed imports can still be evidence of incomplete data. A live parent or
+    # child may also need a successful job's result to finish a grouped import.
+    live_jobs = select(DataIngestionJob.id).where(DataIngestionJob.status.in_(ACTIVE))
+    live_parent_ids = select(DataIngestionJob.parent_job_id).where(
+        DataIngestionJob.parent_job_id.isnot(None), DataIngestionJob.status.in_(ACTIVE))
+    job_ids = oldest_ids(db, DataIngestionJob.id, DataIngestionJob.completed_at, cutoff,
+                         DataIngestionJob.status == "succeeded",
+                         ~DataIngestionJob.id.in_(live_parent_ids),
+                         or_(DataIngestionJob.parent_job_id.is_(None), ~DataIngestionJob.parent_job_id.in_(live_jobs)))
+    for job in db.query(DataIngestionJob).filter(DataIngestionJob.id.in_(job_ids)):
+        try:
+            cleanup_ingestion_staging(job)
+        except Exception as error:
+            logger.warning("Old import staging could not be deleted; will retry (%s)", type(error).__name__)
+            continue
+        db.delete(job)
+        count += 1
+    return count
+
+
 def sweep_workspace_record_retention(heartbeat=lambda: None, now=None):
     now = now or utc_now()
     cutoff = record_cutoff(now)
@@ -272,6 +315,7 @@ def sweep_workspace_record_retention(heartbeat=lambda: None, now=None):
     try:
         with SessionLocal() as db:
             records = retire_expired_database_records(db, cutoff)
+            records += retire_completed_operational_history(db, now)
             db.commit()
     finally:
         drain_expired_objects(now, heartbeat)

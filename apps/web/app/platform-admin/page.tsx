@@ -1995,9 +1995,6 @@ export default function PlatformAdminPage() {
   const recentActivitySearchTerm = recentActivitySearch.trim().toLowerCase()
   const visibleUsageEvents = (usageActivity?.recent_events || []).filter(event =>
     matchesSearch([
-      event.organization_name,
-      event.workspace_id,
-      event.actor_user_id,
       event.route,
       event.method,
       event.status_code,
@@ -2215,7 +2212,7 @@ export default function PlatformAdminPage() {
                 icon={<Mail size={20} />}
               />
               <MetricCard
-                label="Usage events (30d)"
+                label="Retained request activity"
                 value={overview.usage_event_count}
                 icon={<Activity size={20} />}
               />
@@ -2586,7 +2583,7 @@ export default function PlatformAdminPage() {
                     <h2 className="font-semibold">Product usage activity</h2>
                   </div>
                   <p className="mt-1 text-sm text-gray-500">
-                    All authenticated application activity across workspaces. Request bodies and credentials are never stored.
+                    Request activity from available logs, up to 30 days. These logs do not identify users or workspaces. The selected period also filters AI credit usage.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-end gap-2">
@@ -2626,9 +2623,6 @@ export default function PlatformAdminPage() {
                         [
                           "id",
                           "created_at",
-                          "workspace",
-                          "workspace_id",
-                          "actor_user_id",
                           "method",
                           "route",
                           "status_code",
@@ -2637,9 +2631,6 @@ export default function PlatformAdminPage() {
                         visibleUsageEvents.map(event => [
                           event.id,
                           event.created_at,
-                          event.organization_name,
-                          event.workspace_id,
-                          event.actor_user_id,
                           event.method,
                           event.route,
                           event.status_code,
@@ -2683,16 +2674,8 @@ export default function PlatformAdminPage() {
                       <p className="mt-1 text-xl font-semibold text-red-700">{formatCount(usageActivity.failed_events)}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-gray-500">Active users</p>
-                      <p className="mt-1 text-xl font-semibold">{formatCount(usageActivity.active_users)}</p>
-                    </div>
-                    <div>
                       <p className="text-xs text-gray-500">Avg response</p>
                       <p className="mt-1 text-xl font-semibold">{formatCount(usageActivity.average_duration_ms)} ms</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-500">Active workspaces</p>
-                      <p className="mt-1 text-xl font-semibold">{formatCount(usageActivity.active_workspaces)}</p>
                     </div>
                     <div>
                       <p className="text-xs text-gray-500">AI requests</p>
@@ -2928,7 +2911,7 @@ export default function PlatformAdminPage() {
                           <input
                             value={recentActivitySearch}
                             onChange={(event) => setRecentActivitySearch(event.target.value)}
-                            placeholder="Workspace, user, route"
+                            placeholder="Route, method, status"
                             className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal text-gray-900 sm:w-52"
                           />
                         </label>
@@ -2947,7 +2930,6 @@ export default function PlatformAdminPage() {
                             <thead className="sticky top-0 bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
                               <tr>
                                 <th className="px-3 py-2 font-medium">When</th>
-                                <th className="px-3 py-2 font-medium">Workspace</th>
                                 <th className="px-3 py-2 font-medium">Activity</th>
                                 <th className="px-3 py-2 font-medium">Status</th>
                               </tr>
@@ -2957,12 +2939,6 @@ export default function PlatformAdminPage() {
                                 <tr key={event.id}>
                                   <td className="whitespace-nowrap px-3 py-2 text-xs text-gray-500">
                                     {event.created_at ? new Date(event.created_at).toLocaleString() : "Unknown"}
-                                  </td>
-                                  <td className="max-w-32 truncate px-3 py-2 text-xs text-gray-700" title={event.workspace_id || undefined}>
-                                    {event.organization_name || event.workspace_id || "Unknown"}
-                                    <span className="block truncate text-[10px] text-gray-400" title={event.actor_user_id || undefined}>
-                                      {event.actor_user_id || "Unknown actor"}
-                                    </span>
                                   </td>
                                   <td className="px-3 py-2 font-mono text-xs text-gray-700">
                                     {event.method} {event.route}

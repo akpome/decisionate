@@ -11,9 +11,10 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.schema import CreateSchema, DropSchema
 
 from app.db.database import Base
-from app.db.models import utc_now
+from app.db.models import DataIngestionJob, utc_now
 from app.modules.marketing import worker
-from app.modules.marketing.models import MarketingContact, MarketingEmail, MarketingJob
+from app.modules.marketing.models import MarketingConsentEvent, MarketingContact, MarketingEmail, MarketingJob, MarketingWebhook
+from app.modules.workspace_record_retention import retire_completed_operational_history
 
 
 TEST_URL = os.getenv("DECISIONATE_TEST_POSTGRES_URL", "")
@@ -30,7 +31,8 @@ class MarketingQueuePostgresTests(unittest.TestCase):
         self.addCleanup(self.drop_schema)
         self.isolated_engine = self.engine.execution_options(schema_translate_map={None: self.schema})
         Base.metadata.create_all(self.isolated_engine, tables=[
-            MarketingContact.__table__, MarketingEmail.__table__, MarketingJob.__table__])
+            MarketingContact.__table__, MarketingEmail.__table__, MarketingJob.__table__,
+            MarketingConsentEvent.__table__, MarketingWebhook.__table__, DataIngestionJob.__table__])
         self.sessions = sessionmaker(bind=self.isolated_engine, autoflush=False)
         for stub in (patch.object(worker, "SessionLocal", self.sessions),
                      patch.object(worker, "settings", return_value={"enabled": True}),
@@ -41,6 +43,23 @@ class MarketingQueuePostgresTests(unittest.TestCase):
     def drop_schema(self):
         with self.engine.begin() as connection:
             connection.execute(DropSchema(self.schema, cascade=True))
+
+    def test_retention_filters_text_json_payload_without_removing_opt_outs(self):
+        now = utc_now()
+        old = now - timedelta(days=31)
+        with self.sessions() as db:
+            db.add_all([MarketingWebhook(
+                event_id=kind, event_type="contact.updated", received_at=old,
+                processed_at=old, payload=payload,
+            ) for kind, payload in [
+                ("routine", '{"data": {"unsubscribed": false}}'),
+                ("opt-out", '{"data": {"unsubscribed": true}}'),
+                ("unknown", '{"data": {}}'),
+            ]])
+            db.commit()
+            self.assertEqual(retire_completed_operational_history(db, now), 1)
+            db.commit()
+            self.assertEqual({event.event_id for event in db.query(MarketingWebhook)}, {"opt-out", "unknown"})
 
     def test_priorities_skip_locked_jobs_and_preserve_future_retry_deadlines(self):
         now = utc_now()
