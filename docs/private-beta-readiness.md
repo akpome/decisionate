@@ -1,6 +1,8 @@
 # Private beta release decision
 
-**Decision: NO-GO for admitting customers on the existing production revision.** The candidate closes a confirmed workspace isolation defect; no merge or production rollout was performed. No evidence of exploitation was obtained or sought from customer records. An operator should review access and share history before concluding there was no exposure. A clean test or scan is not a security certification.
+**Decision: GO for internal testing with test data; NO-GO for real customer data until the gates below pass.** The owner confirmed that the hosted environments are pre-launch. Railway's environment named `production` is the public-facing test installation, not evidence that customers have been onboarded. The findings below describe the original audit, not a customer incident or a security certification.
+
+**Pre-launch release (2026-12-01, Atlantic):** the hardening branch was fast-forwarded onto `main` for the test installation, without a schema migration. Before release, 285 focused authorization, export, sharing, decision, job and configuration tests passed. The candidate's configuration checks passed against the hosted API settings. These checks use test identities; they do not verify a live Clerk user switching workspaces. Before external onboarding, complete the staged sign-in/report/export/share workflow and the database-plus-object recovery drill below.
 
 Review date: 2026-11-30 (Atlantic). Scope: existing product, no new connectors, no custom-domain launch, no credential rotation. Branch: `hardening/private-beta-checks`. Verified baseline: Railway production API and the successful Vercel production deployment both pointed to `4e76eafae6e70e1581eded52b9735b3ff8e0138a`. The other services' rollout SHAs were not independently verified. Final application/runner and test revision: `fa84970c`.
 
@@ -22,7 +24,7 @@ Review date: 2026-11-30 (Atlantic). Scope: existing product, no new connectors, 
 
 **Responsibility:** engineering owns the fixes and integration suite. Platform operator owns release authorization, backups, staging and incident triage. A P0, an untriaged high-impact finding on an enabled path, or a failed recovery drill blocks onboarding. A feature outside the beta is not "disabled" just because it is not advertised: require a verified server-side control, otherwise keep the beta closed.
 
-**Existing production traffic:** holding new invitations does not protect current customers. Until the isolation fix is verified and deployed, restrict affected legacy-data reads, report generation, exports and sharing at the backend or ingress, including scheduled deliveries. Keep necessary audit evidence under restricted access for the historical review.
+**Data scope:** internal testers may continue using these features with synthetic data and test recipients. No customer incident review or service shutdown is indicated solely by this finding under the confirmed test-only scope. If real business records or external recipients are discovered, restrict the affected paths and review historical exports and deliveries before reopening them.
 
 ## Test ledger
 
