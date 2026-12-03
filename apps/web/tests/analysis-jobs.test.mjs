@@ -11,7 +11,32 @@ vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/reports/
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { module: loaded, exports: loaded.exports, DOMException,
   setTimeout: callback => setTimeout(callback, 0), clearTimeout })
-const { waitForAnalysis, analysisPhaseLabel, AnalysisUnavailableError, AnalysisFailedError } = loaded.exports
+const { startAnalysis, waitForAnalysis, analysisPhaseLabel, AnalysisUnavailableError, AnalysisFailedError } = loaded.exports
+
+test("retrying an uncertain analysis submission keeps the original request key and body", async () => {
+  const requests = [], phases = []
+  const job = await startAnalysis(async (path, init) => {
+    requests.push([path, init.method, init.headers["Idempotency-Key"], init.body])
+    if (requests.length === 1) throw new Error("Connection lost after queueing")
+    return { job_id: "already-queued" }
+  }, '{"kind":"cashflow"}', "existing-key", { onRetry: () => phases.push(analysisPhaseLabel("reconnecting")) })
+  assert.equal(job.job_id, "already-queued")
+  assert.deepEqual(requests, Array(2).fill(["/jobs", "POST", "existing-key", '{"kind":"cashflow"}']))
+  assert.deepEqual(phases, ["Reconnecting to your analysis"])
+})
+
+test("submission stops on validation errors and when cancelled before a retry", async () => {
+  let calls = 0
+  await assert.rejects(startAnalysis(async () => {
+    calls++; throw Object.assign(new Error("Choose an amount"), { status: 422 })
+  }, "{}", "key"), /Choose an amount/)
+  assert.equal(calls, 1)
+  const controller = new AbortController()
+  await assert.rejects(startAnalysis(async () => {
+    calls++; throw new Error("Disconnected")
+  }, "{}", "key", { signal: controller.signal, onRetry: () => controller.abort() }), { name: "AbortError" })
+  assert.equal(calls, 2)
+})
 
 test("report polling retrieves the frozen result without resubmitting analysis", async () => {
   const calls = [], progress = []
@@ -65,12 +90,13 @@ test("unmount aborts local polling without cancelling durable computation", asyn
 })
 
 test("temporary status-read errors retry reads but never submit another job", async () => {
-  let calls = 0
+  let calls = 0, retries = 0
   const result = await waitForAnalysis(async () => {
     if (++calls < 3) throw new Error("Disconnected")
     return { status: "succeeded", result: "original result", phase: "completed" }
-  }, "original-job")
+  }, "original-job", { onRetry: () => retries++ })
   assert.equal(calls, 3)
+  assert.equal(retries, 2)
   assert.equal(result, "original result")
 })
 

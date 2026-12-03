@@ -7,7 +7,7 @@ import { SearchableSelect } from "@/components/searchable-select"
 import { correlationRequest } from "@/lib/api"
 import { AnalysisActionForm } from "@/features/decisions/components/analysis-action-form"
 import { AnalysisTools } from "@/features/reports/analysis-tools"
-import { AnalysisFailedError, AnalysisUnavailableError, analysisPhaseLabel, waitForAnalysis, type AnalysisJob } from "@/features/reports/analysis-jobs"
+import { AnalysisFailedError, AnalysisUnavailableError, analysisPhaseLabel, isTemporaryAnalysisError, startAnalysis, waitForAnalysis } from "@/features/reports/analysis-jobs"
 import { command, field, primary, WrappingSelect } from "./amount-source"
 import { SeparateDatasetSetup, SingleDatasetSetup } from "./performance-setup"
 import { PerformanceResults } from "./performance-results"
@@ -53,7 +53,10 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
   const [outcomeSelection, setOutcomeSelection] = useState("")
   const [cashConfirmed, setCashConfirmed] = useState(false)
   const active = useRef<AbortController | null>(null), mounted = useRef(true), pending = useRef(false), requestKey = useRef<string | null>(null)
-  const request = useCallback(<T,>(path: string, init?: RequestInit) => correlationRequest<T>(userId, `/performance-analyses${path}`, init, workspaceId), [userId, workspaceId])
+  const request = useCallback(<T,>(path: string, init?: RequestInit) => correlationRequest<T>(userId, `/performance-analyses${path}`, init, workspaceId, {
+    notifyAvailability: false,
+    timeoutMs: path === "/jobs" || (path.startsWith("/jobs/") && !init?.method) ? 12_000 : undefined,
+  }), [userId, workspaceId])
   const loadHistory = useCallback(async (offset = 0) => {
     try {
       const data = await request<History>(`?kind=${kind}&offset=${offset}`)
@@ -74,6 +77,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
       const params = new URLSearchParams(window.location.search), savedId = params.get("comparison"), resumeId = params.get("job")
       if (!savedId && !resumeId) return
       setBusy(true); pending.current = true; setPhase("loading")
+      let canResume = false
       void (async () => {
         const saved = savedId ? await request<PerformanceResult>(`/${encodeURIComponent(savedId)}`, { signal: controller.signal }) : null
         if (controller.signal.aborted) return
@@ -82,12 +86,17 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
           showSaved(saved)
         }
         if (!resumeId) return
+        canResume = true
         setJobId(resumeId)
-        const data = await waitForAnalysis<PerformanceResult>(request, resumeId, { signal: controller.signal, onUpdate: job => {
-          if (!controller.signal.aborted) setPhase(job.phase)
+        const data = await waitForAnalysis<PerformanceResult>(request, resumeId, { signal: controller.signal, onRetry: () => setPhase("reconnecting"), onUpdate: job => {
+          if (!controller.signal.aborted) {
+            canResume = !["failed", "cancelled"].includes(job.status)
+            setPhase(job.phase)
+          }
         } })
         if (controller.signal.aborted) return
         if (data.definition.kind !== kind) {
+          canResume = false
           if (saved) throw new Error("This preview belongs to a different analysis tool.")
           window.location.replace(`${performancePath(data.definition.kind)}?${params}`); return
         }
@@ -95,7 +104,12 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
         setLayout(sameDatasetLayout(data.definition) ? "one" : "separate"); setView("results")
       })().catch(failure => {
         if (controller.signal.aborted) return
-        setError(failure.message); setJobId(null); setComparisonLocation(kind, savedId || undefined)
+        setError(failure instanceof Error ? failure.message : "The preview could not be loaded.")
+        if (canResume && isTemporaryAnalysisError(failure) && !(failure instanceof AnalysisUnavailableError)) {
+          setView("setup")
+        } else {
+          setJobId(null); setComparisonLocation(kind, savedId || undefined)
+        }
       }).finally(() => { if (!controller.signal.aborted) { setBusy(false); pending.current = false } })
     }, 0)
     return () => { clearTimeout(timer); mounted.current = false; controller.abort(); active.current?.abort() }
@@ -109,25 +123,30 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     setComparisonLocation(kind, startNew ? undefined : savedComparison?.id)
   }
   async function preview() {
-    if (pending.current || missingSetup(definition)) return
+    if (pending.current || (!jobId && missingSetup(definition))) return
     pending.current = true; setBusy(true); setError(""); setPhase("queued")
     const controller = new AbortController(); active.current?.abort(); active.current = controller
     try {
       let id = jobId
       if (!id) {
         requestKey.current ||= crypto.randomUUID()
-        const job = await request<AnalysisJob<PerformanceResult>>("/jobs", { method: "POST", body: JSON.stringify(definition), headers: { "Idempotency-Key": requestKey.current }, signal: controller.signal })
+        const job = await startAnalysis<PerformanceResult>(request, JSON.stringify(definition), requestKey.current, {
+          signal: controller.signal, onRetry: () => setPhase("reconnecting"),
+        })
         id = job.job_id
         if (controller.signal.aborted) return
         setJobId(id); setComparisonLocation(kind, savedComparison?.id, id)
       }
-      const data = await waitForAnalysis<PerformanceResult>(request, id, { signal: controller.signal, onUpdate: job => {
+      const data = await waitForAnalysis<PerformanceResult>(request, id, { signal: controller.signal, onRetry: () => setPhase("reconnecting"), onUpdate: job => {
         if (!controller.signal.aborted) {
           setPhase(job.phase)
           if (["failed", "cancelled"].includes(job.status)) { setJobId(null); requestKey.current = null }
         }
       } })
-      if (!controller.signal.aborted) { setResult(savedComparison ? { ...data, name: savedComparison.name } : data); setView("results") }
+      if (!controller.signal.aborted) {
+        setDefinition(data.definition); setLayout(sameDatasetLayout(data.definition) ? "one" : "separate")
+        setResult(savedComparison ? { ...data, name: savedComparison.name } : data); setView("results")
+      }
     } catch (failure) { if (!controller.signal.aborted) {
       if (failure instanceof AnalysisFailedError || failure instanceof AnalysisUnavailableError) {
         setJobId(null); requestKey.current = null; setComparisonLocation(kind, savedComparison?.id)
@@ -158,7 +177,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     void loadHistory()
     return data
   }
-  const setupIssue = missingSetup(definition), returns = kind === "return", context = { userId, workspaceId }
+  const setupIssue = jobId ? "" : missingSetup(definition), returns = kind === "return", context = { userId, workspaceId }
   const sourceQuestion = `Where are your revenue and ${returns ? "spending" : "costs"} figures stored?`
   const decisionId = result?.decision_id || savedComparison?.decisionId
   const outcomeOptions = result && !decisionId ? decisionOutcomeOptions(result) : []
@@ -244,7 +263,8 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
         </>}
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 py-5">
           <p id="performance-setup-status" role="status" className="text-sm text-gray-600">{setupIssue}</p>
-          <button className={primary} type="submit" disabled={busy || Boolean(setupIssue)} aria-describedby={setupIssue ? "performance-setup-status" : undefined}><Play size={16} />{jobId ? "Resume comparison" : isMoneyDefinition(definition) ? "Compare results" : kind === "cashflow" ? "Preview cash plan" : "Show results"}</button>
+          {jobId ? <button className={primary} type="button" disabled={busy} onClick={() => void preview()}><Play size={16} />Resume preview</button>
+            : <button className={primary} type="submit" disabled={busy || Boolean(setupIssue)} aria-describedby={setupIssue ? "performance-setup-status" : undefined}><Play size={16} />{isMoneyDefinition(definition) ? "Compare results" : kind === "cashflow" ? "Preview cash plan" : "Show results"}</button>}
         </div>
       </fieldset>
     </form>}

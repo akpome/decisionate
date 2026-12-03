@@ -21,8 +21,8 @@ def sources(db, definition, user, workspace):
     return authorize_datasets(db, user, workspace, [source.dataset_id for source in references(definition)])
 
 
-def performance_job(db, job_id, user, workspace):
-    job = allowed_job(db, job_id, user, workspace, for_update=True)
+def performance_job(db, job_id, user, workspace, *, for_update=False):
+    job = allowed_job(db, job_id, user, workspace, for_update=for_update)
     if job.kind != "performance":
         raise HTTPException(404, "Comparison preview not found.")
     return job
@@ -58,7 +58,7 @@ def status(job_id: str, request: Request, db=Depends(database)):
 
 @router.delete("/jobs/{job_id}")
 def cancel(job_id: str, request: Request, db=Depends(database)):
-    return cancel_job(db, performance_job(db, job_id, *identity(request)))
+    return cancel_job(db, performance_job(db, job_id, *identity(request), for_update=True))
 
 
 @router.post("/jobs/{job_id}/save", status_code=201)
@@ -75,7 +75,7 @@ def save_preview(job_id, request, db, analysis_id=None):
     require_report_writer(request)
     user, workspace = identity(request)
     lock_workspace_queue(db, "performance:" + workspace)
-    job = performance_job(db, job_id, user, workspace)
+    job = performance_job(db, job_id, user, workspace, for_update=True)
     if job.saved_report_id:
         if analysis_id and analysis_id != job.saved_report_id:
             raise HTTPException(409, "This preview was already saved to a different comparison.")

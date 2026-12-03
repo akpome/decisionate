@@ -321,6 +321,14 @@ class PerformanceRoutesTests(unittest.TestCase):
         self.assertEqual(self.client.delete(f"/api/v2/performance-analyses/{identity}").status_code, 200)
         self.assertEqual(self.client.post(path).status_code, 410)
 
+    def test_polling_does_not_lock_the_worker_job_row(self):
+        job = self.preview()
+        with patch.object(router, "allowed_job", wraps=router.allowed_job) as lookup:
+            self.assertEqual(self.client.get(f"/api/v2/performance-analyses/jobs/{job}").status_code, 200)
+            self.assertFalse(lookup.call_args.kwargs["for_update"])
+            self.assertEqual(self.client.delete(f"/api/v2/performance-analyses/jobs/{job}").status_code, 200)
+            self.assertTrue(lookup.call_args.kwargs["for_update"])
+
     def test_edited_return_and_profit_replace_saved_results_in_place(self):
         base = "/api/v2/performance-analyses"
         for kind in ("return", "profit"):

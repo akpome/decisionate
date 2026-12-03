@@ -158,7 +158,7 @@ test("save and decision actions follow a completed preview; edits invalidate it"
   assert.match(source, /!result.analysis_id && result.rows.some\(row => row.ready\)/)
   assert.match(source, /canSave && canDecide && \(result.analysis_id \|\| jobId\) && result.rows.some\(row => row.ready\)/)
   assert.match(source, /function change[\s\S]*?amounts_confirmed: false[\s\S]*?setResult\(null\)/)
-  assert.match(source, /Idempotency-Key/)
+  assert.match(source, /startAnalysis<PerformanceResult>\(request, JSON.stringify\(definition\), requestKey.current/)
   assert.match(source, /active.current\?\.abort\(\)/)
 })
 

@@ -113,11 +113,13 @@ test("editing and resuming a saved preview updates the original comparison", { t
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   try {
     const page = await browser.newPage()
-    page.setDefaultTimeout(5_000)
+    page.setDefaultTimeout(8_000)
     const errors = []
     page.on("pageerror", error => errors.push(error.message))
     const base = "https://decisionate.test", api = "/performance-analyses"
     const previews = new Map(), saves = [], decisionRequests = []
+    const submissions = new Map()
+    let cashSubmissions = 0, cashStatusFailures = 1
     let saved
     await page.route(`${base}/**`, async route => {
       const request = route.request(), url = new URL(request.url()), path = url.pathname
@@ -131,9 +133,14 @@ test("editing and resuming a saved preview updates the original comparison", { t
         return route.fulfill({ json: { decision_id: 42 } })
       }
       if (path === `${api}/jobs`) {
-        const job_id = `preview-${previews.size}`, definition = request.postDataJSON()
+        const key = request.headers()["idempotency-key"], definition = request.postDataJSON()
+        if (definition.kind === "cashflow") cashSubmissions++
+        if (submissions.has(key)) return route.fulfill({ json: { job_id: submissions.get(key) } })
+        const job_id = `preview-${previews.size}`
+        submissions.set(key, job_id)
         previews.set(job_id, { ...saved, analysis_id: undefined, decision_id: undefined, definition,
           name: "Generated preview name", headline: "Updated preview" })
+        if (definition.kind === "cashflow" && cashSubmissions === 1) return route.abort()
         return route.fulfill({ json: { job_id } })
       }
       const [, jobId, target] = path.match(/\/jobs\/([^/]+)\/save(?:\/([^/]+))?$/) || []
@@ -144,6 +151,10 @@ test("editing and resuming a saved preview updates the original comparison", { t
         return route.fulfill({ json: saved })
       }
       const job_id = path.split("/").at(-1)
+      if (previews.get(job_id)?.definition.kind === "cashflow" && cashStatusFailures > 0) {
+        cashStatusFailures--
+        return route.fulfill({ status: 503, json: {} })
+      }
       return route.fulfill({ json: { job_id, status: "succeeded", phase: "completed", result: previews.get(job_id) } })
     })
     const first = { dataset_id: 1, date_column: "date" }, second = { dataset_id: 2, date_column: "date" }
@@ -194,7 +205,12 @@ test("editing and resuming a saved preview updates the original comparison", { t
       await page.getByRole("button", { name: "Save changes" }).waitFor()
       await assertSelected()
       assert.match(page.url(), new RegExp(`comparison=${savedId}&job=${jobId}$`))
+      if (isCash) cashStatusFailures = 3
       await page.reload()
+      if (isCash) {
+        await page.getByRole("button", { name: "Resume preview" }).click()
+        assert.match(page.url(), new RegExp(`comparison=${savedId}&job=${jobId}$`))
+      }
       await page.getByRole("button", { name: "Save changes" }).click()
       await page.getByRole("heading", { name: "Updated saved results" }).waitFor()
       assert.deepEqual(saves.at(-1), ["PUT", savedId])
@@ -204,6 +220,8 @@ test("editing and resuming a saved preview updates the original comparison", { t
       await page.getByRole("button", { name: "New comparison" }).click()
       assert.equal(new URL(page.url()).search, "")
     }
+    assert.equal(cashSubmissions, 2)
+    assert.equal(previews.size, 3)
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

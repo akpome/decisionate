@@ -267,6 +267,8 @@ Compare results generates a preview using the analytics worker. Save comparison
 is available only after at least one complete result. Saved comparisons remain
 historical snapshots; changing a selection requires another preview and
 confirmation. Repeated saves of one preview do not create duplicate records.
+If the connection drops, the page first tries to reconnect. If it offers
+Resume preview, use that to retrieve the same job without re-entering your setup.
 Create decision is available directly on a preview with at least one complete
 result. Enter what you will do, the result you expect and when you will review
 it. Submitting saves the comparison as evidence if needed, and Open decision
