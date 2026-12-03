@@ -4,7 +4,7 @@ export type AmountSelection = {
   dataset_id: number; metric_key: string; date_column: string
   records: "daily" | "monthly" | "transactions"; dimension_filter?: DimensionFilter
 }
-export type PerformanceItem = { name: string; revenue: AmountSelection; costs: AmountSelection[] }
+export type PerformanceItem = { name: string; revenue: AmountSelection; additional_revenue?: AmountSelection[]; costs: AmountSelection[] }
 export type PerformanceDefinition = {
   kind: "return" | "profit"; currency: string; date_range: { start: string; end: string }
   items: PerformanceItem[]; group_column: string | null; group_filter?: DimensionFilter | null
@@ -32,6 +32,8 @@ export type ConversionDefinition = {
 export type CashFlowDefinition = {
   kind: "cashflow"; source: RecordSource; incoming_metric: string; outgoing_metric: string
   outgoing_source?: RecordSource | null
+  additional_incoming?: AmountSelection[]
+  additional_outgoing?: AmountSelection[]
   start_date: string; weeks: 4 | 8 | 13 | 26; currency: string; opening_balance: number; reserve: number
   income_change_percent: number; cost_change_percent: number; collection_delay_days: number; amounts_confirmed: boolean
 }
@@ -51,8 +53,27 @@ export type GrowthResult = {
 export type ToolResult = PerformanceResult | GrowthResult
 export const toolLabels: Record<ToolKind, string> = { return: "Return on spend", profit: "Profitability", retention: "Customer retention", conversion: "Sales conversion", cashflow: "Cash flow planning" }
 export const isMoneyDefinition = (value: ToolDefinition): value is PerformanceDefinition => value.kind === "return" || value.kind === "profit"
-export const blankAmount = (): AmountSelection => ({ dataset_id: 0, metric_key: "", date_column: "", records: "daily" })
+export const maxSideSources = 4
+export const blankAmount = (records: AmountSelection["records"] = "daily"): AmountSelection => ({ dataset_id: 0, metric_key: "", date_column: "", records })
 export const blankItem = (name: string): PerformanceItem => ({ name, revenue: blankAmount(), costs: [blankAmount()] })
+export const revenueSources = (item: PerformanceItem) => [item.revenue, ...(item.additional_revenue || [])]
+export const itemSources = (item: PerformanceItem) => [...revenueSources(item), ...item.costs]
+
+function amountsOverlap(a: AmountSelection, b: AmountSelection) {
+  if (a.dataset_id !== b.dataset_id || a.metric_key !== b.metric_key) return false
+  const left = a.dimension_filter, right = b.dimension_filter
+  return !left || !right || left.column !== right.column || left.values.some(value => right.values.includes(value))
+}
+
+const incompleteSource = (source: AmountSelection) => !source.dataset_id || !source.metric_key || !source.date_column
+const incompleteFilter = (source: AmountSelection) => source.dimension_filter && !source.dimension_filter.values.length
+const overlappingSources = (sources: AmountSelection[]) =>
+  sources.some((source, index) => sources.slice(0, index).some(other => amountsOverlap(source, other)))
+
+export function scheduledAmount(source: RecordSource, metric_key: string): AmountSelection {
+  return { ...source, metric_key, records: "transactions" }
+}
+
 export function newPerformance(kind: ToolKind): ToolDefinition {
   const source = { dataset_id: 0, date_column: "" }, date_range = { start: "", end: "" }
   if (kind === "retention") return { kind, source, date_range, customer_column: "", order_column: "", return_days: 90, amounts_confirmed: false }
@@ -71,6 +92,13 @@ export function missingSetup(value: ToolDefinition) {
         if (value.source.dataset_id === value.outgoing_source.dataset_id) return "Choose different datasets, or use Both in the same dataset."
         if (value.outgoing_source.dimension_filter && !value.outgoing_source.dimension_filter.values.length) return "Choose a value for the outgoing payments filter."
       } else if (value.incoming_metric === value.outgoing_metric) return "Choose separate amounts for money in and money out."
+      const additional = [...(value.additional_incoming || []), ...(value.additional_outgoing || [])]
+      if (additional.some(incompleteSource)) return "Choose a dataset, date column and amount for each additional payment source."
+      if (additional.some(incompleteFilter)) return "Choose a filter value for each additional payment source."
+      if (overlappingSources([scheduledAmount(value.source, value.incoming_metric),
+        scheduledAmount(value.outgoing_source || value.source, value.outgoing_metric), ...additional])) {
+        return "Choose non-overlapping payment sources."
+      }
     } else {
       if (!value.date_range.start || !value.date_range.end) return "Choose the dates to compare."
       if (value.date_range.start > value.date_range.end) return "The end date must be on or after the start date."
@@ -91,8 +119,18 @@ export function missingSetup(value: ToolDefinition) {
   if (!value.date_range.start || !value.date_range.end) return "Choose the dates to compare."
   if (value.date_range.start > value.date_range.end) return "The end date must be on or after the start date."
   if (value.items.some(item => !item.name.trim())) return "Name each comparison."
-  if (value.items.some(item => [item.revenue, ...item.costs].some(source => !source.dataset_id || !source.metric_key || !source.date_column))) return "Choose a dataset, date column and amount for revenue and costs."
-  if (value.items.some(item => [item.revenue, ...item.costs].some(source => source.dimension_filter && !source.dimension_filter.values.length))) return "Choose a value for each selected filter."
+  const sources = value.items.flatMap(itemSources)
+  if (sources.length > 30) return "Choose up to 30 amounts across all comparisons."
+  if (value.kind === "return" && value.revenue_basis === "platform_reported" &&
+      value.items.some(item => item.additional_revenue?.length || item.costs.length > 1)) {
+    return "Platform-reported sales must stay separate. Choose one revenue and one spending source per comparison."
+  }
+  if (sources.some(incompleteSource)) return "Choose a dataset, date column and amount for revenue and costs."
+  if (sources.some(incompleteFilter)) return "Choose a value for each selected filter."
+  if (value.items.some(item => overlappingSources(itemSources(item)))) return "Choose non-overlapping revenue and costs."
+  if (overlappingSources(value.items.flatMap(revenueSources)) || overlappingSources(value.items.flatMap(item => item.costs))) {
+    return "Each comparison needs its own sales and costs."
+  }
   if (!value.amounts_confirmed) return "Confirm that you have checked these figures."
   return ""
 }
@@ -101,6 +139,7 @@ export function sameDatasetLayout(value: ToolDefinition) {
   if (value.kind === "cashflow") return !value.outgoing_source
   if (!isMoneyDefinition(value)) return true
   if (value.items.length !== 1) return false
+  if (value.items[0].additional_revenue?.length || (value.kind === "return" && value.items[0].costs.length > 1)) return false
   const first = value.items[0].revenue
   return value.items[0].costs.every(source => source.dataset_id === first.dataset_id && source.date_column === first.date_column && source.records === first.records && JSON.stringify(source.dimension_filter) === JSON.stringify(first.dimension_filter))
 }

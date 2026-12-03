@@ -90,6 +90,7 @@ def amount(frames, selection, definition, catalog, *, group_filter=None, count=F
 
 def calculate(frames, definition: PerformanceDefinition):
     title = "Return on spend" if definition.kind == "return" else "Profitability"
+    combined = any(item.additional_revenue or (definition.kind == "return" and len(item.costs) > 1) for item in definition.items)
     result = {"status": "needs_data", "definition": definition.model_dump(mode="json"), "rows": [],
         "name": f"{title}: {definition.date_range.start} to {definition.date_range.end}",
         "generated_at": pd.Timestamp.now(tz="UTC").isoformat(), "headline": "Complete the records to compare results.",
@@ -99,6 +100,9 @@ def calculate(frames, definition: PerformanceDefinition):
             "Spending and sales use the same dates. Delayed sales outside these dates are not included.",
             "Use revenue after refunds and discounts, with tax removed.",
             "All amounts use the selected currency. No currency conversion is applied."]}
+    if combined:
+        result["basis"] = "Totals use the selected sources. Combining them does not attribute sales to individual channels."
+        result["limitations"].append("Sources are added together, not matched or deduplicated. Include each sale and cost only once.")
     if definition.kind == "profit":
         result["limitations"].append("Money left is revenue minus selected costs, not net profit unless all relevant costs are included.")
     if not definition.amounts_confirmed:
@@ -134,17 +138,22 @@ def calculate(frames, definition: PerformanceDefinition):
     cache = {}
     catalogs = {identity: metric_catalog(dataset, frame) for identity, (dataset, frame) in frames.items()}
     for name, item, group_filter in tasks:
-        totals, issues = [], []
-        for selection in [item.revenue, *item.costs]:
-            key = (selection.model_dump_json(), str(group_filter))
-            if key not in cache:
-                cache[key] = amount(frames, selection, definition, catalogs[selection.dataset_id], group_filter=group_filter)
-            total, issue = cache[key]
-            totals.append(total)
-            if issue:
-                issues.append(issue)
-        revenue = totals[0]
-        costs = sum(totals[1:]) if all(value is not None for value in totals[1:]) else None
+        issues = []
+
+        def side_total(sources):
+            totals = []
+            for selection in sources:
+                key = (selection.model_dump_json(), str(group_filter))
+                if key not in cache:
+                    cache[key] = amount(frames, selection, definition, catalogs[selection.dataset_id], group_filter=group_filter)
+                total, issue = cache[key]
+                totals.append(total)
+                if issue:
+                    issues.append(f"{frames[selection.dataset_id][0].file_name}: {issue}" if combined else issue)
+            return sum(totals) if all(value is not None for value in totals) else None
+
+        revenue = side_total(item.revenue_sources)
+        costs = side_total(item.costs)
         if costs is not None and (costs < 0 or not math.isfinite(costs)):
             issues.append("Costs must have a non-negative, finite total. Check credits and duplicated adjustments.")
             costs = None

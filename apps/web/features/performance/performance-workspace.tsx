@@ -13,7 +13,7 @@ import { SeparateDatasetSetup, SingleDatasetSetup } from "./performance-setup"
 import { PerformanceResults } from "./performance-results"
 import { GrowthConfirmation, GrowthSetup } from "./growth-setup"
 import { GrowthResults } from "./growth-results"
-import { blankItem, isMoneyDefinition, missingSetup, newPerformance, performancePath, sameDatasetLayout, toolLabels, type ToolDefinition, type ToolKind, type ToolResult as PerformanceResult, type PerformanceDefinition } from "./types"
+import { blankItem, isMoneyDefinition, itemSources, missingSetup, newPerformance, performancePath, sameDatasetLayout, toolLabels, type ToolDefinition, type ToolKind, type ToolResult as PerformanceResult, type PerformanceDefinition } from "./types"
 
 type History = { analyses: { analysis_id: string; name: string; created_at: string }[]; next_offset: number | null }
 const decisionExamples: Record<ToolKind, readonly [string, string]> = {
@@ -158,8 +158,8 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
             { value: "separate", label: `Revenue and ${returns ? "spending" : "costs"} in different datasets` },
           ]} onChange={value => {
             const next = value as typeof layout
-            if (definition.items.some(item => item.revenue.metric_key || item.costs.some(cost => cost.metric_key)) && !window.confirm(`Change the source selection and clear your selected revenue and ${returns ? "spending" : "costs"}?`)) return
-            setLayout(next); change({ ...definition, group_column: null, group_filter: undefined, items: next === "one" ? [blankItem("Business")] : [blankItem("Comparison 1"), blankItem("Comparison 2")] })
+            if (definition.items.some(item => itemSources(item).some(source => source.metric_key)) && !window.confirm(`Change the source selection and clear your selected revenue and ${returns ? "spending" : "costs"}?`)) return
+            setLayout(next); change({ ...definition, group_column: null, group_filter: undefined, items: [blankItem("Business")] })
           }} /></div>
           <label className="text-xs font-medium text-gray-600">From<input className={field} type="date" required value={definition.date_range.start} onChange={event => change({ ...definition, date_range: { ...definition.date_range, start: event.target.value } })} /></label>
           <label className="text-xs font-medium text-gray-600">To<input className={field} type="date" required min={definition.date_range.start} value={definition.date_range.end} onChange={event => change({ ...definition, date_range: { ...definition.date_range, end: event.target.value } })} /></label>
@@ -178,7 +178,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
             <ul id="performance-record-checks" className="ml-7 list-disc space-y-1 pl-4">
               <li>The records cover the selected dates and all amounts are in {definition.currency}.</li>
               <li>Revenue has refunds, discounts and tax removed.</li>
-              <li>{returns ? "Spending is counted only once." : "Sales and costs are counted only once."}</li>
+              <li>{returns ? "Spending is counted only once, including across datasets." : "Sales and costs are counted only once, including across datasets."}</li>
               {returns && <li>{definition.revenue_basis === "assigned_sales"
                 ? "Each sale is counted once, under only one channel. All channels use the same tracking method."
                 : "I understand that the same sale may appear in more than one platform's report."}</li>}

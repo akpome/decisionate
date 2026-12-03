@@ -69,6 +69,22 @@ def separate_cash_definition(**changes):
         outgoing_metric="revenue") | changes))
 
 
+def combined_payment_definition(**changes):
+    return separate_cash_definition(
+        additional_incoming=[{"dataset_id": 3, "date_column": "deposit_date", "metric_key": "revenue"}],
+        additional_outgoing=[{"dataset_id": 4, "date_column": "pay_date", "metric_key": "ad_spend"}],
+        **changes,
+    )
+
+
+def combined_payment_frames():
+    return {**separate_payments(),
+        **source(pd.DataFrame({"deposit_date": ["2027-01-05", "2027-01-15"], "revenue": [200, 300],
+                              "currency": ["CAD", "CAD"]}), identity=3),
+        **source(pd.DataFrame({"pay_date": ["2027-01-07", "2027-01-16"], "ad_spend": [25, 75],
+                              "currency": ["CAD", "CAD"]}), identity=4)}
+
+
 class GrowthCalculationTests(unittest.TestCase):
     def test_retention_counts_purchases_once_and_only_mature_customers(self):
         result = calculate_growth(purchases(), retention_definition())
@@ -165,6 +181,29 @@ class GrowthCalculationTests(unittest.TestCase):
         changed = calculate_growth(data, separate_cash_definition(income_change_percent=-50, cost_change_percent=20))
         self.assertEqual(changed["rows"][-1]["balance"], 200)
 
+    def test_cash_combines_each_side_by_its_own_dates_and_delays_all_receipts(self):
+        payload = combined_payment_definition(collection_delay_days=7)
+        self.assertEqual([ref.dataset_id for ref in references(payload)], [1, 3, 2, 4])
+        result = calculate_growth(combined_payment_frames(), payload)
+        self.assertEqual(result["status"], "ready", result)
+        self.assertEqual([row["balance"] for row in result["rows"]], [-25, 225, 650, 950])
+        self.assertEqual([row["baseline"] for row in result["rows"]], [275, 725, 950, 950])
+        self.assertEqual([row["outgoing"] for row in result["rows"]], [225, 50, 75, 0])
+
+    def test_cash_additional_sources_keep_validation_and_cannot_be_counted_twice(self):
+        data = combined_payment_frames()
+        data[4][1]["currency"] = "USD"
+        result = calculate_growth(data, combined_payment_definition())
+        self.assertEqual(result["status"], "needs_data")
+        self.assertEqual(result["rows"], [])
+        self.assertIn("USD", result["next_action"])
+        with self.assertRaisesRegex(ValidationError, "cannot be counted twice"):
+            separate_cash_definition(additional_incoming=[{"dataset_id": 1, "date_column": "collection_date",
+                                                           "metric_key": "revenue"}])
+        with self.assertRaisesRegex(ValidationError, "transactions"):
+            separate_cash_definition(additional_outgoing=[{"dataset_id": 3, "date_column": "due_date",
+                                                           "metric_key": "revenue", "records": "monthly"}])
+
     def test_cash_one_direction_can_have_no_payments_in_the_plan(self):
         for outside, expected in (([1], -50), ([2], 800), ([1, 2], None)):
             with self.subTest(outside=outside):
@@ -244,6 +283,18 @@ class GrowthCalculationTests(unittest.TestCase):
 
 class GrowthRouteTests(unittest.TestCase):
     setUp = performance_tests.PerformanceRoutesTests.setUp
+
+    def test_deleting_an_additional_receipt_or_payment_source_removes_the_saved_plan(self):
+        from app.modules.reports.cleanup import cleanup_source
+
+        payload = combined_payment_definition()
+        for identity in (3, 4):
+            with self.sessions.begin() as db:
+                db.add(PerformanceAnalysis(workspace_id="owner", user_id="owner", job_id=f"plan-{identity}",
+                    kind="cashflow", name="Combined cash plan", definition=payload.model_dump_json(), snapshot="{}"))
+            with self.sessions.begin() as db:
+                cleanup_source(db, identity)
+                self.assertEqual(db.query(PerformanceAnalysis).count(), 0)
 
     def test_separate_cash_sources_survive_worker_save_reopen_and_outgoing_cleanup(self):
         from app.infrastructure import analysis_worker

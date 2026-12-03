@@ -135,7 +135,8 @@ async def create_performance_decision(analysis_id: str, payload: PerformanceDeci
         "file_name": datasets[item.dataset_id].file_name, "metric_column": item.metric_key, "label": item.metric_key}
         for item in references(definition) if getattr(item, "metric_key", None)}
     result = read_payload(analysis.snapshot)
-    outcome = definition.items[0].revenue if isinstance(definition, PerformanceDefinition) else None
+    outcome = (definition.items[0].revenue if isinstance(definition, PerformanceDefinition)
+               and not definition.items[0].additional_revenue else None)
     decision = await create_decision(DecisionCreate(dataset_id=next(iter(datasets)),
         outcome_dataset_id=outcome.dataset_id if outcome else None, metric_column=outcome.metric_key if outcome else None,
         evidence_dataset_ids=list(datasets), evidence_metrics=list(evidence.values()),

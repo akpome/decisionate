@@ -2,8 +2,8 @@
 
 import { Plus, RefreshCw, Trash2 } from "lucide-react"
 import { DatasetDimensionFilter } from "@/features/datasets/components/dimension-filter"
-import { AmountChoice, AmountSource, command, DatasetChoice, field, GroupChoice, SourceDetails, type SourceContext, useAmountDataset } from "./amount-source"
-import { blankAmount, blankItem, type AmountSelection, type PerformanceDefinition, type PerformanceItem } from "./types"
+import { AmountChoice, AmountSources, command, DatasetChoice, field, GroupChoice, SourceDetails, type SourceContext, useAmountDataset } from "./amount-source"
+import { blankAmount, blankItem, revenueSources, type AmountSelection, type PerformanceDefinition, type PerformanceItem } from "./types"
 
 export function SingleDatasetSetup({ definition, onChange, context }: {
   definition: PerformanceDefinition
@@ -54,21 +54,27 @@ export function SeparateDatasetSetup({ definition, onChange, context }: {
   function update(index: number, value: PerformanceItem) {
     onChange({ ...definition, items: definition.items.map((item, at) => index === at ? value : item) })
   }
+  const limit = definition.kind === "return" && definition.revenue_basis === "platform_reported" ? 1 : undefined
+  function addComparison() {
+    const names = new Set(definition.items.map(item => item.name.trim().toLowerCase()))
+    let number = definition.items.length + 1
+    while (names.has(`comparison ${number}`)) number++
+    onChange({ ...definition, items: [...definition.items, blankItem(`Comparison ${number}`)] })
+  }
   return <section aria-label="Named comparisons" className="space-y-5">
     {definition.items.map((item, index) => <details key={index} open className="min-w-0 border-b border-gray-200 pb-5">
       <summary className="cursor-pointer py-2 text-base font-semibold">{item.name || `Comparison ${index + 1}`}</summary>
       <div className="space-y-5 pt-3"><div className="flex items-end gap-3"><label className="min-w-0 flex-1 text-xs font-medium text-gray-600">Comparison name<input required maxLength={100} className={field} value={item.name} onChange={event => update(index, { ...item, name: event.target.value })} /></label>
         {definition.items.length > 1 && <button type="button" className={command} aria-label={`Remove comparison ${index + 1}`} title={`Remove comparison ${index + 1}`} onClick={() => onChange({ ...definition, items: definition.items.filter((_, at) => index !== at) })}><Trash2 size={16} /></button>}
       </div>
-      <AmountSource label="Revenue" context={context} value={item.revenue} onChange={revenue => update(index, { ...item, revenue })} />
-      {item.costs.map((cost, costIndex) => <div key={costIndex} className="space-y-2">
-        <AmountSource label={definition.kind === "return" ? "Spending" : "Cost"} number={definition.kind === "profit" && item.costs.length > 1 ? costIndex + 1 : undefined}
-          context={context} value={cost} onChange={source => update(index, { ...item, costs: item.costs.map((current, at) => at === costIndex ? source : current) })} />
-        {item.costs.length > 1 && <button type="button" className={command} onClick={() => update(index, { ...item, costs: item.costs.filter((_, at) => at !== costIndex) })}><Trash2 size={16} />Remove cost {costIndex + 1}</button>}
-      </div>)}
-      {definition.kind === "profit" && item.costs.length < 4 && <button type="button" className={command} onClick={() => update(index, { ...item, costs: [...item.costs, blankAmount()] })}><Plus size={16} />Add another cost</button>}
+      <div className="grid min-w-0 gap-6 xl:grid-cols-2">
+        <AmountSources label="Revenue" context={context} limit={limit} sources={revenueSources(item)}
+          onChange={([revenue, ...additional_revenue]) => update(index, { ...item, revenue, additional_revenue })} />
+        <AmountSources label={definition.kind === "return" ? "Spending" : "Cost"} context={context} limit={limit}
+          sources={item.costs} onChange={costs => update(index, { ...item, costs })} />
+      </div>
       </div>
     </details>)}
-    <button type="button" className={command} disabled={definition.items.length >= 6} onClick={() => onChange({ ...definition, items: [...definition.items, blankItem(`Comparison ${definition.items.length + 1}`)] })}><Plus size={16} />Add comparison</button>
+    <button type="button" className={command} disabled={definition.items.length >= 6} onClick={addComparison}><Plus size={16} />Add comparison</button>
   </section>
 }

@@ -1,10 +1,14 @@
 from datetime import date
+from itertools import combinations
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
 
 from app.modules.correlation.schemas import DateRange, StrictModel
 from app.modules.datasets.services.dimension_filters import DimensionFilter
+
+MAX_SIDE_SOURCES = 4
+MAX_COMPARISON_SOURCES = 30
 
 
 class AmountSelection(StrictModel):
@@ -18,7 +22,12 @@ class AmountSelection(StrictModel):
 class PerformanceItem(StrictModel):
     name: str = Field(min_length=1, max_length=100)
     revenue: AmountSelection
-    costs: list[AmountSelection] = Field(min_length=1, max_length=4)
+    additional_revenue: list[AmountSelection] = Field(default_factory=list, max_length=MAX_SIDE_SOURCES - 1, exclude_if=lambda value: not value)
+    costs: list[AmountSelection] = Field(min_length=1, max_length=MAX_SIDE_SOURCES)
+
+    @property
+    def revenue_sources(self):
+        return [self.revenue, *self.additional_revenue]
 
     @field_validator("name", mode="before")
     @classmethod
@@ -49,10 +58,12 @@ class PerformanceDefinition(StrictModel):
             raise ValueError("Choose up to three years for this comparison.")
         if len({item.name.casefold() for item in self.items}) != len(self.items):
             raise ValueError("Give each comparison a different name.")
+        if len(selections(self)) > MAX_COMPARISON_SOURCES:
+            raise ValueError(f"Choose up to {MAX_COMPARISON_SOURCES} amounts across all comparisons.")
         if self.group_filter and (self.kind != "return" or self.group_filter.column != self.group_column):
             raise ValueError("Filter values must come from the column selected for grouping in Return on spend.")
         if self.group_column:
-            if len(self.items) != 1:
+            if len(self.items) != 1 or self.items[0].additional_revenue or (self.kind == "return" and len(self.items[0].costs) != 1):
                 raise ValueError("Choose one dataset when comparing its groups.")
             sources = selections(self)
             first = sources[0]
@@ -60,19 +71,19 @@ class PerformanceDefinition(StrictModel):
                    (first.dataset_id, first.date_column, first.dimension_filter, first.records) for source in sources):
                 raise ValueError("Group comparisons need amounts from the same dataset, dates and rows.")
         for index, item in enumerate(self.items):
-            if self.kind == "return" and len(item.costs) != 1:
-                raise ValueError("Choose one total spending amount for each return comparison.")
-            for at, cost in enumerate(item.costs):
-                if overlaps(item.revenue, cost) or any(overlaps(cost, other) for other in item.costs[:at]):
-                    raise ValueError("Choose separate revenue and cost amounts without counting a cost twice.")
+            if self.kind == "return" and self.revenue_basis == "platform_reported" and (item.additional_revenue or len(item.costs) != 1):
+                raise ValueError("Platform-reported sales must stay separate. Choose one revenue and one spending source per comparison.")
+            if any(overlaps(left, right) for left, right in combinations([*item.revenue_sources, *item.costs], 2)):
+                raise ValueError("Choose non-overlapping revenue and costs. The same amount cannot be counted twice.")
             for other in self.items[:index]:
-                if overlaps(item.revenue, other.revenue) or any(overlaps(a, b) for a in item.costs for b in other.costs):
+                if (any(overlaps(a, b) for a in item.revenue_sources for b in other.revenue_sources)
+                        or any(overlaps(a, b) for a in item.costs for b in other.costs)):
                     raise ValueError("Each comparison needs its own sales and costs. Select different groups instead of reusing a business total.")
         return self
 
 
 def selections(definition):
-    return [source for item in definition.items for source in [item.revenue, *item.costs]]
+    return [source for item in definition.items for source in [*item.revenue_sources, *item.costs]]
 
 
 class PerformanceDecision(StrictModel):

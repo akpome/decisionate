@@ -116,6 +116,42 @@ test("cash planning accepts separate payment sources and validates both date col
   assert.equal(missingSetup(cash), "")
 })
 
+test("combined comparisons accept multiple sources, check each source and keep platform-reported returns separate", () => {
+  const value = newPerformance("return")
+  value.date_range = { start: "2025-01-01", end: "2025-01-03" }
+  value.amounts_confirmed = true
+  const amount = (dataset_id, metric_key) => ({ dataset_id, metric_key, date_column: "date", records: "daily" })
+  const item = value.items[0]
+  item.revenue = amount(1, "revenue")
+  item.additional_revenue = [amount(2, "revenue")]
+  item.costs = [amount(3, "spend"), amount(4, "spend")]
+  assert.equal(missingSetup(value), "")
+  assert.equal(sameDatasetLayout(value), false)
+  item.additional_revenue[0].date_column = ""
+  assert.match(missingSetup(value), /date column/)
+  item.additional_revenue = [amount(1, "revenue")]
+  assert.match(missingSetup(value), /non-overlapping/)
+  item.additional_revenue = [amount(2, "revenue")]
+  value.revenue_basis = "platform_reported"
+  assert.match(missingSetup(value), /must stay separate/)
+})
+
+test("a multi-source cash plan validates the added payment sources, not only the first two", () => {
+  const value = newPerformance("cashflow")
+  Object.assign(value, {
+    start_date: "2027-01-01", source: { dataset_id: 1, date_column: "date" },
+    outgoing_source: { dataset_id: 2, date_column: "due_date" }, incoming_metric: "revenue", outgoing_metric: "cost",
+    additional_incoming: [{ dataset_id: 3, date_column: "deposit_date", metric_key: "revenue", records: "transactions" }],
+    additional_outgoing: [{ dataset_id: 4, date_column: "pay_date", metric_key: "cost", records: "transactions" }],
+    amounts_confirmed: true,
+  })
+  assert.equal(missingSetup(value), "")
+  value.additional_outgoing[0].metric_key = ""
+  assert.match(missingSetup(value), /each additional payment source/)
+  value.additional_outgoing[0] = { ...value.additional_incoming[0] }
+  assert.match(missingSetup(value), /non-overlapping payment/)
+})
+
 test("save and decision actions follow a completed preview; edits invalidate it", () => {
   const source = read("../features/performance/performance-workspace.tsx")
   assert.match(source, /view === "results" && result/)

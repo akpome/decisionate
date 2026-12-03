@@ -4,13 +4,14 @@ import { useEffect, useState } from "react"
 import { ArrowDown, ArrowUp, Plus, RefreshCw, Trash2 } from "lucide-react"
 import { getDatasetJoinMetadata } from "@/lib/api"
 import { DatasetDimensionFilter } from "@/features/datasets/components/dimension-filter"
-import { AmountChoice, command, DatasetChoice, field, GroupChoice, type SourceContext, useAmountDataset, WrappingSelect } from "./amount-source"
-import type { GrowthDefinition, RecordSource } from "./types"
+import { AmountChoice, AmountSources, command, DatasetChoice, field, GroupChoice, type SourceContext, useAmountDataset, WrappingSelect } from "./amount-source"
+import { scheduledAmount, type AmountSelection, type CashFlowDefinition, type GrowthDefinition, type RecordSource } from "./types"
 
 export function GrowthSetup({ definition: value, onChange, context }: {
   definition: GrowthDefinition; onChange: (value: GrowthDefinition) => void; context: SourceContext
 }) {
-  const { dataset, error, retry } = useAmountDataset(value.kind === "retention" ? 0 : value.source.dataset_id, context)
+  const separateCash = value.kind === "cashflow" && Boolean(value.outgoing_source)
+  const { dataset, error, retry } = useAmountDataset(value.kind === "retention" || separateCash ? 0 : value.source.dataset_id, context)
   const [metadata, setMetadata] = useState<{ id: number; label: string; columns: string[]; dates: string[] } | null>(null)
   const [metadataError, setMetadataError] = useState("")
   const [revision, setRevision] = useState(0)
@@ -29,25 +30,30 @@ export function GrowthSetup({ definition: value, onChange, context }: {
   const columns = metadata?.id === value.source.dataset_id ? metadata.columns : []
   const dates = value.kind === "retention" && metadata?.id === value.source.dataset_id ? metadata.dates : dataset?.date_columns || []
   const dateColumn = value.source.date_column || dates[0] || ""
-  const dateLabel = value.kind === "retention" ? "Purchase date column" : value.kind === "cashflow"
-    ? value.outgoing_source ? "Expected collection date column" : "Expected payment date column" : "Date column"
+  const dateLabel = value.kind === "retention" ? "Purchase date column" : value.kind === "cashflow" ? "Expected payment date column" : "Date column"
   const source = (change: Partial<RecordSource>) => ({ ...value.source, date_column: dateColumn, ...change })
   const change = (next: GrowthDefinition) => onChange(next)
   return <div className="min-w-0 space-y-5">
     {value.kind === "cashflow" && <div className="max-w-xl"><WrappingSelect label="Where are your incoming and outgoing payments stored?" value={value.outgoing_source ? "separate" : "one"} options={[
       { value: "one", label: "Both in the same dataset" },
       { value: "separate", label: "Incoming and outgoing payments in different datasets" },
-    ]} onChange={layout => change({ ...value, outgoing_source: layout === "one" ? null : { dataset_id: 0, date_column: "" }, outgoing_metric: "" })} /></div>}
-    {value.kind === "cashflow" && value.outgoing_source && <h3 className="text-base font-semibold">Incoming payments</h3>}
+    ]} onChange={layout => {
+      if (layout === "one" && (value.additional_incoming?.length || value.additional_outgoing?.length || value.outgoing_metric)
+          && !window.confirm("Switch to one dataset and clear the separate payment sources?")) return
+      change({ ...value, outgoing_source: layout === "one" ? null : { dataset_id: 0, date_column: "" },
+        outgoing_metric: "", additional_incoming: undefined, additional_outgoing: undefined })
+    }} /></div>}
+    {value.kind === "cashflow" && value.outgoing_source
+      ? <ScheduledPayments definition={value} outgoingSource={value.outgoing_source} context={context} onChange={change} />
+      : <>
     <div className="grid min-w-0 gap-4 md:grid-cols-2">
-      <DatasetChoice {...context} label={value.kind === "retention" ? "Purchase dataset" : value.kind === "conversion" ? "Sales process dataset" : value.outgoing_source ? "Incoming payments dataset" : "Payment schedule dataset"} value={value.source.dataset_id} selectedLabel={dataset?.dataset_label || (metadata?.id === value.source.dataset_id ? metadata.label : undefined)} onChange={dataset_id => {
+      <DatasetChoice {...context} label={value.kind === "retention" ? "Purchase dataset" : value.kind === "conversion" ? "Sales process dataset" : "Payment schedule dataset"} value={value.source.dataset_id} selectedLabel={dataset?.dataset_label || (metadata?.id === value.source.dataset_id ? metadata.label : undefined)} onChange={dataset_id => {
         const next = { ...value, source: { dataset_id, date_column: "" } }
         if (next.kind === "retention") change({ ...next, customer_column: "", order_column: "" })
         if (next.kind === "conversion") change({ ...next, group_column: null, steps: next.steps.map(step => ({ ...step, metric_key: "" })) })
-        if (next.kind === "cashflow") change({ ...next, incoming_metric: "", outgoing_metric: next.outgoing_source ? next.outgoing_metric : "" })
+        if (next.kind === "cashflow") change({ ...next, incoming_metric: "", outgoing_metric: "" })
       }} />
       {value.kind === "conversion" && <GroupChoice context={context} datasetId={value.source.dataset_id} value={value.group_column} onChange={group_column => change({ ...value, source: source({}), group_column })} />}
-      {value.kind === "cashflow" && value.outgoing_source && <AmountChoice label="Expected money in" value={value.incoming_metric} dataset={dataset} onChange={incoming_metric => change({ ...value, source: source({}), incoming_metric })} />}
     </div>
     <div className="grid min-w-0 items-start gap-4 md:grid-cols-2">
       <label className="text-xs font-medium text-gray-600">{dateLabel}<select aria-label={value.kind === "cashflow" ? dateLabel : "Date column"} className={field} value={dateColumn} disabled={!dates.length} onChange={event => change({ ...value, source: source({ date_column: event.target.value }) })}>
@@ -55,8 +61,7 @@ export function GrowthSetup({ definition: value, onChange, context }: {
       </select></label>
       {value.source.dataset_id > 0 && <DatasetDimensionFilter embedded singleValue datasetId={value.source.dataset_id} {...context} value={value.source.dimension_filter} onChange={dimension_filter => change({ ...value, source: source({ dimension_filter }) })} />}
     </div>
-    {value.kind === "cashflow" && value.outgoing_source && <OutgoingPayments source={value.outgoing_source} metric={value.outgoing_metric} context={context}
-      onChange={(outgoing_source, outgoing_metric) => change({ ...value, outgoing_source, outgoing_metric })} />}
+    </>}
     {value.kind !== "cashflow" ? <div className="grid min-w-0 gap-4 md:grid-cols-3">
       <label className="text-xs font-medium text-gray-600">{value.kind === "retention" ? "First recorded purchases from" : "From"}<input className={field} type="date" required value={value.date_range.start} onChange={event => change({ ...value, date_range: { ...value.date_range, start: event.target.value } })} /></label>
       <label className="text-xs font-medium text-gray-600">{value.kind === "retention" ? "History through" : "To"}<input className={field} type="date" required min={value.date_range.start} value={value.date_range.end} onChange={event => change({ ...value, date_range: { ...value.date_range, end: event.target.value } })} /></label>
@@ -106,32 +111,25 @@ export function GrowthSetup({ definition: value, onChange, context }: {
   </div>
 }
 
-function OutgoingPayments({ source, metric, context, onChange }: {
-  source: RecordSource; metric: string; context: SourceContext; onChange: (source: RecordSource, metric: string) => void
+function ScheduledPayments({ definition, outgoingSource, context, onChange }: {
+  definition: CashFlowDefinition; outgoingSource: RecordSource; context: SourceContext; onChange: (value: CashFlowDefinition) => void
 }) {
-  const { dataset, error, retry } = useAmountDataset(source.dataset_id, context)
-  const dateColumn = source.date_column || dataset?.date_columns[0] || ""
-  return <section aria-label="Outgoing payments" className="min-w-0 space-y-4 border-t border-gray-200 pt-5">
-    <h3 className="text-base font-semibold">Outgoing payments</h3>
-    <div className="grid min-w-0 gap-4 md:grid-cols-2">
-      <DatasetChoice {...context} label="Outgoing payments dataset" value={source.dataset_id} selectedLabel={dataset?.dataset_label}
-        onChange={dataset_id => onChange({ dataset_id, date_column: "" }, "")} />
-      <AmountChoice label="Expected money out" value={metric} dataset={dataset} onChange={key => onChange({ ...source, date_column: dateColumn }, key)} />
-    </div>
-    <div className="grid min-w-0 items-start gap-4 md:grid-cols-2">
-      <label className="text-xs font-medium text-gray-600">Expected payment date column<select aria-label="Expected payment date column" className={field} value={dateColumn} disabled={!dataset?.date_columns.length}
-        onChange={event => onChange({ ...source, date_column: event.target.value }, metric)}>
-        {!dateColumn && <option value="">Choose a date column</option>}{dataset?.date_columns.map(column => <option key={column}>{column}</option>)}
-      </select></label>
-      {source.dataset_id > 0 && <DatasetDimensionFilter embedded singleValue datasetId={source.dataset_id} {...context} value={source.dimension_filter}
-        onChange={dimension_filter => onChange({ ...source, date_column: dateColumn, dimension_filter }, metric)} />}
-    </div>
-    {error && <p role="alert" className="text-sm text-red-700">{error} <button type="button" className={command} onClick={retry}><RefreshCw size={16} />Retry outgoing payments</button></p>}
-  </section>
+  const recordSource = ({ dataset_id, date_column, dimension_filter }: AmountSelection): RecordSource =>
+    ({ dataset_id, date_column, dimension_filter })
+  return <div className="grid min-w-0 gap-6 xl:grid-cols-2">
+    <AmountSources scheduled label="Money in" context={context}
+      sources={[scheduledAmount(definition.source, definition.incoming_metric), ...(definition.additional_incoming || [])]}
+      onChange={([first, ...additional_incoming]) => onChange({ ...definition,
+        source: recordSource(first), incoming_metric: first.metric_key, additional_incoming })} />
+    <AmountSources scheduled label="Money out" context={context}
+      sources={[scheduledAmount(outgoingSource, definition.outgoing_metric), ...(definition.additional_outgoing || [])]}
+      onChange={([first, ...additional_outgoing]) => onChange({ ...definition,
+        outgoing_source: recordSource(first), outgoing_metric: first.metric_key, additional_outgoing })} />
+  </div>
 }
 
 export function GrowthConfirmation({ definition }: { definition: GrowthDefinition }) {
   if (definition.kind === "retention") return <>These records contain completed purchases with stable customer and purchase IDs. Cancelled purchases and duplicate exports have been excluded.</>
   if (definition.kind === "conversion") return <>Each step counts the same group of people or opportunities, once per step, in the order shown. The records cover these dates and use the same follow-up window.</>
-  return <>These records include all expected incoming and outgoing payments for this period, in {definition.currency}. Starting cash excludes these future payments. Blank amounts have been replaced with explicit zeros where appropriate.</>
+  return <>These records include all expected incoming and outgoing payments for this period, in {definition.currency}. No payment is counted twice across sources. Starting cash excludes these future payments. Blank amounts have been replaced with explicit zeros where appropriate.</>
 }

@@ -36,6 +36,7 @@ const { SingleDatasetSetup, SeparateDatasetSetup } = load("../features/performan
 })
 const { GrowthSetup } = load("../features/performance/growth-setup.tsx", {
   react: hooks,
+  "./types": types,
   "@/lib/api": {},
   "@/features/datasets/components/dimension-filter": { DatasetDimensionFilter: () => null },
   "./amount-source": setupSources,

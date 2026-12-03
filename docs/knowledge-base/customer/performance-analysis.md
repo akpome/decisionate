@@ -52,10 +52,11 @@ Use it to compare revenue recorded for each dollar already spent.
 2. Answer Where are your revenue and spending figures stored? For Both in the same dataset, select the dataset,
    Revenue column and Spending column. Under Show separate results for, choose
    a column such as Channel for one result per channel, or All records combined
-   for one overall result. For Revenue and spending in different datasets, name each
-   comparison and select its Revenue dataset and Revenue column, then its
-   Spending dataset and Spending column. Add comparison
-   adds another channel or business to compare.
+   for one overall result. For Revenue and spending in different datasets, select
+   the Revenue dataset and Revenue column, then the Spending dataset and Spending
+   column. Add revenue source and Add spending source combine amounts within that
+   comparison, up to four on either side. Add comparison gives you a separate
+   result, for example one row for each channel.
 3. Review Date column and Records contain for each source. Choose a dimension
    filter when you want only a particular channel, product or location.
 4. Answer Where do your revenue figures come from? Choose Sales records with one
@@ -74,8 +75,12 @@ Show separate results for uses the categories already in your records. It does
 not determine which channel generated a sale. All records combined includes
 only the selected dates and any dimension filter, not the dataset's entire history.
 For a fair channel ranking, each sale must be counted once under one channel, with the same tracking method used for every channel. Do not
-give every channel the store's entire revenue. Independently platform-reported
-sales can still be shown separately, but without declaring an overall winner.
+give every channel the store's entire revenue. For an overall comparison, you
+can add online and in-store sales together and divide by the combined Meta Ads
+and Google Ads spending. That does not tell you which platform earned the
+sales. Independently platform-reported sales must stay in separate comparisons,
+with one sales and one spending source in each and no overall winner. Combining
+adds the selected totals; it cannot detect the same sale or cost in separate files.
 
 ## How do I use Profitability?
 
@@ -90,8 +95,11 @@ it in the Analysis tool dropdown on a smaller screen) to see money left after co
 3. For one dataset, use Show separate results for to select a product, service
    or location column for individual results. Choose All records combined for
    one overall result within the selected dates and filters. With separate
-   datasets, name each comparison and choose its revenue and costs.
-   Review the date columns, record type and any dimension filters.
+   datasets, name each comparison and choose its revenue and costs. Use
+   Add revenue source and Add cost source to include up to four sources on
+   each side. For example, combine in-store and online sales on one side and
+   supplier, payroll and advertising costs on the other. Review each source's
+   date column, record type and dimension filter.
 4. Check the confirmation list: dates and currency match, revenue has refunds,
    discounts and tax removed, and sales and costs are counted once. Choose Compare results. Read both money left and
    margin, along with any warnings about incomplete records.
@@ -159,10 +167,10 @@ cash against upcoming payments.
    the same dataset or Incoming and outgoing payments in different datasets.
 2. For one dataset, select Payment schedule dataset, Expected payment date
    column, Expected money in and Expected money out. For different datasets,
-   select Incoming payments dataset, Expected collection date column and
-   Expected money in; then select Outgoing payments dataset, Expected payment
-   date column and Expected money out. Each source has its own optional dimension
-   filter, such as a store or region.
+   select Money in dataset and Money out dataset, and their amount columns. Open Dates and
+   filters to choose each source's expected payment date and optional dimension
+   filter. Use Add money in source and Add money out source for up to four on each
+   side, for example separate card payouts and invoice receipts, or payroll and bills.
 3. Set Plan starts, Plan length of 4, 8, 13 or 26 weeks, Currency and
    Cash available at the start.
 4. Optionally open Cash buffer and what-if changes to set Minimum cash to keep,
@@ -179,8 +187,9 @@ cash against upcoming payments.
    or Save comparison to keep the scenario without taking action.
 
 Separate sources are totaled into the same planning weeks. Their payment dates
-do not have to match, and the records are not joined together. Both sources must
-use the chosen currency. Older saved plans with one dataset continue to work.
+do not have to match, and the records are not joined together. Use the chosen
+currency for every source and count each payment once across all datasets.
+Older saved plans with one or two datasets continue to work.
 
 This is a scenario from your payment schedule, not a guarantee or bank balance
 check. Include relevant bills, wages and other obligations yourself. Weekly

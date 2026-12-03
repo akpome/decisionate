@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "Decisionate",
   "language": "en",
-  "reviewed_on": "2026-11-29",
+  "reviewed_on": "2026-12-03",
   "verification_scope": "Current source and selected regression contracts; no production configuration or provider-account certification",
   "default_export_audience": "customer",
   "guide_groups": [
@@ -307,12 +307,14 @@
           "How do I use the Return on spend tool?",
           "How do I use Return on spend under Business Analysis?",
           "How do I use Return on spend in Business Analysis?",
-          "how do use the return on spend under business analysis"
+          "how do use the return on spend under business analysis",
+          "Can I use more than one dataset on each side in Return on spend?"
         ],
         "How do I use Profitability?": [
           "How do I use Profitability?",
           "How to use Profitability?",
           "How do I use the Profitability tool?",
+          "Can I combine revenue and costs from several datasets in Profitability?",
           "How do I use Profitability under Business Analysis?",
           "How do I use Profitability in Business Analysis?"
         ],
@@ -357,6 +359,7 @@
           "How do I use Cash flow planning under Business Analysis?",
           "How do I use Cash flow planning in Business Analysis?",
           "Can money in and money out be in separate datasets?",
+          "Can I use multiple datasets for money in and money out?",
           "How do I use separate receipts and bills datasets for cash flow planning?"
         ],
         "How do I reopen, change or delete a saved comparison?": [

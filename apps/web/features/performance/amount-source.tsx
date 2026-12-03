@@ -1,12 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { ChevronDown, RefreshCw } from "lucide-react"
+import { ChevronDown, Plus, RefreshCw, Trash2 } from "lucide-react"
 import { SearchableSelect } from "@/components/searchable-select"
 import { DatasetDimensionFilter } from "@/features/datasets/components/dimension-filter"
 import type { CatalogDataset } from "@/features/relationships/types"
 import { correlationRequest, getDatasetDimensions } from "@/lib/api"
-import { blankAmount, type AmountSelection } from "./types"
+import { blankAmount, maxSideSources, type AmountSelection } from "./types"
 
 export const field = "mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 disabled:opacity-50"
 const buttonBase = "inline-flex min-h-10 items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
@@ -85,35 +85,56 @@ export function AmountChoice({ label, value, dataset, onChange }: {
   </select></label>
 }
 
-export function SourceDetails({ value, dataset, onChange, context }: {
+export function SourceDetails({ value, dataset, onChange, context, scheduled, dateLabel = "Date column" }: {
   value: AmountSelection; dataset: CatalogDataset | null; onChange: (value: AmountSelection) => void; context: SourceContext
+  scheduled?: boolean; dateLabel?: string
 }) {
   const dateColumn = value.date_column || dataset?.date_columns[0] || ""
   return <div className="grid min-w-0 items-start gap-4 md:grid-cols-2">
-    <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-      <label className="text-xs font-medium text-gray-600">Date column<select aria-label="Date column" className={field} value={dateColumn} onChange={event => onChange({ ...value, date_column: event.target.value })}>
+    <div className={`grid min-w-0 gap-4 ${scheduled ? "" : "sm:grid-cols-2"}`}>
+      <label className="text-xs font-medium text-gray-600">{dateLabel}<select aria-label={dateLabel} className={field} value={dateColumn} onChange={event => onChange({ ...value, date_column: event.target.value })}>
         {!dateColumn && <option value="">Choose a date column</option>}{dataset?.date_columns.map(column => <option key={column}>{column}</option>)}
       </select></label>
-      <label className="text-xs font-medium text-gray-600">Records contain<select aria-label="Records contain" className={field} value={value.records} onChange={event => onChange({ ...value, date_column: dateColumn, records: event.target.value as AmountSelection["records"] })}>
+      {!scheduled && <label className="text-xs font-medium text-gray-600">Records contain<select aria-label="Records contain" className={field} value={value.records} onChange={event => onChange({ ...value, date_column: dateColumn, records: event.target.value as AmountSelection["records"] })}>
         <option value="daily">Daily totals</option><option value="monthly">Monthly totals</option><option value="transactions">Individual transactions</option>
-      </select></label>
+      </select></label>}
     </div>
     <DatasetDimensionFilter embedded singleValue datasetId={value.dataset_id} {...context} value={value.dimension_filter} onChange={dimension_filter => onChange({ ...value, date_column: dateColumn, dimension_filter })} />
   </div>
 }
 
-export function AmountSource({ label, number, value, onChange, context }: {
-  label: string; number?: number; value: AmountSelection; onChange: (value: AmountSelection) => void; context: SourceContext
+function AmountSource({ label, number, value, onChange, context, scheduled }: {
+  label: string; number?: number; value: AmountSelection; onChange: (value: AmountSelection) => void; context: SourceContext; scheduled?: boolean
 }) {
   const { dataset, error, retry } = useAmountDataset(value.dataset_id, context)
   const suffix = number === undefined ? "" : ` ${number}`
   return <div className="min-w-0 space-y-3">
-    <div className="grid min-w-0 gap-4 sm:grid-cols-2"><DatasetChoice {...context} label={`${label} dataset${suffix}`} value={value.dataset_id} selectedLabel={dataset?.dataset_label} onChange={dataset_id => onChange({ ...blankAmount(), dataset_id })} />
+    <div className="grid min-w-0 gap-4 sm:grid-cols-2"><DatasetChoice {...context} label={`${label} dataset${suffix}`} value={value.dataset_id} selectedLabel={dataset?.dataset_label} onChange={dataset_id => onChange({ ...blankAmount(scheduled ? "transactions" : "daily"), dataset_id })} />
       <AmountChoice label={`${label} column${suffix}`} dataset={dataset} value={value.metric_key} onChange={metric_key => onChange({ ...value, metric_key, date_column: value.date_column || dataset?.date_columns[0] || "" })} /></div>
     {value.dataset_id > 0 && <details className="text-sm"><summary className="min-h-10 cursor-pointer content-center text-gray-600">Dates and filters{value.dimension_filter ? ` / ${value.dimension_filter.values.join(", ")}` : ""}</summary>
-      <SourceDetails context={context} value={value} dataset={dataset} onChange={onChange} /></details>}
+      <SourceDetails context={context} value={value} dataset={dataset} onChange={onChange} scheduled={scheduled} dateLabel={`${label} date column${suffix}`} /></details>}
     {error && <div role="alert" className="text-sm text-red-700">{error} <button type="button" className={command} onClick={retry}><RefreshCw size={16} />Retry</button></div>}
   </div>
+}
+
+export function AmountSources({ label, sources, onChange, context, scheduled, limit = maxSideSources }: {
+  label: string; sources: AmountSelection[]; onChange: (sources: AmountSelection[]) => void
+  context: SourceContext; scheduled?: boolean; limit?: number
+}) {
+  return <section aria-label={`${label} sources`} className="min-w-0 space-y-3">
+    <h4 className="text-sm font-semibold">{label} sources</h4>
+    {sources.map((value, index) => <div key={index} className="flex min-w-0 items-start gap-2 border-b border-gray-100 pb-3">
+      <div className="min-w-0 flex-1">
+        <AmountSource label={label} number={sources.length > 1 ? index + 1 : undefined} context={context}
+          value={value} scheduled={scheduled} onChange={amount => onChange(sources.map((item, at) => at === index ? amount : item))} />
+      </div>
+      {sources.length > 1 && <button type="button" className={`${command} mt-5 shrink-0`}
+        aria-label={`Remove ${label.toLowerCase()} source ${index + 1}`} title={`Remove ${label.toLowerCase()} source ${index + 1}`}
+        onClick={() => onChange(sources.filter((_, at) => at !== index))}><Trash2 size={16} /></button>}
+    </div>)}
+    {limit > 1 && <button type="button" className={command} disabled={sources.length >= limit}
+      onClick={() => onChange([...sources, blankAmount(scheduled ? "transactions" : "daily")])}><Plus size={16} />Add {label.toLowerCase()} source</button>}
+  </section>
 }
 
 export function GroupChoice({ datasetId, value, onChange, context }: {

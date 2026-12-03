@@ -36,9 +36,14 @@ def cleanup_source(db, dataset_id):
     if inspect(db.connection()).has_table(PerformanceAnalysis.__tablename__):
         for analysis in db.query(PerformanceAnalysis):
             definition = json.loads(analysis.definition)
-            sources = [definition["source"]] if "source" in definition else [source for item in definition["items"] for source in [item["revenue"], *item["costs"]]]
+            sources = ([definition["source"]] if "source" in definition else [
+                source for item in definition["items"]
+                for source in [item["revenue"], *item.get("additional_revenue", []), *item["costs"]]
+            ])
             if definition.get("outgoing_source"):
                 sources.append(definition["outgoing_source"])
+            sources.extend(definition.get("additional_incoming", []))
+            sources.extend(definition.get("additional_outgoing", []))
             if any(source["dataset_id"] == dataset_id for source in sources):
                 db.delete(analysis)
     if inspect(db.connection()).has_table(BudgetPlan.__tablename__):

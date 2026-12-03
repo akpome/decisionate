@@ -11,7 +11,7 @@ from app.modules.correlation.schemas import DateRange
 from app.modules.datasets.services.dimension_filters import apply_dimension_filter, dimension_columns, dimension_value, DimensionFilterError
 from app.modules.datasets.services.joins import _parse_dates
 from app.modules.forecasting.services import forecast_dates_need_year
-from .growth_schemas import CashFlowDefinition, ConversionDefinition, RetentionDefinition, references
+from .growth_schemas import CashFlowDefinition, ConversionDefinition, RetentionDefinition, cash_flow_sources, references
 from .service import amount
 
 
@@ -178,33 +178,37 @@ def conversion(frames, definition, result):
 
 
 def cash_flow(frames, definition, result):
-    refs = references(definition)
+    incoming_sources, outgoing_sources = cash_flow_sources(definition)
     start = pd.Timestamp(definition.start_date)
     end = start + pd.Timedelta(weeks=definition.weeks) - pd.Timedelta(days=1)
-    catalogs = {identity: metric_catalog(*frames[identity]) for identity in {ref.dataset_id for ref in refs}}
+    catalogs = {identity: metric_catalog(*frames[identity]) for identity in
+                {ref.dataset_id for ref in (*incoming_sources, *outgoing_sources)}}
     scope = SimpleNamespace(date_range=DateRange(start=start.date(), end=end.date()), currency=definition.currency)
-    schedules, has_payments = [], False
+    combined = bool(definition.additional_incoming or definition.additional_outgoing)
+
     # Validate both schedules before treating weeks without scheduled payments as zero.
-    for ref in refs:
-        _, frame, dates = source_records(frames, ref, [ref.metric_key])
+    def schedule(ref):
+        dataset, frame, dates = source_records(frames, ref, [ref.metric_key])
         relevant = dates.between(start, end)
         _, issue = amount(frames, ref, scope, catalogs[ref.dataset_id], allow_empty=True)
         if issue:
-            raise HTTPException(422, issue)
+            raise HTTPException(422, f"{dataset.file_name}: {issue}" if combined else issue)
         values = pd.to_numeric(frame.loc[relevant, ref.metric_key], errors="coerce")
         if (values < 0).any():
             raise HTTPException(422, "Scheduled money in and money out must be non-negative amounts.")
-        schedules.append(pd.DataFrame({"date": dates.loc[relevant], "amount": values}))
-        has_payments = has_payments or relevant.any()
-    if not has_payments:
+        return pd.DataFrame({"date": dates.loc[relevant], "amount": values})
+
+    receipts, payments = (pd.concat([schedule(ref) for ref in side], ignore_index=True)
+                          for side in (incoming_sources, outgoing_sources))
+    if receipts.empty and payments.empty:
         raise HTTPException(422, "No scheduled receipts or payments fall within this plan. Choose the payment schedules and their expected payment dates.")
 
     def weekly_totals(schedule, delay=0):
         periods = (schedule["date"] + pd.Timedelta(days=delay) - start).dt.days // 7
         return schedule["amount"].groupby(periods).sum().reindex(range(definition.weeks), fill_value=0.0).tolist()
 
-    incoming_totals, outgoing_totals = [weekly_totals(schedule) for schedule in schedules]
-    delayed_totals = weekly_totals(schedules[0], definition.collection_delay_days)
+    incoming_totals, outgoing_totals = weekly_totals(receipts), weekly_totals(payments)
+    delayed_totals = weekly_totals(receipts, definition.collection_delay_days)
     base_balance = plan_balance = definition.opening_balance
     lowest, first_shortfall = plan_balance, None
     for index in range(definition.weeks):

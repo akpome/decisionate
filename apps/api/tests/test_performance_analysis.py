@@ -42,7 +42,52 @@ def frames():
     return result
 
 
+def pooled_definition(**changes):
+    return definition(items=[dict(name="All sales channels", revenue=selection(1),
+        additional_revenue=[selection(2)], costs=[selection(3, "ad_spend"), selection(4, "ad_spend")])], **changes)
+
+
+def pooled_frames():
+    source = frames()
+    for identity, index, spend in ((3, 1, [10, 20, 30]), (4, 2, [40, 45, 55])):
+        dataset, frame = source[index]
+        source[identity] = SimpleNamespace(**(vars(dataset) | {"id": identity})), frame.assign(ad_spend=spend)
+    return source
+
+
 class PerformanceCalculationTests(unittest.TestCase):
+    def test_combined_revenue_and_costs_use_totals_in_both_tools(self):
+        for kind in ("return", "profit"):
+            result = calculate(pooled_frames(), pooled_definition(kind=kind))
+            self.assertEqual(result["status"], "ready")
+            row = result["rows"][0]
+            self.assertEqual((row["revenue"], row["costs"], row["money_left"]), (1200, 200, 1000))
+            self.assertEqual((row["return_per_dollar"], row["margin_percent"]), (6, 83.33))
+            self.assertIsNone(result["winner"])
+            self.assertIn("does not attribute", result["basis"])
+
+    def test_no_partial_combined_total_for_missing_source_coverage_or_currency(self):
+        for identity, reason in ((2, "daily"), (4, "USD")):
+            data = pooled_frames()
+            if identity == 2:
+                data[2] = data[2][0], data[2][1].iloc[1:]
+            else:
+                data[4][1]["currency"] = "USD"
+            result = calculate(data, pooled_definition())
+            self.assertEqual(result["status"], "needs_data")
+            self.assertIsNone(result["rows"][0]["return_per_dollar"])
+            self.assertTrue(any(reason in issue for issue in result["rows"][0]["issues"]))
+
+    def test_pooling_rejects_duplicates_platform_claims_and_grouping(self):
+        with self.assertRaisesRegex(ValidationError, "Platform-reported sales"):
+            pooled_definition(revenue_basis="platform_reported")
+        with self.assertRaisesRegex(ValidationError, "same amount"):
+            definition(items=[dict(name="Combined", revenue=selection(1),
+                additional_revenue=[selection(1, dimension_filter={"column": "store", "values": ["East"]})],
+                costs=[selection(2, "ad_spend")])])
+        with self.assertRaisesRegex(ValidationError, "one dataset"):
+            pooled_definition(group_column="store")
+
     def test_refunded_sales_and_separate_daily_cost_ledger(self):
         sources = frames()
         sales, costs = sources[1][1], sources[2][1]
@@ -289,6 +334,37 @@ class PerformanceRoutesTests(unittest.TestCase):
         with self.sessions() as db:
             db.get(ReportAnalysisJob, job).kind = "report"; db.commit()
         self.assertEqual(self.client.get(f"/api/v2/performance-analyses/jobs/{job}").status_code, 404)
+
+    def test_pooled_sources_authorized_saved_and_removed_with_any_source(self):
+        from app.modules.reports.cleanup import cleanup_source
+        with self.sessions() as db:
+            for identity, workspace in ((3, "owner"), (4, "other")):
+                db.add(Dataset(id=identity, user_id=workspace, workspace_id=workspace, file_name=f"{identity}.csv",
+                               file_path="missing.csv", source_type="csv", row_count=3, column_count=3))
+            db.commit()
+        payload = pooled_definition()
+        path = "/api/v2/performance-analyses/jobs"
+        denied = self.client.post(path, json=payload.model_dump(mode="json"))
+        self.assertIn(denied.status_code, (403, 404), denied.text)
+        with self.sessions() as db:
+            db.get(Dataset, 4).workspace_id = "owner"
+            db.commit()
+        queued = self.client.post(path, json=payload.model_dump(mode="json"))
+        self.assertEqual(queued.status_code, 202, queued.text)
+        job_id = queued.json()["job_id"]
+        with self.sessions() as db:
+            job = db.get(ReportAnalysisJob, job_id)
+            self.assertEqual(set(json.loads(job.sources)), {"1", "2", "3", "4"})
+            job.status, job.result = "succeeded", encode(calculate(pooled_frames(), payload))
+            db.commit()
+        saved = self.client.post(f"{path}/{job_id}/save")
+        self.assertEqual(saved.status_code, 201, saved.text)
+        detail = f"/api/v2/performance-analyses/{saved.json()['analysis_id']}"
+        self.assertEqual(self.client.get(detail).json()["definition"], payload.model_dump(mode="json"))
+        with self.sessions() as db:
+            cleanup_source(db, 2)
+            db.commit()
+        self.assertEqual(self.client.get(detail).status_code, 404)
 
     def test_changed_sources_readonly_and_cancellation(self):
         job = self.preview(); self.complete(job)

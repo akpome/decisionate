@@ -1,11 +1,12 @@
 from datetime import date
+from itertools import combinations
 from typing import Annotated, Literal
 
 from pydantic import Field, TypeAdapter, model_validator
 
 from app.modules.correlation.schemas import DateRange, StrictModel
 from app.modules.datasets.services.dimension_filters import DimensionFilter
-from .schemas import AmountSelection, PerformanceDefinition, selections
+from .schemas import MAX_SIDE_SOURCES, AmountSelection, PerformanceDefinition, overlaps, selections
 
 
 class RecordSource(StrictModel):
@@ -57,12 +58,18 @@ class ConversionDefinition(StrictModel):
         return self
 
 
+class ScheduledAmount(AmountSelection):
+    records: Literal["transactions"] = "transactions"
+
+
 class CashFlowDefinition(StrictModel):
     kind: Literal["cashflow"]
     source: RecordSource
     outgoing_source: RecordSource | None = None
     incoming_metric: str = Field(min_length=1, max_length=200)
     outgoing_metric: str = Field(min_length=1, max_length=200)
+    additional_incoming: list[ScheduledAmount] = Field(default_factory=list, max_length=MAX_SIDE_SOURCES - 1, exclude_if=lambda value: not value)
+    additional_outgoing: list[ScheduledAmount] = Field(default_factory=list, max_length=MAX_SIDE_SOURCES - 1, exclude_if=lambda value: not value)
     start_date: date
     weeks: Literal[4, 8, 13, 26] = 13
     currency: str = Field(pattern=r"^[A-Z]{3}$")
@@ -80,11 +87,21 @@ class CashFlowDefinition(StrictModel):
                 raise ValueError("Choose different datasets for incoming and outgoing payments, or use both in the same dataset.")
         elif self.incoming_metric == self.outgoing_metric:
             raise ValueError("Choose separate amounts for money coming in and going out.")
+        if self.outgoing_source is None and (self.additional_incoming or self.additional_outgoing):
+            raise ValueError("Choose separate datasets before adding payment sources.")
+        if any(overlaps(left, right) for left, right in combinations(references(self), 2)):
+            raise ValueError("Choose non-overlapping payment amounts. The same payment cannot be counted twice.")
         return self
 
 
 ToolDefinition = Annotated[PerformanceDefinition | RetentionDefinition | ConversionDefinition | CashFlowDefinition, Field(discriminator="kind")]
 definition_adapter = TypeAdapter(ToolDefinition)
+
+
+def cash_flow_sources(definition):
+    incoming = ScheduledAmount(**definition.source.model_dump(), metric_key=definition.incoming_metric)
+    outgoing = ScheduledAmount(**(definition.outgoing_source or definition.source).model_dump(), metric_key=definition.outgoing_metric)
+    return [incoming, *definition.additional_incoming], [outgoing, *definition.additional_outgoing]
 
 
 def references(definition):
@@ -93,10 +110,8 @@ def references(definition):
     if isinstance(definition, RetentionDefinition):
         return [definition.source]
     if isinstance(definition, CashFlowDefinition):
-        return [AmountSelection(**source.model_dump(), metric_key=key, records="transactions") for source, key in (
-            (definition.source, definition.incoming_metric),
-            (definition.outgoing_source or definition.source, definition.outgoing_metric),
-        )]
+        incoming, outgoing = cash_flow_sources(definition)
+        return [*incoming, *outgoing]
     keys = [step.metric_key for step in definition.steps]
     return [AmountSelection(**definition.source.model_dump(), metric_key=key,
                             records=getattr(definition, "records", "transactions")) for key in keys]
