@@ -16,6 +16,16 @@ import { GrowthResults } from "./growth-results"
 import { blankItem, isMoneyDefinition, itemSources, missingSetup, newPerformance, performancePath, sameDatasetLayout, toolLabels, type ToolDefinition, type ToolKind, type ToolResult as PerformanceResult, type PerformanceDefinition } from "./types"
 
 type History = { analyses: { analysis_id: string; name: string; created_at: string }[]; next_offset: number | null }
+type SavedComparison = { id: string; name: string; decisionId?: number }
+
+function setComparisonLocation(kind: ToolKind, comparison?: string, job?: string) {
+  const params = new URLSearchParams()
+  if (comparison) params.set("comparison", comparison)
+  if (job) params.set("job", job)
+  const path = `${performancePath(kind)}${params.size ? `?${params}` : ""}`
+  if (path !== window.location.pathname + window.location.search) window.history.replaceState(null, "", path)
+}
+
 const decisionExamples: Record<ToolKind, readonly [string, string]> = {
   return: ["For example, test a smaller campaign budget.", "Maintain sales per dollar spent."],
   profit: ["For example, test a new price on one product.", "Keep more of each sale after costs."],
@@ -31,6 +41,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
   const [layout, setLayout] = useState<"one" | "separate">("one")
   const [view, setView] = useState<"setup" | "results">("setup")
   const [result, setResult] = useState<PerformanceResult | null>(null)
+  const [savedComparison, setSavedComparison] = useState<SavedComparison | null>(null)
   const [history, setHistory] = useState<History>({ analyses: [], next_offset: null })
   const [historyError, setHistoryError] = useState("")
   const [error, setError] = useState("")
@@ -46,33 +57,52 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
       if (mounted.current) { setHistory(previous => ({ ...data, analyses: offset ? [...previous.analyses, ...data.analyses] : data.analyses })); setHistoryError("") }
     } catch { if (mounted.current) setHistoryError("Saved comparisons could not be loaded.") }
   }, [kind, request])
+  const showSaved = useCallback((data: PerformanceResult) => {
+    if (data.analysis_id) setSavedComparison({ id: data.analysis_id, name: data.name, decisionId: data.decision_id })
+    setResult(data); setDefinition(data.definition); setLayout(sameDatasetLayout(data.definition) ? "one" : "separate")
+    setJobId(null); setDecision(false); setView("results"); requestKey.current = null
+  }, [])
   useEffect(() => {
     mounted.current = true
     const controller = new AbortController(); active.current = controller
     const timer = setTimeout(() => {
-    void loadHistory()
-    const params = new URLSearchParams(window.location.search), savedId = params.get("comparison"), resumeId = params.get("job")
-    if (savedId || resumeId) {
-      setBusy(true); pending.current = true; setPhase("loading"); setJobId(resumeId)
-      void (savedId ? request<PerformanceResult>(`/${encodeURIComponent(savedId)}`, { signal: controller.signal })
-        : waitForAnalysis<PerformanceResult>(request, resumeId!, { signal: controller.signal, onUpdate: job => {
-          if (!controller.signal.aborted) { setPhase(job.phase); if (["failed", "cancelled"].includes(job.status)) setJobId(null) }
-        } }))
-        .then(data => { if (!controller.signal.aborted) {
-          if (data.definition.kind !== kind) { window.location.replace(`${performancePath(data.definition.kind)}?${params}`); return }
-          setDefinition(data.definition); setResult(data); setLayout(sameDatasetLayout(data.definition) ? "one" : "separate"); setView("results")
-        } }).catch(failure => { if (!controller.signal.aborted) { setError(failure.message); if (failure instanceof AnalysisUnavailableError) setJobId(null) } })
-        .finally(() => { if (!controller.signal.aborted) { setBusy(false); pending.current = false } })
-    }
+      void loadHistory()
+      const params = new URLSearchParams(window.location.search), savedId = params.get("comparison"), resumeId = params.get("job")
+      if (!savedId && !resumeId) return
+      setBusy(true); pending.current = true; setPhase("loading")
+      void (async () => {
+        const saved = savedId ? await request<PerformanceResult>(`/${encodeURIComponent(savedId)}`, { signal: controller.signal }) : null
+        if (controller.signal.aborted) return
+        if (saved) {
+          if (saved.definition.kind !== kind) { window.location.replace(`${performancePath(saved.definition.kind)}?${params}`); return }
+          showSaved(saved)
+        }
+        if (!resumeId) return
+        setJobId(resumeId)
+        const data = await waitForAnalysis<PerformanceResult>(request, resumeId, { signal: controller.signal, onUpdate: job => {
+          if (!controller.signal.aborted) setPhase(job.phase)
+        } })
+        if (controller.signal.aborted) return
+        if (data.definition.kind !== kind) {
+          if (saved) throw new Error("This preview belongs to a different analysis tool.")
+          window.location.replace(`${performancePath(data.definition.kind)}?${params}`); return
+        }
+        setDefinition(data.definition); setResult(saved ? { ...data, name: saved.name } : data)
+        setLayout(sameDatasetLayout(data.definition) ? "one" : "separate"); setView("results")
+      })().catch(failure => {
+        if (controller.signal.aborted) return
+        setError(failure.message); setJobId(null); setComparisonLocation(kind, savedId || undefined)
+      }).finally(() => { if (!controller.signal.aborted) { setBusy(false); pending.current = false } })
     }, 0)
     return () => { clearTimeout(timer); mounted.current = false; controller.abort(); active.current?.abort() }
-  }, [kind, request, loadHistory])
+  }, [kind, request, loadHistory, showSaved])
 
-  function change(value: ToolDefinition, { preserveConfirmation = false } = {}) {
+  function change(value: ToolDefinition, { preserveConfirmation = false, startNew = false } = {}) {
     active.current?.abort(); requestKey.current = null
     setDefinition(preserveConfirmation ? value : { ...value, amounts_confirmed: false })
     setResult(null); setJobId(null); setDecision(false); setError("")
-    window.history.replaceState(null, "", performancePath(kind))
+    if (startNew) setSavedComparison(null)
+    setComparisonLocation(kind, startNew ? undefined : savedComparison?.id)
   }
   async function preview() {
     if (pending.current || missingSetup(definition)) return
@@ -85,7 +115,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
         const job = await request<AnalysisJob<PerformanceResult>>("/jobs", { method: "POST", body: JSON.stringify(definition), headers: { "Idempotency-Key": requestKey.current }, signal: controller.signal })
         id = job.job_id
         if (controller.signal.aborted) return
-        setJobId(id); window.history.replaceState(null, "", `${performancePath(kind)}?job=${encodeURIComponent(id)}`)
+        setJobId(id); setComparisonLocation(kind, savedComparison?.id, id)
       }
       const data = await waitForAnalysis<PerformanceResult>(request, id, { signal: controller.signal, onUpdate: job => {
         if (!controller.signal.aborted) {
@@ -93,9 +123,11 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
           if (["failed", "cancelled"].includes(job.status)) { setJobId(null); requestKey.current = null }
         }
       } })
-      if (!controller.signal.aborted) { setResult(data); setView("results") }
+      if (!controller.signal.aborted) { setResult(savedComparison ? { ...data, name: savedComparison.name } : data); setView("results") }
     } catch (failure) { if (!controller.signal.aborted) {
-      if (failure instanceof AnalysisFailedError || failure instanceof AnalysisUnavailableError) { setJobId(null); requestKey.current = null }
+      if (failure instanceof AnalysisFailedError || failure instanceof AnalysisUnavailableError) {
+        setJobId(null); requestKey.current = null; setComparisonLocation(kind, savedComparison?.id)
+      }
       setError(failure instanceof Error ? failure.message : "The comparison could not be completed.")
     } } finally { if (!controller.signal.aborted) { pending.current = false; setBusy(false) } }
   }
@@ -108,32 +140,42 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     }
     finally { pending.current = false; if (mounted.current) setBusy(false) }
   }
-  function reset() { change(newPerformance(kind)); setLayout("one"); setView("setup") }
+  function reset() { change(newPerformance(kind), { startNew: true }); setLayout("one"); setView("setup") }
   async function saveComparison() {
     if (result?.analysis_id) return result
     if (!canSave || !jobId || !result?.rows.some(row => row.ready)) throw new Error("Preview a complete result first.")
-    const data = await request<PerformanceResult>(`/jobs/${jobId}/save`, { method: "POST" })
+    const savePath = `/jobs/${encodeURIComponent(jobId)}/save`
+    const data = savedComparison
+      ? await request<PerformanceResult>(`${savePath}/${encodeURIComponent(savedComparison.id)}`, { method: "PUT" })
+      : await request<PerformanceResult>(savePath, { method: "POST" })
     if (!mounted.current) throw new Error("Comparison closed.")
-    setResult(data)
-    window.history.replaceState(null, "", `${performancePath(kind)}?comparison=${data.analysis_id}`)
+    showSaved(data)
+    setComparisonLocation(kind, data.analysis_id)
     void loadHistory()
     return data
   }
   const setupIssue = missingSetup(definition), returns = kind === "return", context = { userId, workspaceId }
   const sourceQuestion = `Where are your revenue and ${returns ? "spending" : "costs"} figures stored?`
+  const decisionId = result?.decision_id || savedComparison?.decisionId
+  const historyOptions = history.analyses.map(item => ({ value: item.analysis_id, label: `${item.name} / saved ${item.created_at.slice(0, 10)}` }))
+  if (savedComparison && !historyOptions.some(option => option.value === savedComparison.id)) {
+    historyOptions.unshift({ value: savedComparison.id, label: savedComparison.name })
+  }
   return <div className="min-w-0 space-y-5" aria-busy={busy}>
     <header className="border-b border-gray-200 pb-4"><h1 className="text-2xl font-semibold">Business Analysis</h1></header>
     <AnalysisTools active={kind} />
-    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">{toolLabels[kind]}</h2>
-      {result && <button className={command} disabled={busy} onClick={reset}><Plus size={16} />New comparison</button>}
+    <div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><h2 className="text-lg font-semibold">{toolLabels[kind]}</h2>
+      {savedComparison && <p className="break-words text-sm text-gray-600">{savedComparison.name}</p>}
     </div>
-    {(history.analyses.length > 0 || result?.analysis_id || historyError) && <details className="text-sm"><summary className="w-fit cursor-pointer py-2 text-gray-600">Saved comparisons</summary><div className="flex max-w-3xl items-end gap-3 pt-2">
-      <div className="min-w-0 flex-1"><SearchableSelect label="Saved comparison" value={result?.analysis_id || null} options={history.analyses.map(item => ({ value: item.analysis_id, label: `${item.name} / saved ${item.created_at.slice(0, 10)}` }))} placeholder="Choose a saved comparison" disabled={busy}
+      {(result || savedComparison) && <button className={command} disabled={busy} onClick={reset}><Plus size={16} />New comparison</button>}
+    </div>
+    {(historyOptions.length > 0 || historyError) && <details className="text-sm"><summary className="w-fit cursor-pointer py-2 text-gray-600">Saved comparisons</summary><div className="flex max-w-3xl items-end gap-3 pt-2">
+      <div className="min-w-0 flex-1"><SearchableSelect label="Saved comparison" value={savedComparison?.id || null} options={historyOptions} placeholder="Choose a saved comparison" disabled={busy}
         onChange={id => void action(async () => {
           const data = await request<PerformanceResult>(`/${encodeURIComponent(id)}`)
           if (!mounted.current) return
-          setResult(data); setDefinition(data.definition); setLayout(sameDatasetLayout(data.definition) ? "one" : "separate"); setJobId(null); setDecision(false); setView("results"); requestKey.current = null
-          window.history.replaceState(null, "", `${performancePath(kind)}?comparison=${encodeURIComponent(id)}`)
+          showSaved(data)
+          setComparisonLocation(kind, data.analysis_id)
         })} footer={history.next_offset !== null && <button type="button" disabled={busy} className={command} onClick={() => void loadHistory(history.next_offset!)}>Load more</button>} /></div>
       {result?.analysis_id && canManage && <button className={command} disabled={busy} title="Delete saved comparison" aria-label="Delete saved comparison" onClick={() => {
         if (window.confirm("Delete this saved comparison? Linked decisions will be kept.")) void action(async () => {
@@ -146,7 +188,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
       {jobId && <button className={command} onClick={() => {
         active.current?.abort(); pending.current = false; setBusy(false); setPhase(""); requestKey.current = null
         void request(`/jobs/${encodeURIComponent(jobId)}`, { method: "DELETE" }).catch(failure => { if (mounted.current) setError(failure.message) })
-        setJobId(null); window.history.replaceState(null, "", performancePath(kind))
+        setJobId(null); setComparisonLocation(kind, savedComparison?.id)
       }}><X size={16} />Cancel</button>}
     </div>}
     {view === "setup" && <form onSubmit={event => { event.preventDefault(); void preview() }}>
@@ -201,14 +243,14 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
       {"highlights" in result ? <GrowthResults result={result} /> : <PerformanceResults result={result} />}
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <button className={command} disabled={busy} onClick={() => { change(definition, { preserveConfirmation: true }); setView("setup") }}><ArrowLeft size={16} />Edit comparison</button>
-        {canSave && !result.analysis_id && result.rows.some(row => row.ready) && <button className={command} disabled={busy || !jobId} onClick={() => void action(async () => { await saveComparison() })}><Save size={16} />Save comparison</button>}
+        {canSave && !result.analysis_id && result.rows.some(row => row.ready) && <button className={command} disabled={busy || !jobId} onClick={() => void action(async () => { await saveComparison() })}><Save size={16} />{savedComparison ? "Save changes" : "Save comparison"}</button>}
         {result.analysis_id && <span className="inline-flex items-center gap-2 text-sm text-emerald-800"><Check size={16} />Saved</span>}
-        {result.decision_id ? <Link className={command} href={`/decisions/${result.decision_id}`}>Open decision</Link> : canSave && canDecide && (result.analysis_id || jobId) && result.rows.some(row => row.ready) && !decision && <button className={primary} disabled={busy} onClick={() => setDecision(true)}><Target size={16} />Create decision</button>}
+        {decisionId ? <Link className={command} href={`/decisions/${decisionId}`}>Open decision</Link> : canSave && canDecide && (result.analysis_id || jobId) && result.rows.some(row => row.ready) && !decision && <button className={primary} disabled={busy} onClick={() => setDecision(true)}><Target size={16} />Create decision</button>}
       </div>
       {decision && canDecide && canSave && <AnalysisActionForm evidence={result.headline} examples={decisionExamples[kind]} disabled={busy} onCancel={() => setDecision(false)} onSave={draft => action(async () => {
         const saved = await saveComparison()
         const data = saved.decision_id ? saved : await request<{ decision_id: number }>(`/${saved.analysis_id}/decision`, { method: "POST", body: JSON.stringify(draft) })
-        if (mounted.current) { setResult({ ...saved, decision_id: data.decision_id }); setDecision(false) }
+        if (mounted.current) showSaved({ ...saved, decision_id: data.decision_id })
       }, true)} />}
     </>}
   </div>

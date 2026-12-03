@@ -295,15 +295,15 @@ class PerformanceRoutesTests(unittest.TestCase):
             db.add(IngestionWorkerHeartbeat(name="reports-analysis", last_seen_at=utc_now()))
             db.commit()
 
-    def preview(self):
-        response = self.client.post("/api/v2/performance-analyses/jobs", json=definition().model_dump(mode="json"), headers={"Idempotency-Key": "test"})
+    def preview(self, payload=None, key="test"):
+        response = self.client.post("/api/v2/performance-analyses/jobs", json=(payload or definition()).model_dump(mode="json"), headers={"Idempotency-Key": key})
         self.assertEqual(response.status_code, 202, response.text)
         return response.json()["job_id"]
 
-    def complete(self, job_id):
+    def complete(self, job_id, result=None):
         with self.sessions() as db:
             job = db.get(ReportAnalysisJob, job_id)
-            job.status, job.result = "succeeded", encode(calculate(frames(), definition()))
+            job.status, job.result = "succeeded", encode(result if result is not None else calculate(frames(), definition()))
             db.commit()
 
     def test_preview_then_save_once_separate_histories_and_delete(self):
@@ -320,6 +320,57 @@ class PerformanceRoutesTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/v2/performance-analyses?kind=profit").json()["analyses"], [])
         self.assertEqual(self.client.delete(f"/api/v2/performance-analyses/{identity}").status_code, 200)
         self.assertEqual(self.client.post(path).status_code, 410)
+
+    def test_edited_return_and_profit_replace_saved_results_in_place(self):
+        base = "/api/v2/performance-analyses"
+        for kind in ("return", "profit"):
+            with self.subTest(kind=kind):
+                initial = definition(kind=kind)
+                job = self.preview(initial, f"first-{kind}")
+                self.complete(job, calculate(frames(), initial))
+                saved = self.client.post(f"{base}/jobs/{job}/save").json()
+                detail = f"{base}/{saved['analysis_id']}"
+                with self.sessions() as db:
+                    db.get(PerformanceAnalysis, saved["analysis_id"]).decision_id = 7
+                    db.commit()
+
+                edited = definition(kind=kind, date_range={"start": "2025-01-02", "end": "2025-01-03"})
+                edit_job = self.preview(edited, f"edit-{kind}")
+                path = f"{base}/jobs/{edit_job}/save/{saved['analysis_id']}"
+                self.assertEqual(self.client.put(path).status_code, 409)
+                self.complete(edit_job, calculate(frames(), edited))
+                self.assertEqual(self.client.get(detail).json()["definition"], saved["definition"])
+                updated = self.client.put(path)
+                self.assertEqual(updated.status_code, 200, updated.text)
+                self.assertEqual(updated.json()["analysis_id"], saved["analysis_id"])
+                self.assertEqual(updated.json()["name"], saved["name"])
+                self.assertEqual(updated.json()["decision_id"], 7)
+                self.assertEqual(updated.json()["definition"], edited.model_dump(mode="json"))
+                self.assertNotEqual(updated.json()["rows"], saved["rows"])
+                self.assertEqual(self.client.put(path).json(), updated.json())
+                self.assertEqual(self.client.get(detail).json(), updated.json())
+                self.assertEqual(len(self.client.get(f"{base}?kind={kind}").json()["analyses"]), 1)
+
+    def test_update_cannot_change_tool_or_recreate_a_missing_comparison(self):
+        base = "/api/v2/performance-analyses"
+        job = self.preview(); self.complete(job)
+        saved_id = self.client.post(f"{base}/jobs/{job}/save").json()["analysis_id"]
+        profit = definition(kind="profit")
+        edit_job = self.preview(profit, "profit")
+        self.complete(edit_job, calculate(frames(), profit))
+        path = f"{base}/jobs/{edit_job}/save/{saved_id}"
+        self.assertEqual(self.client.put(path).status_code, 409)
+        with patch.object(router, "require_report_writer", side_effect=HTTPException(403, "Read only")):
+            self.assertEqual(self.client.put(path).status_code, 403)
+        with self.sessions() as db:
+            db.get(PerformanceAnalysis, saved_id).workspace_id = "other"
+            db.commit()
+        self.assertEqual(self.client.put(path).status_code, 404)
+        with self.sessions() as db:
+            db.delete(db.get(PerformanceAnalysis, saved_id))
+            db.commit()
+        self.assertEqual(self.client.put(path).status_code, 404)
+        self.assertEqual(self.client.get(f"{base}?kind=profit").json()["analyses"], [])
 
     def test_workspace_and_job_kind_boundaries(self):
         job = self.preview(); self.complete(job)

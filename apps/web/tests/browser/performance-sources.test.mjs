@@ -6,14 +6,22 @@ import { chromium } from "playwright-core"
 
 const web = fileURLToPath(new URL("../../", import.meta.url))
 
-async function sourceBundle() {
+async function sourceBundle(workspace = false) {
   const stubs = {
+    "next/link": "export default function Link(props) { return <a {...props} /> }",
+    "@/features/reports/analysis-tools": "export const AnalysisTools = () => null",
+    "@/features/decisions/components/analysis-action-form": "export const AnalysisActionForm = () => null",
     "@/app/use-decisionate-language": "export const useDecisionateText = () => ({ t: value => value })",
     "@/lib/api": `
       export class ApiError extends Error {}
       export const getDatasetDimensions = async () => ({ columns: [], values: [], next_offset: null })
       export const getDatasetJoinMetadata = async () => ({ datasets: [] })
-      export async function correlationRequest(user, path) {
+      export async function correlationRequest(user, path, init) {
+        if (path.startsWith("/performance-analyses")) {
+          const response = await fetch(path, init)
+          if (!response.ok) throw Object.assign(new ApiError("Request failed"), { status: response.status })
+          return response.json()
+        }
         const id = Number(new URL(path, "https://decisionate.test").searchParams.get("dataset_id"))
         return {
           datasets: (id ? [id] : [1, 2, 3, 4]).map(dataset_id => ({
@@ -25,7 +33,12 @@ async function sourceBundle() {
   }
   const result = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
-    stdin: { resolveDir: web, loader: "tsx", contents: `
+    stdin: { resolveDir: web, loader: "tsx", contents: workspace ? `
+      import { createRoot } from "react-dom/client";
+      import { PerformanceWorkspace } from "./features/performance/performance-workspace";
+      const kind = { returns: "return", profitability: "profit", "cash-flow": "cashflow" }[location.pathname.split("/").at(-1)];
+      createRoot(document.querySelector("#root")).render(<PerformanceWorkspace kind={kind} userId="owner" canSave canManage canDecide />);
+    ` : `
       import { useState } from "react";
       import { createRoot } from "react-dom/client";
       import { SeparateDatasetSetup } from "./features/performance/performance-setup";
@@ -89,6 +102,82 @@ test("each side can add and remove independently selected datasets in all three 
       value = await selection()
       assert.equal(kind === "cashflow" ? value.additional_incoming.length : value.items[0].additional_revenue.length, 0)
       assert.equal(kind === "cashflow" ? value.additional_outgoing[0].dataset_id : value.items[0].costs[1].dataset_id, 4)
+    }
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+  }
+})
+
+test("editing and resuming a saved preview updates the original comparison", { timeout: 45_000 }, async () => {
+  const bundle = await sourceBundle(true)
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
+  try {
+    const page = await browser.newPage()
+    page.setDefaultTimeout(5_000)
+    const errors = []
+    page.on("pageerror", error => errors.push(error.message))
+    const base = "https://decisionate.test", api = "/performance-analyses"
+    const previews = new Map(), saves = []
+    let saved
+    await page.route(`${base}/**`, async route => {
+      const request = route.request(), url = new URL(request.url()), path = url.pathname
+      if (path === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle })
+      if (!path.startsWith(api)) return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
+      if (path === api) return route.fulfill({ json: { analyses: [saved], next_offset: null } })
+      if (path === `${api}/${saved.analysis_id}`) return route.fulfill({ json: saved })
+      if (path === `${api}/jobs`) {
+        const job_id = `preview-${previews.size}`, definition = request.postDataJSON()
+        previews.set(job_id, { ...saved, analysis_id: undefined, decision_id: undefined, definition,
+          name: "Generated preview name", headline: "Updated preview" })
+        return route.fulfill({ json: { job_id } })
+      }
+      const [, jobId, target] = path.match(/\/jobs\/([^/]+)\/save(?:\/([^/]+))?$/) || []
+      if (jobId) {
+        saves.push([request.method(), target])
+        if (request.method() !== "PUT" || target !== saved.analysis_id) return route.fulfill({ status: 409, json: {} })
+        saved = { ...saved, definition: previews.get(jobId).definition, headline: "Updated saved results" }
+        return route.fulfill({ json: saved })
+      }
+      const job_id = path.split("/").at(-1)
+      return route.fulfill({ json: { job_id, status: "succeeded", phase: "completed", result: previews.get(job_id) } })
+    })
+    const first = { dataset_id: 1, date_column: "date" }, second = { dataset_id: 2, date_column: "date" }
+    const dateRange = { start: "2026-01-01", end: "2026-01-31" }
+    for (const [kind, slug] of [["return", "returns"], ["profit", "profitability"], ["cashflow", "cash-flow"]]) {
+      const isCash = kind === "cashflow", savedId = `saved-${kind}`, name = `Existing ${kind} name`
+      const common = { kind, currency: "CAD", amounts_confirmed: true }
+      const definition = isCash ? { ...common, source: first, outgoing_source: second, incoming_metric: "amount", outgoing_metric: "amount",
+        start_date: dateRange.start, weeks: 4, opening_balance: 100, reserve: 0, income_change_percent: 0, cost_change_percent: 0, collection_delay_days: 0 }
+        : { ...common, date_range: dateRange, items: [{ name: "Business", revenue: { ...first, metric_key: "amount", records: "daily" },
+          costs: [{ ...second, metric_key: "amount", records: "daily" }] }], group_column: null, revenue_basis: "assigned_sales" }
+      saved = { analysis_id: savedId, name, decision_id: 42, created_at: "2026-02-01", generated_at: "2026-02-01", definition, headline: "Original saved results",
+        next_action: "", limitations: [], rows: [{ name: "Business", ready: true, issues: [], return_per_dollar: null, money_left: null, revenue: null, costs: null }],
+        ...(isCash ? { period: dateRange, highlights: [], chart: null, columns: [] } : {}) }
+      const jobId = `preview-${previews.size}`
+      await page.goto(`${base}/business-analysis/${slug}?comparison=${savedId}`)
+      await page.getByRole("button", { name: "Edit comparison" }).click().catch(async cause => {
+        throw new Error(`${kind} did not open: ${errors.join("; ")} ${await page.locator("body").innerText()}`, { cause })
+      })
+      await page.getByText("Saved comparisons", { exact: true }).click()
+      const selection = page.getByRole("combobox", { name: "Saved comparison" })
+      const assertSelected = async () => assert.match(await selection.inputValue(), new RegExp(name))
+      await assertSelected()
+      await page.getByLabel(isCash ? "Cash available at the start" : "To", { exact: true }).fill(isCash ? "200" : "2026-02-02")
+      await page.getByRole("checkbox").last().check()
+      await page.getByRole("button", { name: isCash ? "Preview cash plan" : "Compare results" }).click()
+      await page.getByRole("button", { name: "Save changes" }).waitFor()
+      await assertSelected()
+      assert.match(page.url(), new RegExp(`comparison=${savedId}&job=${jobId}$`))
+      await page.reload()
+      await page.getByRole("button", { name: "Save changes" }).click()
+      await page.getByRole("heading", { name: "Updated saved results" }).waitFor()
+      assert.deepEqual(saves.at(-1), ["PUT", savedId])
+      assert.ok(page.url().endsWith(`?comparison=${savedId}`))
+      assert.equal(await page.getByRole("link", { name: "Open decision" }).getAttribute("href"), "/decisions/42")
+      assert.equal(isCash ? saved.definition.opening_balance : saved.definition.date_range.end, isCash ? 200 : "2026-02-02")
+      await page.getByRole("button", { name: "New comparison" }).click()
+      assert.equal(new URL(page.url()).search, "")
     }
     assert.deepEqual(errors, [])
   } finally {

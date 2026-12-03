@@ -293,10 +293,12 @@ Saved comparison. Search by name if needed; Load more shows additional records.
 Each tool has its own list. Saving Return on spend does not replace a cash plan
 or the workspace's current weekly report.
 
-A saved comparison is a snapshot. Edit inputs to make a new preview; you must
-confirm the records again before running it. New comparison starts a fresh setup.
-Choose Save comparison or Create decision from a supported preview.
-When a comparison already has a linked decision, use Open decision.
+A saved comparison is a snapshot. Choose Edit comparison to change the inputs,
+confirm the records again, and run another preview. The original comparison stays
+selected. Choose Save changes to replace its results without changing its name
+or linked decision. Choose New comparison to start a separate analysis, then
+Save comparison to keep it. When a comparison already has a linked decision,
+use Open decision. Otherwise a supported preview can offer Create decision.
 The delete button removes the saved comparison after confirmation when your role
 allows it. Linked decisions are kept. Saving never changes the original dataset.
 

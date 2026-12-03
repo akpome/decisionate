@@ -28,8 +28,9 @@ def performance_job(db, job_id, user, workspace):
     return job
 
 
-def allowed_analysis(db, analysis_id, user, workspace):
-    analysis = db.query(PerformanceAnalysis).filter_by(id=analysis_id, workspace_id=workspace).first()
+def allowed_analysis(db, analysis_id, user, workspace, *, for_update=False):
+    query = db.query(PerformanceAnalysis).filter_by(id=analysis_id, workspace_id=workspace)
+    analysis = (query.with_for_update() if for_update else query).first()
     if not analysis:
         raise HTTPException(404, "Saved comparison not found.")
     sources(db, definition_adapter.validate_json(analysis.definition), user, workspace)
@@ -62,14 +63,26 @@ def cancel(job_id: str, request: Request, db=Depends(database)):
 
 @router.post("/jobs/{job_id}/save", status_code=201)
 def save(job_id: str, request: Request, db=Depends(database)):
+    return save_preview(job_id, request, db)
+
+
+@router.put("/jobs/{job_id}/save/{analysis_id}")
+def update(job_id: str, analysis_id: str, request: Request, db=Depends(database)):
+    return save_preview(job_id, request, db, analysis_id)
+
+
+def save_preview(job_id, request, db, analysis_id=None):
     require_report_writer(request)
     user, workspace = identity(request)
     lock_workspace_queue(db, "performance:" + workspace)
     job = performance_job(db, job_id, user, workspace)
     if job.saved_report_id:
-        analysis = db.get(PerformanceAnalysis, job.saved_report_id)
+        if analysis_id and analysis_id != job.saved_report_id:
+            raise HTTPException(409, "This preview was already saved to a different comparison.")
+        analysis = db.query(PerformanceAnalysis).filter_by(id=job.saved_report_id, workspace_id=workspace).first()
         if not analysis:
             raise HTTPException(410, "This comparison was deleted. Preview again before saving.")
+        sources(db, definition_adapter.validate_json(analysis.definition), user, workspace)
         return response(analysis)
     result = read_payload(job.result) if job.result else {}
     if job.status != "succeeded" or not any(row.get("ready") for row in result.get("rows", [])):
@@ -77,9 +90,17 @@ def save(job_id: str, request: Request, db=Depends(database)):
     definition = definition_adapter.validate_python(result["definition"])
     if snapshot(sources(db, definition, user, workspace)) != json.loads(job.sources):
         raise HTTPException(409, "The data changed. Preview again before saving.")
-    analysis = PerformanceAnalysis(workspace_id=workspace, user_id=user, job_id=job.id,
-        kind=definition.kind, name=result["name"], definition=encode(definition.model_dump(mode="json")), snapshot=store_payload(db, result))
-    db.add(analysis)
+    if analysis_id:
+        analysis = allowed_analysis(db, analysis_id, user, workspace, for_update=True)
+        if analysis.kind != definition.kind:
+            raise HTTPException(409, "This preview belongs to a different analysis tool.")
+        result["name"] = analysis.name
+    else:
+        analysis = PerformanceAnalysis(workspace_id=workspace, user_id=user, kind=definition.kind, name=result["name"])
+        db.add(analysis)
+    analysis.job_id = job.id
+    analysis.definition = encode(definition.model_dump(mode="json"))
+    analysis.snapshot = store_payload(db, result)
     db.flush()
     job.saved_report_id = analysis.id
     db.commit()
