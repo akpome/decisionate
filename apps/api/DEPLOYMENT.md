@@ -169,3 +169,38 @@ python -m scripts.retire_legacy_usage_logs --apply
 The second command permanently removes only the superseded request-log
 table and its indexes. Batches of ordinary PostgreSQL deletes make space
 reusable; they do not necessarily shrink the volume's reported usage.
+
+## Private Report Payloads
+
+Saved reports, current and archived weekly reports, impact assessments, saved
+budget and performance analyses, and completed analysis results can use the
+configured private object bucket. PostgreSQL keeps the definitions, workspace
+authorization, result references and small listing/delivery metadata. Dataset
+files already use object storage. Small delivery receipts and ingestion
+job state stay in PostgreSQL so retry and billing workflows remain reliable.
+
+1. Deploy the dual readers to every API and worker on the database. Verify
+   schema revision 2 is applied; it queues discarded objects for deletion,
+   including when reports are deleted in bulk.
+2. Set `REPORT_PAYLOAD_OBJECT_STORAGE_ENABLED=true` on the API and analysis
+   worker so new report bodies use private storage. Do not apply a public ACL
+   or a bucket-wide TTL to the `private/report-payloads/v1/` prefix.
+3. In the target environment, run from `apps/api`:
+
+   ```sh
+   python -m scripts.migrate_report_payloads
+   python -m scripts.migrate_report_payloads --apply --limit 50
+   python -m scripts.migrate_report_payloads --verify
+   ```
+
+   Each row is copied, downloaded, checksummed and checked for equivalent JSON
+   before the inline value is replaced. Re-run for remaining eligible rows;
+   active analysis jobs and small delivery receipts aren't backfilled.
+4. Test opening a saved report and an analysis result as an authorized user.
+   Include the report object prefix when backing up or moving buckets, and
+   restore it together with PostgreSQL.
+
+If rolling back to an inline-only release, disable new object writes on all
+instances, run `--restore-inline` in batches, and verify no external references
+remain before deploying the older version. Leaving the flag off only controls
+new writes; dual readers can still open objects.

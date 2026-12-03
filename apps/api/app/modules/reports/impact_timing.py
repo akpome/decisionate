@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from app.modules.correlation.service import authorize_datasets, digest
 from app.modules.decisions.metric_scope import reference_key
 from .models import BusinessReport
+from .payloads import read_payload
 from .schemas import ImpactTimingChoice, ImpactTimingEvidence
 from .timing_validation import VERSION
 
@@ -33,7 +34,7 @@ def decision_timing(db, decision, outcome, user, workspace, finding_id=None):
     if report is None or report.workspace_id != workspace:
         return unavailable("The original correlation report is unavailable. Timing has not been assumed.")
     try:
-        snapshot = json.loads(report.snapshot)
+        snapshot = read_payload(report.snapshot)
         definition = snapshot["definition"]
         references = definition["metrics"]
         if definition.get("impact") or not isinstance(snapshot.get("findings"), list):

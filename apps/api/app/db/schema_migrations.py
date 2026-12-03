@@ -18,8 +18,43 @@ def _upgrade_legacy_schema():
     upgrade()
 
 
+def _queue_replaced_report_objects():
+    from app.modules.reports.payloads import PAYLOAD_COLUMNS, PREFIX
+
+    if engine.dialect.name != "postgresql":
+        return
+    with engine.begin() as connection:
+        connection.execute(text("SET LOCAL lock_timeout = '5s'"))
+        connection.execute(text(f"""
+            CREATE OR REPLACE FUNCTION retire_report_object() RETURNS trigger
+            LANGUAGE plpgsql AS $body$
+            DECLARE
+                previous_value text := to_jsonb(OLD) ->> TG_ARGV[0];
+                previous_ref text := split_part(previous_value, '|', 2);
+            BEGIN
+                IF left(previous_value, {len(PREFIX)}) = '{PREFIX}'
+                    AND (TG_OP = 'DELETE' OR previous_ref IS DISTINCT FROM split_part(to_jsonb(NEW) ->> TG_ARGV[0], '|', 2))
+                THEN
+                    INSERT INTO expired_dataset_objects (reference, next_attempt_at)
+                    VALUES ('{PREFIX}' || previous_ref, timezone('UTC', now()) + interval '1 hour')
+                    ON CONFLICT (reference) DO UPDATE
+                       SET next_attempt_at = least(expired_dataset_objects.next_attempt_at, EXCLUDED.next_attempt_at);
+                END IF;
+                RETURN NULL;
+            END;
+            $body$
+        """))
+        for attribute in PAYLOAD_COLUMNS:
+            table, column = attribute.class_.__tablename__, attribute.key
+            connection.execute(text(f"DROP TRIGGER IF EXISTS retire_report_object ON {table}"))
+            connection.execute(text(f"""
+                CREATE TRIGGER retire_report_object AFTER DELETE OR UPDATE OF {column} ON {table}
+                FOR EACH ROW EXECUTE FUNCTION retire_report_object('{column}')
+            """))
+
+
 # Append new revisions. Never edit a revision that has shipped.
-MIGRATIONS = ((1, _upgrade_legacy_schema),)
+MIGRATIONS = ((1, _upgrade_legacy_schema), (2, _queue_replaced_report_objects))
 
 
 def _applied(connection):

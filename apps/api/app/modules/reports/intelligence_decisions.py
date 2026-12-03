@@ -9,6 +9,7 @@ from app.modules.decisions.duplicates import canonical_decisions
 from app.modules.decisions.models import Decision
 from .intelligence import scope_key
 from .models import BusinessReport, CurrentWeeklyReport
+from .payloads import read_payload
 
 
 def context_of(decision):
@@ -46,7 +47,7 @@ def validate_adoption(db, decision, user):
     if not isinstance(supplied, dict) or not isinstance(supplied.get("id"), str) or not context.get("report_id"):
         raise HTTPException(400, "Choose a saved weekly finding in Decisions.")
     report = allowed_report(db, context["report_id"], user, decision.workspace_id)
-    snapshot = json.loads(report.snapshot)
+    snapshot = read_payload(report.snapshot)
     finding, action = finding_evidence(snapshot, supplied["id"])
     if snapshot["status"] != "ready" or f"{decision.outcome_dataset_id or decision.dataset_id}:{decision.metric_column}" != action["success_metric_id"]:
         raise HTTPException(400, "Use the finding's recorded success metric and resolve coverage before adopting it.")
@@ -66,11 +67,11 @@ def attach_continuity(report, db, workspace):
     previous = None
     current = db.get(CurrentWeeklyReport, workspace)
     if current:
-        value = json.loads(current.snapshot)
+        value = read_payload(current.snapshot)
         if value.get("window") == report["previous_window"] and value.get("intelligence"):
             previous = value
     for stored in db.query(BusinessReport).filter_by(workspace_id=workspace).order_by(BusinessReport.created_at.desc()).limit(100):
-        value = json.loads(stored.snapshot)
+        value = read_payload(stored.snapshot)
         if value.get("window") == report["previous_window"] and value.get("intelligence"):
             previous = value
             break

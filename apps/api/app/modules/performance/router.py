@@ -8,6 +8,7 @@ from app.infrastructure.ingestion_jobs import lock_workspace_queue
 from app.modules.correlation.catalog import reporting_timezone
 from app.modules.correlation.service import authorize_datasets, encode, snapshot
 from app.modules.reports.jobs import allowed_job, cancel_job, enqueue, job_response
+from app.modules.reports.payloads import read_payload, store_payload
 from app.modules.reports.router import database, identity, require_report_writer
 from .models import PerformanceAnalysis
 from .schemas import PerformanceDecision, PerformanceDefinition
@@ -36,7 +37,7 @@ def allowed_analysis(db, analysis_id, user, workspace):
 
 
 def response(analysis):
-    return {**json.loads(analysis.snapshot), "analysis_id": analysis.id, "decision_id": analysis.decision_id}
+    return {**read_payload(analysis.snapshot), "analysis_id": analysis.id, "decision_id": analysis.decision_id}
 
 
 @router.post("/jobs", status_code=202)
@@ -70,14 +71,14 @@ def save(job_id: str, request: Request, db=Depends(database)):
         if not analysis:
             raise HTTPException(410, "This comparison was deleted. Preview again before saving.")
         return response(analysis)
-    result = json.loads(job.result) if job.result else {}
+    result = read_payload(job.result) if job.result else {}
     if job.status != "succeeded" or not any(row.get("ready") for row in result.get("rows", [])):
         raise HTTPException(409, "Preview at least one complete result before saving.")
     definition = definition_adapter.validate_python(result["definition"])
     if snapshot(sources(db, definition, user, workspace)) != json.loads(job.sources):
         raise HTTPException(409, "The data changed. Preview again before saving.")
     analysis = PerformanceAnalysis(workspace_id=workspace, user_id=user, job_id=job.id,
-        kind=definition.kind, name=result["name"], definition=encode(definition.model_dump(mode="json")), snapshot=encode(result))
+        kind=definition.kind, name=result["name"], definition=encode(definition.model_dump(mode="json")), snapshot=store_payload(db, result))
     db.add(analysis)
     db.flush()
     job.saved_report_id = analysis.id
@@ -133,7 +134,7 @@ async def create_performance_decision(analysis_id: str, payload: PerformanceDeci
     evidence = {(item.dataset_id, item.metric_key): {"dataset_id": item.dataset_id,
         "file_name": datasets[item.dataset_id].file_name, "metric_column": item.metric_key, "label": item.metric_key}
         for item in references(definition) if getattr(item, "metric_key", None)}
-    result = json.loads(analysis.snapshot)
+    result = read_payload(analysis.snapshot)
     outcome = definition.items[0].revenue if isinstance(definition, PerformanceDefinition) else None
     decision = await create_decision(DecisionCreate(dataset_id=next(iter(datasets)),
         outcome_dataset_id=outcome.dataset_id if outcome else None, metric_column=outcome.metric_key if outcome else None,

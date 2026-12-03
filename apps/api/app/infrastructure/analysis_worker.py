@@ -17,6 +17,7 @@ from app.db.database import SessionLocal, engine
 from app.db.models import IngestionWorkerHeartbeat, WeeklyReportPreference, utc_now
 from app.modules.reports.job_constants import ACTIVE, WORKER_NAME
 from app.modules.reports.models import ReportAnalysisJob
+from app.modules.reports.payloads import store_payload
 from app.infrastructure.analysis_resources import child_environment, memory_budget_bytes, process_memory
 from app.modules.applications import workspace_application_scope
 
@@ -82,12 +83,10 @@ def check_inputs(db, job):
 
 
 def set_phase(db, job, phase, *, intermediate_result=None):
-    from app.modules.correlation.service import encode
-
     check_inputs(db, job)
     values = {"phase": phase}
     if intermediate_result is not None:
-        values["result"] = encode(intermediate_result)
+        values["result"] = store_payload(db, intermediate_result)
     changed = db.query(ReportAnalysisJob).filter_by(id=job.id, status="running").update(values, synchronize_session=False)
     db.commit()
     if not changed:
@@ -214,8 +213,14 @@ def execute_job(identity):
                 check_inputs(db, job)
             else:
                 raise HTTPException(400, "Unsupported report analysis job.")
-            db.query(ReportAnalysisJob).filter_by(id=identity, status="running").update(
-                {"status": "succeeded", "phase": "completed", "result": encode(result), "completed_at": utc_now()}, synchronize_session=False)
+            # Delivery receipts are small operational metadata. Do not add an
+            # object-storage dependency to recording already-sent mail.
+            saved = (encode(result) if job.kind in {"weekly_send", "weekly_owner_send"}
+                     else store_payload(db, result))
+            changed = db.query(ReportAnalysisJob).filter_by(id=identity, status="running").update(
+                {"status": "succeeded", "phase": "completed", "result": saved, "completed_at": utc_now()}, synchronize_session=False)
+            if not changed:
+                raise HTTPException(409, "Analysis was cancelled.")
             db.commit()
             logger.info("Report analysis %s completed", identity)
         except HTTPException as error:

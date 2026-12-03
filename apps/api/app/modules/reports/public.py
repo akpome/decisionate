@@ -1,6 +1,5 @@
 """Revocable access to selected, immutable report results, never workspace records."""
 
-import json
 
 from fastapi import APIRouter, HTTPException, Response
 
@@ -9,6 +8,7 @@ from app.modules.applications import workspace_belongs_to_application
 from app.modules.workspace_lifecycle import workspace_is_paused
 from app.modules.sharing_links import find_shared_link
 from .models import BusinessReport, ReportShare
+from .payloads import read_payload
 
 
 router = APIRouter(prefix="/public/reports", tags=["shared-reports"])
@@ -44,7 +44,7 @@ def get_shared_report(token: str, response: Response):
         if (record is None or not workspace_belongs_to_application(db, record.workspace_id)
                 or workspace_is_paused(db, record.workspace_id)):
             raise missing
-        snapshot = json.loads(record.snapshot)
+        snapshot = read_payload(record.snapshot)
         if snapshot["definition"].get("impact") or snapshot.get("weekly_report"):
             raise missing
         from app.modules.alerts.router import get_weekly_report_branding

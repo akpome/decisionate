@@ -1,7 +1,6 @@
 """Two independent targets, measured over fixed complete calendar windows."""
 
 from datetime import date, datetime, time, timedelta, timezone
-import json
 import logging
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
@@ -16,6 +15,7 @@ from app.modules.datasets.services.dimension_filters import apply_dimension_filt
 from app.modules.datasets.services.numeric import coerce_numeric_series
 from app.modules.reports.catalog import prepare_report_source, require_report_sources
 from app.modules.reports.impact_timing import decision_timing, response_date
+from app.modules.reports.payloads import read_payload
 from app.modules.reports.service import metric_value, scoped_frame
 from .models import Decision
 
@@ -71,7 +71,7 @@ def resolve(db, user, workspace, request):
     snapshot = None
     if request.report_id:
         from app.modules.reports.router import allowed_report
-        snapshot = json.loads(allowed_report(db, request.report_id, user, workspace).snapshot)
+        snapshot = read_payload(allowed_report(db, request.report_id, user, workspace).snapshot)
         if snapshot["status"] != "ready":
             raise ValueError("Choose a ready report.")
         definition = snapshot["definition"]

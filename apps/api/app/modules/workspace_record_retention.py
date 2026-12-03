@@ -28,6 +28,7 @@ from app.modules.marketing.models import MarketingConsentEvent, MarketingJob, Ma
 from app.modules.performance.models import PerformanceAnalysis
 from app.modules.reports import cleanup as report_cleanup
 from app.modules.reports.models import BusinessReport, CurrentWeeklyReport, DecisionImpactReview, ReportAnalysisJob
+from app.modules.reports.payloads import delete_unused_payload, payload_is_external
 from app.modules.share_emails import ShareEmailDelivery
 from app.modules.sharing_links import SharedLink
 
@@ -73,7 +74,9 @@ def drain_expired_objects(now, heartbeat):
             if not record:
                 continue
             try:
-                if not live_dataset_uses_reference(db, storage, reference):
+                if payload_is_external(reference):
+                    delete_unused_payload(db, storage, reference)
+                elif not live_dataset_uses_reference(db, storage, reference):
                     storage.delete(reference)
             except Exception as error:
                 record.next_attempt_at = now + timedelta(hours=1)

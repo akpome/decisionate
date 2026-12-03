@@ -7,6 +7,7 @@ from app.infrastructure.ingestion_jobs import lock_workspace_queue
 from app.modules.correlation.catalog import reporting_timezone
 from app.modules.correlation.service import authorize_datasets, encode, snapshot
 from app.modules.reports.jobs import allowed_job, cancel_job, enqueue, job_response
+from app.modules.reports.payloads import read_payload, store_payload
 from app.modules.reports.router import database, identity, require_report_writer
 from .models import BudgetPlan
 from .schemas import BudgetDecision, BudgetDefinition, selections
@@ -36,7 +37,7 @@ def allowed_plan(db, plan_id, user, workspace):
 
 
 def plan_response(plan):
-    return {**json.loads(plan.snapshot), "plan_id": plan.id, "decision_id": plan.decision_id}
+    return {**read_payload(plan.snapshot), "plan_id": plan.id, "decision_id": plan.decision_id}
 
 
 @router.post("/jobs", status_code=202)
@@ -69,7 +70,7 @@ def save(job_id: str, request: Request, db=Depends(database)):
         if not plan:
             raise HTTPException(410, "This plan was deleted. Generate a new preview before saving again.")
         return plan_response(plan)
-    result = json.loads(job.result) if job.result else {}
+    result = read_payload(job.result) if job.result else {}
     if job.status != "succeeded" or result.get("status") != "ready":
         raise HTTPException(409, "Preview a supported allocation before saving a plan.")
     definition = BudgetDefinition.model_validate(result["definition"])
@@ -77,7 +78,7 @@ def save(job_id: str, request: Request, db=Depends(database)):
     if snapshot(sources(db, definition, user, workspace)) != json.loads(job.sources):
         raise HTTPException(409, "The data changed. Generate a new preview before saving.")
     plan = BudgetPlan(workspace_id=workspace, user_id=user, job_id=job.id, name=definition.name,
-                      definition=encode(definition.model_dump(mode="json")), snapshot=encode(result))
+                      definition=encode(definition.model_dump(mode="json")), snapshot=store_payload(db, result))
     db.add(plan)
     db.flush()
     job.saved_report_id = plan.id
@@ -135,7 +136,7 @@ async def create_plan_decision(plan_id: str, payload: BudgetDecision, request: R
     evidence = {(item.dataset_id, item.metric_key): {"dataset_id": item.dataset_id,
                 "file_name": datasets[item.dataset_id].file_name, "metric_column": item.metric_key, "label": item.metric_key}
                 for item in selections(definition)}
-    result = json.loads(plan.snapshot)
+    result = read_payload(plan.snapshot)
     recommendation = "Suggested allocation: " + "; ".join(f"{item['name']}: {definition.currency} {item['suggested']:,.2f}" for item in result["allocations"])
     recommendation += ". Model-based estimate, not proof of causation. Validate with a measured test."
     decision = await create_decision(DecisionCreate(

@@ -23,6 +23,7 @@ from app.modules.decisions.metric_scope import selected_report_metrics
 from app.modules.decisions.schemas import MetricPlan
 from .decision_drafts import is_report_decision_draft
 from .models import BusinessReport, CurrentWeeklyReport
+from .payloads import payload_metadata, read_payload, store_payload
 from .catalog import prepare_report_source, report_metric_catalog, require_report_sources
 from .schemas import ReportDecision, ReportDefinition, WeeklyReportSettings
 from .service import attach_report_decisions, build_report, report_analysis_facts, report_anomalies, report_dates, report_summary
@@ -327,7 +328,7 @@ def save_weekly_preview(job_id: str, request: Request, db=Depends(database)):
     frozen = json.loads(job.definition)
     if job.kind != "weekly_preview" or not frozen.get("draft_preview") or job.status != "succeeded":
         raise HTTPException(409, "Preview the weekly report successfully before saving.")
-    result = json.loads(job.result)
+    result = read_payload(job.result)
     if frozen["configuration"]["template"].get("impact"):
         require_review_writer(request)
     current = db.query(CurrentWeeklyReport).filter_by(workspace_id=workspace).with_for_update().first()
@@ -357,10 +358,10 @@ def save_weekly_preview(job_id: str, request: Request, db=Depends(database)):
         current = CurrentWeeklyReport(workspace_id=workspace)
         db.add(current)
     current.user_id, current.job_id = user, job.id
-    current.definition, current.snapshot = encode(saved_definition), encode(saved)
+    current.definition, current.snapshot = encode(saved_definition), store_payload(db, saved)
     current.updated_at = utc_now()
-    job.result = encode({**result, "weekly_settings_saved": True,
-                         "saved_weekly_definition": saved_definition})
+    job.result = store_payload(db, {**result, "weekly_settings_saved": True,
+                                    "saved_weekly_definition": saved_definition})
     db.commit()
     settings = weekly_settings(request, db)
     return {"report": settings["current_report"], "settings": settings}
@@ -415,7 +416,7 @@ def reports(request: Request, workflow: Literal["instant", "weekly"] | None = No
         ReportAnalysisJob.workspace_id == workspace, ReportAnalysisJob.kind == "weekly_preview",
         ReportAnalysisJob.saved_report_id.isnot(None))}
     for report in records:
-        snapshot = json.loads(report.snapshot)
+        snapshot = payload_metadata(report.snapshot)
         kind = "weekly" if snapshot.get("weekly_report") or report.id in weekly_ids else "instant"
         if workflow and kind != workflow:
             continue
@@ -476,11 +477,11 @@ def save_current_weekly_evidence(request: Request, preview_job_id: str = Query(.
     frozen = {key: value for key, value in report.items() if key != "weekly_current"}
     frozen["weekly_history_kind"] = "evidence"
     archive = BusinessReport(workspace_id=workspace, user_id=user, name=report["name"],
-                             definition=encode(report["definition"]), snapshot=encode(frozen))
+                             definition=encode(report["definition"]), snapshot=store_payload(db, frozen))
     db.add(archive)
     db.flush()
     current = db.get(CurrentWeeklyReport, workspace)
-    current.snapshot = encode({**frozen, "report_id": archive.id})
+    current.snapshot = store_payload(db, {**frozen, "report_id": archive.id})
     job = db.get(ReportAnalysisJob, current.job_id)
     if job and not job.saved_report_id:
         job.saved_report_id = archive.id
@@ -575,7 +576,7 @@ def impact_decision_history(decision_id: int, request: Request, db=Depends(datab
 def detail(report_id: str, request: Request, db=Depends(database)):
     user, workspace = identity(request)
     report = allowed_report(db, report_id, user, workspace)
-    snapshot = json.loads(report.snapshot)
+    snapshot = read_payload(report.snapshot)
     if not snapshot.get("weekly_report") and db.query(ReportAnalysisJob.id).filter_by(
             workspace_id=workspace, saved_report_id=report.id, kind="weekly_preview").first():
         snapshot["weekly_report"] = True
@@ -613,7 +614,7 @@ def delete_report(report_id: str, request: Request, db=Depends(database)):
 
 
 def report_decision_evidence(report):
-    snapshot = json.loads(report.snapshot)
+    snapshot = read_payload(report.snapshot)
     try:
         metrics = selected_report_metrics(snapshot)
     except ValueError as error:

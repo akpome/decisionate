@@ -8,6 +8,7 @@ from app.modules.correlation.catalog import reporting_timezone
 from app.modules.correlation.defaults import MAXIMUM_LAG
 from .anomalies import historical_start
 from .names import weekly_report_name
+from .payloads import read_payload, store_payload, update_payload_metadata
 from .service import complete_week, previous_window
 
 
@@ -66,7 +67,7 @@ def current_weekly_report(db, user, workspace, definition):
     stored = json.loads(current.definition)
     if {**stored, "name": weekly_report_name(stored.get("name"))} != definition:
         return None
-    report = json.loads(current.snapshot)
+    report = read_payload(current.snapshot)
     # Normalize the current display only; sent reports and decision evidence stay immutable.
     report["name"] = weekly_report_name(report.get("name"))
     report["definition"]["name"] = weekly_report_name(report["definition"].get("name"))
@@ -88,7 +89,7 @@ def archive_weekly_delivery(db, job, report):
         return
     snapshot = {**report, "weekly_report": True, "weekly_history_kind": "delivery", "delivery_status": "pending"}
     archived = BusinessReport(workspace_id=job.workspace_id, user_id=job.user_id, name=report["name"],
-                              definition=encode(report["definition"]), snapshot=encode(snapshot))
+                              definition=encode(report["definition"]), snapshot=store_payload(db, snapshot))
     db.add(archived)
     db.flush()
     job.saved_report_id = archived.id
@@ -104,8 +105,7 @@ def link_weekly_delivery(digest, report_id, workspace):
 
 
 def confirm_weekly_delivery(db, job, sent_at):
-    from app.modules.correlation.service import encode
     from .models import BusinessReport
 
     archive = db.get(BusinessReport, job.saved_report_id)
-    archive.snapshot = encode({**json.loads(archive.snapshot), "delivery_status": "sent", "sent_at": sent_at.isoformat()})
+    archive.snapshot = update_payload_metadata(archive.snapshot, delivery_status="sent", sent_at=sent_at.isoformat())

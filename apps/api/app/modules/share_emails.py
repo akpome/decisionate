@@ -21,6 +21,7 @@ from app.modules.auth_context import get_auth_context
 from app.modules.applications import workspace_scoped
 from app.modules.datasets.services.auth import require_workspace_data_manager
 from app.modules.datasets.services.dashboard_groups import DashboardGroupRequest
+from app.modules.reports.payloads import payload_metadata
 from app.modules.sharing_links import SharedDashboardGroupView, SharedLink, active_link_count, router as shared_links_router
 
 
@@ -133,7 +134,7 @@ def send_share_email(db, auth, payload, key, request):
         target = allowed_report(db, payload.report_id, auth.user_id, auth.workspace_id)
         require_report_writer(request)
         definition = json.loads(target.definition)
-        if definition.get("impact") or json.loads(target.snapshot).get("weekly_report"):
+        if definition.get("impact") or payload_metadata(target.snapshot).get("weekly_report"):
             raise HTTPException(400, "Email sharing is available for single-dataset and multi-dataset analysis reports.")
         title = target.name
     if not 8 <= len(key) <= 120:

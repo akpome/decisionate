@@ -15,6 +15,7 @@ from app.modules.decisions.metric_scope import reference_key
 from app.modules.decisions.models import Decision
 from .decision_drafts import is_report_decision_draft
 from .models import DecisionImpactReview
+from .payloads import read_payload, store_payload
 
 
 REVIEW_ROLES = {"owner", "member", "managed_client"}
@@ -80,7 +81,7 @@ def bind_decision_review(db, definition, user, workspace, *, required=False, edi
 def review_record(review, decision):
     return {"review_id": review.id, "decision_id": review.decision_id, "report_id": review.report_id,
             "created_at": review.created_at.isoformat() + "Z", "definition": json.loads(review.definition),
-            "analysis": json.loads(review.analysis), "matches_current_decision": review.decision_revision == decision_revision(decision)}
+            "analysis": read_payload(review.analysis), "matches_current_decision": review.decision_revision == decision_revision(decision)}
 
 
 def decision_reviews(db, decision, user, workspace, offset=0):
@@ -233,7 +234,7 @@ def save_decision_review(db, job, result, report):
     if frozen_timing != digest(study.get("timing_evidence")):
         raise HTTPException(409, "The decision's timing evidence changed. Generate a new assessment.")
     review = DecisionImpactReview(decision_id=decision.id, workspace_id=job.workspace_id, user_id=job.user_id,
-        job_id=job.id, report_id=report.id, definition=encode(definition), analysis=encode(result["impact_analysis"]),
+        job_id=job.id, report_id=report.id, definition=encode(definition), analysis=store_payload(db, result["impact_analysis"]),
         decision_revision=decision_revision(decision))
     db.add(review)
     db.flush()

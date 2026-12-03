@@ -16,6 +16,7 @@ from app.infrastructure.ingestion_jobs import lock_workspace_queue
 from app.modules.correlation.catalog import reporting_timezone
 from app.modules.correlation.service import allowed_run, authorize_datasets, digest, encode, snapshot
 from .models import BusinessReport, CurrentWeeklyReport, ReportAnalysisJob
+from .payloads import payload_metadata, read_payload, store_payload
 from .catalog import require_report_sources
 from .relationships import report_test_count
 from .job_constants import ACTIVE, WORKER_NAME
@@ -191,7 +192,7 @@ def allowed_job(db, identity, user, workspace, *, for_update=False):
 
 
 def job_response(job, *, include_result=False):
-    result = json.loads(job.result) if job.result else None
+    result = payload_metadata(job.result)
     definition = json.loads(job.definition)
     is_delivery = job.kind in {"weekly_send", "weekly_owner_send"}
     retry_safe = not is_delivery or bool(result is not None and result.get("delivery_started") is False)
@@ -201,7 +202,7 @@ def job_response(job, *, include_result=False):
             "weekly_settings_saved": bool(result and result.get("weekly_settings_saved")),
             "error_status": job.error_status, "saved_report_id": job.saved_report_id,
             "retry_safe": job.status == "failed" and retry_safe,
-            "result": result if include_result and job.status == "succeeded" else None}
+            "result": read_payload(job.result) if include_result and job.status == "succeeded" and job.result else None}
 
 
 def cancel_job(db, job):
@@ -222,11 +223,11 @@ def save_completed_job(db, identity, user, workspace, *, commit=True):
     if job.saved_report_id:
         existing = db.get(BusinessReport, job.saved_report_id)
         if existing:
-            result = {**json.loads(existing.snapshot), "report_id": existing.id, "analysis_job_id": job.id}
+            result = {**read_payload(existing.snapshot), "report_id": existing.id, "analysis_job_id": job.id}
             attach_review_target(result, db, user, workspace)
             return result
         raise HTTPException(410, "This saved report was deleted. Generate a new preview to save it again.")
-    result = json.loads(job.result)
+    result = read_payload(job.result)
     if job.kind == "weekly_preview":
         result = result.get("cross_dataset_report", result)
         result["weekly_report"] = True
@@ -234,11 +235,11 @@ def save_completed_job(db, identity, user, workspace, *, commit=True):
         if len({item["dataset_id"] for item in result["definition"]["metrics"]}) < 2:
             raise HTTPException(400, "Weekly report snapshots require usable metrics from at least two datasets.")
     report = BusinessReport(workspace_id=workspace, user_id=user, name=result["name"],
-                            definition=encode(result["definition"]), snapshot=encode(result))
+                            definition=encode(result["definition"]), snapshot="{}")
     db.add(report)
     db.flush()
     save_decision_review(db, job, result, report)
-    report.snapshot = encode(result)
+    report.snapshot = store_payload(db, result)
     job.saved_report_id = report.id
     if commit:
         db.commit()
@@ -247,12 +248,14 @@ def save_completed_job(db, identity, user, workspace, *, commit=True):
 
 async def wait_for_job(identity, user, workspace, *, timeout=45):
     """Compatibility for older clients. No calculation takes place in the API."""
+    from starlette.concurrency import run_in_threadpool
+
     deadline = time.monotonic() + timeout
     while True:
         with SessionLocal() as db:
             job = allowed_job(db, identity, user, workspace)
             if job.status == "succeeded":
-                return json.loads(job.result)
+                return await run_in_threadpool(read_payload, job.result)
             if job.status not in ACTIVE:
                 raise HTTPException(job.error_status or 409, job.error or "Analysis was cancelled. Generate another preview.")
         if time.monotonic() >= deadline:

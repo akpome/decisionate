@@ -32,7 +32,7 @@ class SchemaMigrationTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "pending"):
             migrations.prepare_runtime_schema()
         self.assertFalse(inspect(self.engine).has_table("datasets"))
-        self.assertEqual(migrations.apply_pending_revisions(), (1,))
+        self.assertEqual(migrations.apply_pending_revisions(), (1, 2))
         self.assertTrue(inspect(self.engine).has_table("datasets"))
         self.assertTrue(inspect(self.engine).has_table("report_analysis_jobs"))
         self.assertEqual(migrations.pending_revisions(), ())
