@@ -1,5 +1,6 @@
 "use client"
 import { MetricReviewSummary, readMetricReview } from "@/features/decisions/components/metric-review"
+import { actualCashLabel, isCombinedOutcome } from "@/features/performance/decision-outcomes"
 
 import {
   useEffect,
@@ -265,6 +266,7 @@ export default function DecisionPage() {
   const [outcomeDatasetId, setOutcomeDatasetId] = useState<number | null>(null)
   const [originalOutcomeDatasetId, setOriginalOutcomeDatasetId] = useState<number | null>(null)
   const [selectedEvidenceMetrics, setSelectedEvidenceMetrics] = useState<DecisionEvidenceMetric[]>([])
+  const [actualCashConfirmed, setActualCashConfirmed] = useState(false)
   const [metricsLoading, setMetricsLoading] = useState(false)
   const [metricLoadError, setMetricLoadError] = useState("")
 
@@ -603,6 +605,7 @@ export default function DecisionPage() {
       !decision?.id ||
       !expectedOutcome ||
       isAutomaticReview ||
+      isCombinedOutcome(outcomeMetric) ||
       (!actualOutcome && !outcomeStatus && !decision?.outcome_measured_at)
     ) {
       queueMicrotask(() => {
@@ -959,6 +962,7 @@ export default function DecisionPage() {
     setDetailsSaved(false)
     setMetricColumn(nextMetricColumn)
     setOutcomeDatasetId(nextOutcomeDatasetId)
+    setActualCashConfirmed(false)
 
     if (!decision || decisionIsReadOnly || isArchivedDecision) {
       return
@@ -976,6 +980,7 @@ export default function DecisionPage() {
     setDescription(originalDescription)
     setMetricColumn(originalMetricColumn)
     setOutcomeDatasetId(originalOutcomeDatasetId)
+    setActualCashConfirmed(false)
     setDetailsSaved(false)
     clearSaveErrorForSection(detailsDecisionActivity)
   }
@@ -1006,6 +1011,7 @@ export default function DecisionPage() {
 
       if (metricColumn !== originalMetricColumn) {
         detailsPayload.metric_column = metricColumn || null
+        if (needsCashConfirmation) detailsPayload.cash_actual_confirmed = actualCashConfirmed
       }
 
       if (outcomeDatasetId !== originalOutcomeDatasetId) {
@@ -1716,7 +1722,7 @@ export default function DecisionPage() {
       .filter(metric => metric.column_type !== "categorical")
       .map(metric => ({
         value: `${metric.dataset_id}:${metric.metric_column}`,
-        label: `${metric.file_name}: ${formatMetricLabel(metric.metric_column)}`,
+        label: isCombinedOutcome(metric.metric_column) ? metric.label : `${metric.file_name}: ${formatMetricLabel(metric.metric_column)}`,
       }))
   const selectedJoinedEvidenceMetric =
     selectedEvidenceMetrics.find(
@@ -1732,6 +1738,10 @@ export default function DecisionPage() {
         : undefined
       : undefined
   const metricOptionCount = joinedEvidenceMetricOptions.length
+  const needsCashConfirmation = metricColumn !== originalMetricColumn && isCombinedOutcome(metricColumn)
+    && selectedJoinedEvidenceMetric?.label === actualCashLabel
+  const cashConfirmationMissing = needsCashConfirmation && !actualCashConfirmed
+  const combinedLabel = isCombinedOutcome(metricColumn) ? selectedJoinedEvidenceMetric?.label ?? "Combined result" : null
   const aiRecommendationSource =
     getAIRecommendationSource(
       decision.description
@@ -1749,7 +1759,7 @@ export default function DecisionPage() {
   const MoreDetails = automatic ? "details" : "div"
   const impactReviews = <DashboardCard>
     <DecisionImpactReviews key={`${user?.id}:${activeWorkspaceId}:${decision.id}:${decision.updated_at || ""}`} decision={decision} userId={user!.id} workspaceId={activeWorkspaceId}
-      canReview={!decisionIsReadOnly && !isArchivedDecision && decision.status !== "cancelled" && !isLegacyEvidencePlaceholder(decision)} />
+      canReview={!decisionIsReadOnly && !isArchivedDecision && decision.status !== "cancelled" && !isLegacyEvidencePlaceholder(decision) && !isCombinedOutcome(decision.metric_column)} />
   </DashboardCard>
 
   return (
@@ -1874,7 +1884,7 @@ export default function DecisionPage() {
 
           {metricColumn && (
             <Badge className="border-gray-200 bg-gray-50 text-gray-700">
-              Outcome metric: {formatMetricLabel(metricColumn)}
+              Outcome metric: {combinedLabel ?? formatMetricLabel(metricColumn)}
             </Badge>
           )}
 
@@ -1944,7 +1954,7 @@ export default function DecisionPage() {
 
           <div className="mt-4 rounded-xl border border-[var(--decisionate-brand-primary-ring)] bg-[var(--decisionate-brand-primary-soft)] p-4">
             <DecisionEvidenceContext context={decision.recommendation_context} recommendationText={decision.recommendation_text}
-              description={decision.description} metrics={selectedEvidenceMetrics}
+              description={decision.description} metrics={selectedEvidenceMetrics.filter(metric => !isCombinedOutcome(metric.metric_column))}
               loading={metricsLoading} unavailable={Boolean(metricLoadError)} />
 
             {(decision.recommendation_source || recommendationSourceLabel) && (
@@ -2145,13 +2155,20 @@ export default function DecisionPage() {
               }}
             />
 
+            {needsCashConfirmation && <label className="mt-2 flex items-start gap-2 text-sm">
+              <input type="checkbox" checked={actualCashConfirmed} onChange={event => setActualCashConfirmed(event.target.checked)} />
+              These sources record completed receipts and payments, not expected payments.
+            </label>}
+            {combinedLabel && <p className="mt-2 text-xs text-gray-600">
+              Uses the original columns and filters. Set a planned start and review date to compare equal periods before and after the change.
+            </p>}
             <p className="mt-2 text-xs text-gray-500">
               {metricColumn && !selectedJoinedEvidenceMetric && !metricsLoading && !metricLoadError
                 ? "The saved outcome metric is outside the selected evidence metrics."
                 : "Selected evidence metrics"}
             </p>
 
-            {!decision?.actual_outcome?.trim() &&
+            {!combinedLabel && !decision?.actual_outcome?.trim() &&
               !decision?.outcome_status &&
               !decision?.outcome_measured_at && (
                 <p className="mt-1 text-xs text-amber-700">
@@ -2232,7 +2249,7 @@ export default function DecisionPage() {
           savingSection={savingSection}
           saveError={saveError}
           isArchived={isArchivedDecision}
-          disabled={decisionIsReadOnly || detailsSaveDisabled}
+          disabled={decisionIsReadOnly || detailsSaveDisabled || cashConfirmationMissing}
           label="Save Details"
           onClick={handleSaveDetails}
           secondaryAction={
@@ -2420,7 +2437,7 @@ export default function DecisionPage() {
               </div>
               <div>
                 <p className="text-xs uppercase tracking-wide text-blue-700">Measured</p>
-                <p className="mt-1 font-semibold text-blue-950">{decision.outcome_measured_value?.toLocaleString(undefined, { maximumFractionDigits: 2 }) || "Not available"}</p>
+                <p className="mt-1 font-semibold text-blue-950">{decision.outcome_measured_value?.toLocaleString(undefined, { maximumFractionDigits: 2 }) ?? "Not available"}</p>
               </div>
               <div>
                 <p className="text-xs uppercase tracking-wide text-blue-700">Change</p>
@@ -2691,6 +2708,7 @@ export default function DecisionPage() {
       {!outcomeAnalysisLoading &&
         !outcomeAnalysisError &&
         !outcomeAnalysis &&
+        !combinedLabel &&
         decision.expected_outcome?.trim() &&
         !decision.actual_outcome?.trim() &&
         !decision.outcome_status &&

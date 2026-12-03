@@ -26,8 +26,10 @@ def generate(db, definition, user, workspace, progress=None):
         progress("computing")
     if not isinstance(definition, PerformanceDefinition):
         from .growth_service import calculate_growth
-        return calculate_growth(frames, definition)
-    return calculate(frames, definition)
+        result = calculate_growth(frames, definition)
+    else:
+        result = calculate(frames, definition)
+    return {**result, "source_labels": {key: dataset.file_name for key, dataset in datasets.items()}}
 
 
 def amount(frames, selection, definition, catalog, *, group_filter=None, count=False, allow_empty=False):

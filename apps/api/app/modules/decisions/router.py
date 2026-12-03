@@ -139,6 +139,7 @@ from app.modules.decisions.outcome_measurement import (
     measure_decision_metric,
 )
 from app.modules.decisions.metric_scope import decision_metric_options
+from app.modules.decisions import financial_outcomes
 from app.modules.decisions.creation import lock_decision_creation, repeated_active_decision
 from app.modules.decisions.duplicates import canonical_decisions
 from app.modules.decisions.titles import is_legacy_evidence_placeholder
@@ -1312,6 +1313,12 @@ def _create_decision(payload, x_user_id, x_workspace_id, idempotency_key):
                 db.refresh(existing)
             return existing
 
+        if financial_outcomes.is_combined(decision.metric_column):
+            context, definition = financial_outcomes.evidence(decision.recommendation_context)
+            financial_outcomes.require_choice(definition, decision.metric_column, context.get("cash_actual_confirmed") is True)
+            if decision.metric_review_json:
+                raise HTTPException(422, "Choose one review method for this decision.")
+            financial_outcomes.set_schedule(decision)
         db.add(decision)
 
         try:
@@ -2419,6 +2426,8 @@ async def update_decision_overview(
                 if decision.metric_review_json:
                     raise HTTPException(409, "The review date is part of the saved measurement plan.")
                 decision.review_date = clean_review_date
+                if financial_outcomes.is_combined(decision.metric_column):
+                    financial_outcomes.set_schedule(decision, reset=True)
                 changed_fields.append(
                     REVIEW_DECISION_ACTIVITY,
                 )
@@ -2486,7 +2495,8 @@ async def update_decision_details(
         if decision.metric_review_json and payload.model_fields_set & {"outcome_dataset_id", "metric_column", "action", "planned_start_date"}:
             raise HTTPException(409, "The metrics and action are part of the saved measurement plan.")
 
-        if "planned_start_date" in payload.model_fields_set and decision.planned_start_date != payload.planned_start_date:
+        timing_changed = "planned_start_date" in payload.model_fields_set and decision.planned_start_date != payload.planned_start_date
+        if timing_changed:
             decision.planned_start_date = payload.planned_start_date
             changed = True
 
@@ -2562,6 +2572,13 @@ async def update_decision_details(
                 decision.metric_column,
                 clean_metric_column,
             ):
+                if financial_outcomes.is_combined(clean_metric_column):
+                    context, definition = financial_outcomes.evidence(decision.recommendation_context)
+                    financial_outcomes.require_choice(definition, clean_metric_column, payload.cash_actual_confirmed)
+                    if payload.cash_actual_confirmed and context.get("cash_actual_confirmed") is not True:
+                        context["cash_actual_confirmed"] = True
+                        decision.recommendation_context = encode(context)
+                    decision.outcome_dataset_id = decision.dataset_id
                 decision.metric_column = clean_metric_column
                 changed = True
                 metric_changed = True
@@ -2571,6 +2588,9 @@ async def update_decision_details(
             decision.outcome_measured_value = None
             decision.outcome_delta_percent = None
             decision.outcome_measured_at = None
+            financial_outcomes.set_schedule(decision)
+        elif timing_changed and financial_outcomes.is_combined(decision.metric_column):
+            financial_outcomes.set_schedule(decision, reset=True)
 
         if changed:
             record_decision_activity(
@@ -2931,7 +2951,7 @@ def get_decision(
             x_workspace_id,
         )
 
-        if decision.metric_review_json and decision.status in ("planned", "in_progress"):
+        if (decision.metric_review_json or decision.next_metric_check is not None) and decision.status in ("planned", "in_progress"):
             from .metric_plans import refresh
             db.refresh(decision, with_for_update=True)
             refresh(db, decision, on_open=True)
@@ -3379,6 +3399,15 @@ async def measure_decision_outcome(
             )
         if decision.metric_review_json:
             raise HTTPException(409, "Open the decision to see its automatic review.")
+        if financial_outcomes.is_combined(decision.metric_column):
+            try:
+                label = financial_outcomes.measure(db, decision, x_user_id, get_active_workspace_id(x_user_id, x_workspace_id))
+            except ValueError as error:
+                raise HTTPException(400, str(error)) from error
+            record_decision_activity(db, decision, OUTCOME_DECISION_ACTIVITY, f"Outcome measured for {label}", actor_user_id=x_user_id)
+            db.commit()
+            db.refresh(decision)
+            return decision
         dataset, dataframe = load_dataframe(
             db,
             decision.outcome_dataset_id or decision.dataset_id,
@@ -3535,6 +3564,8 @@ async def update_review_date(
         decision.review_date = clean_review_date
 
         if changed:
+            if financial_outcomes.is_combined(decision.metric_column):
+                financial_outcomes.set_schedule(decision, reset=True)
             record_decision_activity(
                 db,
                 decision,

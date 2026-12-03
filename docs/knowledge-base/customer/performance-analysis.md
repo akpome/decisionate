@@ -273,6 +273,27 @@ it. Submitting saves the comparison as evidence if needed, and Open decision
 links to the new record without requiring you to leave the result. It does not change
 advertising budgets or product prices. Deleting a comparison keeps its decision.
 
+## How do I track a combined financial outcome?
+
+For Return on spend, Profitability and Cash flow planning, choose an Outcome
+metric when creating the decision or later in Decision Details. Choose one
+column used in the analysis, or track a combined result: revenue per dollar
+spent, money left after selected costs, or actual net cash flow. For actual net
+cash flow, confirm the sources record completed payments and receipts, not
+forecasts or unpaid invoices. What-if delays, adjustments and opening cash are
+not included in actual net cash flow. Grouped comparisons can use their source
+columns; combined tracking is available for named comparisons without grouping.
+
+Set the planned start date and a later review date for a combined result. The
+review uses fresh data with the original columns and filters. It compares the
+period starting on the planned start date and ending the day before review with
+an equal earlier period. With monthly totals, use the first of a month for both
+dates and compare the same number of full months. Missing or incompatible records
+do not count as zero. Review results in the decision or choose Compare before
+and after to check again. This shows what changed, not what caused it.
+
+## Reading the financial results
+
 Missing dates or amounts, incompatible currencies, unavailable columns and
 zero spending have explicit notes. Missing costs are not treated as zero.
 Incomplete comparisons do not declare an overall winner. The chosen date

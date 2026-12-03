@@ -13,6 +13,7 @@ import { SeparateDatasetSetup, SingleDatasetSetup } from "./performance-setup"
 import { PerformanceResults } from "./performance-results"
 import { GrowthConfirmation, GrowthSetup } from "./growth-setup"
 import { GrowthResults } from "./growth-results"
+import { decisionOutcomeOptions, isCombinedOutcome } from "./decision-outcomes"
 import { blankItem, isMoneyDefinition, itemSources, missingSetup, newPerformance, performancePath, sameDatasetLayout, toolLabels, type ToolDefinition, type ToolKind, type ToolResult as PerformanceResult, type PerformanceDefinition } from "./types"
 
 type History = { analyses: { analysis_id: string; name: string; created_at: string }[]; next_offset: number | null }
@@ -49,6 +50,8 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
   const [phase, setPhase] = useState("")
   const [jobId, setJobId] = useState<string | null>(null)
   const [decision, setDecision] = useState(false)
+  const [outcomeSelection, setOutcomeSelection] = useState("")
+  const [cashConfirmed, setCashConfirmed] = useState(false)
   const active = useRef<AbortController | null>(null), mounted = useRef(true), pending = useRef(false), requestKey = useRef<string | null>(null)
   const request = useCallback(<T,>(path: string, init?: RequestInit) => correlationRequest<T>(userId, `/performance-analyses${path}`, init, workspaceId), [userId, workspaceId])
   const loadHistory = useCallback(async (offset = 0) => {
@@ -57,10 +60,11 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
       if (mounted.current) { setHistory(previous => ({ ...data, analyses: offset ? [...previous.analyses, ...data.analyses] : data.analyses })); setHistoryError("") }
     } catch { if (mounted.current) setHistoryError("Saved comparisons could not be loaded.") }
   }, [kind, request])
-  const showSaved = useCallback((data: PerformanceResult) => {
+  const showSaved = useCallback((data: PerformanceResult, closeDecision = true) => {
     if (data.analysis_id) setSavedComparison({ id: data.analysis_id, name: data.name, decisionId: data.decision_id })
     setResult(data); setDefinition(data.definition); setLayout(sameDatasetLayout(data.definition) ? "one" : "separate")
-    setJobId(null); setDecision(false); setView("results"); requestKey.current = null
+    setJobId(null); if (closeDecision) setDecision(false)
+    setView("results"); requestKey.current = null
   }, [])
   useEffect(() => {
     mounted.current = true
@@ -149,7 +153,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
       ? await request<PerformanceResult>(`${savePath}/${encodeURIComponent(savedComparison.id)}`, { method: "PUT" })
       : await request<PerformanceResult>(savePath, { method: "POST" })
     if (!mounted.current) throw new Error("Comparison closed.")
-    showSaved(data)
+    showSaved(data, false)
     setComparisonLocation(kind, data.analysis_id)
     void loadHistory()
     return data
@@ -157,6 +161,11 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
   const setupIssue = missingSetup(definition), returns = kind === "return", context = { userId, workspaceId }
   const sourceQuestion = `Where are your revenue and ${returns ? "spending" : "costs"} figures stored?`
   const decisionId = result?.decision_id || savedComparison?.decisionId
+  const outcomeOptions = result && !decisionId ? decisionOutcomeOptions(result) : []
+  const separator = outcomeSelection.indexOf(":")
+  const outcomeKey = outcomeSelection ? outcomeSelection.slice(separator + 1) : null
+  const combinedOutcome = isCombinedOutcome(outcomeKey)
+  const cashOutcome = kind === "cashflow" && combinedOutcome
   const historyOptions = history.analyses.map(item => ({ value: item.analysis_id, label: `${item.name} / saved ${item.created_at.slice(0, 10)}` }))
   if (savedComparison && !historyOptions.some(option => option.value === savedComparison.id)) {
     historyOptions.unshift({ value: savedComparison.id, label: savedComparison.name })
@@ -245,13 +254,26 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
         <button className={command} disabled={busy} onClick={() => { change(definition, { preserveConfirmation: true }); setView("setup") }}><ArrowLeft size={16} />Edit comparison</button>
         {canSave && !result.analysis_id && result.rows.some(row => row.ready) && <button className={command} disabled={busy || !jobId} onClick={() => void action(async () => { await saveComparison() })}><Save size={16} />{savedComparison ? "Save changes" : "Save comparison"}</button>}
         {result.analysis_id && <span className="inline-flex items-center gap-2 text-sm text-emerald-800"><Check size={16} />Saved</span>}
-        {decisionId ? <Link className={command} href={`/decisions/${decisionId}`}>Open decision</Link> : canSave && canDecide && (result.analysis_id || jobId) && result.rows.some(row => row.ready) && !decision && <button className={primary} disabled={busy} onClick={() => setDecision(true)}><Target size={16} />Create decision</button>}
+        {decisionId ? <Link className={command} href={`/decisions/${decisionId}`}>Open decision</Link> : canSave && canDecide && (result.analysis_id || jobId) && result.rows.some(row => row.ready) && !decision && <button className={primary} disabled={busy} onClick={() => {
+          const combined = outcomeOptions.filter(option => option.value.startsWith("0:"))
+          setOutcomeSelection(kind !== "cashflow" && combined.length === 1 ? combined[0].value : "")
+          setCashConfirmed(false); setDecision(true)
+        }}><Target size={16} />Create decision</button>}
       </div>
-      {decision && canDecide && canSave && <AnalysisActionForm evidence={result.headline} examples={decisionExamples[kind]} disabled={busy} onCancel={() => setDecision(false)} onSave={draft => action(async () => {
+      {decision && canDecide && canSave && <AnalysisActionForm evidence={result.headline} examples={decisionExamples[kind]} disabled={busy} requireStart={combinedOutcome} onCancel={() => setDecision(false)} onSave={draft => action(async () => {
+        if (cashOutcome && !cashConfirmed) throw new Error("Confirm that the sources record completed payments, not expected payments.")
         const saved = await saveComparison()
-        const data = saved.decision_id ? saved : await request<{ decision_id: number }>(`/${saved.analysis_id}/decision`, { method: "POST", body: JSON.stringify(draft) })
+        const outcome = outcomeOptions.length ? { outcome_metric_key: outcomeKey,
+          outcome_dataset_id: outcomeSelection && !combinedOutcome ? Number(outcomeSelection.slice(0, separator)) : null,
+          cash_actual_confirmed: cashOutcome && cashConfirmed } : {}
+        const data = saved.decision_id ? saved : await request<{ decision_id: number }>(`/${saved.analysis_id}/decision`, { method: "POST", body: JSON.stringify({ ...draft, ...outcome }) })
         if (mounted.current) showSaved({ ...saved, decision_id: data.decision_id })
-      }, true)} />}
+      }, true)}>
+        {outcomeOptions.length > 0 && <label className="text-sm sm:col-span-2">Outcome metric<select className={field} value={outcomeSelection} onChange={event => {
+          setOutcomeSelection(event.target.value); setCashConfirmed(false)
+        }}><option value="">Review manually</option>{outcomeOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>}
+        {cashOutcome && <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" required checked={cashConfirmed} onChange={event => setCashConfirmed(event.target.checked)} />These sources record completed receipts and payments, not expected payments.</label>}
+      </AnalysisActionForm>}
     </>}
   </div>
 }

@@ -137,6 +137,7 @@ def delete(analysis_id: str, request: Request, db=Depends(database)):
 
 @router.post("/{analysis_id}/decision", status_code=201)
 async def create_performance_decision(analysis_id: str, payload: PerformanceDecision, request: Request, db=Depends(database)):
+    from app.modules.decisions.financial_outcomes import choices, is_combined, require_choice, review_windows
     from app.modules.decisions.router import create_decision, require_decision_manager
     from app.modules.decisions.schemas import DecisionCreate
     from app.modules.decisions.models import Decision
@@ -158,14 +159,30 @@ async def create_performance_decision(analysis_id: str, payload: PerformanceDeci
     result = read_payload(analysis.snapshot)
     outcome = (definition.items[0].revenue if isinstance(definition, PerformanceDefinition)
                and not definition.items[0].additional_revenue else None)
+    outcome_id, outcome_key = (outcome.dataset_id, outcome.metric_key) if outcome else (None, None)
+    if "outcome_metric_key" in payload.model_fields_set:
+        outcome_id, outcome_key = payload.outcome_dataset_id, payload.outcome_metric_key
+        if is_combined(outcome_key):
+            require_choice(definition, outcome_key, payload.cash_actual_confirmed)
+            _, sides = choices(definition)[outcome_key]
+            try:
+                review_windows(payload.planned_start_date, payload.review_date, [*sides[0], *sides[1]])
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            outcome_id = next(iter(datasets))
+        elif outcome_key and (outcome_id, outcome_key) not in evidence:
+            raise HTTPException(422, "Choose an outcome metric used in this analysis.")
+        if not outcome_key:
+            outcome_id = None
     decision = await create_decision(DecisionCreate(dataset_id=next(iter(datasets)),
-        outcome_dataset_id=outcome.dataset_id if outcome else None, metric_column=outcome.metric_key if outcome else None,
+        outcome_dataset_id=outcome_id, metric_column=outcome_key,
         evidence_dataset_ids=list(datasets), evidence_metrics=list(evidence.values()),
         title=payload.title, action=payload.action, expected_outcome=payload.expected_outcome,
         planned_start_date=payload.planned_start_date,
         review_date=datetime.combine(payload.review_date, time.min), recommendation_source="rules",
         recommendation_text=result["headline"] + " " + result["next_action"],
-        recommendation_context=encode({"evidence_kind": "performance", **result, "analysis_id": analysis.id})),
+        recommendation_context=encode({"evidence_kind": "performance", **result, "analysis_id": analysis.id,
+                                       "cash_actual_confirmed": payload.cash_actual_confirmed})),
         x_user_id=user, x_workspace_id=workspace, idempotency_key="performance:" + analysis.id)
     analysis.decision_id = decision.id
     db.commit()

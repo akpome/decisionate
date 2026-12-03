@@ -309,6 +309,7 @@ class DecisionDetailsUpdate(BaseModel):
     description: str | None = None
     metric_column: str | None = None
     outcome_dataset_id: int | None = None
+    cash_actual_confirmed: bool = False
 
 
 # =========================

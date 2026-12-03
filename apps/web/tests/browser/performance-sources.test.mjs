@@ -10,7 +10,6 @@ async function sourceBundle(workspace = false) {
   const stubs = {
     "next/link": "export default function Link(props) { return <a {...props} /> }",
     "@/features/reports/analysis-tools": "export const AnalysisTools = () => null",
-    "@/features/decisions/components/analysis-action-form": "export const AnalysisActionForm = () => null",
     "@/app/use-decisionate-language": "export const useDecisionateText = () => ({ t: value => value })",
     "@/lib/api": `
       export class ApiError extends Error {}
@@ -118,7 +117,7 @@ test("editing and resuming a saved preview updates the original comparison", { t
     const errors = []
     page.on("pageerror", error => errors.push(error.message))
     const base = "https://decisionate.test", api = "/performance-analyses"
-    const previews = new Map(), saves = []
+    const previews = new Map(), saves = [], decisionRequests = []
     let saved
     await page.route(`${base}/**`, async route => {
       const request = route.request(), url = new URL(request.url()), path = url.pathname
@@ -126,6 +125,11 @@ test("editing and resuming a saved preview updates the original comparison", { t
       if (!path.startsWith(api)) return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
       if (path === api) return route.fulfill({ json: { analyses: [saved], next_offset: null } })
       if (path === `${api}/${saved.analysis_id}`) return route.fulfill({ json: saved })
+      if (path === `${api}/${saved.analysis_id}/decision`) {
+        decisionRequests.push(request.postDataJSON())
+        saved.decision_id = 42
+        return route.fulfill({ json: { decision_id: 42 } })
+      }
       if (path === `${api}/jobs`) {
         const job_id = `preview-${previews.size}`, definition = request.postDataJSON()
         previews.set(job_id, { ...saved, analysis_id: undefined, decision_id: undefined, definition,
@@ -151,11 +155,32 @@ test("editing and resuming a saved preview updates the original comparison", { t
         start_date: dateRange.start, weeks: 4, opening_balance: 100, reserve: 0, income_change_percent: 0, cost_change_percent: 0, collection_delay_days: 0 }
         : { ...common, date_range: dateRange, items: [{ name: "Business", revenue: { ...first, metric_key: "amount", records: "daily" },
           costs: [{ ...second, metric_key: "amount", records: "daily" }] }], group_column: null, revenue_basis: "assigned_sales" }
-      saved = { analysis_id: savedId, name, decision_id: 42, created_at: "2026-02-01", generated_at: "2026-02-01", definition, headline: "Original saved results",
+      saved = { analysis_id: savedId, name, created_at: "2026-02-01", generated_at: "2026-02-01", definition, headline: "Original saved results",
+        source_labels: { 1: "Online sales", 2: "Store costs" },
         next_action: "", limitations: [], rows: [{ name: "Business", ready: true, issues: [], return_per_dollar: null, money_left: null, revenue: null, costs: null }],
         ...(isCash ? { period: dateRange, highlights: [], chart: null, columns: [] } : {}) }
       const jobId = `preview-${previews.size}`
       await page.goto(`${base}/business-analysis/${slug}?comparison=${savedId}`)
+      await page.getByRole("button", { name: "Create decision", exact: true }).click()
+      const form = page.getByRole("form", { name: "Decision action" })
+      const outcome = form.getByLabel("Outcome metric")
+      assert.match(await outcome.innerText(), /Online sales: amount/)
+      assert.match(await outcome.innerText(), /Store costs: amount/)
+      if (isCash) {
+        await outcome.selectOption({ label: "Actual net cash flow" })
+        const confirm = form.getByRole("checkbox")
+        assert.equal(await confirm.getAttribute("required"), "")
+        await confirm.check()
+      }
+      assert.match(await outcome.inputValue(), /^0:__decisionate_financial_outcome_0$/)
+      await form.getByLabel("What will you change?").fill("Change the current business setup")
+      await form.getByLabel("What result do you want?").fill("Improve the recorded financial result")
+      await form.getByLabel("Planned start", { exact: true }).fill("2026-02-01")
+      await form.getByLabel("Review on").fill("2026-02-08")
+      await form.getByRole("button", { name: "Create decision" }).click()
+      await page.getByRole("link", { name: "Open decision" }).waitFor()
+      assert.equal(decisionRequests.at(-1).outcome_metric_key, "__decisionate_financial_outcome_0")
+      assert.equal(decisionRequests.at(-1).cash_actual_confirmed, isCash)
       await page.getByRole("button", { name: "Edit comparison" }).click().catch(async cause => {
         throw new Error(`${kind} did not open: ${errors.join("; ")} ${await page.locator("body").innerText()}`, { cause })
       })

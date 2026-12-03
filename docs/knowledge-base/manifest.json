@@ -224,7 +224,10 @@
         "apps/api/app/modules/performance/schemas.py",
         "apps/api/app/modules/performance/service.py",
         "apps/api/app/modules/performance/router.py",
+        "apps/api/app/modules/decisions/financial_outcomes.py",
+        "apps/api/app/modules/decisions/metric_scope.py",
         "apps/web/features/performance/performance-workspace.tsx",
+        "apps/web/features/performance/decision-outcomes.ts",
         "apps/web/features/performance/performance-setup.tsx",
         "apps/web/features/performance/performance-results.tsx",
         "apps/web/features/performance/amount-source.tsx",
@@ -365,6 +368,11 @@
         "How do I reopen, change or delete a saved comparison?": [
           "How do I delete a saved profitability or return comparison?",
           "Where are my saved cash plans?"
+        ],
+        "How do I track a combined financial outcome?": [
+          "How do I track a combined financial outcome in a decision?",
+          "How can I measure revenue per dollar spent in a decision?",
+          "How do I track actual net cash flow in a decision?"
         ],
         "When might cash run short?": [
           "When might cash run short?"

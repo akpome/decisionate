@@ -88,6 +88,9 @@ def selections(definition):
 
 class PerformanceDecision(StrictModel):
     planned_start_date: date | None = None
+    outcome_dataset_id: int | None = Field(default=None, gt=0)
+    outcome_metric_key: str | None = Field(default=None, max_length=200)
+    cash_actual_confirmed: bool = False
     title: str = Field(min_length=3, max_length=200)
     action: str = Field(min_length=8, max_length=5000)
     expected_outcome: str = Field(min_length=8, max_length=3000)

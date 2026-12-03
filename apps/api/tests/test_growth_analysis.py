@@ -320,9 +320,16 @@ class GrowthRouteTests(unittest.TestCase):
         self.assertEqual(reopened["definition"]["outgoing_source"], payload.model_dump(mode="json")["outgoing_source"])
         self.assertEqual(reopened["rows"][-1]["balance"], 550)
         create = AsyncMock(return_value=SimpleNamespace(id=77))
+        from app.modules.decisions.financial_outcomes import PREFIX
+        decision_path = f"/api/v2/performance-analyses/{identity}/decision"
+        action = {"title": "Review upcoming payments", "action": "Review payment dates and follow up on expected receipts.",
+                  "expected_outcome": "Keep enough cash for the planned payments.", "review_date": "2027-02-01",
+                  "planned_start_date": "2027-01-15", "outcome_metric_key": PREFIX + "0"}
         with patch("app.modules.decisions.router.require_decision_manager"), patch("app.modules.decisions.router.create_decision", create):
-            response = self.client.post(f"/api/v2/performance-analyses/{identity}/decision", json={"title": "Review upcoming payments", "action": "Review payment dates and follow up on expected receipts.", "expected_outcome": "Keep enough cash for the planned payments.", "review_date": "2027-02-01"})
+            self.assertEqual(self.client.post(decision_path, json=action).status_code, 422)
+            response = self.client.post(decision_path, json={**action, "cash_actual_confirmed": True})
         self.assertEqual(response.status_code, 201, response.text)
+        self.assertEqual(create.call_args.args[0].metric_column, PREFIX + "0")
         self.assertEqual(create.call_args.args[0].evidence_dataset_ids, [1, 2])
         self.assertEqual({(metric.dataset_id, metric.metric_column) for metric in create.call_args.args[0].evidence_metrics}, {(1, "revenue"), (2, "revenue")})
         edited = separate_cash_definition(opening_balance=400)

@@ -3,6 +3,8 @@
 import json
 
 from app.modules.datasets.services.metric_selection import get_dataset_selected_metric_columns, get_effective_dataset_metric_columns
+from app.modules.performance.growth_schemas import references
+from .financial_outcomes import choices, evidence
 
 
 def reference_key(item, column="metric_key"):
@@ -51,6 +53,9 @@ def decision_metric_options(decision, get_dataset, load_frame):
                   if reference_key(item, "metric_column") and item["dataset_id"] in dataset_ids
                   and item.get("column_type", "numeric") == "numeric"]
     scope = report_selection(decision.recommendation_context)
+    _, financial = evidence(decision.recommendation_context)
+    if financial is not None:
+        scope = {(source.dataset_id, source.metric_key) for source in references(financial) if getattr(source, "metric_key", None)}
     if scope is not None:
         candidates = [item for item in candidates if reference_key(item, "metric_column") in scope]
     elif not candidates:
@@ -81,4 +86,9 @@ def decision_metric_options(decision, get_dataset, load_frame):
         if (identity, column) not in seen:
             result.append(item)
             seen.add((identity, column))
+    for key, (label, sides) in choices(financial).items():
+        selected_sources = {(source.dataset_id, source.metric_key) for side in sides for source in side}
+        if selected_sources <= seen:
+            result.append({"dataset_id": decision.dataset_id, "file_name": "Combined result", "metric_column": key,
+                           "label": label, "column_type": "numeric"})
     return result

@@ -16,6 +16,7 @@ export type PerformanceRow = {
 }
 export type PerformanceResult = {
   analysis_id?: string; decision_id?: number; name: string; generated_at: string
+  source_labels?: Record<number, string>
   status: "ready" | "partial" | "needs_data"; definition: PerformanceDefinition
   rows: PerformanceRow[]; headline: string; next_action: string; winner: string | null; basis: string; limitations: string[]
 }
@@ -43,6 +44,7 @@ export type ToolKind = ToolDefinition["kind"]
 export type ValueFormat = "count" | "percent" | "money" | "text"
 export type GrowthResult = {
   analysis_id?: string; decision_id?: number; name: string; generated_at: string
+  source_labels?: Record<number, string>
   status: "ready" | "partial" | "needs_data"; definition: GrowthDefinition; period: { start: string; end: string }
   rows: ({ name: string; ready: boolean; issues: string[] } & Record<string, string | number | null | boolean | string[]>)[]
   columns: { key: string; label: string; format: ValueFormat }[]

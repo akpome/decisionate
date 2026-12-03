@@ -201,6 +201,11 @@ def store_review(decision, review):
 
 
 def refresh(db, decision, *, on_open=False):
+    from . import financial_outcomes
+
+    if financial_outcomes.is_combined(decision.metric_column) and not decision.metric_review_json:
+        financial_outcomes.refresh(db, decision)
+        return
     if not decision.metric_review_json or decision.status not in OPEN:
         return
     now = datetime.now(timezone.utc).replace(tzinfo=None)

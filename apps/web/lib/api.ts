@@ -1877,6 +1877,7 @@ export type DecisionOverviewPayload = {
 }
 
 export type DecisionDetailsPayload = {
+  cash_actual_confirmed?: boolean
   planned_start_date?: string | null
   title?: string
   action?: string | null

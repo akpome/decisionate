@@ -6,8 +6,8 @@ import { LoaderCircle, Target, X } from "lucide-react"
 const field = "mt-1 block w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950"
 export type AnalysisAction = { title: string; action: string; expected_outcome: string; review_date: string; planned_start_date?: string }
 
-export function AnalysisActionForm({ evidence, children, examples, onSave, onCancel, disabled = false }: {
-  evidence: string; children?: ReactNode; examples?: readonly [string, string]; disabled?: boolean
+export function AnalysisActionForm({ evidence, children, examples, onSave, onCancel, disabled = false, requireStart = false }: {
+  evidence: string; children?: ReactNode; examples?: readonly [string, string]; disabled?: boolean; requireStart?: boolean
   onSave: (draft: AnalysisAction) => Promise<void>; onCancel: () => void
 }) {
   const [action, setAction] = useState(""), [expected, setExpected] = useState("")
@@ -20,7 +20,7 @@ export function AnalysisActionForm({ evidence, children, examples, onSave, onCan
   const pending = useRef(false)
   return <form aria-label="Decision action" className="max-w-4xl space-y-3 print:hidden" onSubmit={async event => {
     event.preventDefault()
-    if (pending.current || disabled || action.trim().length < 8 || expected.trim().length < 8 || !review || (start && review < start)) return
+    if (pending.current || disabled || action.trim().length < 8 || expected.trim().length < 8 || !review || (requireStart && !start) || (start && review < start)) return
     pending.current = true; setSaving(true); setError("")
     try { await onSave({ title: action.trim().slice(0, 200), action: action.trim(), expected_outcome: expected.trim(), review_date: review, planned_start_date: start || undefined }) }
     catch (e) { setError(e instanceof Error ? e.message : "Could not create the decision. Try again.") }
@@ -30,7 +30,7 @@ export function AnalysisActionForm({ evidence, children, examples, onSave, onCan
     <fieldset disabled={disabled || saving} className="grid min-w-0 gap-4 sm:grid-cols-2">
       <label className="text-sm">What will you change?<textarea autoFocus className={field} required minLength={8} maxLength={5000} value={action} placeholder={examples?.[0]} onChange={e => setAction(e.target.value)} /></label>
       <label className="text-sm">What result do you want?<textarea className={field} required minLength={8} maxLength={3000} value={expected} placeholder={examples?.[1]} onChange={e => setExpected(e.target.value)} /></label>
-      <label className="text-sm">Planned start (optional)<input type="date" className={field} value={start} onChange={e => setStart(e.target.value)} /></label>
+      <label className="text-sm">{requireStart ? "Planned start" : "Planned start (optional)"}<input type="date" required={requireStart} className={field} value={start} onChange={e => setStart(e.target.value)} /></label>
       <label className="text-sm">Review on<input type="date" required min={start || undefined} className={field} value={review} onChange={e => setReview(e.target.value)} /></label>
       {children}
       {error && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{error}</p>}
