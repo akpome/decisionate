@@ -2,6 +2,8 @@
 
 SINGLE_REPORT = "Business Analysis > Compare metrics > Single dataset report > Build analysis"
 MULTI_REPORT = "Business Analysis > Compare metrics > Multi-dataset report > Build analysis"
+BUSINESS_OVERVIEW = "Dashboards > General Business Overview"
+OPEN_OVERVIEW = "Click Use Dashboard (Open Dashboard if selected)."
 
 GUIDES = {
     "start-here": {
@@ -43,10 +45,10 @@ GUIDES = {
             ("Staffing impact", "lightspeed-x-north-orders.csv and lightspeed-r-lake-orders.csv"),
         ],
         "slides": [
-            ("Compare orders across shop locations", "Dashboard", [
-                ("Choose the source", "In General Business Overview, select square-store-daily.csv. Open Filters and check that Date column is date."),
+            ("Compare orders across shop locations", BUSINESS_OVERVIEW, [
+                ("Open the dashboard and choose the dataset", f"{OPEN_OVERVIEW} In the Dataset dropdown, choose square-store-daily.csv."),
                 ("Set the view", "Click Edit dashboard, then Compare Groups. Select orders and Dimension column = branch. Check North Shop and Lake Shop."),
-                ("Set the period", "Set Start date to 2026-01-01 and End date to 2026-11-29. Choose Weekly and Sum."),
+                ("Set the dates", "In Filters, check that Date column is date. Set Start date to 2026-01-01 and End date to 2026-11-29. Choose Weekly and Sum."),
                 ("Read or share", "Each line is one shop. To share a read-only copy, use Share link, enter a permitted test address and choose Send email."),
             ], "An indexed scale compares movement. Use the original scale to compare actual order counts."),
             ("Compare local visibility with store orders", MULTI_REPORT, [
@@ -156,9 +158,9 @@ GUIDES = {
                 ("Check the matches", "Click Preview matches. Inspect overlaps and unmatched products. Confirm only groups you know are the same entity."),
                 ("Save linked history", "Click Save linked history. Find the linked dataset in Datasets and select it as one source in a Single dataset report."),
             ], "Matching preserves source rows. It doesn't automatically deduplicate sales."),
-            ("Align sales on a dashboard by month", "Dashboard > Compare data", [
-                ("Pick a base dataset", "If Compare data is unavailable, close the panel, select square-product-lines.csv in General Business Overview and try again."),
-                ("Pick the comparison", "Select shopify-product-lines.csv. Use date on each side and select net_sales from both sources."),
+            ("Align sales on a dashboard by month", BUSINESS_OVERVIEW, [
+                ("Open the dashboard and choose the dataset", f"{OPEN_OVERVIEW} In the Dataset dropdown, choose square-product-lines.csv."),
+                ("Pick the comparison", "Click Compare data and select shopify-product-lines.csv. Use date on each side and select net_sales from both sources."),
                 ("Run the join", "Click Join selected data. Compare the aligned result and check the number of overlapping periods."),
                 ("Review or undo", "Open Review joined data to see the settings. Choose Reset joined data to remove the generated dataset and return to the originals."),
             ], "A dashboard join aligns time periods. Entity Matching compares identifiers like SKUs."),

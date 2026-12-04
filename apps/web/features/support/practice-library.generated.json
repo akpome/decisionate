@@ -6,14 +6,14 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "slides": "decisionate-start-here-r4.pptx",
+      "slides": "decisionate-start-here-r5.pptx",
       "slideCount": 45
     },
     {
       "id": "storefront",
       "title": "Physical shops",
       "summary": "Dashboards, local visibility, unusual changes, forecasts and the impact of a staffing change.",
-      "slides": "decisionate-storefront-r4.pptx",
+      "slides": "decisionate-storefront-r5.pptx",
       "slideCount": 9,
       "samples": "decisionate-storefront-samples.zip",
       "files": [
@@ -27,7 +27,7 @@
       "id": "commerce",
       "title": "Online and mixed sales",
       "summary": "Single- and multi-dataset reporting, timing, alerts for unusual changes and return on spend.",
-      "slides": "decisionate-commerce-r4.pptx",
+      "slides": "decisionate-commerce-r5.pptx",
       "slideCount": 7,
       "samples": "decisionate-commerce-samples.zip",
       "files": [
@@ -44,7 +44,7 @@
       "id": "customers",
       "title": "Customers and sales",
       "summary": "Repeat purchases, sales conversion, product matching and dataset joins.",
-      "slides": "decisionate-customers-r4.pptx",
+      "slides": "decisionate-customers-r5.pptx",
       "slideCount": 6,
       "samples": "decisionate-customers-samples.zip",
       "files": [
@@ -59,7 +59,7 @@
       "id": "finance",
       "title": "Money and cash",
       "summary": "Product or service profitability, costs, payments and cash scenarios.",
-      "slides": "decisionate-finance-r4.pptx",
+      "slides": "decisionate-finance-r5.pptx",
       "slideCount": 6,
       "samples": "decisionate-finance-samples.zip",
       "files": [
@@ -75,7 +75,7 @@
       "id": "planning",
       "title": "Planning and weekly review",
       "summary": "Budget Planner, weekly KPI targets, and tracking decision outcomes.",
-      "slides": "decisionate-planning-r4.pptx",
+      "slides": "decisionate-planning-r5.pptx",
       "slideCount": 7,
       "rolling": [
         "service-budget-weekly.csv",
@@ -87,7 +87,7 @@
       "id": "source-formats",
       "title": "Connections and source formats",
       "summary": "Every catalog source, file import formats and a safe database practice query.",
-      "slides": "decisionate-source-formats-r4.pptx",
+      "slides": "decisionate-source-formats-r5.pptx",
       "slideCount": 11,
       "samples": "decisionate-source-formats-samples.zip",
       "files": [

@@ -91,6 +91,22 @@ class PracticeExamplesTest(unittest.TestCase):
                     found[title] = route
                 self.assertEqual(found, expected)
 
+    def test_overview_exercises_open_the_dashboard_before_choosing_a_dataset(self):
+        guides = {guide["id"]: guide for guide in json.loads(MANIFEST.read_text())["guides"]}
+        for chapter, title, filename, next_action in (
+            ("storefront", "Compare orders across shop locations", "square-store-daily.csv", "Compare Groups"),
+            ("customers", "Align sales on a dashboard by month", "square-product-lines.csv", "Compare data"),
+        ):
+            for guide in (guides[chapter], guides["start-here"]):
+                with self.subTest(guide=guide["id"], exercise=title):
+                    slide_text, = ["\n".join(texts) for slide in Presentation(ASSETS / guide["slides"]).slides
+                                   if title in (texts := [shape.text for shape in slide.shapes if shape.has_text_frame])]
+                    positions = [slide_text.index(label) for label in (
+                        "Dashboards > General Business Overview", "Use Dashboard", "Open Dashboard",
+                        "Dataset dropdown", filename, next_action,
+                    )]
+                    self.assertEqual(positions, sorted(positions))
+
     def test_budget_suggests_a_supported_test_at_the_same_total(self):
         reference = dict(SOURCE, data_grain="weekly")
         plan = BudgetDefinition(
