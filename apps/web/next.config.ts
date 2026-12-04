@@ -45,6 +45,13 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/practice-library/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=3600" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+      {
         source: "/sw.js",
         headers: [
           ...noStalePwaAssetHeaders,

@@ -1,0 +1,182 @@
+"""Fictional, account-free practice data. No production inputs."""
+
+from collections import defaultdict
+from datetime import date, timedelta
+from math import cos, pi, sin
+from random import Random
+
+
+DAY = timedelta(days=1)
+WEEK = timedelta(days=7)
+HISTORY_START = date(2024, 1, 1)
+HISTORY_END = date(2026, 11, 29)
+CHANGE_DATE = date(2026, 3, 2)
+MONDAY_ANCHOR = HISTORY_END + DAY
+
+
+def days(start=HISTORY_START, end=HISTORY_END):
+    return (start + n * DAY for n in range((end - start).days + 1))
+
+
+def money(value):
+    return round(value, 2)
+
+
+def store():
+    rng = Random(310)
+    sales, local, staffed, comparison = [], [], [], []
+    for n, day in enumerate(days()):
+        season = cos(2 * pi * (day.timetuple().tm_yday - 345) / 365.25)
+        weekend = day.weekday() >= 5
+        weather = rng.gauss(0, 3)
+        east_orders = max(6, round(38 + .01 * n + 7 * season + 11 * weekend + weather))
+        west_orders = round(7 + .85 * east_orders + rng.gauss(0, 1.2) + 8 * (day >= CHANGE_DATE))
+        west_orders += 18 * (day == date(2026, 10, 17))
+        for branch, count, average in (("North Shop", west_orders, 32), ("Lake Shop", east_orders, 29)):
+            sales.append(dict(date=day, branch=branch, orders=count, net_sales=money(count * average), currency="CAD"))
+        staffed.append(dict(date=day, orders=west_orders))
+        comparison.append(dict(date=day, orders=east_orders))
+        local.append(dict(
+            date=day, location="North Shop", profile_impressions=west_orders * 6 + rng.randint(20, 60),
+            directions_clicks=max(0, round(west_orders * .48 + rng.gauss(0, 4))),
+            call_clicks=max(0, round(west_orders * .19 + rng.gauss(0, 2))),
+            website_clicks=max(0, round(west_orders * .6 + rng.gauss(0, 3))),
+        ))
+    return sales, local, staffed, comparison
+
+
+def commerce():
+    rng = Random(140)
+    shopify, woo, search, traffic, meta, google, assigned = ([] for _ in range(7))
+    for n, day in enumerate(days()):
+        visits = round(260 + .16 * n + 28 * sin(n / 29) + rng.gauss(0, 25))
+        orders = max(3, round(visits * .034 + rng.gauss(0, 2)))
+        search.append(dict(date=day, query_group="non-brand", impressions=visits * 9, clicks=round(visits * .41)))
+        traffic.append(dict(date=day, channel="Organic", sessions=visits, engaged_sessions=round(visits * .67)))
+        shopify.append(dict(date=day, orders=orders, net_sales=money(orders * 58.5), currency="CAD"))
+        woo.append(dict(date=day, orders=orders + 3, net_sales=money((orders + 3) * 24), currency="CAD"))
+        for channel, series, cvr in (("Paid social", meta, 3.2), ("Search campaign", google, 4.4)):
+            spend = rng.randint(100, 250)
+            revenue = money(spend * (cvr + rng.uniform(-.65, .65)))
+            assigned.append(dict(date=day, channel=channel, net_sales=revenue, spend=spend, currency="CAD"))
+            if series is meta:
+                series.append(dict(date_start=day, campaign_name="Winter collection", spend=spend, impressions=spend * 55, clicks=round(spend * 1.5), currency="CAD"))
+            else:
+                series.append(dict(date=day, campaign_name="Search campaign", cost=spend, impressions=spend * 38, clicks=round(spend * .95), conversions_value=revenue, currency="CAD"))
+    return shopify, woo, search, traffic, meta, google, assigned
+
+
+def service():
+    rng = Random(109)
+    funnel, purchases, physical, online = [], [], [], []
+    for n, day in enumerate(days(date(2025, 1, 1))):
+        for origin in ("Referral", "Walk-in"):
+            leads = rng.randint(8, 24)
+            quotes = round(leads * (.52 if origin == "Referral" else .37))
+            funnel.append(dict(date=day, lead_source=origin, enquiry_leads=leads, quoted_leads=quotes, closed_orders=round(quotes * .61)))
+        if n % 3 == 0:
+            customer = f"C-{n:04}"
+            purchases.append(dict(date=day, customer_id=customer, order_id=f"O-{n:04}-1", orders=1, net_sales=68, currency="CAD"))
+            repeats = day + rng.randint(6, 85) * DAY
+            if n % 4 and repeats <= HISTORY_END:
+                purchases.append(dict(date=repeats, customer_id=customer, order_id=f"O-{n:04}-2", orders=1, net_sales=74, currency="CAD"))
+        if n < 32:
+            physical.append(dict(date=day, sku=f"P-{n % 5:02}", product_name=f"Kitchen item {n % 5}", quantity=2 + n % 4, net_sales=40 + n, currency="CAD"))
+            online.append(dict(date=day + DAY, sku=f"P-{n % 5 + 1:02}", product_name=f"Kitchen item {n % 5 + 1}", quantity=1 + n % 4, net_sales=28 + n, currency="CAD"))
+    return funnel, sorted(purchases, key=lambda row: row["date"]), physical, online
+
+
+def finance():
+    rng = Random(701)
+    profit, receipts, bills, paid, stripe = [], [], [], [], []
+    for n, day in enumerate(days(date(2026, 1, 1))):
+        for product, qty, price, unit_cost in (("Repair service", 7, 110, 38), ("Starter kit", 11, 58, 41)):
+            units = qty + rng.randint(-4, 4)
+            profit.append(dict(date=day, product=product, quantity=units, net_sales=units * price, inventory_cost=units * unit_cost, fulfillment_cost=units * 5, currency="CAD"))
+        if n % 7 == 0:
+            stripe.append(dict(date=day, payment_id=f"PAY-{n:04}", amount_paid=money(580 + n * .71), processing_cost=money((580 + n * .71) * .026 + .3), currency="CAD"))
+    for week, (cash_in, cash_out) in enumerate(zip([2600, 8400, 5400, 3100, 0, 2900, 3600, 4200],
+                                                    [2500, 3100, 5700, 5100, 800, 2200, 2600, 3100])):
+        day = date(2026, 11, 30) + week * WEEK
+        receipts.append(dict(expected_payment_date=day + DAY, invoice_id=f"AR-{week:02}", expected_revenue=cash_in, currency="CAD"))
+        bills.append(dict(expected_payment_date=day, bill_id=f"AP-{week:02}", expected_expenses=cash_out, currency="CAD"))
+        paid.append(dict(date=day, expected_payment_date=day + DAY, expected_revenue=cash_in, expected_expenses=cash_out, currency="CAD"))
+    return profit, receipts, bills, paid, stripe
+
+
+def rolling():
+    # Independent spend, diminishing returns, and small noise form a reproducible
+    # supported example. The client shifts only the dates, by whole weeks.
+    import numpy as np
+
+    rng = np.random.default_rng(8)
+    n = 148  # Below the rolling 3-year limit, above the 104-week evidence minimum.
+    spend = rng.uniform(500, 1500, (n, 2))
+    exposure = spend.copy()
+    for i in range(1, n):
+        exposure[i] += .3 * exposure[i - 1]
+    values = 200 + np.log1p(exposure / 1000) @ [800, 200] + rng.normal(0, 5, n)
+    budget = [dict(
+        date=MONDAY_ANCHOR - (n - i) * WEEK,
+        service_orders=round(values[i]),
+        workshop_spend=money(spend[i, 0]),
+        partner_spend=money(spend[i, 1]),
+        currency="CAD",
+    ) for i in range(n)]
+    weekly, operations = [], []
+    for i in range(7 * n):
+        day = MONDAY_ANCHOR - (7 * n - i) * DAY
+        count = round(44 + 9 * cos(2 * pi * i / 365.25) + 13 * (day.weekday() >= 5) + rng.normal(0, 3))
+        if day == MONDAY_ANCHOR - 2 * DAY:
+            count += 20
+        weekly.append(dict(date=day, branch="North Shop", orders=count, net_sales=money(count * 31), currency="CAD"))
+        operations.append(dict(date=day, branch="North Shop",
+                               staffing_cost=300 + 120 * (day.weekday() >= 5) + 20 * (i % 4),
+                               pickup_orders=max(0, round(count * .23)), currency="CAD"))
+    return budget, weekly, operations
+
+
+def samples():
+    sales, local, staffed, comparison = store()
+    shopify, woo, search, traffic, meta, google, assigned = commerce()
+    funnel, purchases, physical, online = service()
+    profit, receipts, bills, cash, stripe = finance()
+    budget, weekly, operations = rolling()
+    restaurant = [dict(date=row["date"], cover_quantity=row["orders"] + 12, net_sales=row["orders"] * 31, currency="CAD") for row in comparison]
+    return {
+        "storefront": {
+            "square-store-daily.csv": sales,
+            "google-business-profile.csv": local,
+            "lightspeed-r-lake-orders.csv": comparison,
+            "lightspeed-x-north-orders.csv": staffed,
+        },
+        "commerce": {
+            "shopify-daily.csv": shopify,
+            "woocommerce-daily.csv": woo,
+            "search-console-daily.csv": search,
+            "google-analytics-daily.csv": traffic,
+            "meta-ads-daily.csv": meta,
+            "google-ads-daily.csv": google,
+            "sales-by-channel.csv": assigned,
+        },
+        "customers": {
+            "square-customer-purchases.csv": purchases,
+            "hubspot-enquiry-cohorts.csv": funnel,
+            "salesforce-referral-cohorts.csv": [row for row in funnel if row["lead_source"] == "Referral"],
+            "square-product-lines.csv": physical,
+            "shopify-product-lines.csv": online,
+        },
+        "finance": {
+            "quickbooks-product-margin.csv": profit,
+            "freshbooks-expected-receipts.csv": receipts,
+            "sage-expected-bills.csv": bills,
+            "xero-cash-schedule.csv": cash,
+            "zoho-books-receipts.csv": receipts,
+            "stripe-payments.csv": stripe,
+        },
+        "source-formats": {
+            "restaurant-k-format-example.csv": restaurant,
+            "restaurant-o-format-example.csv": restaurant,
+            "service-tickets.csv": [dict(date=row["date"], team="Service desk", tickets_quantity=row["orders"]) for row in comparison[:90]],
+        },
+    }, {"service-budget-weekly.csv": budget, "weekly-shop-targets.csv": weekly, "weekly-shop-operations.csv": operations}

@@ -55,6 +55,27 @@ read every section, even when your particular question has no reviewed answer.
 - Email missing: confirm recipients and delivery history before resending. A
   completed scheduler request does not prove recipient delivery.
 
+## Download the PowerPoint guides and practice data
+
+Open Help & Support, then Practice library. Download Decisionate product guide
+to choose an exercise. Open Guided exercises and sample files for the matching
+PowerPoint and datasets. Unzip a sample pack and upload the files named in the
+exercise to Datasets. The slides list the date fields, measures and filters to
+select; each pack also has a file inventory.
+
+Physical shops covers Google Business Profile, store dashboards, alerts,
+forecasting and a staffing comparison. Online and mixed sales covers reports,
+relationships and return on spend. Customers and sales covers retention,
+conversion and entity matching. Money and cash covers profitability and cash
+scenarios. Planning and weekly review includes separate current-date downloads
+for Budget Planner and Weekly Reports so those examples have recent history.
+Connections and source formats shows samples for the catalog, including
+file formats and databases. A practice sample is not a live connector.
+
+Use an empty or test workspace where possible. Downloads are fictional and do
+not import anything automatically. Keep them separate from real data and
+don't schedule client emails from a test report.
+
 ## Send a useful support request
 
 Open Help & Support and choose Support, Bug report or Feature request. Provide

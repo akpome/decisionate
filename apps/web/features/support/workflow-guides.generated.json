@@ -2335,6 +2335,20 @@
             "questions": []
           },
           {
+            "id": "troubleshooting-support:download-the-powerpoint-guides-and-practice-data",
+            "title": "Download the PowerPoint guides and practice data",
+            "body": "Open Help & Support, then Practice library. Download Decisionate product guide\nto choose an exercise. Open Guided exercises and sample files for the matching\nPowerPoint and datasets. Unzip a sample pack and upload the files named in the\nexercise to Datasets. The slides list the date fields, measures and filters to\nselect; each pack also has a file inventory.\n\nPhysical shops covers Google Business Profile, store dashboards, alerts,\nforecasting and a staffing comparison. Online and mixed sales covers reports,\nrelationships and return on spend. Customers and sales covers retention,\nconversion and entity matching. Money and cash covers profitability and cash\nscenarios. Planning and weekly review includes separate current-date downloads\nfor Budget Planner and Weekly Reports so those examples have recent history.\nConnections and source formats shows samples for the catalog, including\nfile formats and databases. A practice sample is not a live connector.\n\nUse an empty or test workspace where possible. Downloads are fictional and do\nnot import anything automatically. Keep them separate from real data and\ndon't schedule client emails from a test report.",
+            "route": "/help",
+            "questions": [
+              "Where can I download sample data?",
+              "Where can I download the product guide?",
+              "Where can I download the PowerPoint guides?",
+              "How do I use the practice library?",
+              "Where can I get sample datasets to practice?",
+              "Where can I download the Budget Planner sample data?"
+            ]
+          },
+          {
             "id": "troubleshooting-support:send-a-useful-support-request",
             "title": "Send a useful support request",
             "body": "Open Help & Support and choose Support, Bug report or Feature request. Provide\nthe affected page, action, expected result, actual message, approximate time and\nwhether the issue repeats. The authenticated workflow supplies account/workspace\ncontext. A screenshot can help if it excludes private records and secrets.\n\nDo not include passwords, tokens, API keys, card details or unrestricted source\npayloads. Raw stack traces and provider logs belong in an authorized diagnostic\nchannel, not a customer-facing chatbot.\n\nSuspected cross-workspace exposure, destructive mistakes, disputed payments or\npersistent failures require human support. Guidance does not mean a chatbot has\nalready inspected the account, fixed the issue or changed a setting.",

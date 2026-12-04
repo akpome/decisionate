@@ -1,0 +1,64 @@
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { createRequire } from "node:module"
+import test from "node:test"
+import vm from "node:vm"
+
+const require = createRequire(import.meta.url)
+const ts = require("typescript")
+const { parse } = require("papaparse")
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8")
+const library = JSON.parse(read("../features/support/practice-library.generated.json"))
+const catalog = JSON.parse(read("../../../docs/knowledge-base/connector-catalog.json"))
+const asset = filename => new URL("../public" + library.assetBase + filename, import.meta.url)
+
+const compiled = { exports: {} }
+vm.runInNewContext(ts.transpileModule(read("../features/support/practice-dates.ts"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText, { module: compiled, exports: compiled.exports, require })
+
+const { refreshPracticeDates } = compiled.exports
+
+test("the published practice library has a pack or format example for every catalog source", () => {
+  assert.deepEqual(Object.keys(library.sources).sort(), catalog.sources.map(source => source.type).sort())
+  for (const { pack, file } of Object.values(library.sources)) {
+    const chapter = library.guides.find(guide => guide.id === pack)
+    assert.ok(chapter?.samples, pack)
+    // ZIP entry names are stored as plain text in its directory.
+    assert.ok(readFileSync(asset(chapter.samples)).includes(Buffer.from(file)), file)
+  }
+  for (const guide of library.guides) {
+    const content = readFileSync(asset(guide.slides))
+    assert.equal(content.subarray(0, 2).toString(), "PK")
+    assert.ok(content.includes(Buffer.from("ppt/presentation.xml")))
+    for (const sample of guide.rolling ?? []) assert.ok(readFileSync(asset(sample)).length > 100)
+  }
+  assert.match(read("../app/dashboard/help/page.tsx"), /<PracticeLibrary\s*\/>/)
+})
+
+test("the latest finished week is selectable even after archived exercise dates are stale", () => {
+  for (const [filename, expectedLast] of [
+    ["service-budget-weekly.csv", "2028-03-13"],
+    ["weekly-shop-targets.csv", "2028-03-19"],
+    ["weekly-shop-operations.csv", "2028-03-19"],
+  ]) {
+    const input = readFileSync(asset(filename), "utf8")
+    const now = new Date("2028-03-20T00:00:00Z")
+    const shifted = refreshPracticeDates(input, library.mondayAnchor, now)
+    const rows = data => parse(data, { skipEmptyLines: true }).data
+    const before = rows(input)
+    const after = rows(shifted)
+    assert.deepEqual(after[0], before[0])
+    assert.equal(after.at(-1)[0], expectedLast)
+    assert.deepEqual(before.slice(1).map(row => row.slice(1)), after.slice(1).map(row => row.slice(1)))
+    assert.equal(new Date(after[1][0]).getUTCDay(), new Date(before[1][0]).getUTCDay())
+  }
+})
+
+test("date refresh keeps quoted values and rejects malformed source rows", () => {
+  const date = new Date("2026-12-07T00:00:00Z")
+  assert.equal(refreshPracticeDates('date,label\n2026-11-23,"Shop, North"\n', "2026-11-30", date),
+    'date,label\r\n2026-11-30,"Shop, North"')
+  assert.throws(() => refreshPracticeDates("date,value\n2026-02-30,1", "2026-11-30", date), /Invalid practice date/)
+  assert.throws(() => refreshPracticeDates("date,value\n2026-11-23", "2026-11-30", date), /Invalid practice sample/)
+})

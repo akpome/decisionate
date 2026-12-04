@@ -1,0 +1,251 @@
+"""Build the public Help & Support downloads from reviewed, synthetic sources."""
+
+import csv
+import json
+from io import BytesIO, StringIO
+from itertools import groupby
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+import openpyxl
+import pyarrow as pa
+import pyarrow.parquet as parquet
+from PIL import Image
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.util import Inches, Pt
+
+from content import GUIDES, SOURCE_FILES
+from practice_data import MONDAY_ANCHOR, samples
+
+ROOT = Path(__file__).resolve().parents[2]
+VERSION = "v1"
+ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
+MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
+INK, MUTED, RULE, WHITE = "111827", "475569", "E5E7EB", "FFFFFF"
+BLUE, BLUE_TEXT, TEAL = "2563EB", "1D4ED8", "0F766E"
+WASH, CHIP = "F9FAFB", "EFF6FF"
+
+
+def csv_bytes(rows):
+    output = StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=list(rows[0]), lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    return output.getvalue().encode()
+
+
+def extra_formats(rows):
+    workbook = openpyxl.Workbook()
+    sheet = workbook.active
+    sheet.title = "Service tickets"
+    sheet.append(list(rows[0]))
+    for row in rows:
+        sheet.append(list(row.values()))
+    for cell in sheet["A"][1:]:
+        cell.number_format = "yyyy-mm-dd"
+    excel = BytesIO()
+    workbook.save(excel)
+    table = pa.Table.from_pylist(rows)
+    binary = BytesIO()
+    parquet.write_table(table, binary)
+    result = {
+        "service-tickets.xlsx": excel.getvalue(),
+        "service-tickets.parquet": binary.getvalue(),
+        "service-tickets.json": (json.dumps(rows, indent=2, default=str) + "\n").encode(),
+    }
+    for key, date_type, text_type in (
+        ("postgresql", "DATE", "VARCHAR(40)"),
+        ("mysql", "DATE", "VARCHAR(40)"),
+        ("sql-server", "DATE", "NVARCHAR(40)"),
+    ):
+        values = ",\n".join(f"  ('{row['date']}', '{row['team']}', {row['tickets_quantity']})" for row in rows)
+        result[key + ".sql"] = (
+            "-- Fictional data. Run CREATE and INSERT only in a new test database.\n"
+            f"CREATE TABLE practice_service_tickets (service_date {date_type}, team {text_type}, tickets_quantity INT);\n"
+            f"INSERT INTO practice_service_tickets (service_date, team, tickets_quantity) VALUES\n{values};\n\n"
+            "-- After setup, give the connector only the read-only query below.\n"
+            "SELECT service_date AS date, team, tickets_quantity FROM practice_service_tickets\n"
+            "ORDER BY service_date, team;\n"
+        ).encode()
+    return result
+
+
+def zip_files(files):
+    output = BytesIO()
+    with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
+        for name, data in files.items():
+            info = ZipInfo(name)
+            info.compress_type = ZIP_DEFLATED
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, data)
+    return output.getvalue()
+
+
+def practice_readme(case, rows, extras):
+    content = [
+        f"# {GUIDES[case]['title']} practice datasets",
+        "", "These files are synthetic export-style exercises, not raw connector exports or real transactions.",
+        "Upload only the files named in your exercise. Do not import this ZIP or mix samples with live data.",
+        "If a CSV metric is unlisted in a tool, review its metric selection on the Dataset Details page.",
+        "All monetary amounts are major units of CAD unless otherwise noted.", "",
+        "## File inventory",
+    ]
+    for filename, records in rows.items():
+        date_key = next(key for key in records[0] if "date" in key)
+        dates = [row[date_key] for row in records]
+        content += [
+            "", f"### {filename}", f"{len(records):,} rows; {min(dates)} to {max(dates)} ({date_key}).",
+            f"Fields: {', '.join(records[0])}.",
+        ]
+    if extras:
+        content += ["", "## Other formats", *[f"- {filename}" for filename in extras],
+                    "", "The CSV, Excel, JSON, Parquet and SQL examples repeat the same fictional tickets.",
+                    "Lightspeed Restaurant K-Series and O-Series are planned, format practice only."]
+    return ("\n".join(content) + "\n").encode()
+
+
+def color(hex_color):
+    return RGBColor.from_string(hex_color)
+
+
+def rectangle(slide, x, y, w, h, hex_color):
+    shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
+    shape.fill.solid()
+    shape.fill.fore_color.rgb = color(hex_color)
+    shape.line.fill.background()
+    shape.shadow.inherit = False
+    return shape
+
+
+def label(slide, text, x, y, w, h, *, size=17, tone=INK, bold=False):
+    frame = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h)).text_frame
+    frame.word_wrap = True
+    frame.margin_left = frame.margin_right = frame.margin_top = frame.margin_bottom = 0
+    p = frame.paragraphs[0]
+    p.space_after = Pt(0)
+    p.text = text
+    p.font.name = "Arial"
+    p.font.size = Pt(size)
+    p.font.bold = bold
+    p.font.color.rgb = color(tone)
+    return frame
+
+
+def slide_base(deck, logo, page, section):
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    slide.background.fill.solid()
+    slide.background.fill.fore_color.rgb = color(WHITE)
+    slide.shapes.add_picture(BytesIO(logo), Inches(.66), Inches(.31), height=Inches(.38))
+    label(slide, "Decisionate  /  " + section, 1.17, .40, 11.42, .30, size=14, tone=MUTED, bold=True)
+    rectangle(slide, .66, .83, 12.0, .012, RULE)
+    rectangle(slide, .66, 7.05, 12.0, .012, RULE)
+    label(slide, "PRODUCT GUIDE  /  SYNTHETIC PRACTICE DATA", .66, 7.17, 10, .20, size=9, tone=MUTED)
+    label(slide, f"{page:02}", 12.24, 7.15, .42, .23, size=11, tone=BLUE_TEXT, bold=True)
+    return slide
+
+
+def cover(deck, logo, guide):
+    slide = slide_base(deck, logo, 1, "Practice library")
+    rectangle(slide, .66, 1.28, 12, 4.61, BLUE)
+    rectangle(slide, 1.04, 2.02, .62, .08, "14B8A6")
+    label(slide, guide["title"], 1.04, 2.36, 10.94, 1.48, size=45, tone=WHITE, bold=True)
+    label(slide, guide["summary"], 1.08, 4.16, 10.86, .85, size=23, tone=WHITE)
+    frame = label(slide, "Help & Support  >  Practice library", .67, 6.28, 12, .36, size=17, tone=BLUE_TEXT, bold=True)
+    frame.paragraphs[0].runs[0].hyperlink.address = "https://app.decisionate.ca/help#practice-library"
+    slide.notes_slide.notes_text_frame.text = "On any hosted portal, use that workspace's Help & Support > Practice library to download the files."
+
+
+def exercise(deck, logo, page, section, title, steps, takeaway):
+    slide = slide_base(deck, logo, page, section)
+    label(slide, title, .66, 1.03, 12, .71, size=31, bold=True)
+    for i, (heading, desc) in enumerate(steps):
+        y = 1.91 + 1.06 * i
+        rectangle(slide, .66, y + .02, .39, .34, CHIP)
+        label(slide, f"{i + 1:02}", .72, y + .083, .30, .25, size=11, tone=BLUE_TEXT, bold=True)
+        label(slide, heading, 1.2, y, 11.46, .33, size=18, bold=True)
+        label(slide, desc, 1.2, y + .37, 11.36, .63, size=16, tone=MUTED)
+    rectangle(slide, .66, 6.28, 12.0, .55, WASH)
+    rectangle(slide, .66, 6.28, .045, .55, "14B8A6")
+    label(slide, takeaway, .83, 6.37, 11.58, .42, size=14, tone=TEAL, bold=True)
+
+
+def source_index(deck, logo, catalog):
+    sources = sorted(catalog, key=lambda item: (SOURCE_FILES[item["type"]][0], item["label"].lower()))
+    for section, items in groupby(sources, key=lambda item: SOURCE_FILES[item["type"]][0]):
+        entries = list(items)
+        for start in range(0, len(entries), 8):
+            slide = slide_base(deck, logo, len(deck.slides) + 1, "Source index")
+            title = GUIDES[section]["title"] if section != "source-formats" else "Files, databases and restaurant formats"
+            label(slide, title, .66, 1.04, 12, .69, size=31, bold=True)
+            label(slide, "Download this sample pack in Help & Support.", .66, 1.72, 12, .32, size=16, tone=MUTED)
+            for i, item in enumerate(entries[start:start + 8]):
+                y = 2.18 + i * .49
+                rectangle(slide, .66, y, 12, .48, WASH if i % 2 == 0 else WHITE)
+                heading = item["label"] + (" (planned; format only)" if item["forced_planned"] else "")
+                label(slide, heading, .80, y + .11, 7.05, .30, size=15, bold=True)
+                label(slide, SOURCE_FILES[item["type"]][1], 7.82, y + .11, 4.69, .30, size=14, tone=MUTED)
+
+
+def make_deck(case, guide, logo, catalog):
+    deck = Presentation()
+    deck.slide_width, deck.slide_height = Inches(13.333), Inches(7.5)
+    deck.core_properties.author = "Decisionate"
+    deck.core_properties.title = guide["title"]
+    deck.core_properties.subject = "Product guidance and synthetic practice data"
+    cover(deck, logo, guide)
+    chapters = GUIDES.values() if case == "start-here" else (guide,)
+    for chapter in chapters:
+        for title, steps, takeaway in chapter["slides"]:
+            exercise(deck, logo, len(deck.slides) + 1, chapter["title"], title, steps, takeaway)
+    if case in {"start-here", "source-formats"}:
+        source_index(deck, logo, catalog)
+    filename = f"decisionate-{case}.pptx"
+    deck.save(ASSETS / filename)
+    return filename, len(deck.slides)
+
+
+def main():
+    ASSETS.mkdir(parents=True, exist_ok=True)
+    packs, rolling = samples()
+    catalog = json.loads((ROOT / "docs/knowledge-base/connector-catalog.json").read_text())["sources"]
+    if set(SOURCE_FILES) != {item["type"] for item in catalog}:
+        raise ValueError("The practice source index must map every catalog source.")
+    logo = BytesIO()
+    with Image.open(ROOT / "apps/web/public/icons/decisionate-logo.png") as original:
+        original.thumbnail((240, 240), Image.Resampling.LANCZOS)
+        original.save(logo, "PNG", optimize=True)
+    files_by_pack = {}
+    for case, rows in packs.items():
+        extras = extra_formats(rows["service-tickets.csv"]) if case == "source-formats" else {}
+        files_by_pack[case] = {
+            "README.md": practice_readme(case, rows, extras),
+            **{name: csv_bytes(records) for name, records in rows.items()},
+            **extras,
+        }
+    if any(name not in files_by_pack[case] for case, name in SOURCE_FILES.values()):
+        raise ValueError("A catalog source refers to a file missing from its practice pack.")
+    for filename, records in rolling.items():
+        (ASSETS / filename).write_bytes(csv_bytes(records))
+    entries = []
+    for case, guide in GUIDES.items():
+        filename, page_count = make_deck(case, guide, logo.getvalue(), catalog)
+        entry = dict(id=case, title=guide["title"], summary=guide["summary"], slides=filename, slideCount=page_count)
+        if case in files_by_pack:
+            archive = f"decisionate-{case}-samples.zip"
+            (ASSETS / archive).write_bytes(zip_files(files_by_pack[case]))
+            entry.update(samples=archive, sampleCount=len(files_by_pack[case]) - 1)
+        if "rolling" in guide:
+            entry["rolling"] = guide["rolling"]
+        entries.append(entry)
+    manifest = dict(
+        assetBase=f"/practice-library/{VERSION}/", mondayAnchor=str(MONDAY_ANCHOR), guides=entries,
+        sources={key: {"pack": case, "file": name} for key, (case, name) in SOURCE_FILES.items()},
+    )
+    MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(f"Built {len(entries)} guides, {len(files_by_pack)} ZIP packs and {len(rolling)} rolling samples.")
+
+
+if __name__ == "__main__":
+    main()

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "Decisionate",
   "language": "en",
-  "reviewed_on": "2026-12-03",
+  "reviewed_on": "2026-12-04",
   "verification_scope": "Current source and selected regression contracts; no production configuration or provider-account certification",
   "default_export_audience": "customer",
   "guide_groups": [
@@ -2010,6 +2010,8 @@
         "apps/api/app/modules/support/guidance.py",
         "apps/api/app/modules/support/knowledge.py",
         "apps/web/features/support/product-guidance.tsx",
+        "apps/web/features/support/practice-library.tsx",
+        "apps/web/features/support/practice-library.generated.json",
         "apps/web/features/support/workflow-guides.tsx",
         "apps/web/features/datasets/lib/metric-selection-save.ts"
       ],
@@ -2032,6 +2034,14 @@
           "Where are the guides for all the tools?",
           "How do I find the tool guides?",
           "Where can I read how to use Decisionate's tools?"
+        ],
+        "Download the PowerPoint guides and practice data": [
+          "Where can I download sample data?",
+          "Where can I download the product guide?",
+          "Where can I download the PowerPoint guides?",
+          "How do I use the practice library?",
+          "Where can I get sample datasets to practice?",
+          "Where can I download the Budget Planner sample data?"
         ],
         "Send a useful support request": [
           "How do I use the support form?",

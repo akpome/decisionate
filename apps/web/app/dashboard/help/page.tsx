@@ -26,6 +26,7 @@ import {
 } from "react"
 
 import { DashboardPageHeader } from "@/features/dashboard/components/dashboard-page-header"
+import { PracticeLibrary } from "@/features/support/practice-library"
 import { ProductGuidance } from "@/features/support/product-guidance"
 import { submitSupportRequest } from "@/lib/api"
 import { useActiveWorkspace } from "@/lib/use-active-workspace"
@@ -1088,6 +1089,8 @@ export default function HelpSupportPage() {
         title="Help & Support"
         description="Product guides, step-by-step workflows, and support for your workspace."
       />
+
+      <PracticeLibrary />
 
       <ProductGuidance
         key={`${user?.id ?? ""}:${activeWorkspaceId}`}

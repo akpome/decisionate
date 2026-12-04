@@ -1,0 +1,180 @@
+{
+  "assetBase": "/practice-library/v1/",
+  "mondayAnchor": "2026-11-30",
+  "guides": [
+    {
+      "id": "start-here",
+      "title": "Decisionate product guide",
+      "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
+      "slides": "decisionate-start-here.pptx",
+      "slideCount": 30
+    },
+    {
+      "id": "storefront",
+      "title": "Physical shops",
+      "summary": "Dashboards, local visibility, unusual changes, forecasts and the impact of a staffing change.",
+      "slides": "decisionate-storefront.pptx",
+      "slideCount": 5,
+      "samples": "decisionate-storefront-samples.zip",
+      "sampleCount": 4
+    },
+    {
+      "id": "commerce",
+      "title": "Online and mixed sales",
+      "summary": "Single- and multi-dataset reporting, timing, alerts for unusual changes and return on spend.",
+      "slides": "decisionate-commerce.pptx",
+      "slideCount": 4,
+      "samples": "decisionate-commerce-samples.zip",
+      "sampleCount": 7
+    },
+    {
+      "id": "customers",
+      "title": "Customers and sales",
+      "summary": "Repeat purchases, sales conversion, product matching and dataset joins.",
+      "slides": "decisionate-customers.pptx",
+      "slideCount": 4,
+      "samples": "decisionate-customers-samples.zip",
+      "sampleCount": 5
+    },
+    {
+      "id": "finance",
+      "title": "Money and cash",
+      "summary": "Product or service profitability, costs, payments and cash scenarios.",
+      "slides": "decisionate-finance.pptx",
+      "slideCount": 4,
+      "samples": "decisionate-finance-samples.zip",
+      "sampleCount": 6
+    },
+    {
+      "id": "planning",
+      "title": "Planning and weekly review",
+      "summary": "Budget Planner, weekly KPI targets, and tracking decision outcomes.",
+      "slides": "decisionate-planning.pptx",
+      "slideCount": 5,
+      "rolling": [
+        "service-budget-weekly.csv",
+        "weekly-shop-targets.csv",
+        "weekly-shop-operations.csv"
+      ]
+    },
+    {
+      "id": "source-formats",
+      "title": "Connections and source formats",
+      "summary": "Every catalog source, file import formats and a safe database practice query.",
+      "slides": "decisionate-source-formats.pptx",
+      "slideCount": 9,
+      "samples": "decisionate-source-formats-samples.zip",
+      "sampleCount": 9
+    }
+  ],
+  "sources": {
+    "csv": {
+      "pack": "source-formats",
+      "file": "service-tickets.csv"
+    },
+    "excel": {
+      "pack": "source-formats",
+      "file": "service-tickets.xlsx"
+    },
+    "json": {
+      "pack": "source-formats",
+      "file": "service-tickets.json"
+    },
+    "parquet": {
+      "pack": "source-formats",
+      "file": "service-tickets.parquet"
+    },
+    "postgresql": {
+      "pack": "source-formats",
+      "file": "postgresql.sql"
+    },
+    "mysql": {
+      "pack": "source-formats",
+      "file": "mysql.sql"
+    },
+    "sql_server": {
+      "pack": "source-formats",
+      "file": "sql-server.sql"
+    },
+    "google_analytics": {
+      "pack": "commerce",
+      "file": "google-analytics-daily.csv"
+    },
+    "google_ads": {
+      "pack": "commerce",
+      "file": "google-ads-daily.csv"
+    },
+    "google_search_console": {
+      "pack": "commerce",
+      "file": "search-console-daily.csv"
+    },
+    "google_business_profile": {
+      "pack": "storefront",
+      "file": "google-business-profile.csv"
+    },
+    "meta_ads": {
+      "pack": "commerce",
+      "file": "meta-ads-daily.csv"
+    },
+    "shopify": {
+      "pack": "commerce",
+      "file": "shopify-daily.csv"
+    },
+    "woocommerce": {
+      "pack": "commerce",
+      "file": "woocommerce-daily.csv"
+    },
+    "square": {
+      "pack": "storefront",
+      "file": "square-store-daily.csv"
+    },
+    "lightspeed": {
+      "pack": "storefront",
+      "file": "lightspeed-r-lake-orders.csv"
+    },
+    "lightspeed_x": {
+      "pack": "storefront",
+      "file": "lightspeed-x-north-orders.csv"
+    },
+    "lightspeed_k": {
+      "pack": "source-formats",
+      "file": "restaurant-k-format-example.csv"
+    },
+    "lightspeed_o": {
+      "pack": "source-formats",
+      "file": "restaurant-o-format-example.csv"
+    },
+    "stripe": {
+      "pack": "finance",
+      "file": "stripe-payments.csv"
+    },
+    "quickbooks": {
+      "pack": "finance",
+      "file": "quickbooks-product-margin.csv"
+    },
+    "freshbooks": {
+      "pack": "finance",
+      "file": "freshbooks-expected-receipts.csv"
+    },
+    "sage": {
+      "pack": "finance",
+      "file": "sage-expected-bills.csv"
+    },
+    "xero": {
+      "pack": "finance",
+      "file": "xero-cash-schedule.csv"
+    },
+    "zoho_books": {
+      "pack": "finance",
+      "file": "zoho-books-receipts.csv"
+    },
+    "hubspot": {
+      "pack": "customers",
+      "file": "hubspot-enquiry-cohorts.csv"
+    },
+    "salesforce": {
+      "pack": "customers",
+      "file": "salesforce-referral-cohorts.csv"
+    }
+  }
+}
