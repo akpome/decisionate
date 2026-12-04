@@ -60,24 +60,29 @@ for the same metric in Compare Groups, the target value is shared.
 
 ## How do I compare groups on a dashboard?
 
-1. Open General Business Overview, choose a dataset, and select Edit dashboard
-   > Compare Groups.
-2. Choose one Metric to compare. Choose the Dimension column that contains the
-   groups, such as channel, region or product category.
-3. Search or check the values in that column. For example, choose Net sales
-   and check Online and Store under Channel. Each checked value gets its own
-   colour and series. The regular Select Metrics chart is not shown while the
-   group selection is incomplete.
-4. Review the saved dates and grouping. Pick Line, Bar or Area and Actual or
-   Indexed scale as appropriate. Indexed scale compares relative movement; it
-   is not the amount in the original units. A group with no usable records is
-   not filled with zero. If a group is missing, check the date range and
-   dimension selection.
-5. Use Share link to email the displayed comparison, or Save PDF where
-   available. Recipients see the shared groups without adjustment controls.
+1. In the sidebar, click Dashboards. Find General Business Overview and click
+   Use Dashboard, or Open Dashboard if it is already selected. Under Dataset,
+   select the file you want to chart.
+2. In the dashboard toolbar, click Filters. Under Date column, select the
+   column that contains the dates to plot. Click Filters again to close it.
+3. Click Edit dashboard and select Compare Groups. Under Metric to compare,
+   select what you want to measure, such as Orders. Under Dimension column,
+   select what separates the groups, such as branch. Check the values to
+   compare. Each checked value gets its own colour and line or bar.
+4. Click Done editing to close the editor and keep the comparison visible.
+   In the controls above the chart, set Start date and End date. Under Group by,
+   choose a period, such as Weekly, and under Aggregate, choose how to combine
+   the records within each period, such as Sum for total orders.
+5. Use Chart to choose Line, Bar or Area. Use Actual under Scale for the
+   original amounts, or Indexed to compare relative movement. If a group is
+   missing, check the date range and dimension selection. Missing values do
+   not count as zero.
+6. To email a read-only comparison, click Share link, enter Recipients and
+   click Send email. For a PDF, choose Save PDF where available.
 
-Done editing hides both editing tabs and keeps the selected chart visible.
-Open Edit dashboard again to switch between Select Metrics and Compare Groups.
+To practise, open Datasets > Sample datasets > Physical shops and click Add to
+workspace beside square-store-daily.csv. In the exercise, use Orders as Metric
+to compare, branch as Dimension column and check North Shop and Lake Shop.
 
 For joined data, choose an original dimension from the metric's own source to
 split its underlying records. If the dimension is from another source, the

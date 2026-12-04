@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-04",
-  "base_git_revision": "8ef2c868aff9e4257cac3238902a1fb1253630e9",
+  "base_git_revision": "6051d2b08dd252cf26925c480fb7cb3f113b6e88",
   "referenced_sources_modified_in_worktree": [
     "apps/web/features/support/practice-library.generated.json"
   ],
@@ -246,7 +246,7 @@
     "apps/web/features/sharing/share-email-modal.tsx": "4aba24db93fbb5e22646bbaa188cff1eed0273ae24748a9901928d743bf6b7e3",
     "apps/web/features/sharing/shared-link-location.ts": "b2ea740dd5030d85e127e685ab346a72d35a3d247fb70990813c979c5e060d3c",
     "apps/web/features/sharing/shared-links.tsx": "6092c574a880d051e179b38a45580b7d16a9967f681bb3c8fb344a8d0965e114",
-    "apps/web/features/support/practice-library.generated.json": "1681dd898ab0430455d83f8166dc2ecd1cf9002845a43b149a4e4f5922ac5757",
+    "apps/web/features/support/practice-library.generated.json": "a37acdd13fb19c1eb786cb8e93eb7255b66dc91f990a1b358a1b8ebf127225c9",
     "apps/web/features/support/practice-library.tsx": "5df7257628c31f791093aaa56e9431c98652ef2a09483d81f0f12bc572ead4b6",
     "apps/web/features/support/product-guidance.tsx": "1a9f5afff9d69d7ca26e57508baf4266a802b4d266c62ff9a5c720c3ce25d2ad",
     "apps/web/features/support/workflow-guides.tsx": "ad494ed719396f5c5b6173579ae0adebcc0380c83af5fa76e6f49ed6c51c702d",
@@ -286,7 +286,7 @@
     "customer/metric-semantics.md": "7c8892897d2b7de88b91789e1d6827824b6ff37147995b12b9f6e4775149f3aa",
     "customer/time-aggregation.md": "57172293cd096a908344b7e2814928e08f3840cf4219cdd9361069c4495cf1d2",
     "customer/dimension-filters.md": "eb13f59b365e29c70ac8cc074c16d9553699415207c197c7d3cb8b0ebea0b5e0",
-    "customer/dashboards.md": "888fbb8d2b56ba5882314e9fd39925a97581e44f90e0200dc0fa8374b05ddcd1",
+    "customer/dashboards.md": "319e8256732ca2e4d0748c78d194e52f57ebf05ed2b1327e4604edcbb9cbd6cb",
     "customer/reports-build.md": "be2b3154703ad8e341ba9772dd9c7c2c411a844f0429b01507fbf818bad0ad84",
     "customer/reports-read-save.md": "c2fed5005ca6f4c113ab2457c0afb8ad2c9094834cd6c862f0d786a3741bb946",
     "customer/relationship-evidence.md": "af130694d213737c887265b46259708e8fff54091e8dd3c1597195b82368b1a0",

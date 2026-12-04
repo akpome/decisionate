@@ -81,6 +81,7 @@ class PracticeExamplesTest(unittest.TestCase):
                 found = {}
                 for slide in Presentation(ASSETS / guide["slides"]).slides:
                     texts = [shape.text for shape in slide.shapes if shape.has_text_frame and shape.text]
+                    self.assertNotIn("dropdown", "\n".join(texts).lower())
                     title = next((text for text in texts if text in expected), None)
                     if title is None:
                         continue
@@ -91,20 +92,33 @@ class PracticeExamplesTest(unittest.TestCase):
                     found[title] = route
                 self.assertEqual(found, expected)
 
-    def test_overview_exercises_open_the_dashboard_before_choosing_a_dataset(self):
+    def test_overview_exercises_follow_the_dashboard_controls_in_order(self):
         guides = {guide["id"]: guide for guide in json.loads(MANIFEST.read_text())["guides"]}
-        for chapter, title, filename, next_action in (
-            ("storefront", "Compare orders across shop locations", "square-store-daily.csv", "Compare Groups"),
-            ("customers", "Align sales on a dashboard by month", "square-product-lines.csv", "Compare data"),
+        for chapter, title, steps in (
+            ("storefront", "Compare orders across shop locations", (
+                "Under Dataset, select square-store-daily.csv", "Click Filters in the dashboard toolbar",
+                "Under Date column, select date", "Click Filters again to close the panel", "Click Edit dashboard",
+                "Compare Groups", "Under Metric to compare, select Orders", "Under Dimension column, select branch",
+                "Check North Shop and Lake Shop", "Click Done editing", "In the controls above the chart",
+                "Start date to 2026-01-01", "End date to 2026-11-29",
+            )),
+            ("storefront", "Read and share the shop comparison", (
+                "In the controls above the chart", "under Group by select Weekly", "under Aggregate select Sum",
+                "Under Scale, select Actual", "click Share link", "Under Recipients", "click Send email",
+            )),
+            ("customers", "Align sales on a dashboard by month", (
+                "Under Dataset, select square-product-lines.csv", "click Compare data", "check shopify-product-lines.csv",
+                "set Date column to date", "Metrics or columns to include", "Click Join selected data",
+            )),
         ):
             for guide in (guides[chapter], guides["start-here"]):
                 with self.subTest(guide=guide["id"], exercise=title):
                     slide_text, = ["\n".join(texts) for slide in Presentation(ASSETS / guide["slides"]).slides
                                    if title in (texts := [shape.text for shape in slide.shapes if shape.has_text_frame])]
-                    positions = [slide_text.index(label) for label in (
-                        "Dashboards > General Business Overview", "Use Dashboard", "Open Dashboard",
-                        "Dataset dropdown", filename, next_action,
-                    )]
+                    navigation = ("Dashboards > General Business Overview",)
+                    if steps[0].startswith("Under Dataset"):
+                        navigation += ("Use Dashboard", "Open Dashboard")
+                    positions = [slide_text.index(label) for label in (*navigation, *steps)]
                     self.assertEqual(positions, sorted(positions))
 
     def test_budget_suggests_a_supported_test_at_the_same_total(self):
