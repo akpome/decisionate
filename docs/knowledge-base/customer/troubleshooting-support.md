@@ -55,7 +55,7 @@ read every section, even when your particular question has no reviewed answer.
 - Email missing: confirm recipients and delivery history before resending. A
   completed scheduler request does not prove recipient delivery.
 
-## Download the PowerPoint guides and practice data
+## Find the PowerPoint guides and add sample datasets
 
 Open Help & Support > PowerPoint guides for the complete Decisionate product
 guide or a chapter. Each guide links to Datasets > Sample datasets and names
@@ -63,10 +63,8 @@ the files, date fields, measures and filters for its exercises.
 
 In [Datasets](/datasets), expand Sample datasets and choose the matching topic.
 Select Add to workspace next to a file to import it into the active workspace.
-When it appears under Saved Datasets, it is ready to select in a tool.
-Download copies the file to your device instead; use Download ZIP for the whole
-topic pack where available. SQL scripts are downloads only. Read-only
-workspaces can download files but cannot add them directly.
+When the file is marked Added, open it under Saved Datasets or select it in your
+analysis tool. Adding samples requires permission to upload datasets.
 
 Physical shops covers Google Business Profile, store dashboards, alerts,
 forecasting and a staffing comparison. Online and mixed sales covers reports,
@@ -77,8 +75,8 @@ Weekly Reports. Imported copies include the week-ending date in their names.
 Connections and source formats shows samples for the catalog, including
 file formats and databases. A practice sample is not a live connector.
 
-Use an empty or test workspace where possible. Downloads are fictional and do
-not import anything automatically. Keep them separate from real data and
+Use an empty or test workspace where possible. Samples are fictional and
+nothing is imported automatically. Keep them separate from real data and
 don't schedule client emails from a test report.
 
 ## Send a useful support request

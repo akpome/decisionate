@@ -2038,7 +2038,7 @@
           "How do I find the tool guides?",
           "Where can I read how to use Decisionate's tools?"
         ],
-        "Download the PowerPoint guides and practice data": [
+        "Find the PowerPoint guides and add sample datasets": [
           "Where can I download sample data?",
           "Where can I download the product guide?",
           "Where can I download the PowerPoint guides?",
@@ -2054,7 +2054,7 @@
         ]
       },
       "section_routes": {
-        "Download the PowerPoint guides and practice data": "/datasets"
+        "Find the PowerPoint guides and add sample datasets": "/datasets"
       }
     },
     {

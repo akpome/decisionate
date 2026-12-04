@@ -1,12 +1,10 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-04",
-  "base_git_revision": "d95fb9611be0cfd318d9e31d57e9a9f9ade86217",
+  "base_git_revision": "02968423b04e66bb14d801f78d2ab02dccb13cfa",
   "referenced_sources_modified_in_worktree": [
     "apps/web/features/datasets/components/sample-datasets.tsx",
-    "apps/web/features/datasets/lib/sample-files.ts",
-    "apps/web/features/support/practice-library.generated.json",
-    "apps/web/features/support/practice-library.tsx"
+    "apps/web/features/datasets/lib/sample-files.ts"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -179,9 +177,9 @@
     "apps/web/features/datasets/components/data-source-panel.tsx": "58290e13fa994b526bb17d8ac88761fce9b84613b199fb36add6eecceb9c6fc5",
     "apps/web/features/datasets/components/dataset-list.tsx": "7c753c4a8eb1739964aa73cc08cea3d5ed637c8c6f7f394818399238f887397c",
     "apps/web/features/datasets/components/dimension-filter.tsx": "6602a1a04452e348ee45463e28182225d79292ac79520d39a4eb5d5e99969914",
-    "apps/web/features/datasets/components/sample-datasets.tsx": "ea72f8dcc5b1dbb3f50d484cc48b4ebc5b059cbc35f7b4db6ba8402f37fbe27e",
+    "apps/web/features/datasets/components/sample-datasets.tsx": "d9a109269b6d28017694552c734c2fe93621134f190aae1ab6d1eb1c4300fc3a",
     "apps/web/features/datasets/lib/metric-selection-save.ts": "f5e26dc649de82e84e657e8a6e8ecc0bd635a6a07bd43426f1a263d23777b1ec",
-    "apps/web/features/datasets/lib/sample-files.ts": "63302b0eb1e20c644c20094fb746be70a7231d4ab7cde9c8bf207b2bb086f275",
+    "apps/web/features/datasets/lib/sample-files.ts": "4d96e89342b96f9d3786b31afb7e1ff6cb1f8ec60504fcda1f43b34da70fb6bb",
     "apps/web/features/decisions/components/analysis-action-form.tsx": "5170ef13f19c7a1e60c12a6beb5ff3971c77582412d9a30754eae2ef4d763591",
     "apps/web/features/decisions/components/decision-impact-reviews.tsx": "5d885f0c41f9ef97700554396b7bad4d3d7f6c502bfc31327ae1882730094e1b",
     "apps/web/features/decisions/components/decision-report-evidence.tsx": "1800308a101183a53afa3aa9d539c98de3b231347fee0c7f40455e709688f2dd",
@@ -303,7 +301,7 @@
     "customer/ai-interpretation.md": "ec4d7ff6983dd87256b5ef72c26f7105da195f0ba27a92c75d14805dea886682",
     "customer/billing-credits.md": "c7a850c1039453350d091687c0c604cf6514959585c6153591215bb1f04cad6b",
     "customer/sharing-exports.md": "23ae166a9520b0d2383dae6e5545708d42ab0a65eeab93ede6260e2c9365b190",
-    "customer/troubleshooting-support.md": "b1e4ac1f9354dbe19d14c5ed6a5c5be205e38ff18a13bbed29645ccea4eb8057",
+    "customer/troubleshooting-support.md": "aaf69897e395397dbf1dc3ac80885fd49cfe66b8cc4fbdc17d049d43b10c44d6",
     "customer/privacy-preferences.md": "f53d81daed63f169f038d99d78543aba5a1989ae84b45544e73f3aac46ccabd8",
     "customer/joins-entities.md": "d7887e1bc82ee9b3374c8f1970eca372c0230097467fdcba0e0e9db25dea6ac5",
     "operator/architecture.md": "df658dbffd747e149576131d1e71a0b6606a74d3e66784eba050d37a9bde17f6",

@@ -187,7 +187,9 @@ def source_index(deck, logo, catalog):
                 rectangle(slide, .66, y, 12, .48, WASH if i % 2 == 0 else WHITE)
                 heading = item["label"] + (" (planned; format only)" if item["forced_planned"] else "")
                 label(slide, heading, .80, y + .11, 7.05, .30, size=15, bold=True)
-                label(slide, SOURCE_FILES[item["type"]][1], 7.82, y + .11, 4.69, .30, size=14, tone=MUTED)
+                name = SOURCE_FILES[item["type"]][1]
+                label(slide, "service-tickets.csv (file alternative)" if name.endswith(".sql") else name,
+                      7.82, y + .11, 4.69, .30, size=14, tone=MUTED)
 
 
 def make_deck(case, guide, logo, catalog):

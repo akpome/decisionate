@@ -35,7 +35,7 @@ const fixtures = {
   `,
 }
 
-test("samples import into the selected workspace, with download available in a read-only workspace", { timeout: 40_000 }, async () => {
+test("samples only offer direct imports and stay in the workspace that added them", { timeout: 40_000 }, async () => {
   const bundle = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     stdin: { resolveDir: web, loader: "tsx", contents: `
@@ -84,10 +84,18 @@ test("samples import into the selected workspace, with download available in a r
     })
     await page.goto(base + "/datasets#sample-datasets")
     await page.getByText("Sample datasets", { exact: true }).click()
+    const samples = page.locator("#sample-datasets")
+    await samples.getByText("Connections and source formats", { exact: true }).click()
+    assert.ok(await samples.getByRole("button", { name: "Add to workspace service-tickets.parquet" }).isVisible())
+    assert.equal(await samples.getByText("postgresql.sql", { exact: true }).count(), 0)
+    assert.equal(await samples.getByRole("button", { name: /Download/ }).count(), 0)
+    assert.equal(await samples.locator("a").count(), 0)
     await page.getByText("Physical shops", { exact: true }).click()
     await page.getByRole("button", { name: "Add to workspace square-store-daily.csv" }).click()
     await page.getByText("Saved: square-store-daily.csv", { exact: true }).waitFor()
-    assert.equal(await page.getByRole("link", { name: "Open dataset square-store-daily.csv" }).getAttribute("href"), "/datasets/1")
+    const storefront = samples.getByText("square-store-daily.csv", { exact: true }).locator("..")
+    await storefront.getByText("Added", { exact: true }).waitFor()
+    assert.equal(await storefront.getByRole("button").count(), 0)
     assert.deepEqual(uploads.map(({ workspace, name }) => [workspace, name]), [["owner", "square-store-daily.csv"]])
     await page.getByText("Planning and weekly review", { exact: true }).click()
     await Promise.all([
@@ -100,12 +108,14 @@ test("samples import into the selected workspace, with download available in a r
     await page.evaluate(() => window.switchWorkspace("shared"))
     await page.getByText(/This shared workspace is read-only/).waitFor()
     assert.equal(await page.getByRole("button", { name: /Add to workspace/ }).count(), 0)
-    assert.ok(await page.getByRole("link", { name: "Download square-store-daily.csv" }).isVisible())
+    assert.equal(await samples.locator("a").count(), 0)
     await Promise.all([page.waitForResponse(response => response.url().includes("/fixtures/jobs/2")), release()])
     assert.equal(await page.getByText(/^Saved:/).count(), 0)
     await page.evaluate(() => window.switchWorkspace("owner"))
     await page.getByText("Saved: weekly-shop-targets-2028-03-19.csv", { exact: true }).waitFor()
-    assert.equal(await page.getByRole("link", { name: "Open dataset weekly-shop-targets.csv" }).getAttribute("href"), "/datasets/2")
+    await samples.getByText("Planning and weekly review", { exact: true }).click()
+    const weekly = samples.getByText("weekly-shop-targets.csv", { exact: true }).locator("..")
+    await weekly.getByText("Added", { exact: true }).waitFor()
   } finally {
     release?.()
     await browser.close()

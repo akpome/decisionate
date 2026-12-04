@@ -2,10 +2,6 @@ import library from "@/features/support/practice-library.generated.json"
 
 export type SampleFile = { name: string; rolling: boolean }
 
-export function sampleFileUrl(name: string) {
-  return library.assetBase + encodeURIComponent(name)
-}
-
 export function canImportSample({ name }: SampleFile) {
   return /\.(csv|xlsx|json|parquet)$/.test(name)
 }
@@ -18,8 +14,8 @@ export function sampleWorkspaceFilename(sample: SampleFile, now: Date) {
   return sample.name.replace(/\.csv$/, `-${sunday.toISOString().slice(0, 10)}.csv`)
 }
 
-export async function getSampleFile(sample: SampleFile, now: Date, filename = sample.name) {
-  const response = await fetch(sampleFileUrl(sample.name))
+export async function getSampleFile(sample: SampleFile, now: Date, filename: string) {
+  const response = await fetch(library.assetBase + encodeURIComponent(sample.name))
   if (!response.ok) throw new Error("The sample file could not be loaded. Please try again.")
   if (!sample.rolling) {
     const data = await response.blob()

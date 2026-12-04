@@ -1,6 +1,6 @@
 # Practice library releases
 
-Help & Support serves PowerPoint guides. Datasets lists the matching downloads.
+Help & Support serves PowerPoint guides. Datasets lists importable practice files.
 The public synthetic material lives in versioned frontend asset storage across
 workspace hosts. Add to workspace passes the selected file through the regular
 authenticated upload and ingestion queue; nothing is imported automatically.
@@ -26,7 +26,7 @@ kept for previously shared references. The workbook, deck and Parquet container
 metadata may vary between builds.
 
 The rolling examples move only their date fields by whole UTC weeks on
-download or import. The imported name includes the week-ending date so a fresh
+import. The imported name includes the week-ending date so a fresh
 copy can coexist with a prior week. The sample files have no live source
 identifiers or credentials.
 The database scripts should be loaded only into an empty test database; the
