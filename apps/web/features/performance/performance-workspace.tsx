@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ArrowLeft, Check, LoaderCircle, Play, Plus, Save, Target, Trash2, X } from "lucide-react"
 import { SearchableSelect } from "@/components/searchable-select"
-import { correlationRequest } from "@/lib/api"
+import { ApiError, correlationRequest } from "@/lib/api"
 import { AnalysisActionForm } from "@/features/decisions/components/analysis-action-form"
 import { AnalysisTools } from "@/features/reports/analysis-tools"
 import { AnalysisFailedError, AnalysisUnavailableError, analysisPhaseLabel, isTemporaryAnalysisError, startAnalysis, waitForAnalysis } from "@/features/reports/analysis-jobs"
@@ -55,6 +55,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
   const active = useRef<AbortController | null>(null), mounted = useRef(true), pending = useRef(false), requestKey = useRef<string | null>(null)
   const request = useCallback(<T,>(path: string, init?: RequestInit) => correlationRequest<T>(userId, `/performance-analyses${path}`, init, workspaceId, {
     notifyAvailability: false,
+    refreshSessionBeforeRequest: path.startsWith("/jobs"),
     timeoutMs: path === "/jobs" || (path.startsWith("/jobs/") && !init?.method) ? 12_000 : undefined,
   }), [userId, workspaceId])
   const loadHistory = useCallback(async (offset = 0) => {
@@ -105,7 +106,8 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
       })().catch(failure => {
         if (controller.signal.aborted) return
         setError(failure instanceof Error ? failure.message : "The preview could not be loaded.")
-        if (canResume && isTemporaryAnalysisError(failure) && !(failure instanceof AnalysisUnavailableError)) {
+        if (canResume && !(failure instanceof AnalysisUnavailableError) &&
+            (isTemporaryAnalysisError(failure) || (failure instanceof ApiError && failure.status === 401))) {
           setView("setup")
         } else {
           setJobId(null); setComparisonLocation(kind, savedId || undefined)

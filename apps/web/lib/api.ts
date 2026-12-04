@@ -44,12 +44,16 @@ export const API_URL =
   resolveApiUrl(configuredApiUrl)
 
 export async function correlationRequest<T>(userId: string, path: string, init: RequestInit = {}, workspaceId?: string, options?: {
-  timeoutMs?: number; notifyAvailability?: boolean
+  timeoutMs?: number; notifyAvailability?: boolean; refreshSessionBeforeRequest?: boolean
 }): Promise<T> {
+  const session = options?.refreshSessionBeforeRequest ? { signal: init.signal } : undefined
   const response = await apiFetch(`${API_URL}/api/v2${path}`, {
     ...init, cache: "no-store",
-    headers: { ...await workspaceJsonHeaders(userId, workspaceId), ...init.headers },
+    headers: { ...await workspaceJsonHeaders(userId, workspaceId, undefined, session), ...init.headers },
   }, options?.timeoutMs, options?.notifyAvailability)
+  if (options?.refreshSessionBeforeRequest && response.status === 401) {
+    throw new ApiError("Your sign-in session is no longer valid. Sign in again, then resume the preview.", 401)
+  }
   if (!response.ok) await throwApiError(response, "Relationship analysis is unavailable")
   return response.json()
 }
@@ -2104,22 +2108,52 @@ async function getClerkSessionToken(
     return null
   }
 
-  return Promise.race([
-    tokenPromise,
-    new Promise<null>((resolve) => {
-      window.setTimeout(
-        () => resolve(null),
-        clerkTokenTimeoutMs
-      )
-    }),
-  ])
+  let timeout: number | undefined
+  try {
+    return await Promise.race([
+      tokenPromise,
+      new Promise<null>(resolve => { timeout = window.setTimeout(() => resolve(null), clerkTokenTimeoutMs) }),
+    ])
+  } finally {
+    window.clearTimeout(timeout)
+  }
+}
+
+function tokenHasTimeLeft(token: string | null, minSeconds: number): token is string {
+  if (!token) return false
+  try {
+    // The expiry is only a refresh hint. The API still verifies the token.
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")
+    const { exp } = JSON.parse(atob(payload))
+    return typeof exp === "number" && Number.isFinite(exp) && exp > Date.now() / 1000 + minSeconds
+  } catch {
+    return false
+  }
+}
+
+async function getUsableClerkSessionToken(signal?: AbortSignal | null) {
+  signal?.throwIfAborted()
+  const token = await getClerkSessionToken().catch(() => null)
+  signal?.throwIfAborted()
+  if (tokenHasTimeLeft(token, 15)) return token
+
+  const refreshed = await getClerkSessionToken(true).catch(() => null)
+  signal?.throwIfAborted()
+  if (!tokenHasTimeLeft(refreshed, 15)) {
+    throw new ApiError("Your sign-in session could not be refreshed. Sign in again if needed, then resume the preview.", 503)
+  }
+  return refreshed
 }
 
 async function withAuthorizationHeader(
-  headers: AuthenticatedHeaders
+  headers: AuthenticatedHeaders,
+  refreshSession?: { signal?: AbortSignal | null }
 ) {
-  const token =
-    await getClerkSessionToken()
+  const requireSession = refreshSession && typeof window !== "undefined" &&
+    (clerkBearerAuthEnabled || clerkSessionTokenProvider || window.Clerk?.session)
+  const token = requireSession
+    ? await getUsableClerkSessionToken(refreshSession.signal)
+    : await getClerkSessionToken()
 
   if (!token) {
     return headers
@@ -2398,7 +2432,8 @@ async function workspaceHeaders(
 async function workspaceJsonHeaders(
   userId: string,
   workspaceId?: string,
-  userEmail?: string
+  userEmail?: string,
+  refreshSession?: { signal?: AbortSignal | null }
 ) {
   const cleanUserId =
     cleanHeaderIdentity(userId)
@@ -2421,7 +2456,7 @@ async function workspaceJsonHeaders(
     headers["X-User-Email"] = cleanUserEmail
   }
 
-  return withAuthorizationHeader(headers)
+  return withAuthorizationHeader(headers, refreshSession)
 }
 
 /* =========================

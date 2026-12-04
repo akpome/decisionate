@@ -114,8 +114,11 @@ test("editing and resuming a saved preview updates the original comparison", { t
   try {
     const page = await browser.newPage()
     page.setDefaultTimeout(8_000)
-    const errors = []
+    const errors = [], chartWarnings = []
     page.on("pageerror", error => errors.push(error.message))
+    page.on("console", message => {
+      if (message.text().includes("of chart should be greater than 0")) chartWarnings.push(message.text())
+    })
     const base = "https://decisionate.test", api = "/performance-analyses"
     const previews = new Map(), saves = [], decisionRequests = []
     const submissions = new Map()
@@ -171,7 +174,10 @@ test("editing and resuming a saved preview updates the original comparison", { t
       saved = { analysis_id: savedId, name, created_at: "2026-02-01", generated_at: "2026-02-01", definition, headline: "Original saved results",
         source_labels: { 1: "Online sales", 2: "Store costs" },
         next_action: "", limitations: [], rows: [{ name: "Business", ready: true, issues: [], return_per_dollar: null, money_left: null, revenue: null, costs: null }],
-        ...(isCash ? { period: dateRange, highlights: [], chart: null, columns: [],
+        ...(isCash ? { period: dateRange, highlights: [], columns: [],
+          chart: { label: "Closing cash", format: "money", points: [
+            { name: "2026-12-03", value: 2120, baseline: 2100 }, { name: "2026-12-10", value: 8480, baseline: 7400 },
+          ] },
           rows: [{ name: "2026-12-03", ready: true, issues: [], baseline: 2100, incoming: 3120, outgoing: 3000, balance: 2120 }] } : {}) }
       const jobId = `preview-${previews.size}`
       await page.goto(`${base}/business-analysis/${slug}?comparison=${savedId}`)
@@ -180,6 +186,17 @@ test("editing and resuming a saved preview updates the original comparison", { t
         await resultsTable.getByText("Not saved", { exact: true }).last().waitFor()
         assert.equal(await resultsTable.getByText("Not saved", { exact: true }).count(), 2)
         assert.equal(await resultsTable.getByRole("cell", { name: "CA$2,100.00", exact: true }).count(), 1)
+        const selector = "figure[aria-label='Closing cash by week'] .recharts-wrapper > svg.recharts-surface"
+        const chart = page.locator(selector)
+        await chart.waitFor()
+        const width = Number(await chart.getAttribute("width"))
+        assert.ok(width > 400)
+        assert.equal(await chart.getAttribute("height"), "288")
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.waitForFunction(selector => {
+          const width = Number(document.querySelector(selector)?.getAttribute("width"))
+          return width > 0 && width <= 390
+        }, selector)
       }
       await page.getByRole("button", { name: "Create decision", exact: true }).click()
       const form = page.getByRole("form", { name: "Decision action" })
@@ -239,6 +256,7 @@ test("editing and resuming a saved preview updates the original comparison", { t
     }
     assert.equal(cashSubmissions, 2)
     assert.equal(previews.size, 3)
+    assert.deepEqual(chartWarnings, [])
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

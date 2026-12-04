@@ -39,15 +39,15 @@ export function GrowthResults({ result }: { result: GrowthResult }) {
     </div>)}</dl>}
     {chart && points.length > 0 && <figure className="min-w-0 space-y-4" aria-label={cash ? "Closing cash by week" : chart.label}>
       <figcaption className="text-sm font-semibold">{cash ? "Closing cash by week" : chart.label}{!cash && points.length > shown.length ? " / first 12 groups" : ""}</figcaption>
-      {cash ? <div className="min-w-0 w-full"><div className="h-72">
-        <ResponsiveContainer width="100%" height="100%"><LineChart data={points} margin={{ top: 8, right: 12, bottom: 8, left: 4 }}>
+      {cash ? <div className="min-w-0 w-full">
+        <ResponsiveContainer width="100%" height={288} minWidth={0}><LineChart data={points} margin={{ top: 8, right: 12, bottom: 8, left: 4 }}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="name" tick={{ fontSize: 11 }} minTickGap={40} tickFormatter={value => String(value).slice(5)} />
           <YAxis width={64} tick={{ fontSize: 11 }} tickFormatter={value => Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(Number(value))} />
           <Tooltip formatter={value => money(Number(value), currency)} labelFormatter={label => `Week starting ${label}`} /><Legend />
           <ReferenceLine y={cash.reserve} stroke="#b45309" strokeDasharray="4 4" />
           <Line name={cashGroups[1].label} dataKey="value" stroke="#2563eb" strokeWidth={2} dot={false} isAnimationActive={false} />
           <Line name={cashGroups[0].label} dataKey="baseline" stroke="#059669" strokeWidth={2} strokeDasharray="5 3" dot={false} isAnimationActive={false} />
-        </LineChart></ResponsiveContainer></div>
+        </LineChart></ResponsiveContainer>
         <p className="text-xs text-amber-900">Minimum cash: {money(cash.reserve, currency)}</p>
       </div> : <div className="max-w-4xl space-y-4">{shown.map((point, index) => <div key={`${point.name}:${index}`} className="space-y-1.5">
         <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm"><span className="min-w-0 break-words">{point.name}</span><span className="font-semibold tabular-nums">{format(point.value, chart.format)}</span></div>
