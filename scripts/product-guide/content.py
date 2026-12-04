@@ -12,8 +12,8 @@ GUIDES = {
                 ("Plan ahead", "Open Money and cash or Planning and weekly review to compare product margins, payment dates, spending options and weekly targets."),
             ], "Find the guides in Help & Support and the sample files in Datasets > Sample datasets."),
             ("Load only the files you need", [
-                ("Find the sample file", "Open Datasets > Sample datasets, expand the matching topic, and find the file named in the exercise."),
-                ("Add it directly", "Choose Add to workspace. When the file is marked Added, open it under Saved Datasets or select it in the tool named in the exercise."),
+                ("Open the sample list", "Click Datasets in the sidebar. On the Datasets page, click Sample datasets, then click the topic shown on your chapter's setup slide."),
+                ("Add the required files", "Click Add to workspace beside each file listed for your exercise. When it is marked Added, find it in the dataset list below or select it in the analysis tool."),
                 ("Check the file before analysis", "Confirm its date column, measures, units and row totals. Dates in most examples are fixed; enter the dates listed in each exercise."),
                 ("Keep practice separate", "Use a test workspace if available. Don't combine samples with live data or email sample reports to customers. Delete imported samples from Datasets when done."),
             ], "Files are synthetic, not live credentials or connector exports. They are never added to a workspace automatically."),
@@ -34,6 +34,11 @@ GUIDES = {
     "storefront": {
         "title": "Physical shops",
         "summary": "Dashboards, local visibility, unusual changes, forecasts and the impact of a staffing change.",
+        "sample_setup": [
+            ("Dashboard, forecast or anomaly check", "square-store-daily.csv"),
+            ("Local visibility and store orders", "google-business-profile.csv and lightspeed-x-north-orders.csv"),
+            ("Staffing impact", "lightspeed-x-north-orders.csv and lightspeed-r-lake-orders.csv"),
+        ],
         "slides": [
             ("See how each location is performing", [
                 ("Sample", "square-store-daily.csv: date, branch, orders, net_sales (CAD). Each row is one location on one day."),
@@ -64,6 +69,12 @@ GUIDES = {
     "commerce": {
         "title": "Online and mixed sales",
         "summary": "Single- and multi-dataset reporting, timing, alerts for unusual changes and return on spend.",
+        "sample_setup": [
+            ("One-source report", "shopify-daily.csv or woocommerce-daily.csv"),
+            ("Multi-source report or relationship", "search-console-daily.csv and google-analytics-daily.csv"),
+            ("Recorded return on spend", "sales-by-channel.csv"),
+            ("Platform-reported return", "google-ads-daily.csv"),
+        ],
         "slides": [
             ("Build one-source and mixed-source reports", [
                 ("Single dataset report", "Choose shopify-daily.csv or woocommerce-daily.csv. Pick orders and net_sales, date as the Date column and 2026-01-01 to 2026-11-29."),
@@ -88,6 +99,11 @@ GUIDES = {
     "customers": {
         "title": "Customers and sales",
         "summary": "Repeat purchases, sales conversion, product matching and dataset joins.",
+        "sample_setup": [
+            ("Customer retention", "square-customer-purchases.csv"),
+            ("Sales conversion", "hubspot-enquiry-cohorts.csv or salesforce-referral-cohorts.csv"),
+            ("Product matching or dashboard join", "square-product-lines.csv and shopify-product-lines.csv"),
+        ],
         "slides": [
             ("How many customers make a second purchase?", [
                 ("Sample", "square-customer-purchases.csv: date, customer_id and order_id. One row is one completed purchase."),
@@ -102,7 +118,7 @@ GUIDES = {
                 ("Read the drop-off", "Check the largest drop between steps and the final conversion rate. Test one fix, such as faster quote follow-up."),
             ], "Do not use total visits and separate order totals as a matched funnel."),
             ("Match products, or join by date?", [
-                ("Match products by SKU", "In Entity Matching, choose Products and upload square-product-lines.csv and shopify-product-lines.csv. Use sku, record date = date, and quantity or net_sales as approved measures."),
+                ("Match products by SKU", "In Entity Matching, choose Products, then select square-product-lines.csv and shopify-product-lines.csv. Use sku, date and quantity or net_sales."),
                 ("Save linked history", "Preview, inspect overlaps and unmatched products, and confirm only known matches. Save linked history and use it as one dataset in a Single dataset report."),
                 ("Join by month to view measures together", "For a dashboard join, use Compare data and original dated datasets. Compare the aligned series; this doesn't match products or individuals."),
                 ("Combine totals only when appropriate", "Add original online and store sales only if they are separate transactions, in the same currency, after refunds and discounts, without duplicates."),
@@ -112,6 +128,12 @@ GUIDES = {
     "finance": {
         "title": "Money and cash",
         "summary": "Product or service profitability, costs, payments and cash scenarios.",
+        "sample_setup": [
+            ("Product profitability", "quickbooks-product-margin.csv"),
+            ("Cash flow: one schedule", "xero-cash-schedule.csv"),
+            ("Cash flow: separate schedules", "freshbooks-expected-receipts.csv and sage-expected-bills.csv. zoho-books-receipts.csv can replace FreshBooks."),
+            ("Payments and processing costs", "stripe-payments.csv"),
+        ],
         "slides": [
             ("Which products or services leave more money?", [
                 ("Sample", "quickbooks-product-margin.csv: date, product, net_sales, inventory_cost and fulfillment_cost, all CAD."),
@@ -137,9 +159,15 @@ GUIDES = {
         "title": "Planning and weekly review",
         "summary": "Budget Planner, weekly KPI targets, and tracking decision outcomes.",
         "rolling": ["service-budget-weekly.csv", "weekly-shop-targets.csv", "weekly-shop-operations.csv"],
+        "sample_setup": [
+            ("Budget Planner", "service-budget-weekly.csv"),
+            ("Weekly targets", "weekly-shop-targets.csv"),
+            ("Weekly delivery test", "weekly-shop-targets.csv and weekly-shop-operations.csv"),
+        ],
+        "sample_note": "The imported filenames include the week-ending date. Select the most recent copy in your analysis.",
         "slides": [
             ("Plan a different mix for a service business", [
-                ("Add the current sample", "Under Datasets > Sample datasets, choose service-budget-weekly.csv. The import refreshes its 148 weeks and adds the week-ending date to the filename."),
+                ("Use the current sample", "Add service-budget-weekly.csv from Planning and weekly review in Sample datasets. Choose its newest dated copy in Budget Planner."),
                 ("Set the result and options", "Open Budget Planner. Choose service_orders as the result. Add workshop_spend and partner_spend from the same file as separate options. Use date and Weekly totals for all three."),
                 ("Build the scenario", "Name the options Workshops and Partnerships. Enter CA$8,000 total, four weeks and the next Monday offered. With this sample, confirm the comparable spending and business context checks."),
                 ("Preview", "Compare the recent mix against the suggested test. Both bars use the same total budget. Save a supported preview before creating a decision."),
@@ -151,7 +179,7 @@ GUIDES = {
                 ("Estimated difference", "Read the estimated additional completed jobs and range. Check why the app may withhold a suggestion. Run a measured test; saving a plan doesn't change any spending."),
             ], "Budget Planner looks forward. Return on spend measures past recorded revenue per dollar."),
             ("Check whether the shop hit its weekly targets", [
-                ("Add weekly-shop-targets.csv", "Use Datasets > Sample datasets. Its last record is the latest completed Sunday. The imported name includes that date; add a fresh copy after the week changes."),
+                ("Use weekly-shop-targets.csv", "Add it from Planning and weekly review in Sample datasets. Its filename includes the latest completed Sunday. Add a fresh copy after the week changes."),
                 ("Weekly Reports > Report setup", "Select orders and net_sales from the sample. Choose At least 300 orders and At least CA$9,300, or set your own. One dataset does not need relationship analysis."),
                 ("Read the preview", "Check targets, the whole week and daily unusual changes. The example has a deliberately unusual Saturday; exact results depend on your selections."),
                 ("Test delivery with two sources", "Add weekly-shop-operations.csv and select staffing_cost as a separate metric. Save after preview. In a test workspace, find Scheduled email for recipients, testing and delivery history."),
@@ -167,6 +195,11 @@ GUIDES = {
     "source-formats": {
         "title": "Connections and source formats",
         "summary": "Every catalog source, file import formats and a safe database practice query.",
+        "sample_setup": [
+            ("File formats: choose one", "service-tickets.csv, service-tickets.xlsx, service-tickets.json or service-tickets.parquet"),
+            ("Database practice without a connection", "service-tickets.csv"),
+            ("Restaurant-format examples", "restaurant-k-format-example.csv or restaurant-o-format-example.csv"),
+        ],
         "slides": [
             ("Connect an account or practice with an export", [
                 ("Connections", "On Connection sources, find the source and choose Add. In Configure added connections, complete authorization and choose the account, resource or query."),

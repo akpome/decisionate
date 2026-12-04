@@ -1,5 +1,6 @@
 """Build the PowerPoint guides and Datasets samples from synthetic sources."""
 
+import argparse
 import csv
 import json
 from io import BytesIO, StringIO
@@ -21,6 +22,7 @@ from practice_data import MONDAY_ANCHOR, samples
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v2"
+GUIDE_REVISION = 3
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
 SAMPLES_URL = "https://app.decisionate.ca/datasets#sample-datasets"
@@ -154,9 +156,37 @@ def cover(deck, logo, guide):
     rectangle(slide, 1.04, 2.02, .62, .08, "14B8A6")
     label(slide, guide["title"], 1.04, 2.36, 10.94, 1.48, size=45, tone=WHITE, bold=True)
     label(slide, guide["summary"], 1.08, 4.16, 10.86, .85, size=23, tone=WHITE)
-    frame = label(slide, "Open Datasets  >  Sample datasets", .67, 6.28, 12, .36, size=17, tone=BLUE_TEXT, bold=True)
+    frame = label(slide, "Click Datasets, then click Sample datasets", .67, 6.28, 12, .36, size=17, tone=BLUE_TEXT, bold=True)
     frame.paragraphs[0].runs[0].hyperlink.address = SAMPLES_URL
     slide.notes_slide.notes_text_frame.text = "On a hosted portal, open Datasets > Sample datasets in that workspace to keep your imports there."
+
+
+def sample_setup(deck, logo, chapter):
+    topic = chapter["title"]
+    slide = slide_base(deck, logo, len(deck.slides) + 1, topic)
+    label(slide, "Add the sample datasets", .66, 1.03, 12, .63, size=31, bold=True)
+    actions = [
+        "Click Datasets in the sidebar.",
+        f"On the Datasets page, click Sample datasets. Then click {topic} to expand it.",
+        "Click Add to workspace beside each required file. Once it says Added, find it in the dataset list below.",
+    ]
+    for i, action in enumerate(actions):
+        y = 1.83 + .49 * i
+        rectangle(slide, .66, y, .39, .33, CHIP)
+        label(slide, f"{i + 1:02}", .72, y + .06, .30, .25, size=11, tone=BLUE_TEXT, bold=True)
+        frame = label(slide, action, 1.20, y, 11.40, .48, size=17, tone=INK)
+        if i == 0:
+            frame.paragraphs[0].runs[0].hyperlink.address = SAMPLES_URL
+
+    label(slide, "Exercise", .81, 3.55, 3.85, .28, size=14, tone=MUTED, bold=True)
+    label(slide, "Files to add", 4.65, 3.55, 7.86, .28, size=14, tone=MUTED, bold=True)
+    for i, (task, names) in enumerate(chapter["sample_setup"]):
+        y = 3.91 + i * .59
+        rectangle(slide, .66, y, 12, .58, WASH if i % 2 == 0 else WHITE)
+        label(slide, task, .81, y + .095, 3.67, .47, size=14, bold=True)
+        label(slide, names, 4.65, y + .095, 7.86, .47, size=14)
+    note = chapter.get("sample_note", "Add only the files needed for your exercise.")
+    label(slide, note, .81, 6.42, 11.70, .38, size=14, tone=TEAL, bold=True)
 
 
 def exercise(deck, logo, page, section, title, steps, takeaway):
@@ -181,7 +211,8 @@ def source_index(deck, logo, catalog):
             slide = slide_base(deck, logo, len(deck.slides) + 1, "Source index")
             title = GUIDES[section]["title"] if section != "source-formats" else "Files, databases and restaurant formats"
             label(slide, title, .66, 1.04, 12, .69, size=31, bold=True)
-            label(slide, "Find these files under Datasets > Sample datasets.", .66, 1.72, 12, .32, size=16, tone=MUTED)
+            label(slide, f"Open Datasets, click Sample datasets, then click {GUIDES[section]['title']}.",
+                  .66, 1.72, 12, .32, size=16, tone=MUTED)
             for i, item in enumerate(entries[start:start + 8]):
                 y = 2.18 + i * .49
                 rectangle(slide, .66, y, 12, .48, WASH if i % 2 == 0 else WHITE)
@@ -201,16 +232,18 @@ def make_deck(case, guide, logo, catalog):
     cover(deck, logo, guide)
     chapters = GUIDES.values() if case == "start-here" else (guide,)
     for chapter in chapters:
+        if "sample_setup" in chapter:
+            sample_setup(deck, logo, chapter)
         for title, steps, takeaway in chapter["slides"]:
             exercise(deck, logo, len(deck.slides) + 1, chapter["title"], title, steps, takeaway)
     if case in {"start-here", "source-formats"}:
         source_index(deck, logo, catalog)
-    filename = f"decisionate-{case}.pptx"
+    filename = f"decisionate-{case}-r{GUIDE_REVISION}.pptx"
     deck.save(ASSETS / filename)
     return filename, len(deck.slides)
 
 
-def main():
+def main(guides_only=False):
     ASSETS.mkdir(parents=True, exist_ok=True)
     packs, rolling = samples()
     catalog = json.loads((ROOT / "docs/knowledge-base/connector-catalog.json").read_text())["sources"]
@@ -230,19 +263,21 @@ def main():
         }
     if any(name not in files_by_pack[case] for case, name in SOURCE_FILES.values()):
         raise ValueError("A catalog source refers to a file missing from its practice pack.")
-    for filename, records in rolling.items():
-        (ASSETS / filename).write_bytes(csv_bytes(records))
+    if not guides_only:
+        for filename, records in rolling.items():
+            (ASSETS / filename).write_bytes(csv_bytes(records))
     entries = []
     for case, guide in GUIDES.items():
         filename, page_count = make_deck(case, guide, logo.getvalue(), catalog)
         entry = dict(id=case, title=guide["title"], summary=guide["summary"], slides=filename, slideCount=page_count)
         if case in files_by_pack:
             archive = f"decisionate-{case}-samples.zip"
-            (ASSETS / archive).write_bytes(zip_files(files_by_pack[case]))
             sample_names = [name for name in files_by_pack[case] if name != "README.md"]
             entry.update(samples=archive, files=sample_names)
-            for name in sample_names:
-                (ASSETS / name).write_bytes(files_by_pack[case][name])
+            if not guides_only:
+                (ASSETS / archive).write_bytes(zip_files(files_by_pack[case]))
+                for name in sample_names:
+                    (ASSETS / name).write_bytes(files_by_pack[case][name])
         if "rolling" in guide:
             entry["rolling"] = guide["rolling"]
         entries.append(entry)
@@ -251,8 +286,13 @@ def main():
         sources={key: {"pack": case, "file": name} for key, (case, name) in SOURCE_FILES.items()},
     )
     MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"Built {len(entries)} guides, {len(files_by_pack)} ZIP packs and {len(rolling)} rolling samples.")
+    if guides_only:
+        print(f"Built {len(entries)} guides; sample data unchanged.")
+    else:
+        print(f"Built {len(entries)} guides, {len(files_by_pack)} ZIP packs and {len(rolling)} rolling samples.")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--guides-only", action="store_true", help="Keep the existing sample data files.")
+    main(guides_only=parser.parse_args().guides_only)

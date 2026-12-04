@@ -1,10 +1,9 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-04",
-  "base_git_revision": "02968423b04e66bb14d801f78d2ab02dccb13cfa",
+  "base_git_revision": "6062b53d967b0cbc7e5969546d06336dc19c5589",
   "referenced_sources_modified_in_worktree": [
-    "apps/web/features/datasets/components/sample-datasets.tsx",
-    "apps/web/features/datasets/lib/sample-files.ts"
+    "apps/web/features/support/practice-library.generated.json"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -247,7 +246,7 @@
     "apps/web/features/sharing/share-email-modal.tsx": "4aba24db93fbb5e22646bbaa188cff1eed0273ae24748a9901928d743bf6b7e3",
     "apps/web/features/sharing/shared-link-location.ts": "b2ea740dd5030d85e127e685ab346a72d35a3d247fb70990813c979c5e060d3c",
     "apps/web/features/sharing/shared-links.tsx": "6092c574a880d051e179b38a45580b7d16a9967f681bb3c8fb344a8d0965e114",
-    "apps/web/features/support/practice-library.generated.json": "e778e7dd34bc8de33ad5c82a336353af1756cae1ebc789c7a19e60fbe114ad8d",
+    "apps/web/features/support/practice-library.generated.json": "9026292e2878a653dcf2797e67a75559f3fad1f7ed314ff97203de57e28cf024",
     "apps/web/features/support/practice-library.tsx": "5df7257628c31f791093aaa56e9431c98652ef2a09483d81f0f12bc572ead4b6",
     "apps/web/features/support/product-guidance.tsx": "1a9f5afff9d69d7ca26e57508baf4266a802b4d266c62ff9a5c720c3ce25d2ad",
     "apps/web/features/support/workflow-guides.tsx": "ad494ed719396f5c5b6173579ae0adebcc0380c83af5fa76e6f49ed6c51c702d",

@@ -19,11 +19,12 @@ exercises produce supported outputs:
 PYTHONPATH=apps/api python -B scripts/product-guide/verify_examples.py
 ```
 
-Update the exercise content and seeded data in this directory. For a new release,
-update the asset version in the build script, regenerate the downloads and
-manifest together, and run the practice library tests. Old asset URLs can be
-kept for previously shared references. The workbook, deck and Parquet container
-metadata may vary between builds.
+For a guide-only release, update the exercise content and `GUIDE_REVISION`, then
+run `python -B scripts/product-guide/build.py --guides-only`. This updates the
+guide files and manifest without rewriting the practice datasets. For a data
+release, update `VERSION` and run the full build. Old asset URLs can be kept for
+previously shared references. The workbook, deck and Parquet container metadata
+may vary between builds.
 
 The rolling examples move only their date fields by whole UTC weeks on
 import. The imported name includes the week-ending date so a fresh

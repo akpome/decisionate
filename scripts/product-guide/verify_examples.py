@@ -1,6 +1,7 @@
-"""Exercise the practice files through the real analysis services."""
+"""Check the guide instructions and exercise the real analysis services."""
 
 import json
+import re
 import unittest
 from datetime import timedelta
 from io import BytesIO
@@ -8,6 +9,7 @@ from types import SimpleNamespace
 from zipfile import ZipFile
 
 import pandas as pd
+from pptx import Presentation
 
 from app.modules.budget_planner.schemas import BudgetDefinition
 from app.modules.budget_planner.service import build_plan
@@ -20,7 +22,7 @@ from app.modules.reports.schemas import ReportDefinition
 from app.modules.reports.service import build_report
 from app.modules.reports.weekly_targets import assess_weekly_targets
 
-from build import ASSETS
+from build import ASSETS, MANIFEST, SAMPLES_URL
 from practice_data import CHANGE_DATE, HISTORY_END, HISTORY_START, MONDAY_ANCHOR
 
 
@@ -42,6 +44,31 @@ SOURCE = {"dataset_id": 1, "date_column": "date"}
 
 
 class PracticeExamplesTest(unittest.TestCase):
+    def test_guide_setup_slides_match_the_sample_catalog(self):
+        guides = json.loads(MANIFEST.read_text())["guides"]
+
+        def setup_slides(guide):
+            for slide in Presentation(ASSETS / guide["slides"]).slides:
+                texts = [shape.text for shape in slide.shapes if shape.has_text_frame]
+                if "Add the sample datasets" not in texts:
+                    continue
+                links = [run.hyperlink.address for shape in slide.shapes if shape.has_text_frame
+                         for paragraph in shape.text_frame.paragraphs for run in paragraph.runs]
+                self.assertIn(SAMPLES_URL, links)
+                yield "\n".join(texts)
+
+        chapters = guides[1:]
+        self.assertEqual(len(list(setup_slides(guides[0]))), len(chapters))
+        for guide in chapters:
+            with self.subTest(guide=guide["id"]):
+                text, = setup_slides(guide)
+                self.assertIn("Click Datasets in the sidebar.", text)
+                self.assertIn(f"click Sample datasets. Then click {guide['title']}", text)
+                self.assertIn("Click Add to workspace", text)
+                filenames = set(re.findall(r"[\w-]+\.(?:csv|xlsx|json|parquet)\b", text))
+                self.assertTrue(filenames)
+                self.assertTrue(filenames <= set(guide.get("files", []) + guide.get("rolling", [])))
+
     def test_budget_suggests_a_supported_test_at_the_same_total(self):
         reference = dict(SOURCE, data_grain="weekly")
         plan = BudgetDefinition(
