@@ -22,7 +22,8 @@ from app.modules.reports.schemas import ReportDefinition
 from app.modules.reports.service import build_report
 from app.modules.reports.weekly_targets import assess_weekly_targets
 
-from build import ASSETS, MANIFEST, SAMPLES_URL
+from build import ASSETS, MANIFEST, ROOT, SAMPLES_URL
+from content import GUIDES
 from practice_data import CHANGE_DATE, HISTORY_END, HISTORY_START, MONDAY_ANCHOR
 
 
@@ -68,6 +69,27 @@ class PracticeExamplesTest(unittest.TestCase):
                 filenames = set(re.findall(r"[\w-]+\.(?:csv|xlsx|json|parquet)\b", text))
                 self.assertTrue(filenames)
                 self.assertTrue(filenames <= set(guide.get("files", []) + guide.get("rolling", [])))
+
+    def test_each_workflow_starts_with_a_current_sidebar_destination(self):
+        guides = json.loads(MANIFEST.read_text())["guides"]
+        shell = (ROOT / "apps/web/app/dashboard/dashboard-shell.tsx").read_text()
+        sidebar = set(re.findall(r'href: "[^"]+",\s*label: "([^"]+)"', shell))
+        for guide in guides:
+            with self.subTest(guide=guide["id"]):
+                chapters = GUIDES.values() if guide["id"] == "start-here" else (GUIDES[guide["id"]],)
+                expected = {title: route for chapter in chapters for title, route, _, _ in chapter["slides"]}
+                found = {}
+                for slide in Presentation(ASSETS / guide["slides"]).slides:
+                    texts = [shape.text for shape in slide.shapes if shape.has_text_frame and shape.text]
+                    title = next((text for text in texts if text in expected), None)
+                    if title is None:
+                        continue
+                    first_step = texts.index(title) + 1
+                    self.assertEqual(texts[first_step:first_step + 2], ["01", "Start in the sidebar"])
+                    route = texts[first_step + 2]
+                    self.assertIn(route.split(" > ", 1)[0], sidebar)
+                    found[title] = route
+                self.assertEqual(found, expected)
 
     def test_budget_suggests_a_supported_test_at_the_same_total(self):
         reference = dict(SOURCE, data_grain="weekly")

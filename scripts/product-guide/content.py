@@ -1,34 +1,37 @@
 """Reviewed customer-facing exercise instructions."""
 
+SINGLE_REPORT = "Business Analysis > Compare metrics > Single dataset report > Build analysis"
+MULTI_REPORT = "Business Analysis > Compare metrics > Multi-dataset report > Build analysis"
+
 GUIDES = {
     "start-here": {
         "title": "Decisionate product guide",
         "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
         "slides": [
-            ("Start with a business question", [
-                ("Run a shop", "Open Physical shops to compare locations, check Google Business Profile activity, and assess a staffing change."),
-                ("Run an online or mixed business", "Open Online and mixed sales for cross-dataset reports, timing and returns on spend."),
-                ("Run a service business", "Open Customers and sales for repeat purchases, enquiry-to-sale conversion and matching products across systems."),
-                ("Plan ahead", "Open Money and cash or Planning and weekly review to compare product margins, payment dates, spending options and weekly targets."),
-            ], "Find the guides in Help & Support and the sample files in Datasets > Sample datasets."),
-            ("Load only the files you need", [
-                ("Open the sample list", "Click Datasets in the sidebar. On the Datasets page, click Sample datasets, then click the topic shown on your chapter's setup slide."),
-                ("Add the required files", "Click Add to workspace beside each file listed for your exercise. When it is marked Added, find it in the dataset list below or select it in the analysis tool."),
-                ("Check the file before analysis", "Confirm its date column, measures, units and row totals. Dates in most examples are fixed; enter the dates listed in each exercise."),
-                ("Keep practice separate", "Use a test workspace if available. Don't combine samples with live data or email sample reports to customers. Delete imported samples from Datasets when done."),
-            ], "Files are synthetic, not live credentials or connector exports. They are never added to a workspace automatically."),
-            ("Take a result to a decision", [
-                ("Understand the evidence", "Use a dashboard for monitoring, Compare metrics to investigate, and Weekly Reports to follow up on a fixed set of measures."),
-                ("Record the action", "Choose Create decision from a supported result, or open Decisions. Name one action and set the review date."),
-                ("Measure whether it helped", "Use Track two metric targets when you have a lever and an outcome, such as more staffed hours and fewer late orders."),
-                ("Review and learn", "On the review date, check Decisions or Action Needed. Read both targets, record the outcome and note what you would change."),
-            ], "A result becomes a decision when you record an action, not when you preview a chart."),
-            ("Manage your workspace and account", [
-                ("Settings", "Review workspace details, branding or a hosted portal, and member access. Invite only the people who should see your data."),
-                ("Agency clients", "Use Client Workspaces to create and invite an owner or link an eligible existing workspace. Client access and sharing are separate from agency access."),
-                ("Billing and privacy", "Owners manage plans in Billing. Account and deletion controls are in Settings, subject to workspace type and access."),
-                ("Help and accessibility", "Browse the written Workflow guides or ask a product question in Ask Decisionate. For account-specific help, use Contact support without including secrets."),
-            ], "Always check which workspace is selected before changing settings, inviting someone or sharing a report."),
+            ("Choose a practice exercise", "Help & Support > PowerPoint guides > Browse chapter guides", [
+                ("Open a chapter", "Use Physical shops for store comparisons or Online and mixed sales for reports, relationships and recorded advertising returns."),
+                ("Pick what to practise", "Customers and sales covers repeat buying and enquiry conversion. Money and cash covers product margins and payments."),
+                ("Plan or monitor", "Use Planning and weekly review for budgets and weekly targets. Use Connections and source formats for connection practice."),
+                ("Find the files", "Open the chapter's Add the sample datasets slide. It lists the exact files you need for each exercise."),
+            ], "Start in the sidebar. On small screens, use the Analysis tool dropdown to choose a Business Analysis tab."),
+            ("Add practice files to your workspace", "Datasets > Sample datasets", [
+                ("Open the chapter's topic", "Click the topic from the chapter's setup slide, such as Physical shops. Use a test workspace if available."),
+                ("Import each file", "Click Add to workspace beside each required filename. Wait for Added, then find the file in the dataset list below."),
+                ("Check dates and fields", "Open the dataset to see its columns. Use the date range and column names printed in the exercise, not today's defaults."),
+                ("Keep practice separate", "Don't mix samples with live data or send practice reports to customers. Remove samples when you no longer need them."),
+            ], "Practice data is fictional and is only imported when you choose Add to workspace."),
+            ("Review a recorded decision", "Decisions", [
+                ("Open the decision", "Select the action you previously created. If you have none yet, use the staffing decision exercise in Physical shops."),
+                ("Check the review details", "Confirm the action, expected outcome and review date. If you can measure both the action and result, track both metrics."),
+                ("Check the actual result", "On the review date, open Decisions or Action Needed. Review the outcome and any missing or incomplete evidence."),
+                ("Record the lesson", "Record what happened, its status and what you would do differently. Close the decision only when the review is complete."),
+            ], "A preview is not a recorded decision. Start with a real or explicitly fictional practice action."),
+            ("Review workspace settings and access", "Settings", [
+                ("Check the current workspace", "Confirm the name in the workspace selector before changing settings or inviting anyone."),
+                ("Check member access", "Under Workspace Members, invite only the people who should see the workspace's data."),
+                ("For agency workspaces", "Under Client Workspaces, invite a client owner or link an eligible existing workspace. Agency and client access are separate."),
+                ("Find related pages", "Use Billing in the sidebar to review your plan. Use Help & Support for written guidance and account help."),
+            ], "Don't include account credentials in a support request."),
         ],
     },
     "storefront": {
@@ -40,30 +43,48 @@ GUIDES = {
             ("Staffing impact", "lightspeed-x-north-orders.csv and lightspeed-r-lake-orders.csv"),
         ],
         "slides": [
-            ("See how each location is performing", [
-                ("Sample", "square-store-daily.csv: date, branch, orders, net_sales (CAD). Each row is one location on one day."),
-                ("Select Metrics", "In General Business Overview, open Edit dashboard > Select Metrics. Add orders and net_sales. Filter branch to North Shop if you want one location."),
-                ("Compare Groups", "Choose orders, then dimension branch. Select North Shop and Lake Shop. Use weekly Sum from 2026-01-01 to 2026-11-29."),
-                ("Targets and sharing", "Select a target metric before setting its target. To share a read-only view, open Share, enter recipients and send. Manage shared links can stop one link."),
-            ], "Use a single measure across groups. An indexed view compares movement, not CAD or order counts."),
-            ("Compare local visibility with store activity", [
-                ("Samples", "google-business-profile.csv (date, directions_clicks, call_clicks); lightspeed-x-north-orders.csv (date, orders)."),
-                ("Multi-dataset report", "In Business Analysis > Compare metrics, add both datasets. Choose directions_clicks and orders. Use 2026-01-01 to 2026-11-29, grouped weekly."),
-                ("Check the relationship", "Enable correlation, choose which metric leads, and preview. Read the shared week count, coefficient and observed lag. Try disabling correlation for an independent side-by-side view."),
-                ("Keep the question honest", "Direction requests show interest in reaching the shop. They aren't recorded visits, orders or proof that the profile caused a purchase."),
-            ], "Google Business Profile is useful for physical shops, not just websites."),
-            ("Practice a seasonal forecast and anomaly checks", [
-                ("Use one location", "In Forecasts, select square-store-daily.csv and orders. Choose date, branch = North Shop, Weekly and Sum."),
-                ("Try seasonality", "Use up to 3 years of history and check Business has seasonal activity. Read the validation and basis before using it to plan staffing."),
-                ("Check an unusual change", "In a Single dataset report, set weekly grouping, branch = North Shop and turn on anomaly detection. Review baseline coverage around October 2026."),
-                ("Set up a recurring review", "See Planning and weekly review to track targets and configure the scheduled email. This is separate from your historical forecast and point-in-time report."),
-            ], "Forecasts project past patterns; anomalies flag observations outside an expected range."),
-            ("Did extra staffing help?", [
-                ("Prepare evidence", "Add lightspeed-x-north-orders.csv and lightspeed-r-lake-orders.csv to a Multi-dataset report. Choose orders in both, Weekly / Sum, 2024-01-01 to 2026-11-29, with correlation enabled."),
-                ("Record one action", "Preview, then Create decision. Record extra staffing at North Shop, with North Shop orders as the outcome. Lake Shop did not change staffing in the example."),
-                ("Assess the change", "Open Business Analysis > Business impact. Pick that decision, enter 2026-03-02 and compare with Lake Shop orders. Explain why it was unaffected; select no known other changes for this exercise."),
-                ("Review before saving", "Look for the estimated extra orders, how uncertain the estimate is and whether the checks passed. Save assessment to decision. It doesn't close the decision or prove cause and effect."),
-            ], "Better-supported comparisons follow the same conditions but did not receive the change."),
+            ("Compare orders across shop locations", "Dashboard", [
+                ("Choose the source", "In General Business Overview, select square-store-daily.csv. Open Filters and check that Date column is date."),
+                ("Set the view", "Click Edit dashboard, then Compare Groups. Select orders and Dimension column = branch. Check North Shop and Lake Shop."),
+                ("Set the period", "Set Start date to 2026-01-01 and End date to 2026-11-29. Choose Weekly and Sum."),
+                ("Read or share", "Each line is one shop. To share a read-only copy, use Share link, enter a permitted test address and choose Send email."),
+            ], "An indexed scale compares movement. Use the original scale to compare actual order counts."),
+            ("Compare local visibility with store orders", MULTI_REPORT, [
+                ("Choose the sources", "Click Add dataset and select google-business-profile.csv. Repeat for lightspeed-x-north-orders.csv."),
+                ("Choose the metrics", "Set Date column to date on both. Select directions_clicks from Business Profile and orders from Lightspeed."),
+                ("Set the period and run it", "Under Analysis settings, use 2026-01-01 to 2026-11-29 and group by weekly. Enable correlation analysis, then click Preview analysis."),
+                ("Read the relationship", "Check the matched periods, coefficient and observed delay. Clear Enable correlation analysis and preview again for just a side-by-side comparison."),
+            ], "Direction clicks are not recorded visits, orders or proof that the profile caused purchases."),
+            ("Forecast seasonal shop orders", "Forecasts > Forecast setup", [
+                ("Choose the metric", "Select square-store-daily.csv under Dataset and orders under Metric. Set Date column to date."),
+                ("Filter to one shop", "In Dimension column, select branch, then choose North Shop."),
+                ("Set the history", "Use up to 3 years of history. Set Group by to Weekly and Aggregate to Sum. Check Business has seasonal activity."),
+                ("Read the forecast", "Results update when the setup changes. Review the model basis, validation and warnings before using it to plan staffing."),
+            ], "A forecast extends historical patterns; it doesn't tell you what a deliberate change will do."),
+            ("Check for unusual shop orders", SINGLE_REPORT, [
+                ("Choose the source", "Select square-store-daily.csv, then date and orders. To check one location, filter branch to North Shop."),
+                ("Set the period", "Under Analysis settings, use 2026-01-01 to 2026-11-29 and group by weekly. Keep Detect unusual changes checked."),
+                ("Run the check", "Click Preview analysis. In Analysis preview, find Anomaly detection and compare actual values with the expected range."),
+                ("Review the baseline", "Check the baseline coverage around October 2026. Not assessed does not mean the week was normal."),
+            ], "An unusual change is a reason to investigate, not an explanation of what happened."),
+            ("Prepare a staffing report", MULTI_REPORT, [
+                ("Add the two shops", "Click Add dataset for lightspeed-x-north-orders.csv and again for lightspeed-r-lake-orders.csv. Select date and orders for both."),
+                ("Name the report and set the dates", "Name it Shop staffing check. Set Start to 2024-01-01, End to 2026-11-29 and group by weekly."),
+                ("Run the preview", "Keep Enable correlation analysis checked and click Preview analysis. Check timing evidence and overlapping history."),
+                ("Keep the evidence", "Click Save report. The next exercise uses the saved report to create a decision."),
+            ], "Saving a report doesn't record a decision or confirm that a staffing change helped."),
+            ("Create a staffing decision from the report", "Business Analysis > Compare metrics > Multi-dataset report > Saved reports", [
+                ("Open the saved report", "Select Shop staffing check. In Analysis preview, go to Decisions and outcomes and click Create decision."),
+                ("Describe the action", "Use Review the result myself for this practice example. Enter Add staff at North Shop in What will you change?"),
+                ("Choose the result and date", "Enter More weekly orders, choose North Shop orders under Result to review, and set Review on to a date after the change."),
+                ("Create the decision", "Submit the decision. You can find Add staff at North Shop again from Decisions in the sidebar."),
+            ], "This is a fictional action. In the next exercise, use the recorded decision to assess it."),
+            ("Assess the staffing change", "Business Analysis > Business impact > Assessment setup", [
+                ("Open the decision", "Choose Add staff at North Shop in Decision to review. Enter 2026-03-02 under When did you implement the change?"),
+                ("Choose the comparison", "Select lightspeed-r-lake-orders.csv and orders. Explain that Lake Shop's staffing stayed the same and confirm it was unaffected. Report other changes."),
+                ("Check timing and run it", "If asked, choose the earlier relationship that informed the decision. Check Dates and data requirements, then click Analyze business impact."),
+                ("Read and save", "In Assessment preview, review the estimated difference and warnings before choosing Save assessment to decision."),
+            ], "If the evidence is insufficient, review what is missing rather than treating the change as proven."),
         ],
     },
     "commerce": {
@@ -76,24 +97,36 @@ GUIDES = {
             ("Platform-reported return", "google-ads-daily.csv"),
         ],
         "slides": [
-            ("Build one-source and mixed-source reports", [
-                ("Single dataset report", "Choose shopify-daily.csv or woocommerce-daily.csv. Pick orders and net_sales, date as the Date column and 2026-01-01 to 2026-11-29."),
-                ("Multi-dataset report", "Add search-console-daily.csv and google-analytics-daily.csv. Compare clicks and sessions over the same dates with weekly totals."),
-                ("Business question", "Try: Did search interest and organic traffic move together? For a summary without timing tests, clear Enable correlation analysis."),
-                ("Review and share", "In Analysis preview, check coverage, read the chart in actual units or indexed, and save before emailing a read-only link where sharing is available."),
-            ], "Search impressions, clicks, sessions and orders answer different questions. They aren't a matched funnel."),
-            ("Read a relationship without overstating it", [
-                ("Choose two measures", "Open Relationships. Try Search Console clicks and Google Analytics sessions. Start with weekly grouping, 30 minimum historical observations and the same date range."),
-                ("Set direction", "If you have a reason for one metric to come first, put it first. Otherwise use automatic direction to explore and verify what was tested."),
-                ("Read the result", "A positive coefficient means the measures tended to rise and fall together. Lag shows how many grouped periods separate them at the reported timing."),
-                ("Save and recheck", "Save a useful definition and reopen it when more data arrives. Check overlap, coverage and the amount of variation before acting."),
-            ], "A coefficient or lag describes a pattern, not who bought or what caused the change."),
-            ("Compare recorded revenue per dollar spent", [
-                ("Sample", "sales-by-channel.csv: date, channel, net_sales, spend and currency. Each sale is represented once under one consistent assignment rule."),
-                ("Return on spend", "Choose Both in the same dataset, select the sample, dates 2026-01-01 to 2026-11-29, CAD, net_sales and spend, and show separate results by channel."),
-                ("Confirm how sales were counted", "Choose Sales records with one channel per sale for this sample. Confirm dates, currency and no double-counting. Compare results and review revenue divided by spend."),
-                ("For platform reports", "Try google-ads-daily.csv with conversions_value and cost. Select the platform-reported basis. meta-ads-daily.csv has spend and traffic, not assigned sales for this exercise."),
-            ], "Recorded revenue per dollar isn't profit or additional sales caused by a channel."),
+            ("Review sales from one source", SINGLE_REPORT, [
+                ("Choose the source", "Select shopify-daily.csv or woocommerce-daily.csv. Use date as the Date column."),
+                ("Choose the metrics", "Select orders and net_sales. Set Start to 2026-01-01 and End to 2026-11-29, then group by weekly."),
+                ("Run the report", "Click Preview analysis and compare the order and sales trends in Analysis preview."),
+                ("Keep the report", "Use Save report to keep your result. Use Share link only if you want to send a read-only test copy."),
+            ], "Orders and money use different units. An indexed chart compares how they move, not their actual amounts."),
+            ("Compare search interest and web traffic", MULTI_REPORT, [
+                ("Choose the sources", "Click Add dataset and select search-console-daily.csv. Repeat for google-analytics-daily.csv."),
+                ("Map the metrics", "Select clicks in Search Console and sessions in Google Analytics. Check that each Date column is date."),
+                ("Enter the question and dates", "Under Business question, ask: Did search interest and organic traffic move together? Use 2026-01-01 to 2026-11-29, grouped weekly."),
+                ("Run and read", "Click Preview analysis. Check coverage for both datasets. Clear Enable correlation analysis and preview again to see changes without relationship results."),
+            ], "Search clicks and web sessions are not the same thing and cannot be used as a matched sales funnel."),
+            ("Check a relationship between two metrics", "Relationships", [
+                ("Set Dataset A", "Select search-console-daily.csv, choose date for Date column, and choose clicks for Metric."),
+                ("Set Dataset B", "Select google-analytics-daily.csv. Use date and sessions."),
+                ("Check the timing settings", "Set Group by to Weekly and leave Minimum historical observations at 30. Start with Automatic (recommended) for the direction."),
+                ("Run and save", "Click Preview relationship. Check the matched periods and observed delay before choosing Save relationship."),
+            ], "A coefficient describes a pattern. It does not tell you who bought or what caused the change."),
+            ("Compare recorded revenue per dollar", "Business Analysis > Return on spend", [
+                ("Choose the source", "Choose Both in the same dataset and select sales-by-channel.csv. Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD."),
+                ("Choose the columns", "Select net_sales as Revenue column, spend as Spending column and channel under Show separate results for."),
+                ("Choose the evidence type", "Select Sales records with one channel per sale. Confirm that the dates, currency and single counting of sales and spending are correct for the sample."),
+                ("Run and compare", "Click Compare results. Read recorded revenue per dollar for each channel. Use Save comparison if you need it again."),
+            ], "Revenue per dollar is not profit or the amount of sales an ad caused."),
+            ("Read the advertising platform's own return", "Business Analysis > Return on spend", [
+                ("Choose the source", "Choose Both in the same dataset and select google-ads-daily.csv. Use 2026-01-01 to 2026-11-29 and CAD."),
+                ("Choose the columns", "Set Revenue column to conversions_value and Spending column to cost. Keep the result combined for this example."),
+                ("Change the evidence type", "Under Where do your revenue figures come from?, choose Each ad platform's own sales figures. Confirm the records and click Compare results."),
+                ("Read the result carefully", "The platform gives its own estimate of revenue. Don't add its return to recorded sales or treat estimates from different platforms as separate sales."),
+            ], "The Meta Ads file has spending and traffic, but not assigned sales for this exercise."),
         ],
     },
     "customers": {
@@ -105,24 +138,30 @@ GUIDES = {
             ("Product matching or dashboard join", "square-product-lines.csv and shopify-product-lines.csv"),
         ],
         "slides": [
-            ("How many customers make a second purchase?", [
-                ("Sample", "square-customer-purchases.csv: date, customer_id and order_id. One row is one completed purchase."),
-                ("Customer retention", "Map date, customer_id and order_id. Use 2025-01-01 to 2026-11-29 and a 60-day repeat window. Confirm the completed purchase records and choose Show results."),
-                ("Read the results", "The rate covers only customers who had enough time to return. Look at the typical time to a second purchase among those who returned."),
-                ("Put it to work", "Check the same cohort at 30 or 90 days. Choose a reasonable reminder to test, then record it in Decisions."),
-            ], "First purchase means first seen within available history, not necessarily first-ever."),
-            ("Where did enquiries stop turning into sales?", [
-                ("Sample", "hubspot-enquiry-cohorts.csv: date, lead_source, enquiry_leads, quoted_leads and closed_orders. Salesforce referral cohorts are an alternate export for the same leads."),
-                ("Sales conversion", "Choose 2026-01-01 to 2026-09-30. Map enquiry_leads, quoted_leads and closed_orders as the Enquiries, Quotes and Sales steps."),
-                ("Compare like with like", "Use lead_source to separate Referral and Walk-in. Confirm each step counts the same group and uses the same follow-up window, then choose Show results."),
-                ("Read the drop-off", "Check the largest drop between steps and the final conversion rate. Test one fix, such as faster quote follow-up."),
-            ], "Do not use total visits and separate order totals as a matched funnel."),
-            ("Match products, or join by date?", [
-                ("Match products by SKU", "In Entity Matching, choose Products, then select square-product-lines.csv and shopify-product-lines.csv. Use sku, date and quantity or net_sales."),
-                ("Save linked history", "Preview, inspect overlaps and unmatched products, and confirm only known matches. Save linked history and use it as one dataset in a Single dataset report."),
-                ("Join by month to view measures together", "For a dashboard join, use Compare data and original dated datasets. Compare the aligned series; this doesn't match products or individuals."),
-                ("Combine totals only when appropriate", "Add original online and store sales only if they are separate transactions, in the same currency, after refunds and discounts, without duplicates."),
-            ], "Matching keeps source rows; joining aligns periods. Neither automatically deduplicates sales."),
+            ("Count customers who bought again", "Business Analysis > Customer retention", [
+                ("Choose the purchases", "Under Purchase dataset, select square-customer-purchases.csv. Use date as Purchase date column."),
+                ("Identify customers and orders", "Choose customer_id as Customer ID column and order_id as Purchase ID column."),
+                ("Set follow-up and run", "Set First recorded purchases from to 2025-01-01 and History through to 2026-11-29. Choose 60 days for Time to buy again."),
+                ("Read the result", "Confirm the completed purchase records and click Show results. Compare the repeat rate for buyers who had enough time to return."),
+            ], "First purchase means first seen in the available history, not necessarily first-ever."),
+            ("Find where sales enquiries drop off", "Business Analysis > Sales conversion", [
+                ("Choose the sales process", "Select hubspot-enquiry-cohorts.csv. Use date for Date column and Daily counts under Records contain."),
+                ("Set the dates and group", "Set From to 2026-01-01 and To to 2026-09-30. Use lead_source under Show separate results for to compare Referral and Walk-in."),
+                ("Map the steps", "Name the steps Enquiries, Quotes and Sales. Select enquiry_leads, quoted_leads and closed_orders for those steps, respectively."),
+                ("Run and read", "Confirm each step counts the same people over the same follow-up window, then click Show results. Review the largest drop-off."),
+            ], "Independent website visits and shop orders don't form a matched funnel."),
+            ("Match shop and online products by SKU", "Entity Matching > Choose source datasets", [
+                ("Choose the sources", "Set Entity type to Products and select square-product-lines.csv and shopify-product-lines.csv."),
+                ("Map the identity fields", "For both files, choose sku as the identity and date as Record date column. Select quantity or net_sales under Metrics for analysis."),
+                ("Check the matches", "Click Preview matches. Inspect overlaps and unmatched products. Confirm only groups you know are the same entity."),
+                ("Save linked history", "Click Save linked history. Find the linked dataset in Datasets and select it as one source in a Single dataset report."),
+            ], "Matching preserves source rows. It doesn't automatically deduplicate sales."),
+            ("Align sales on a dashboard by month", "Dashboard > Compare data", [
+                ("Pick a base dataset", "If Compare data is unavailable, close the panel, select square-product-lines.csv in General Business Overview and try again."),
+                ("Pick the comparison", "Select shopify-product-lines.csv. Use date on each side and select net_sales from both sources."),
+                ("Run the join", "Click Join selected data. Compare the aligned result and check the number of overlapping periods."),
+                ("Review or undo", "Open Review joined data to see the settings. Choose Reset joined data to remove the generated dataset and return to the originals."),
+            ], "A dashboard join aligns time periods. Entity Matching compares identifiers like SKUs."),
         ],
     },
     "finance": {
@@ -135,24 +174,30 @@ GUIDES = {
             ("Payments and processing costs", "stripe-payments.csv"),
         ],
         "slides": [
-            ("Which products or services leave more money?", [
-                ("Sample", "quickbooks-product-margin.csv: date, product, net_sales, inventory_cost and fulfillment_cost, all CAD."),
-                ("Set up Profitability", "Use 2026-01-01 to 2026-11-29. Select net_sales and the two cost columns. Show separate results by product, confirm the recorded figures, then Compare results."),
-                ("Compare two views", "Money left shows the amount remaining after selected costs. Margin shows the share of revenue left. The largest percentage need not leave the most money."),
-                ("Check what isn't included", "If you haven't included all relevant costs, don't call the result net profit. Don't add a total and its component columns."),
-            ], "Separated sources can be combined only when dates, currencies and coverage match and each amount is counted once."),
-            ("Try a late payment without changing the books", [
-                ("Single schedule", "In Cash flow planning, pick xero-cash-schedule.csv. Use expected_payment_date, expected_revenue and expected_expenses."),
-                ("Separate schedules", "Use freshbooks-expected-receipts.csv for money in and sage-expected-bills.csv for money out. zoho-books-receipts.csv is a substitute, not another source to add."),
-                ("Try this setup", "Use 2026-11-30, 8 weeks, CA$2,000 starting cash and a CA$1,000 minimum. Delay receipts 7 days. Confirm the payment schedule, then choose Preview cash plan."),
-                ("Read both schedules", "Check the first week below the cash buffer and the lowest closing cash. Money moves to its adjusted week, so a zero in one week doesn't mean the invoice disappeared."),
-            ], "The plan uses dates and values you provide. It isn't a bank balance or spending instruction."),
-            ("Reconcile sales, payments and costs", [
-                ("Stripe practice", "Use stripe-payments.csv to compare amount_paid and processing_cost by week or month. The CSV uses major currency units, not minor-unit API amounts."),
-                ("Commerce versus accounting", "A Shopify sale and its Stripe payment can describe the same money. Match or reconcile for a check; don't add them as separate revenue."),
-                ("Multiple sources", "Use genuinely separate sources for locations or accounts. Set the right date and filter on each, and check cash versus invoice timing."),
-                ("Save a supported comparison", "Save after preview. Use Create decision to record a price, cost or collection change worth reviewing."),
-            ], "A business can be profitable and still be short of cash before customers pay."),
+            ("Compare profitability by product", "Business Analysis > Profitability", [
+                ("Choose the source", "Select quickbooks-product-margin.csv for revenue and costs. Use 2026-01-01 to 2026-11-29 and Currency = CAD."),
+                ("Choose the money columns", "Set Revenue column to net_sales. Add inventory_cost and fulfillment_cost as separate costs."),
+                ("Choose how to group and run", "Set Show separate results for to product. Confirm the recorded figures and click Compare results."),
+                ("Read the two measures", "Money left is the amount after selected costs. Margin is the share of revenue left. The product with the best margin may not leave the most money."),
+            ], "Don't count a total and its components together. Money left after selected costs isn't automatically net profit."),
+            ("Build a cash plan from one schedule", "Business Analysis > Cash flow planning", [
+                ("Choose the layout", "Select Both in the same dataset and choose xero-cash-schedule.csv as Payment schedule dataset."),
+                ("Map the payment fields", "Use expected_payment_date, expected_revenue for Expected money in and expected_expenses for Expected money out."),
+                ("Enter the starting values", "Set Plan starts to 2026-11-30, Plan length to 8 weeks, Cash available at the start to 2,000 and Currency to CAD."),
+                ("Try a late payment", "Open Cash buffer and what-if changes. Set a minimum of 1,000 and Receipts arrive later (days) to 7. Confirm records and click Preview cash plan."),
+            ], "Compare the original and adjusted balances. The plan doesn't verify cash at your bank or move money."),
+            ("Build a cash plan from two schedules", "Business Analysis > Cash flow planning", [
+                ("Choose the layout", "Select Incoming and outgoing payments in different datasets."),
+                ("Choose Money in", "Select freshbooks-expected-receipts.csv and use expected_payment_date and expected_revenue. Zoho Books can replace FreshBooks, not be added to it."),
+                ("Choose Money out", "Select sage-expected-bills.csv and use expected_payment_date and expected_expenses."),
+                ("Set the starting values and run", "Use 2026-11-30, 8 weeks and CA$2,000 starting cash. Under Cash buffer and what-if changes set a CA$1,000 minimum. Confirm and preview."),
+            ], "Include only payments that aren't counted elsewhere. Compare the lowest closing balance with your cash buffer."),
+            ("Review collected payments and fees", SINGLE_REPORT, [
+                ("Choose the payment source", "Select stripe-payments.csv. Choose date as Date column, then select amount_paid and processing_cost."),
+                ("Set the period", "In Analysis settings, use 2026-01-01 to 2026-11-29 and group by monthly."),
+                ("Run the report", "Click Preview analysis. Compare payments and fees for the same month."),
+                ("Check currency and overlap", "Amounts in this file are in CAD, not cents. A Stripe payment may cover a sale already in a commerce export."),
+            ], "Reconcile two records for the same transaction; don't add them as if they were two sales."),
         ],
     },
     "planning": {
@@ -166,30 +211,36 @@ GUIDES = {
         ],
         "sample_note": "The imported filenames include the week-ending date. Select the most recent copy in your analysis.",
         "slides": [
-            ("Plan a different mix for a service business", [
-                ("Use the current sample", "Add service-budget-weekly.csv from Planning and weekly review in Sample datasets. Choose its newest dated copy in Budget Planner."),
-                ("Set the result and options", "Open Budget Planner. Choose service_orders as the result. Add workshop_spend and partner_spend from the same file as separate options. Use date and Weekly totals for all three."),
-                ("Build the scenario", "Name the options Workshops and Partnerships. Enter CA$8,000 total, four weeks and the next Monday offered. With this sample, confirm the comparable spending and business context checks."),
-                ("Preview", "Compare the recent mix against the suggested test. Both bars use the same total budget. Save a supported preview before creating a decision."),
-            ], "If asked to confirm that same-source rows do not overlap, these are distinct spending columns, not the same metric counted twice."),
-            ("What makes the suggested budget different?", [
-                ("Gray bars", "The recent spend shares are applied to the budget you entered. That is what your plan looks like if you keep the recent mix."),
-                ("Green bars", "The model chooses a different allocation inside your spending limits. It learns how results varied with each option and allows for diminishing returns and possible carryover."),
-                ("20% is a rule", "The default rule keeps an option's spending near its recent level. It is a limit on how far the suggestion moves, not a measured performance improvement."),
-                ("Estimated difference", "Read the estimated additional completed jobs and range. Check why the app may withhold a suggestion. Run a measured test; saving a plan doesn't change any spending."),
-            ], "Budget Planner looks forward. Return on spend measures past recorded revenue per dollar."),
-            ("Check whether the shop hit its weekly targets", [
-                ("Use weekly-shop-targets.csv", "Add it from Planning and weekly review in Sample datasets. Its filename includes the latest completed Sunday. Add a fresh copy after the week changes."),
-                ("Weekly Reports > Report setup", "Select orders and net_sales from the sample. Choose At least 300 orders and At least CA$9,300, or set your own. One dataset does not need relationship analysis."),
-                ("Read the preview", "Check targets, the whole week and daily unusual changes. The example has a deliberately unusual Saturday; exact results depend on your selections."),
-                ("Test delivery with two sources", "Add weekly-shop-operations.csv and select staffing_cost as a separate metric. Save after preview. In a test workspace, find Scheduled email for recipients, testing and delivery history."),
+            ("Set up a four-week service budget", "Budget Planner > Set up budget", [
+                ("Enter the budget", "Choose CA$8,000 as Total budget, CAD as Currency and 4 as Planning weeks. Pick the next Monday offered for Starts on Monday."),
+                ("Choose the result", "Under Result to improve, select the newest dated service-budget-weekly dataset. Set Result metric to service_orders."),
+                ("Add two spending options", "Use the same dataset. Name them Workshops and Partnerships and choose workshop_spend and partner_spend. Use date and Complete weekly totals (Monday dates) for all."),
+                ("Confirm and preview", "Confirm the checks about comparable spending and business context. Click Preview budget."),
+            ], "Budget Planner needs enough recent matching history. Add a current copy of the sample if the week has changed."),
+            ("Read and save a budget proposal", "Budget Planner > Results", [
+                ("Open a result", "Preview a budget first, or reopen one in Saved plans. Check that the two mixes use the same total budget."),
+                ("Read the bars and estimate", "Gray keeps the recent spending mix. Green shows the suggested test. Check estimated additional results and the model range."),
+                ("Review the limit", "The 20% rule limits movement from recent spending. It isn't a measured performance improvement."),
+                ("Save or make a decision", "Click Save plan to keep a supported proposal. Choose Create Decision only when you want to record a test."),
+            ], "This is a budget to test, not a guarantee. Decisionate does not change your spending."),
+            ("Preview a weekly target report", "Weekly Reports > Report setup", [
+                ("Choose the latest sample", "Select the newest dated weekly-shop-targets dataset, then select orders and net_sales. Check that Date column is date."),
+                ("Enter both targets", "Under Weekly target (optional), set orders to At least 300 and net_sales to At least 9,300 CAD."),
+                ("Run the preview", "Click Preview report. In Report preview, check Weekly targets for met, missed or not assessed."),
+                ("Check the rest of the report", "Review coverage for each day and check daily and whole-week changes. A match with the target counts as met."),
             ], "A target can be unassessed when selected data is incomplete; missing days aren't zero."),
-            ("Follow the outcome, not just the plan", [
-                ("Create decision after preview", "Choose a saved supported analysis, plan or report. Record what you'll change, an expected outcome, and a review date."),
-                ("Choose one or two targets", "Track an outcome alone or track a change and outcome together. Use a measure for each, provide increase/decrease and an amount or percentage, and review their dates and baseline."),
-                ("Check the review", "Open Decisions or Action Needed. Check what data actually arrived and whether each target was met. Late or incomplete evidence doesn't automatically mean the decision failed."),
-                ("Record the outcome and lesson", "Confirm or explain the actual result, then close when ready. Archive preserves history; a preview or assessment does not close the decision."),
-            ], "For the physical shop example, use Business impact to compare against the location that didn't make the change."),
+            ("Test weekly report delivery", "Weekly Reports > Report setup", [
+                ("Choose two sources", "Keep the latest dated weekly-shop-targets selection. Add the latest dated weekly-shop-operations dataset and select staffing_cost."),
+                ("Recalculate", "Click Preview report and confirm both sources have usable data for the completed week."),
+                ("Save only in a test workspace", "Click Save changes to replace the current weekly setup. Saving can enable automatic email to the test workspace owner."),
+                ("Open delivery settings", "Click Scheduled email to check additional recipients or review delivery history. Send a test only to an address you control."),
+            ], "Saving changes does not immediately send the report. A preview does not change your saved schedule."),
+            ("Check the outcome of a test", "Decisions", [
+                ("Open the recorded test", "Select the decision saved from your budget plan or analysis. Check what you planned to change and when you chose to review it."),
+                ("Review the targets", "Track only the outcome, or track the action and outcome separately. Confirm which period and measure each target uses."),
+                ("Review what happened", "On the review date, use Decisions or Action Needed. Check the actual result and whether evidence is missing."),
+                ("Record the lesson", "Record and explain the outcome. Close when the review is complete. Archive preserves history."),
+            ], "A preview or assessment doesn't close a decision."),
         ],
     },
     "source-formats": {
@@ -201,18 +252,24 @@ GUIDES = {
             ("Restaurant-format examples", "restaurant-k-format-example.csv or restaurant-o-format-example.csv"),
         ],
         "slides": [
-            ("Connect an account or practice with an export", [
-                ("Connections", "On Connection sources, find the source and choose Add. In Configure added connections, complete authorization and choose the account, resource or query."),
-                ("Check access", "Use only an account you are allowed to connect. A catalog entry or synthetic export doesn't guarantee a connector is enabled for your workspace."),
-                ("Run and verify", "Use Sync now or a supported date range, then check Datasets for date and column coverage. A connection can be authorized before data has arrived."),
-                ("Use files when needed", "Under Datasets > Sample datasets, add one service-tickets file. The CSV, Excel, JSON and Parquet samples have the same rows; add only one per exercise."),
-            ], "Sample uploads use none of your real accounts and do not demonstrate OAuth authorization."),
-            ("Practice database connections with non-sensitive rows", [
-                ("Set up a test database", "Use a test table named practice_service_tickets with service_date, team and tickets_quantity. Keep one row per date and team."),
-                ("Query the right grain", "Use a read-only connection and run SELECT service_date AS date, team, tickets_quantity FROM practice_service_tickets."),
-                ("Review returned fields", "date is the time field, team is a dimension and tickets_quantity is a count. Compare one team over time or group weekly for a workload view."),
-                ("Skip the database when practising analysis", "Add service-tickets.csv from Sample datasets to practise without a database. Do not put credentials into a query, practice file or support chat."),
-            ], "Use the connector's current availability and limits shown in the app."),
+            ("Connect an account safely", "Connections > Connection sources", [
+                ("Choose the source", "Find the connector and click Add. A catalog example does not guarantee the connector is enabled for your workspace."),
+                ("Set up the connection", "Open Configure added connections. Authorize only an account you can use, then select the account, resource or query requested."),
+                ("Run a sync", "Use Sync now or choose a supported date range. Authorization alone does not mean data has arrived."),
+                ("Check the result", "Open Datasets from the sidebar. Find the imported dataset and check its dates and columns."),
+            ], "The practice files represent exports. They do not demonstrate permissions or a live OAuth connection."),
+            ("Add and inspect a file-format sample", "Datasets > Sample datasets > Connections and source formats", [
+                ("Pick one format", "Find service-tickets.csv, service-tickets.xlsx, service-tickets.json or service-tickets.parquet. They contain the same rows."),
+                ("Add the file", "Click Add to workspace next to the format you want. Wait for Added, then select the file in the dataset list below."),
+                ("Check the columns", "Use date for time, team for a group and tickets_quantity for the count."),
+                ("Compare a week", "In the sidebar, click Business Analysis. Open Compare metrics > Single dataset report. Select your file and use Preview analysis to check the totals."),
+            ], "You only need one file for the exercise. A different format doesn't mean a different set of tickets."),
+            ("Practise with a read-only database query", "Connections > Connection sources", [
+                ("Choose your database type", "Click Add for your test PostgreSQL, MySQL or SQL Server source. Use Configure added connections for read-only access."),
+                ("Prepare the test table", "Use practice_service_tickets with service_date, team and tickets_quantity, one row per date and team."),
+                ("Run the query", "Use SELECT service_date AS date, team, tickets_quantity FROM practice_service_tickets. Keep credentials out of the query."),
+                ("Inspect or skip the connection", "Open Datasets to inspect the results. If you don't have a test database, add service-tickets.csv from Sample datasets instead."),
+            ], "Use the connector's actual availability and limits shown in the app."),
         ],
     },
 }

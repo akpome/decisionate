@@ -22,7 +22,7 @@ from practice_data import MONDAY_ANCHOR, samples
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v2"
-GUIDE_REVISION = 3
+GUIDE_REVISION = 4
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
 SAMPLES_URL = "https://app.decisionate.ca/datasets#sample-datasets"
@@ -189,15 +189,16 @@ def sample_setup(deck, logo, chapter):
     label(slide, note, .81, 6.42, 11.70, .38, size=14, tone=TEAL, bold=True)
 
 
-def exercise(deck, logo, page, section, title, steps, takeaway):
+def exercise(deck, logo, page, section, title, navigation, steps, takeaway):
     slide = slide_base(deck, logo, page, section)
     label(slide, title, .66, 1.03, 12, .71, size=31, bold=True)
-    for i, (heading, desc) in enumerate(steps):
-        y = 1.91 + 1.06 * i
-        rectangle(slide, .66, y + .02, .39, .34, CHIP)
-        label(slide, f"{i + 1:02}", .72, y + .083, .30, .25, size=11, tone=BLUE_TEXT, bold=True)
-        label(slide, heading, 1.2, y, 11.46, .33, size=18, bold=True)
-        label(slide, desc, 1.2, y + .37, 11.36, .63, size=16, tone=MUTED)
+    actions = [("Start in the sidebar", navigation), *steps]
+    for i, (heading, desc) in enumerate(actions):
+        y = 1.78 + .90 * i
+        rectangle(slide, .66, y + .015, .39, .32, CHIP)
+        label(slide, f"{i + 1:02}", .72, y + .07, .30, .23, size=11, tone=BLUE_TEXT, bold=True)
+        label(slide, heading, 1.2, y, 11.46, .30, size=17, bold=True)
+        label(slide, desc, 1.2, y + .32, 11.36, .52, size=15, tone=BLUE_TEXT if i == 0 else MUTED)
     rectangle(slide, .66, 6.28, 12.0, .55, WASH)
     rectangle(slide, .66, 6.28, .045, .55, "14B8A6")
     label(slide, takeaway, .83, 6.37, 11.58, .42, size=14, tone=TEAL, bold=True)
@@ -234,8 +235,8 @@ def make_deck(case, guide, logo, catalog):
     for chapter in chapters:
         if "sample_setup" in chapter:
             sample_setup(deck, logo, chapter)
-        for title, steps, takeaway in chapter["slides"]:
-            exercise(deck, logo, len(deck.slides) + 1, chapter["title"], title, steps, takeaway)
+        for title, navigation, steps, takeaway in chapter["slides"]:
+            exercise(deck, logo, len(deck.slides) + 1, chapter["title"], title, navigation, steps, takeaway)
     if case in {"start-here", "source-formats"}:
         source_index(deck, logo, catalog)
     filename = f"decisionate-{case}-r{GUIDE_REVISION}.pptx"
