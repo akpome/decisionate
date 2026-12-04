@@ -159,6 +159,17 @@ class GrowthCalculationTests(unittest.TestCase):
         self.assertEqual(result["highlights"][0]["value"], 550)
         self.assertEqual(result["rows"][-1]["incoming"], 0)
 
+    def test_cash_exposes_the_amounts_behind_both_closing_balances(self):
+        data = source(pd.DataFrame({"date": ["2026-12-07", "2026-12-08", "2026-12-09"],
+            "revenue": [0, 2600, 0], "ad_spend": [1600, 0, 900], "currency": ["CAD"] * 3}))
+        result = calculate_growth(data, cash_definition(start_date="2026-12-03", opening_balance=2000,
+                                  reserve=3000, income_change_percent=20, cost_change_percent=20))
+        first, quiet_week = result["rows"][:2]
+        keys = ["baseline_incoming", "baseline_outgoing", "baseline", "incoming", "outgoing", "balance"]
+        self.assertEqual([first[key] for key in keys], [2600, 2500, 2100, 3120, 3000, 2120])
+        self.assertEqual([quiet_week[key] for key in keys], [0, 0, 2100, 0, 0, 2120])
+        self.assertEqual([column["key"] for column in result["columns"]], ["name", *keys])
+
     def test_cash_separate_sources_use_own_dates_filters_and_same_named_amounts(self):
         payload = separate_cash_definition()
         refs = references(payload)
@@ -189,6 +200,8 @@ class GrowthCalculationTests(unittest.TestCase):
         self.assertEqual([row["balance"] for row in result["rows"]], [-25, 225, 650, 950])
         self.assertEqual([row["baseline"] for row in result["rows"]], [275, 725, 950, 950])
         self.assertEqual([row["outgoing"] for row in result["rows"]], [225, 50, 75, 0])
+        self.assertEqual([row["baseline_incoming"] for row in result["rows"]], [300, 500, 300, 0])
+        self.assertEqual([row["incoming"] for row in result["rows"]], [0, 300, 500, 300])
 
     def test_cash_additional_sources_keep_validation_and_cannot_be_counted_twice(self):
         data = combined_payment_frames()

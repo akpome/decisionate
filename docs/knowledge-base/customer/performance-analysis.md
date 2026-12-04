@@ -181,8 +181,11 @@ cash against upcoming payments.
    expected date changed.
 5. Confirm that the schedules include the receipts and obligations you intend
    to plan. Choose Preview cash plan and review weekly cash, the lowest balance
-   and any shortfall against your minimum. Preview once with no delay for your
-   baseline and again with the delay to see if a different week falls short.
+   and any shortfall against your minimum. The weekly table shows Money in,
+   Money out and Closing cash side by side for Original schedule and With
+   adjustments. Both start with the same opening cash. Each week's closing
+   cash is its starting cash plus money in minus money out. Older saved plans
+   keep their closing balances; preview them again to show the original amounts.
 6. Choose Create decision on the cash plan to record an action and review date,
    or Save comparison to keep the scenario without taking action.
 

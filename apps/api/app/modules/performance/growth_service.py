@@ -222,10 +222,13 @@ def cash_flow(frames, definition, result):
         if first_shortfall is None and plan_balance < definition.reserve:
             first_shortfall = str(week_start.date())
         result["rows"].append({"name": str(week_start.date()), "incoming": round(planned_in, 2), "outgoing": round(planned_out, 2),
+                               "baseline_incoming": round(incoming, 2), "baseline_outgoing": round(outgoing, 2),
                                "balance": round(plan_balance, 2), "baseline": round(base_balance, 2), "ready": True, "issues": []})
     result["status"] = "ready"
-    result["columns"] = [column("name", "Week starting", "text"), column("incoming", "Expected money in", "money"),
-                         column("outgoing", "Expected money out", "money"), column("balance", "Planned closing cash", "money"), column("baseline", "Without adjustments", "money")]
+    result["columns"] = [column("name", "Week starting", "text"), column("baseline_incoming", "Original money in", "money"),
+                         column("baseline_outgoing", "Original money out", "money"), column("baseline", "Original closing cash", "money"),
+                         column("incoming", "Adjusted money in", "money"), column("outgoing", "Adjusted money out", "money"),
+                         column("balance", "Adjusted closing cash", "money")]
     result["headline"] = ("Starting cash is already below your chosen minimum." if definition.opening_balance < definition.reserve else
                           f"Planned cash falls below your minimum in the week of {first_shortfall}." if first_shortfall else
                           "Planned cash stays at or above your minimum at each week-end.")

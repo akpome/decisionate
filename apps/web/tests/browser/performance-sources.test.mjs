@@ -138,7 +138,9 @@ test("editing and resuming a saved preview updates the original comparison", { t
         if (submissions.has(key)) return route.fulfill({ json: { job_id: submissions.get(key) } })
         const job_id = `preview-${previews.size}`
         submissions.set(key, job_id)
-        previews.set(job_id, { ...saved, analysis_id: undefined, decision_id: undefined, definition,
+        const rows = definition.kind === "cashflow" ? [{ ...saved.rows[0], baseline_incoming: 2600, baseline_outgoing: 2500,
+          baseline: 2100, incoming: 3120, outgoing: 3000, balance: 2120 }] : saved.rows
+        previews.set(job_id, { ...saved, analysis_id: undefined, decision_id: undefined, definition, rows,
           name: "Generated preview name", headline: "Updated preview" })
         if (definition.kind === "cashflow" && cashSubmissions === 1) return route.abort()
         return route.fulfill({ json: { job_id } })
@@ -147,7 +149,7 @@ test("editing and resuming a saved preview updates the original comparison", { t
       if (jobId) {
         saves.push([request.method(), target])
         if (request.method() !== "PUT" || target !== saved.analysis_id) return route.fulfill({ status: 409, json: {} })
-        saved = { ...saved, definition: previews.get(jobId).definition, headline: "Updated saved results" }
+        saved = { ...saved, definition: previews.get(jobId).definition, rows: previews.get(jobId).rows, headline: "Updated saved results" }
         return route.fulfill({ json: saved })
       }
       const job_id = path.split("/").at(-1)
@@ -169,9 +171,16 @@ test("editing and resuming a saved preview updates the original comparison", { t
       saved = { analysis_id: savedId, name, created_at: "2026-02-01", generated_at: "2026-02-01", definition, headline: "Original saved results",
         source_labels: { 1: "Online sales", 2: "Store costs" },
         next_action: "", limitations: [], rows: [{ name: "Business", ready: true, issues: [], return_per_dollar: null, money_left: null, revenue: null, costs: null }],
-        ...(isCash ? { period: dateRange, highlights: [], chart: null, columns: [] } : {}) }
+        ...(isCash ? { period: dateRange, highlights: [], chart: null, columns: [],
+          rows: [{ name: "2026-12-03", ready: true, issues: [], baseline: 2100, incoming: 3120, outgoing: 3000, balance: 2120 }] } : {}) }
       const jobId = `preview-${previews.size}`
       await page.goto(`${base}/business-analysis/${slug}?comparison=${savedId}`)
+      const resultsTable = page.getByRole("table", { name })
+      if (isCash) {
+        await resultsTable.getByText("Not saved", { exact: true }).last().waitFor()
+        assert.equal(await resultsTable.getByText("Not saved", { exact: true }).count(), 2)
+        assert.equal(await resultsTable.getByRole("cell", { name: "CA$2,100.00", exact: true }).count(), 1)
+      }
       await page.getByRole("button", { name: "Create decision", exact: true }).click()
       const form = page.getByRole("form", { name: "Decision action" })
       const outcome = form.getByLabel("Outcome metric")
@@ -199,7 +208,7 @@ test("editing and resuming a saved preview updates the original comparison", { t
       const selection = page.getByRole("combobox", { name: "Saved comparison" })
       const assertSelected = async () => assert.match(await selection.inputValue(), new RegExp(name))
       await assertSelected()
-      await page.getByLabel(isCash ? "Cash available at the start" : "To", { exact: true }).fill(isCash ? "200" : "2026-02-02")
+      await page.getByLabel(isCash ? "Cash available at the start" : "To", { exact: true }).fill(isCash ? "2000" : "2026-02-02")
       await page.getByRole("checkbox").last().check()
       await page.getByRole("button", { name: isCash ? "Preview cash plan" : "Compare results" }).click()
       await page.getByRole("button", { name: "Save changes" }).waitFor()
@@ -216,7 +225,15 @@ test("editing and resuming a saved preview updates the original comparison", { t
       assert.deepEqual(saves.at(-1), ["PUT", savedId])
       assert.ok(page.url().endsWith(`?comparison=${savedId}`))
       assert.equal(await page.getByRole("link", { name: "Open decision" }).getAttribute("href"), "/decisions/42")
-      assert.equal(isCash ? saved.definition.opening_balance : saved.definition.date_range.end, isCash ? 200 : "2026-02-02")
+      assert.equal(isCash ? saved.definition.opening_balance : saved.definition.date_range.end, isCash ? 2000 : "2026-02-02")
+      if (isCash) {
+        for (const group of ["Original schedule", "With adjustments"]) {
+          assert.equal(await resultsTable.getByRole("columnheader", { name: group, exact: true }).getAttribute("colspan"), "3")
+        }
+        assert.deepEqual((await resultsTable.locator("tbody tr").first().getByRole("cell").allTextContents()).slice(0, 6),
+          ["CA$2,600.00", "CA$2,500.00", "CA$2,100.00", "CA$3,120.00", "CA$3,000.00", "CA$2,120.00"])
+        assert.equal(await page.getByText("Starting cash for both:", { exact: false }).innerText(), "Starting cash for both: CA$2,000.00")
+      }
       await page.getByRole("button", { name: "New comparison" }).click()
       assert.equal(new URL(page.url()).search, "")
     }
