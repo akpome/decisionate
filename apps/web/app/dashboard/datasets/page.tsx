@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
 import { Link2, Plug, Plus, RefreshCw, Upload, X } from "lucide-react"
@@ -9,11 +9,15 @@ import { ConnectionPullWidget } from "@/features/datasets/components/connection-
 import { CsvUpload, DatasetUploadNotice, isDatasetUploadBusy, type DatasetUploadStatus } from "@/features/datasets/components/csv-upload"
 import { SignedUrlImport } from "@/features/datasets/components/signed-url-import"
 import { DatasetList } from "@/features/datasets/components/dataset-list"
+import { SampleDatasets } from "@/features/datasets/components/sample-datasets"
+import { canImportSample, getSampleFile, sampleWorkspaceFilename, type SampleFile } from "@/features/datasets/lib/sample-files"
 import { DashboardPageHeader } from "@/features/dashboard/components/dashboard-page-header"
 import {
   getDataSourceConnections,
   getDatasetSources,
   getDatasets,
+  uploadDataset,
+  waitForDataIngestionJob,
   type DataSourceConnection,
   type DatasetSourceOption,
   type DatasetSummary,
@@ -28,6 +32,7 @@ import {
   WorkspaceAccessNotice,
 } from "@/features/dashboard/components/workspace-access-notice"
 import { useDecisionateText } from "@/app/use-decisionate-language"
+import { getActiveWorkspaceId } from "@/lib/workspace-context"
 
 function getErrorMessage(
   error: unknown,
@@ -51,6 +56,7 @@ export default function DatasetsPage() {
     useState("")
   const [loadingDatasets, setLoadingDatasets] =
     useState(true)
+  const [datasetScope, setDatasetScope] = useState("")
   const [sourceError, setSourceError] =
     useState("")
   const [connectionError, setConnectionError] =
@@ -60,6 +66,7 @@ export default function DatasetsPage() {
   const [showImportTools, setShowImportTools] = useState(false)
   const [importMode, setImportMode] = useState("file")
   const [fileUploads, setFileUploads] = useState<Record<string, DatasetUploadStatus>>({})
+  const sampleImports = useRef(new Set<string>())
 
   const { user } = useUser()
   const {
@@ -76,6 +83,7 @@ export default function DatasetsPage() {
 
   const uploadScope = JSON.stringify([user?.id, activeWorkspaceId])
   const uploadStatus = fileUploads[uploadScope] ?? null
+  const waitingForDatasets = loadingDatasets || datasetScope !== uploadScope
 
   function updateUploadStatus(status: DatasetUploadStatus | null) {
     setFileUploads(current => {
@@ -87,7 +95,7 @@ export default function DatasetsPage() {
   }
 
   async function loadDatasets() {
-    if (!user?.id) return
+    if (!user?.id || getActiveWorkspaceId(user.id) !== activeWorkspaceId) return
 
     setLoadingDatasets(true)
 
@@ -99,17 +107,52 @@ export default function DatasetsPage() {
           user.primaryEmailAddress?.emailAddress
         )
 
-      setDatasets(data)
-      setDatasetError("")
+      if (getActiveWorkspaceId(user.id) === activeWorkspaceId) {
+        setDatasets(data)
+        setDatasetError("")
+      }
     } catch (error) {
-      setDatasetError(
-        getErrorMessage(
-          error,
-          "Could not load datasets."
+      if (getActiveWorkspaceId(user.id) === activeWorkspaceId) {
+        setDatasetError(
+          getErrorMessage(error, "Could not load datasets.")
         )
-      )
+      }
     } finally {
-      setLoadingDatasets(false)
+      if (getActiveWorkspaceId(user.id) === activeWorkspaceId) {
+        setDatasetScope(uploadScope)
+        setLoadingDatasets(false)
+      }
+    }
+  }
+
+  async function addSample(sample: SampleFile) {
+    if (!user?.id || getActiveWorkspaceId(user.id) !== activeWorkspaceId || !canConfigureWorkspace ||
+        !canImportSample(sample) || waitingForDatasets || datasetError || isDatasetUploadBusy(uploadStatus) ||
+        sampleImports.current.has(uploadScope)) return
+
+    const now = new Date()
+    const fileName = sampleWorkspaceFilename(sample, now)
+    if (datasets.some(dataset => dataset.file_name === fileName)) return
+
+    sampleImports.current.add(uploadScope)
+    updateUploadStatus({ phase: "uploading", fileName })
+    try {
+      const file = await getSampleFile(sample, now, fileName)
+      if (getActiveWorkspaceId(user.id) !== activeWorkspaceId) {
+        updateUploadStatus(null)
+        return
+      }
+      const queued = await uploadDataset(file, user.id, activeWorkspaceId)
+      updateUploadStatus({ phase: "processing", fileName })
+      if (!queued.job_id) throw new Error(t("The sample import could not be confirmed."))
+      const job = await waitForDataIngestionJob(queued.job_id, user.id, activeWorkspaceId)
+      if (job.status !== "succeeded") throw new Error(t("No dataset was created from this sample."))
+      await loadDatasets()
+      updateUploadStatus(null)
+    } catch (error) {
+      updateUploadStatus({ phase: "error", fileName, message: getErrorMessage(error, t("Could not add the sample dataset.")) })
+    } finally {
+      sampleImports.current.delete(uploadScope)
     }
   }
 
@@ -150,6 +193,7 @@ export default function DatasetsPage() {
         )
       }
 
+      setDatasetScope(uploadScope)
       setLoadingDatasets(false)
 
     }
@@ -164,6 +208,7 @@ export default function DatasetsPage() {
     user?.primaryEmailAddress?.emailAddress,
     activeWorkspaceId,
     initialDataRetryKey,
+    uploadScope,
     workspaceVersion,
   ])
 
@@ -341,8 +386,16 @@ export default function DatasetsPage() {
         </section>
       )}
 
+      <SampleDatasets
+        datasets={waitingForDatasets ? [] : datasets}
+        canAdd={canConfigureWorkspace}
+        busy={waitingForDatasets || Boolean(datasetError) || isDatasetUploadBusy(uploadStatus)}
+        addingFile={isDatasetUploadBusy(uploadStatus) ? uploadStatus?.fileName : undefined}
+        onAdd={addSample}
+      />
+
       <section aria-label={t("Saved Datasets")}>
-        {loadingDatasets ? (
+        {waitingForDatasets ? (
           <div role="status" aria-live="polite" aria-busy="true" className="space-y-3">
             <span className="sr-only">{t("Loading datasets...")}</span>
             <div aria-hidden="true" className="h-16 animate-pulse rounded-lg bg-gray-200/60" />

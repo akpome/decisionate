@@ -1,5 +1,5 @@
 {
-  "assetBase": "/practice-library/v1/",
+  "assetBase": "/practice-library/v2/",
   "mondayAnchor": "2026-11-30",
   "guides": [
     {
@@ -16,7 +16,12 @@
       "slides": "decisionate-storefront.pptx",
       "slideCount": 5,
       "samples": "decisionate-storefront-samples.zip",
-      "sampleCount": 4
+      "files": [
+        "square-store-daily.csv",
+        "google-business-profile.csv",
+        "lightspeed-r-lake-orders.csv",
+        "lightspeed-x-north-orders.csv"
+      ]
     },
     {
       "id": "commerce",
@@ -25,7 +30,15 @@
       "slides": "decisionate-commerce.pptx",
       "slideCount": 4,
       "samples": "decisionate-commerce-samples.zip",
-      "sampleCount": 7
+      "files": [
+        "shopify-daily.csv",
+        "woocommerce-daily.csv",
+        "search-console-daily.csv",
+        "google-analytics-daily.csv",
+        "meta-ads-daily.csv",
+        "google-ads-daily.csv",
+        "sales-by-channel.csv"
+      ]
     },
     {
       "id": "customers",
@@ -34,7 +47,13 @@
       "slides": "decisionate-customers.pptx",
       "slideCount": 4,
       "samples": "decisionate-customers-samples.zip",
-      "sampleCount": 5
+      "files": [
+        "square-customer-purchases.csv",
+        "hubspot-enquiry-cohorts.csv",
+        "salesforce-referral-cohorts.csv",
+        "square-product-lines.csv",
+        "shopify-product-lines.csv"
+      ]
     },
     {
       "id": "finance",
@@ -43,7 +62,14 @@
       "slides": "decisionate-finance.pptx",
       "slideCount": 4,
       "samples": "decisionate-finance-samples.zip",
-      "sampleCount": 6
+      "files": [
+        "quickbooks-product-margin.csv",
+        "freshbooks-expected-receipts.csv",
+        "sage-expected-bills.csv",
+        "xero-cash-schedule.csv",
+        "zoho-books-receipts.csv",
+        "stripe-payments.csv"
+      ]
     },
     {
       "id": "planning",
@@ -64,7 +90,17 @@
       "slides": "decisionate-source-formats.pptx",
       "slideCount": 9,
       "samples": "decisionate-source-formats-samples.zip",
-      "sampleCount": 9
+      "files": [
+        "restaurant-k-format-example.csv",
+        "restaurant-o-format-example.csv",
+        "service-tickets.csv",
+        "service-tickets.xlsx",
+        "service-tickets.parquet",
+        "service-tickets.json",
+        "postgresql.sql",
+        "mysql.sql",
+        "sql-server.sql"
+      ]
     }
   ],
   "sources": {

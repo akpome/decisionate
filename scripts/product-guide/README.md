@@ -1,9 +1,9 @@
 # Practice library releases
 
-The Help & Support practice library contains public, synthetic teaching
-materials. This deliberately uses versioned frontend asset storage, not workspace
-storage or customer upload APIs. The same deployment serves these files on all
-workspace hosts without customer data, signed tokens or extra configuration.
+Help & Support serves PowerPoint guides. Datasets lists the matching downloads.
+The public synthetic material lives in versioned frontend asset storage across
+workspace hosts. Add to workspace passes the selected file through the regular
+authenticated upload and ingestion queue; nothing is imported automatically.
 
 From the repository root using Python 3.12 or later:
 
@@ -26,7 +26,9 @@ kept for previously shared references. The workbook, deck and Parquet container
 metadata may vary between builds.
 
 The rolling examples move only their date fields by whole UTC weeks on
-download. The sample files have no live source identifiers or credentials.
+download or import. The imported name includes the week-ending date so a fresh
+copy can coexist with a prior week. The sample files have no live source
+identifiers or credentials.
 The database scripts should be loaded only into an empty test database; the
 connector itself uses the separate read-only SELECT provided in the script.
 The Lightspeed K/O files are export-style examples, not promises of live

@@ -57,18 +57,23 @@ read every section, even when your particular question has no reviewed answer.
 
 ## Download the PowerPoint guides and practice data
 
-Open Help & Support, then Practice library. Download Decisionate product guide
-to choose an exercise. Open Guided exercises and sample files for the matching
-PowerPoint and datasets. Unzip a sample pack and upload the files named in the
-exercise to Datasets. The slides list the date fields, measures and filters to
-select; each pack also has a file inventory.
+Open Help & Support > PowerPoint guides for the complete Decisionate product
+guide or a chapter. Each guide links to Datasets > Sample datasets and names
+the files, date fields, measures and filters for its exercises.
+
+In [Datasets](/datasets), expand Sample datasets and choose the matching topic.
+Select Add to workspace next to a file to import it into the active workspace.
+When it appears under Saved Datasets, it is ready to select in a tool.
+Download copies the file to your device instead; use Download ZIP for the whole
+topic pack where available. SQL scripts are downloads only. Read-only
+workspaces can download files but cannot add them directly.
 
 Physical shops covers Google Business Profile, store dashboards, alerts,
 forecasting and a staffing comparison. Online and mixed sales covers reports,
 relationships and return on spend. Customers and sales covers retention,
 conversion and entity matching. Money and cash covers profitability and cash
-scenarios. Planning and weekly review includes separate current-date downloads
-for Budget Planner and Weekly Reports so those examples have recent history.
+scenarios. Planning and weekly review refreshes dates for Budget Planner and
+Weekly Reports. Imported copies include the week-ending date in their names.
 Connections and source formats shows samples for the catalog, including
 file formats and databases. A practice sample is not a live connector.
 

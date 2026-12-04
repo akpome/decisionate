@@ -10,10 +10,10 @@ GUIDES = {
                 ("Run an online or mixed business", "Open Online and mixed sales for cross-dataset reports, timing and returns on spend."),
                 ("Run a service business", "Open Customers and sales for repeat purchases, enquiry-to-sale conversion and matching products across systems."),
                 ("Plan ahead", "Open Money and cash or Planning and weekly review to compare product margins, payment dates, spending options and weekly targets."),
-            ], "Go to Help & Support > Practice library for all slides and sample files."),
+            ], "Find the guides in Help & Support and the sample files in Datasets > Sample datasets."),
             ("Load only the files you need", [
-                ("Download a sample pack", "Unzip it. Each exercise names the exact file and the columns to use. Source names describe fictional export examples."),
-                ("Open Datasets", "Choose Upload file and select one unpacked file. Wait for the import to finish before loading it in a tool."),
+                ("Find the sample file", "Open Datasets > Sample datasets, expand the matching topic, and find the file named in the exercise."),
+                ("Add it directly", "Choose Add to workspace and wait for it to appear under Saved Datasets. To keep a local copy instead, use Download or download the ZIP pack."),
                 ("Check the file before analysis", "Confirm its date column, measures, units and row totals. Dates in most examples are fixed; enter the dates listed in each exercise."),
                 ("Keep practice separate", "Use a test workspace if available. Don't combine samples with live data or email sample reports to customers. Delete imported samples from Datasets when done."),
             ], "Files are synthetic, not live credentials or connector exports. They are never added to a workspace automatically."),
@@ -139,7 +139,7 @@ GUIDES = {
         "rolling": ["service-budget-weekly.csv", "weekly-shop-targets.csv", "weekly-shop-operations.csv"],
         "slides": [
             ("Plan a different mix for a service business", [
-                ("Download the current sample", "Choose service-budget-weekly.csv in Help & Support. It has 148 weeks of fictional results and spend; the dates refresh when downloaded."),
+                ("Add the current sample", "Under Datasets > Sample datasets, choose service-budget-weekly.csv. The import refreshes its 148 weeks and adds the week-ending date to the filename."),
                 ("Set the result and options", "Open Budget Planner. Choose service_orders as the result. Add workshop_spend and partner_spend from the same file as separate options. Use date and Weekly totals for all three."),
                 ("Build the scenario", "Name the options Workshops and Partnerships. Enter CA$8,000 total, four weeks and the next Monday offered. With this sample, confirm the comparable spending and business context checks."),
                 ("Preview", "Compare the recent mix against the suggested test. Both bars use the same total budget. Save a supported preview before creating a decision."),
@@ -151,7 +151,7 @@ GUIDES = {
                 ("Estimated difference", "Read the estimated additional completed jobs and range. Check why the app may withhold a suggestion. Run a measured test; saving a plan doesn't change any spending."),
             ], "Budget Planner looks forward. Return on spend measures past recorded revenue per dollar."),
             ("Check whether the shop hit its weekly targets", [
-                ("Download weekly-shop-targets.csv", "Its last record is the last completed Sunday when downloaded. Use a fresh download if the reporting week has moved."),
+                ("Add weekly-shop-targets.csv", "Use Datasets > Sample datasets. Its last record is the latest completed Sunday. The imported name includes that date; add a fresh copy after the week changes."),
                 ("Weekly Reports > Report setup", "Select orders and net_sales from the sample. Choose At least 300 orders and At least CA$9,300, or set your own. One dataset does not need relationship analysis."),
                 ("Read the preview", "Check targets, the whole week and daily unusual changes. The example has a deliberately unusual Saturday; exact results depend on your selections."),
                 ("Test delivery with two sources", "Add weekly-shop-operations.csv and select staffing_cost as a separate metric. Save after preview. In a test workspace, find Scheduled email for recipients, testing and delivery history."),

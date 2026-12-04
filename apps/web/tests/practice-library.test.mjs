@@ -24,6 +24,8 @@ test("the published practice library has a pack or format example for every cata
   for (const { pack, file } of Object.values(library.sources)) {
     const chapter = library.guides.find(guide => guide.id === pack)
     assert.ok(chapter?.samples, pack)
+    assert.ok(chapter.files?.includes(file), file)
+    assert.ok(readFileSync(asset(file)).length > 0, file)
     // ZIP entry names are stored as plain text in its directory.
     assert.ok(readFileSync(asset(chapter.samples)).includes(Buffer.from(file)), file)
   }
@@ -34,6 +36,15 @@ test("the published practice library has a pack or format example for every cata
     for (const sample of guide.rolling ?? []) assert.ok(readFileSync(asset(sample)).length > 100)
   }
   assert.match(read("../app/dashboard/help/page.tsx"), /<PracticeLibrary\s*\/>/)
+})
+
+test("Help carries the PowerPoints and Datasets carries the sample import controls", () => {
+  const guide = read("../features/support/practice-library.tsx")
+  assert.match(guide, /chapter\.slides/)
+  assert.doesNotMatch(guide, /sampleFileUrl|chapter\.samples|getSampleFile/)
+  const datasetPage = read("../app/dashboard/datasets/page.tsx")
+  assert.match(datasetPage, /<SampleDatasets[\s\S]*?canAdd=\{canConfigureWorkspace\}[\s\S]*?onAdd=\{addSample\}/)
+  assert.match(read("../features/datasets/components/sample-datasets.tsx"), /id="sample-datasets"/)
 })
 
 test("the latest finished week is selectable even after archived exercise dates are stale", () => {

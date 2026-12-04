@@ -2001,7 +2001,8 @@
         "Can I paste an API key for diagnosis?"
       ],
       "routes": [
-        "/help"
+        "/help",
+        "/datasets"
       ],
       "sources": [
         "apps/web/app/dashboard/help/page.tsx",
@@ -2012,6 +2013,8 @@
         "apps/web/features/support/product-guidance.tsx",
         "apps/web/features/support/practice-library.tsx",
         "apps/web/features/support/practice-library.generated.json",
+        "apps/web/features/datasets/components/sample-datasets.tsx",
+        "apps/web/features/datasets/lib/sample-files.ts",
         "apps/web/features/support/workflow-guides.tsx",
         "apps/web/features/datasets/lib/metric-selection-save.ts"
       ],
@@ -2040,6 +2043,7 @@
           "Where can I download the product guide?",
           "Where can I download the PowerPoint guides?",
           "How do I use the practice library?",
+          "How do I add a sample to my workspace?",
           "Where can I get sample datasets to practice?",
           "Where can I download the Budget Planner sample data?"
         ],
@@ -2048,6 +2052,9 @@
           "How to use the support form?",
           "How do I contact support?"
         ]
+      },
+      "section_routes": {
+        "Download the PowerPoint guides and practice data": "/datasets"
       }
     },
     {

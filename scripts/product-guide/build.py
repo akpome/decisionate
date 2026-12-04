@@ -1,4 +1,4 @@
-"""Build the public Help & Support downloads from reviewed, synthetic sources."""
+"""Build the PowerPoint guides and Datasets samples from synthetic sources."""
 
 import csv
 import json
@@ -20,9 +20,10 @@ from content import GUIDES, SOURCE_FILES
 from practice_data import MONDAY_ANCHOR, samples
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "v1"
+VERSION = "v2"
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
+SAMPLES_URL = "https://app.decisionate.ca/datasets#sample-datasets"
 INK, MUTED, RULE, WHITE = "111827", "475569", "E5E7EB", "FFFFFF"
 BLUE, BLUE_TEXT, TEAL = "2563EB", "1D4ED8", "0F766E"
 WASH, CHIP = "F9FAFB", "EFF6FF"
@@ -141,7 +142,8 @@ def slide_base(deck, logo, page, section):
     label(slide, "Decisionate  /  " + section, 1.17, .40, 11.42, .30, size=14, tone=MUTED, bold=True)
     rectangle(slide, .66, .83, 12.0, .012, RULE)
     rectangle(slide, .66, 7.05, 12.0, .012, RULE)
-    label(slide, "PRODUCT GUIDE  /  SYNTHETIC PRACTICE DATA", .66, 7.17, 10, .20, size=9, tone=MUTED)
+    frame = label(slide, "DATASETS  >  SAMPLE DATASETS", .66, 7.17, 10, .20, size=9, tone=BLUE_TEXT)
+    frame.paragraphs[0].runs[0].hyperlink.address = SAMPLES_URL
     label(slide, f"{page:02}", 12.24, 7.15, .42, .23, size=11, tone=BLUE_TEXT, bold=True)
     return slide
 
@@ -152,9 +154,9 @@ def cover(deck, logo, guide):
     rectangle(slide, 1.04, 2.02, .62, .08, "14B8A6")
     label(slide, guide["title"], 1.04, 2.36, 10.94, 1.48, size=45, tone=WHITE, bold=True)
     label(slide, guide["summary"], 1.08, 4.16, 10.86, .85, size=23, tone=WHITE)
-    frame = label(slide, "Help & Support  >  Practice library", .67, 6.28, 12, .36, size=17, tone=BLUE_TEXT, bold=True)
-    frame.paragraphs[0].runs[0].hyperlink.address = "https://app.decisionate.ca/help#practice-library"
-    slide.notes_slide.notes_text_frame.text = "On any hosted portal, use that workspace's Help & Support > Practice library to download the files."
+    frame = label(slide, "Open Datasets  >  Sample datasets", .67, 6.28, 12, .36, size=17, tone=BLUE_TEXT, bold=True)
+    frame.paragraphs[0].runs[0].hyperlink.address = SAMPLES_URL
+    slide.notes_slide.notes_text_frame.text = "On a hosted portal, open Datasets > Sample datasets in that workspace to keep your imports there."
 
 
 def exercise(deck, logo, page, section, title, steps, takeaway):
@@ -179,7 +181,7 @@ def source_index(deck, logo, catalog):
             slide = slide_base(deck, logo, len(deck.slides) + 1, "Source index")
             title = GUIDES[section]["title"] if section != "source-formats" else "Files, databases and restaurant formats"
             label(slide, title, .66, 1.04, 12, .69, size=31, bold=True)
-            label(slide, "Download this sample pack in Help & Support.", .66, 1.72, 12, .32, size=16, tone=MUTED)
+            label(slide, "Find these files under Datasets > Sample datasets.", .66, 1.72, 12, .32, size=16, tone=MUTED)
             for i, item in enumerate(entries[start:start + 8]):
                 y = 2.18 + i * .49
                 rectangle(slide, .66, y, 12, .48, WASH if i % 2 == 0 else WHITE)
@@ -235,7 +237,10 @@ def main():
         if case in files_by_pack:
             archive = f"decisionate-{case}-samples.zip"
             (ASSETS / archive).write_bytes(zip_files(files_by_pack[case]))
-            entry.update(samples=archive, sampleCount=len(files_by_pack[case]) - 1)
+            sample_names = [name for name in files_by_pack[case] if name != "README.md"]
+            entry.update(samples=archive, files=sample_names)
+            for name in sample_names:
+                (ASSETS / name).write_bytes(files_by_pack[case][name])
         if "rolling" in guide:
             entry["rolling"] = guide["rolling"]
         entries.append(entry)

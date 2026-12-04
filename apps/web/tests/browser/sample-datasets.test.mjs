@@ -1,0 +1,113 @@
+import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
+import { fileURLToPath } from "node:url"
+import test from "node:test"
+import { build } from "esbuild"
+import { chromium } from "playwright-core"
+
+const web = fileURLToPath(new URL("../../", import.meta.url))
+const fixtures = {
+  "@clerk/nextjs": "const user = { id: 'owner' }; export const useUser = () => ({ user })",
+  "next/link": "export default function Link(props) { return <a {...props} /> }",
+  "@/app/use-decisionate-language": "export const useDecisionateText = () => ({ t: text => text })",
+  "@/features/datasets/components/connection-pull-widget": "export const ConnectionPullWidget = () => null",
+  "@/features/datasets/components/signed-url-import": "export const SignedUrlImport = () => null",
+  "@/features/datasets/components/dataset-list": `
+    export function DatasetList({ datasets }) {
+      return <ul>{datasets.map(row => <li key={row.id}>Saved: {row.file_name}</li>)}</ul>
+    }`,
+  "@/lib/use-workspace-access": `
+    import { useActiveWorkspace } from "@/lib/use-active-workspace"
+    export function useWorkspaceAccess() {
+      return { canConfigureWorkspace: useActiveWorkspace("owner").activeWorkspaceId === "owner", canViewConnections: false }
+    }`,
+  "@/lib/api": `
+    export const getDatasetSources = async () => []
+    export const getDataSourceConnections = async () => []
+    export const getDatasets = async (_user, workspace) => (await fetch("/fixtures/datasets?workspace=" + workspace)).json()
+    export async function uploadDataset(file, user, workspace) {
+      return (await fetch("/fixtures/upload", {
+        method: "POST", body: JSON.stringify({ user, workspace, name: file.name, csv: await file.text() })
+      })).json()
+    }
+    export const waitForDataIngestionJob = async (job, _user, workspace) =>
+      (await fetch("/fixtures/jobs/" + job + "?workspace=" + workspace)).json()
+  `,
+}
+
+test("samples import into the selected workspace, with download available in a read-only workspace", { timeout: 40_000 }, async () => {
+  const bundle = await build({
+    bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
+    stdin: { resolveDir: web, loader: "tsx", contents: `
+      import { createRoot } from "react-dom/client"
+      import DatasetsPage from "./app/dashboard/datasets/page"
+      import { setActiveWorkspaceId } from "./lib/workspace-context"
+      window.switchWorkspace = id => setActiveWorkspaceId("owner", id)
+      createRoot(document.querySelector("#root")).render(<DatasetsPage />)
+    ` },
+    plugins: [{ name: "sample-fixtures", setup(builder) {
+      builder.onResolve({ filter: /.*/ }, args => args.path in fixtures ? { path: args.path, namespace: "fixture" } : null)
+      builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ contents: fixtures[args.path], loader: "tsx", resolveDir: web }))
+    } }],
+  })
+  const library = JSON.parse(await readFile(web + "features/support/practice-library.generated.json", "utf8"))
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
+  let release
+  try {
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+    await page.clock.setFixedTime(new Date("2028-03-20T12:00:00Z"))
+    page.setDefaultTimeout(5_000)
+    const base = "https://decisionate.test"
+    const uploads = []
+    const saved = []
+    const completion = new Promise(resolve => { release = resolve })
+    await page.route(base + "/**", async route => {
+      const url = new URL(route.request().url())
+      if (url.pathname === "/fixtures.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
+      if (url.pathname === "/fixtures/datasets") return route.fulfill({ json: url.searchParams.get("workspace") === "owner" ? saved : [] })
+      if (url.pathname === "/fixtures/upload") {
+        uploads.push(route.request().postDataJSON())
+        return route.fulfill({ json: { status: "queued", job_id: uploads.length } })
+      }
+      if (url.pathname.startsWith("/fixtures/jobs/")) {
+        const id = Number(url.pathname.split("/").at(-1))
+        const upload = uploads[id - 1]
+        assert.equal(url.searchParams.get("workspace"), upload.workspace)
+        if (id === 2) await completion
+        saved.push({ id, file_name: upload.name })
+        return route.fulfill({ json: { status: "succeeded" } })
+      }
+      if (url.pathname.startsWith(library.assetBase)) {
+        return route.fulfill({ body: await readFile(web + "public" + url.pathname), contentType: "text/csv" })
+      }
+      return route.fulfill({ contentType: "text/html", body: '<meta name="viewport" content="width=device-width, initial-scale=1"><main id="root"></main><script src="/fixtures.js"></script>' })
+    })
+    await page.goto(base + "/datasets#sample-datasets")
+    await page.getByText("Sample datasets", { exact: true }).click()
+    await page.getByText("Physical shops", { exact: true }).click()
+    await page.getByRole("button", { name: "Add to workspace square-store-daily.csv" }).click()
+    await page.getByText("Saved: square-store-daily.csv", { exact: true }).waitFor()
+    assert.equal(await page.getByRole("link", { name: "Open dataset square-store-daily.csv" }).getAttribute("href"), "/datasets/1")
+    assert.deepEqual(uploads.map(({ workspace, name }) => [workspace, name]), [["owner", "square-store-daily.csv"]])
+    await page.getByText("Planning and weekly review", { exact: true }).click()
+    await Promise.all([
+      page.waitForRequest(request => request.url().includes("/fixtures/jobs/2")),
+      page.getByRole("button", { name: "Add to workspace weekly-shop-targets.csv" }).click(),
+    ])
+    assert.match(uploads[1].csv.trim().split(/\r?\n/).at(-1), /^2028-03-19,/)
+    assert.equal(uploads[1].name, "weekly-shop-targets-2028-03-19.csv")
+
+    await page.evaluate(() => window.switchWorkspace("shared"))
+    await page.getByText(/This shared workspace is read-only/).waitFor()
+    assert.equal(await page.getByRole("button", { name: /Add to workspace/ }).count(), 0)
+    assert.ok(await page.getByRole("link", { name: "Download square-store-daily.csv" }).isVisible())
+    await Promise.all([page.waitForResponse(response => response.url().includes("/fixtures/jobs/2")), release()])
+    assert.equal(await page.getByText(/^Saved:/).count(), 0)
+    await page.evaluate(() => window.switchWorkspace("owner"))
+    await page.getByText("Saved: weekly-shop-targets-2028-03-19.csv", { exact: true }).waitFor()
+    assert.equal(await page.getByRole("link", { name: "Open dataset weekly-shop-targets.csv" }).getAttribute("href"), "/datasets/2")
+  } finally {
+    release?.()
+    await browser.close()
+  }
+})
