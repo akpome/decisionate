@@ -28,11 +28,13 @@ export function ReportRelationshipFindings({ report, busy = false, updatingPair,
         const leader = explicit ? stored.direction === "a_leads_b" ? stored.metric_a : stored.metric_b : null
         const value = leader ? leader.dataset_id === finding.metric_a.dataset_id && leader.metric_key === finding.metric_a.metric_key ? "a_leads_b" : "b_leads_a" : "auto"
         const updating = busy && updatingPair === unorderedReportPairKey(pair)
-        return <li key={finding.id} className="min-w-0 border-b border-gray-100 py-3"><Finding finding={finding} grain={report.analysis_grain || report.grain || report.definition?.grain} />
-          {onDirectionChange && <label className="mt-3 block max-w-2xl text-xs text-gray-600 print:hidden"><span className="flex min-h-5 flex-wrap items-center justify-between gap-x-3"><span>Relationship direction</span>{updating && <span role="status" className="inline-flex items-center gap-1.5 text-blue-700"><LoaderCircle size={14} aria-hidden="true" className="shrink-0 animate-spin motion-reduce:animate-none" />Processing...</span>}</span><select aria-label={`Relationship direction: ${finding.metric_a.dataset_label} / ${finding.metric_a.label} and ${finding.metric_b.dataset_label} / ${finding.metric_b.label}`} value={value} disabled={busy} aria-busy={updating}
-            onChange={event => { if (!busy) onDirectionChange(pair, event.target.value as PairDirection) }} className="mt-1 h-10 w-full min-w-0 rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-950 disabled:cursor-wait disabled:bg-gray-50">
+        return <li key={finding.id} className="min-w-0 border-b border-gray-100 py-3">
+          <span className="block break-words text-sm font-semibold">{finding.metric_a.dataset_label} / {finding.metric_a.label} <span className="font-normal text-gray-500">and</span> {finding.metric_b.dataset_label} / {finding.metric_b.label}</span>
+          {onDirectionChange && <label className="relationship-direction-field mt-3 max-w-2xl print:hidden"><span className="flex min-h-5 flex-wrap items-center justify-between gap-x-3"><span>Relationship direction</span>{updating && <span role="status" className="inline-flex items-center gap-1.5 text-xs text-blue-700"><LoaderCircle size={14} aria-hidden="true" className="shrink-0 animate-spin motion-reduce:animate-none" />Processing...</span>}</span><select aria-label={`Relationship direction: ${finding.metric_a.dataset_label} / ${finding.metric_a.label} and ${finding.metric_b.dataset_label} / ${finding.metric_b.label}`} value={value} disabled={busy} aria-busy={updating}
+            onChange={event => { if (!busy) onDirectionChange(pair, event.target.value as PairDirection) }} className="h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 text-sm font-normal text-gray-950 disabled:cursor-wait disabled:bg-gray-50">
             {relationshipDirectionOptions(`${finding.metric_a.dataset_label} / ${finding.metric_a.label}`, `${finding.metric_b.dataset_label} / ${finding.metric_b.label}`, text => text).map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select></label>}
+          <Finding finding={finding} grain={report.analysis_grain || report.grain || report.definition?.grain} />
         </li>
       })}</ul>}
   </section>
@@ -126,7 +128,7 @@ function Finding({ finding, grain }: { finding: ReportFinding; grain?: string })
   const pattern = !available ? "We do not have enough matching history or variation to draw a useful conclusion yet."
     : Math.abs(finding.coefficient!) < .3 ? "These results did not show a clear pattern of moving together."
       : finding.coefficient! >= 0 ? "These results tended to rise and fall together." : "When one result rose, the other tended to fall."
-  return <><span className="block break-words text-sm font-semibold">{finding.metric_a.dataset_label} / {finding.metric_a.label} <span className="font-normal text-gray-500">and</span> {finding.metric_b.dataset_label} / {finding.metric_b.label}</span>
+  return <>
     <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-[12rem_minmax(0,1fr)]" aria-label="Correlation statistics">
       <div className="min-w-0"><dt className="text-xs text-gray-500">Correlation coefficient<span className="mt-1 block text-gray-600">How closely the metrics move together</span></dt><dd className="mt-1 font-semibold tabular-nums">{hasCoefficient ? finding.coefficient!.toFixed(2) : "Not calculated"}</dd>
       </div>

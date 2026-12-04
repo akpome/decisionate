@@ -151,6 +151,9 @@ test("pair controls offer automatic direction by default and two named overrides
   assert.doesNotMatch(html, /Earlier selected|Later selected|Test both directions|value="both"|Timing to test|Check whether/)
   assert.doesNotMatch(html, /overflow-y-|max-h-|tabindex=/)
   assert.doesNotMatch(html, /md:grid-cols/)
+  const shortcutTarget = renderToStaticMarkup(React.createElement(ReportPairDirections, { ...props, sectionRef: React.createRef() }))
+  assert.match(shortcutTarget, /<section[^>]*id="report-metric-pairs"[^>]*tabindex="-1"/)
+  assert.match(shortcutTarget, /<label class="relationship-direction-field"/)
   const selects = [], buttons = []
   function visit(node) {
     if (!node || typeof node !== "object") return
@@ -237,6 +240,9 @@ test("the builder shows timing above pairs without checkboxes and invalidates re
   assert.match(source, /const showPairDirections = definition\.pair_directions\.length > 0/)
   const settings = source.slice(source.indexOf('aria-label="Analysis settings"'), source.indexOf('id="report-report"'))
   assert.match(settings, /showPairDirections && <ReportPairDirections/)
+  assert.match(settings, /!single && relationships && showPairDirections && <button type="button" aria-controls="report-metric-pairs"/)
+  assert.ok(settings.indexOf('aria-controls="report-metric-pairs"') < settings.indexOf("report-builder-scroll"))
+  assert.match(settings, /section\.focus\(\{ preventScroll: true \}\)/)
   assert.ok(settings.indexOf("Delay to check") < settings.indexOf("Maximum delay"))
   assert.ok(settings.indexOf("Maximum delay") < settings.indexOf("<ReportPairDirections"))
   assert.ok(settings.indexOf("<ReportPairDirections") < settings.indexOf("{previewButton}"))

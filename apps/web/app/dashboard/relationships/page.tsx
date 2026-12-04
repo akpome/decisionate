@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
 import { GitCompare, LoaderCircle, RefreshCw, Save, Trash2 } from "lucide-react"
@@ -557,32 +557,30 @@ function RelationshipsWorkspace() {
 
             <fieldset disabled={busy} aria-label={t("Relationship analysis")} className="min-w-0 space-y-4 border-y border-gray-100 py-4">
               <h3 className="text-sm font-semibold">{t("Relationship analysis")}</h3>
+              <h4 className="text-sm font-medium">{t("Evaluate timing")}</h4>
+              <label className="relationship-direction-field max-w-2xl">
+                <span className="flex min-h-5 flex-wrap items-center justify-between gap-x-3"><span>{t("Relationship direction")}</span>{updatingDirection && <span aria-hidden="true" className="inline-flex items-center gap-1.5 text-xs text-blue-700"><LoaderCircle size={14} className="shrink-0 animate-spin motion-reduce:animate-none" />{t("Processing...")}</span>}</span>
+                <select
+                  aria-label={t("Relationship direction")}
+                  aria-busy={updatingDirection}
+                  value={lagMode === "automatic" ? lagDirection : "legacy_fixed"}
+                  onChange={event => changeRelationshipDirection(event.target.value)}
+                  className="h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 text-sm font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                >
+                  {relationshipDirectionOptions(
+                    `${datasets.find(item => String(item.id) === leftDatasetId)?.file_name || t("Dataset A")} / ${resolvedLeftMetric}`,
+                    `${datasets.find(item => String(item.id) === rightDatasetId)?.file_name || t("Dataset B")} / ${resolvedRightMetric}`,
+                    t,
+                  ).map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  {lagMode === "manual" && <option value="legacy_fixed">{t("Saved fixed lag")}: {lagPeriods} {t(formatPeriodUnit(period))}{Number(lagPeriods) === 1 ? "" : "s"}</option>}
+                </select>
+              </label>
+              <p className="text-xs leading-5 text-gray-600">{t("Lead means changes first. Lag is the time before the other metric changes. For example, spending may change before sales do; this does not prove the spending caused the sales.")}</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <SelectField label={t("Group by")} value={period} onChange={value => changeAnalysisSetting(() => setPeriod(value as DashboardAggregation))} options={periodOptions} />
                 <SelectField label={t("Aggregation")} value={aggregation} onChange={value => changeAnalysisSetting(() => setAggregation(value as DashboardValueAggregation))} options={aggregationOptions} />
                 <SelectField label={t("Correlation method")} value={method} onChange={value => changeAnalysisSetting(() => setMethod(value as "pearson" | "spearman"))} options={[{ value: "spearman", label: t("Spearman") }, { value: "pearson", label: t("Pearson") }]} />
                 <label className="space-y-2"><span className="text-sm font-medium text-gray-700">{t("Minimum historical observations")}</span><input type="number" min={MINIMUM_RELATIONSHIP_OBSERVATIONS} max={MAXIMUM_RELATIONSHIP_OBSERVATIONS} required value={minimumObservations} onChange={event => changeAnalysisSetting(() => setMinimumObservations(event.target.value))} className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm" /></label>
-              </div>
-              <h4 className="text-sm font-medium">{t("Evaluate timing")}</h4>
-              <p className="text-xs leading-5 text-gray-600">{t("Lead means changes first. Lag is the time before the other metric changes. For example, spending may change before sales do; this does not prove the spending caused the sales.")}</p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="space-y-2">
-                  <span className="flex min-h-5 flex-wrap items-center justify-between gap-x-3 text-sm font-medium text-gray-700"><span>{t("Relationship direction")}</span>{updatingDirection && <span aria-hidden="true" className="inline-flex items-center gap-1.5 text-xs text-blue-700"><LoaderCircle size={14} className="shrink-0 animate-spin motion-reduce:animate-none" />{t("Processing...")}</span>}</span>
-                  <select
-                    aria-label={t("Relationship direction")}
-                    aria-busy={updatingDirection}
-                    value={lagMode === "automatic" ? lagDirection : "legacy_fixed"}
-                    onChange={event => changeRelationshipDirection(event.target.value)}
-                    className="h-10 w-full min-w-0 rounded-md border border-gray-200 bg-white px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                  >
-                    {relationshipDirectionOptions(
-                      `${datasets.find(item => String(item.id) === leftDatasetId)?.file_name || t("Dataset A")} / ${resolvedLeftMetric}`,
-                      `${datasets.find(item => String(item.id) === rightDatasetId)?.file_name || t("Dataset B")} / ${resolvedRightMetric}`,
-                      t,
-                    ).map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                    {lagMode === "manual" && <option value="legacy_fixed">{t("Saved fixed lag")}: {lagPeriods} {t(formatPeriodUnit(period))}{Number(lagPeriods) === 1 ? "" : "s"}</option>}
-                  </select>
-                </label>
                 {lagMode === "automatic" && <label className="space-y-2"><span className="text-sm font-medium text-gray-700">{t("Maximum lag")}</span><input type="number" min={0} max={RELATIONSHIP_DEFAULTS.maximumLag} required value={maximumLag} onChange={event => changeAnalysisSetting(() => setMaximumLag(event.target.value))} className="h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm" /></label>}
               </div>
               <p className="text-xs leading-5 text-gray-600">{t("Maximum lag sets how far apart to compare changes, not how long a result is guaranteed to take. One period is one day, week, month or quarter, according to Group by.")}</p>
@@ -608,14 +606,16 @@ function RelationshipsWorkspace() {
 
       {result && (
         <>
-          <RelationshipResult relationship={result} />
-          <label className="block max-w-2xl space-y-2 text-sm"><span className="flex min-h-5 flex-wrap items-center justify-between gap-x-3"><span>{t("Relationship direction")}</span>{updatingDirection && <span role="status" className="inline-flex items-center gap-1.5 text-xs text-blue-700"><LoaderCircle size={14} aria-hidden="true" className="shrink-0 animate-spin motion-reduce:animate-none" />{t("Processing...")}</span>}</span>
-            <select aria-label={t("Change preview direction")} aria-busy={updatingDirection} value={result.lag_mode === "manual" ? "legacy_fixed" : result.direction_setting || lagDirection} disabled={busy}
-              onChange={event => changeRelationshipDirection(event.target.value)} className="h-10 w-full rounded-md border border-gray-200 bg-white px-3">
-              {relationshipDirectionOptions(`${result.left_dataset_name} / ${result.left.metric_column}`, `${result.right_dataset_name} / ${result.right.metric_column}`, t).map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-              {result.lag_mode === "manual" && <option value="legacy_fixed">{t("Saved fixed lag")}: {result.lag_periods}</option>}
-            </select>
-          </label>
+          <RelationshipResult relationship={result} directionControl={
+            <label className="relationship-direction-field mt-4 max-w-2xl print:hidden">
+              <span className="flex min-h-5 flex-wrap items-center justify-between gap-x-3"><span>{t("Relationship direction")}</span>{updatingDirection && <span role="status" className="inline-flex items-center gap-1.5 text-xs text-blue-700"><LoaderCircle size={14} aria-hidden="true" className="shrink-0 animate-spin motion-reduce:animate-none" />{t("Processing...")}</span>}</span>
+              <select aria-label={t("Change preview direction")} aria-busy={updatingDirection} value={result.lag_mode === "manual" ? "legacy_fixed" : result.direction_setting || lagDirection} disabled={busy}
+                onChange={event => changeRelationshipDirection(event.target.value)} className="h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 text-sm font-normal">
+                {relationshipDirectionOptions(`${result.left_dataset_name} / ${result.left.metric_column}`, `${result.right_dataset_name} / ${result.right.metric_column}`, t).map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                {result.lag_mode === "manual" && <option value="legacy_fixed">{t("Saved fixed lag")}: {result.lag_periods}</option>}
+              </select>
+            </label>
+          } />
           {!result.id && <button type="button" onClick={() => void handleSave()} disabled={busy || Boolean(issue)}
             className="inline-flex items-center gap-2 rounded-lg bg-[var(--decisionate-brand-primary)] px-4 py-2.5 text-sm font-medium text-[var(--decisionate-brand-primary-surface-text)] disabled:opacity-60">
             <Save size={16} />{t(busy && !updatingDirection ? "Saving..." : "Save relationship")}
@@ -758,9 +758,10 @@ function SelectField({
 }
 
 function RelationshipResult({
-  relationship,
+  relationship, directionControl,
 }: {
   relationship: DatasetRelationship
+  directionControl: ReactNode
 }) {
   const { t } = useDecisionateText()
   const hasScore = hasCorrelationScore(relationship)
@@ -805,6 +806,7 @@ function RelationshipResult({
         </aside>
       </div>
 
+      {directionControl}
       <p className="mt-3 text-xs leading-5 text-gray-600">{t("Correlation runs from -1 to +1. Near +1: rise and fall together. Near -1: move in opposite directions. Near 0: no clear pattern in this test. This is not a percentage, revenue earned per dollar or proof of cause.")}</p>
 
       {[relationship.left, relationship.right].map((side, index) => side.dimension_filter && <p key={index} className="mt-3 break-words text-sm text-gray-600">

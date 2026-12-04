@@ -11,9 +11,11 @@ multiple metrics, period movements, anomalies and cross-source findings.
 2. Review both Date columns. Use Dimension column and Unique values on either
    side if you want only a store, channel or other group. Check the data actually
    overlaps after filtering. Choose a grouping and aggregation that fit both metrics.
-3. Choose Preview relationship. Read the coefficient, matched observations
-   and observed delay. Keep Relationship direction on Automatic (recommended)
-   or choose the metric expected to lead and review the recalculated result.
+3. At the top of Relationship analysis, keep Relationship direction on
+   Automatic (recommended) or choose the metric expected to lead. Click Preview
+   relationship and read the coefficient, matched observations and observed delay.
+   You can change Relationship direction near the top of the preview and review
+   the recalculated result before saving.
 4. Choose Save relationship below the result to keep the setup in Saved
    relationships. Changing a dataset, metric, date column, filter or setting
    clears the old preview; preview again before saving. An opened saved

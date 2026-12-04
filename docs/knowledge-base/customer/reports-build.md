@@ -60,13 +60,14 @@ a source is joined.
    Add dataset to add at least two original datasets, then choose dated metrics,
    the date range and grouping. Both sources need usable data in matching periods.
 2. In Relationship analysis, leave Enable correlation analysis checked to
-   test relationships. Under Metric pairs, remove the pairs you don't want
-   to test and review Relationship direction for the rest. Use Automatic
+   test relationships. Click Relationship direction beside Analysis settings
+   to jump to Metric pairs. Remove the pairs you don't want to test and
+   review the direction for the rest. Use Automatic
    or choose the metric you expect to lead. Use Maximum delay under Delay to
    check to limit how far apart the report compares the metrics.
 3. Choose Preview analysis. Read each pair's correlation, observed direction
-   and delay, and check whether it had enough matched observations. Use the
-   preview's direction selector to rerun a pair in a different direction.
+   and delay, and check whether it had enough matched observations. Use
+   Relationship direction under the pair's name to rerun it in a different direction.
    Moving together does not mean one metric caused the other to change.
 
 To compare trends without testing relationships, clear Enable correlation

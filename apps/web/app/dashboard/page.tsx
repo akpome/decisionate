@@ -456,7 +456,7 @@ export default function DashboardPage() {
     canManageWorkspaceData,
     loadingWorkspaceAccess,
   } =
-    useWorkspaceAccess(userId || undefined)
+    useWorkspaceAccess(userId || undefined, { backgroundRefresh: true })
 
   const [selectedDatasetId, setSelectedDatasetId] =
     useState<number>()

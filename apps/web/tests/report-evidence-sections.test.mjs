@@ -100,6 +100,7 @@ test("direction processing stays beside the changed dropdown without hiding the 
     assert.equal(html.includes("Processing..."), processing)
     assert.match(html, /0.83/)
     assert.match(html, /2 days/)
+    assert.ok(html.indexOf("relationship-direction-field") < html.indexOf('aria-label="Correlation statistics"'))
     if (processing) assert.match(html, /motion-reduce:animate-none/)
   }
 })

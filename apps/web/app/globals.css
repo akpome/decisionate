@@ -186,6 +186,12 @@ body {
   scrollbar-width: thin;
 }
 
+.relationship-direction-field {
+  @apply block min-w-0 space-y-2 rounded-md border-l-2 px-3 py-2.5 text-sm font-semibold;
+  border-color: var(--decisionate-brand-primary-text);
+  background-color: var(--decisionate-brand-primary-soft);
+}
+
 :root[data-theme="dark"] .bg-white {
   background-color: var(--decisionate-app-surface);
 }
