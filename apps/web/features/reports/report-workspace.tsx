@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
-import { ArrowDown, CalendarDays, ChartNoAxesCombined, FileText, Link2, LoaderCircle, Play, Printer, RefreshCw, Save, Send, Share2, Square, Trash2, X } from "lucide-react"
+import { ArrowDown, CalendarDays, ChartNoAxesCombined, FileText, Link2, LoaderCircle, Play, Plus, Printer, RefreshCw, Save, Send, Share2, Square, Trash2, X } from "lucide-react"
 import { ShareEmailModal, type ShareEmailResult } from "@/features/sharing/share-email-modal"
 import { correlationRequest, getMyOrganization, getOrganizationWorkspaces, type WeeklyReportDeliveryResult } from "@/lib/api"
 import { defaultWorkspaceBrand, getWorkspaceBrand, type WorkspaceBrand } from "@/lib/workspace-brand"
@@ -88,6 +88,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   const [composingReport, setComposingReport] = useState<string | null>(null)
   const analysisSubmission = useRef(false)
   const draftName = useRef("")
+  const reportNameInput = useRef<HTMLInputElement>(null)
   const managementAction = useRef(false)
   const weeklySendRequest = useRef<string | null>(null)
   const weeklyPreviewBeforeSend = useRef<AnalysisJob | null>(null)
@@ -419,6 +420,25 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
     setCatalogBusy(true); setCatalogError(false); setNextOffset(null); setCatalogOffset(0); setCatalogSearch(search)
   }
 
+  function startNewReport() {
+    if (weekly || impactPage || busy || analysisSubmission.current || managementAction.current || openingDraft.current) return
+    const defaults = editableDefinition({ scope: initialScope, include_relationships: includeRelationships, name: draftName.current })
+    const unsaved = !report?.report_id && (Boolean(report) || reportDatasetIds.size > 0 || singleDatasetId !== null || JSON.stringify(draftDefinition) !== JSON.stringify(defaults))
+    if (unsaved && !window.confirm(t("Start a new report? Unsaved changes will be discarded."))) return
+
+    draftName.current = reportDraftName(pagePath)
+    setDefinition({ ...defaults, name: draftName.current })
+    setAddedDatasetIds([]); setSelectedDatasetId(null); setDateColumns({})
+    setReport(null); setAnalysisJob(null); setComposingReport(null)
+    setSharingContext(""); setReportSharing(null)
+    setError(""); setMessage(""); setView("explore")
+    if (single && (catalogSearch || catalogOffset || catalogError)) {
+      setCatalogBusy(true); setCatalogSearch(""); setCatalogOffset(0); setNextOffset(null); setCatalogReload(value => value + 1)
+    }
+    setCatalogError(false)
+    requestAnimationFrame(() => reportNameInput.current?.focus())
+  }
+
   async function retryDataset(dataset: CatalogDataset) {
     const signal = routeController.current?.signal
     if (!signal || signal.aborted || catalogBusy || catalogRetry.current) return
@@ -660,7 +680,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   }
 
   const reportDetails = <div className="grid min-w-0 gap-4 md:grid-cols-2">
-    <div className="min-w-0"><label htmlFor="report-name" className="block text-xs font-medium text-gray-700">Report name</label><input id="report-name" aria-describedby="report-name-hint" className={input} required maxLength={120} value={definition.name} onChange={event => edit({ name: event.target.value })} /><p id="report-name-hint" className="mt-1 text-xs text-gray-500">{t("Edit this report name to suit your analysis.")}</p></div>
+    <div className="min-w-0"><label htmlFor="report-name" className="block text-xs font-medium text-gray-700">Report name</label><input ref={reportNameInput} id="report-name" aria-describedby="report-name-hint" className={input} required maxLength={120} value={definition.name} onChange={event => edit({ name: event.target.value })} /><p id="report-name-hint" className="mt-1 text-xs text-gray-500">{t("Edit this report name to suit your analysis.")}</p></div>
     <label className="block text-xs font-medium text-gray-700">Business question (optional)<input className={input} maxLength={1000} placeholder={defaultReportQuestion(definition, weekly)} value={definition.business_question} onChange={event => edit({ business_question: event.target.value })} /></label>
   </div>
   const catalogFooter = nextOffset !== null && <button type="button" className={button} disabled={busy || catalogBusy || retryingDataset !== null} onClick={() => { setCatalogBusy(true); setCatalogError(false); setCatalogOffset(nextOffset) }}>Load more datasets</button>
@@ -712,6 +732,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
             setView(settings.current_report ? "report" : "explore")
             window.history.replaceState(null, "", pagePath)
           })
+          else if (!impactPage) startNewReport()
           return
         }
         void execute(async () => {
@@ -733,6 +754,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
         {canManage && report?.report_id && !report.weekly_current && <button type="button" className={`${button} text-red-700`} disabled={busy} title={t(impactPage ? "Delete saved assessment" : "Delete saved report")} aria-label={t(impactPage ? "Delete saved assessment" : "Delete saved report")} onClick={() => void deleteSavedReport()}><Trash2 size={16} /></button>}
       </div>}
       <div className="ml-auto flex flex-wrap gap-2">
+        {!weekly && !impactPage && <button type="button" className={button} disabled={busy || sharing} onClick={startNewReport}><Plus size={16} aria-hidden="true" />{t("New report")}</button>}
         {!weekly && !addDatasetsManually && view === "explore" && <button type="button" className={button} disabled={busy || catalogBusy || retryingDataset !== null} title="Refresh available datasets" aria-label="Refresh available datasets" onClick={refreshCatalog}>{catalogBusy ? <LoaderCircle size={16} className="animate-spin" /> : <RefreshCw size={16} />}</button>}
         {report && view === "report" && <>
           <p role="status" className="self-center text-xs text-gray-600">{report.weekly_current ? "Current weekly report" : report.report_id ? "Saved report" : "Preview only / Not saved"}</p>

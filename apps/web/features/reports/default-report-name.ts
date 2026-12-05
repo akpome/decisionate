@@ -13,8 +13,8 @@ export function isDefaultReportName(name: string) {
   return name.startsWith("Report (") && name.endsWith(")") && draftIdPattern.test(name.slice(8, -1))
 }
 
-export function reportDraftName() {
-  const url = new URL(window.location.href)
+export function reportDraftName(newReportPath?: string) {
+  const url = new URL(newReportPath ?? window.location.href, window.location.href)
   const existing = url.searchParams.get("draft")
   const identity = existing && draftIdPattern.test(existing) ? existing.toLowerCase() : crypto.randomUUID()
   if (existing !== identity) {

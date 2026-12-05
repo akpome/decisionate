@@ -1,13 +1,8 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-04",
-  "base_git_revision": "052d46f7c49051c79cb74bee7dcb3f95081f8c4a",
+  "base_git_revision": "b3db868b62a55ab79997b462284852e05cff8f00",
   "referenced_sources_modified_in_worktree": [
-    "apps/web/app/dashboard/help/page.tsx",
-    "apps/web/app/dashboard/page.tsx",
-    "apps/web/app/dashboard/relationships/page.tsx",
-    "apps/web/features/reports/report-evidence-sections.tsx",
-    "apps/web/features/reports/report-pair-directions.tsx",
     "apps/web/features/reports/report-workspace.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
@@ -240,7 +235,7 @@
     "apps/web/features/reports/report-pair-directions.tsx": "554eb696575052991f6e5ee5ccc5fb79c1ca2ec62346fb6330cd09d8feea6592",
     "apps/web/features/reports/report-takeaways.tsx": "12a3451cb69fe38670f834e7807c9e1ae468a56fdebe091809b80cd5b95029aa",
     "apps/web/features/reports/report-workflow.ts": "4ef151a9b5ed4971933c3bcee4e465ccd317b6e04d507347ce1d9532bcd75cbb",
-    "apps/web/features/reports/report-workspace.tsx": "ec4f32540966117426cbff13a2de1429d0a6436a7a625f2f71a7d9756f4fcdeb",
+    "apps/web/features/reports/report-workspace.tsx": "7370c108d6296b3cf63c3abfd1828c09c6f6e6cdb7c1635f1b92c11c80fa1347",
     "apps/web/features/reports/types.ts": "c990cfcf5c468ca0856ebaf661f5de6681871f6c8e752ad8d5a22a1e2bcfb744",
     "apps/web/features/reports/weekly-decision-update.tsx": "818e381a93883c9bd269341c36f48766ce59e4dd641295a779e1cbd2bfe74600",
     "apps/web/features/reports/weekly-intelligence.tsx": "7269eec883846e65690a66e5b40ce61399f161cfcba4706da27e490afe3a80c1",
@@ -292,7 +287,7 @@
     "customer/time-aggregation.md": "57172293cd096a908344b7e2814928e08f3840cf4219cdd9361069c4495cf1d2",
     "customer/dimension-filters.md": "eb13f59b365e29c70ac8cc074c16d9553699415207c197c7d3cb8b0ebea0b5e0",
     "customer/dashboards.md": "319e8256732ca2e4d0748c78d194e52f57ebf05ed2b1327e4604edcbb9cbd6cb",
-    "customer/reports-build.md": "7013053f7be5309b92439b4cc7d1abeb9cdcfe421fb71b756b8f31e759a2f424",
+    "customer/reports-build.md": "331482acf5b25ba8d8b55951631bbf6472d113e01c58c36e7e1bb6fd9eea9361",
     "customer/reports-read-save.md": "c2fed5005ca6f4c113ab2457c0afb8ad2c9094834cd6c862f0d786a3741bb946",
     "customer/relationship-evidence.md": "af130694d213737c887265b46259708e8fff54091e8dd3c1597195b82368b1a0",
     "customer/lag-observations.md": "45a4c5bd8c8cac9c24752eb0df885cca0a6ecbdea6de3a712845ebf972e97c21",

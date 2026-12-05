@@ -54,6 +54,11 @@ sources and their dimension filters; the remaining selections are kept. Preview
 again before saving a replacement. Dataset names are not used to decide whether
 a source is joined.
 
+To start over in either report tab, click New report beside the report actions.
+This opens Build analysis with a fresh name, no selected datasets or metrics, and
+the default settings. Save a preview first if you want to keep it. Reports already
+saved are still available under Saved reports.
+
 ## Set up relationship analysis
 
 1. Open Business Analysis > Compare metrics > Multi-dataset report. Use

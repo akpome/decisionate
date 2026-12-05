@@ -73,6 +73,21 @@ test("invalid URL draft identifiers are replaced, never inserted into a report n
   }
 })
 
+test("starting a new report replaces the previous URL and creates a new draft name", () => {
+  for (const path of ["/business-analysis", "/business-analysis/dataset"]) {
+    const form = draft(`https://decisionate.test${path}?report=saved&job=previous&dataset=1#results`)
+    const previousName = form.reportDraftName()
+    const newName = form.reportDraftName(path)
+    assert.match(newName, namePattern)
+    assert.notEqual(newName, previousName)
+    const url = new URL(form.window.location.href)
+    assert.equal(url.pathname, path)
+    assert.deepEqual([...url.searchParams.keys()], ["draft"])
+    assert.equal(url.hash, "")
+    assert.equal(draft(url.href).reportDraftName(), newName)
+  }
+})
+
 function editor({ name = draft().defaultReportName(), saved = false } = {}) {
   const ast = ts.createSourceFile("report-workspace.tsx", workspace, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   let declaration

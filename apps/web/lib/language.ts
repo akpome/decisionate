@@ -814,6 +814,8 @@ const frenchLandingTranslations: Record<string, string> = {
   "Saved reports could not be loaded.": "Les rapports enregistrés n'ont pas pu être chargés.",
   "Delete saved report": "Supprimer le rapport enregistré",
   "Edit this report name to suit your analysis.": "Modifiez le nom de ce rapport pour l'adapter à votre analyse.",
+  "New report": "Nouveau rapport",
+  "Start a new report? Unsaved changes will be discarded.": "Créer un nouveau rapport ? Les modifications non enregistrées seront perdues.",
   "Relationship directions": "Sens des relations",
   "Search metric pairs": "Rechercher des paires d'indicateurs",
   "Relationship direction": "Sens de la relation",
