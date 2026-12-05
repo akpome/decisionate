@@ -15,7 +15,7 @@ const fixtures = {
   "next/navigation": "const router = {}; export const useParams = () => ({ id: '1' }); export const useRouter = () => router",
 }
 
-test("linked dataset details open with an older metric profile and still show rows and column counts", { timeout: 20_000 }, async () => {
+test("linked dataset shows a compact overview and retains the full source table with an older metric profile", { timeout: 20_000 }, async () => {
   const bundle = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     define: { "process.env": JSON.stringify({ NEXT_PUBLIC_API_URL: `${base}/api` }) },
@@ -35,8 +35,17 @@ test("linked dataset details open with an older metric profile and still show ro
     page.setDefaultTimeout(5_000)
     const errors = []
     page.on("pageerror", error => errors.push(error.message))
-    const dataset = { id: 1, file_name: "linked-products.parquet", source_type: "entity_matching", row_count: 1, column_count: 4 }
-    const preview = { record_date: "2026-11-12", canonical_name: "Desk lamp", source_revenue: 29, metric_revenue: 29 }
+    const preview = {
+      record_date: "2026-11-12", source_dataset_id: "153", source_dataset: "store.csv", source_type: "csv", source_row: "1",
+      canonical_entity_id: "entity-1", canonical_entity_key: "sku:lamp", canonical_name: "Desk lamp", match_status: "Linked",
+      source_153__date: "2026-11-12", source_153__sku: "lamp", source_153__product_name: "Desk Lamp",
+      source_153__quantity: 2, source_153__net_sales: 29, source_153__currency: "CAD", metric_153__quantity: 2,
+      source_154__date: null, source_154__sku: null, source_154__product_name: null,
+      source_154__quantity: null, source_154__net_sales: null, source_154__currency: null, metric_154__quantity: null,
+    }
+    const columns = Object.keys(preview)
+    const metrics = ["metric_153__quantity", "metric_154__quantity"]
+    const dataset = { id: 1, file_name: "linked-products.parquet", source_type: "entity_matching", row_count: 1, column_count: columns.length }
     await page.route(`${base}/**`, route => {
       switch (new URL(route.request().url()).pathname) {
         case "/fixture.js": return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
@@ -44,13 +53,13 @@ test("linked dataset details open with an older metric profile and still show ro
         case "/api/organizations/workspaces": return route.fulfill({ json: [{ owner_user_id: "owner", role: "owner" }] })
         case "/api/datasets/": return route.fulfill({ json: [dataset] })
         case "/api/datasets/1/details": return route.fulfill({ json: {
-          ...dataset, columns: Object.keys(preview), preview: [preview],
-          selected_metric_columns: ["metric_revenue"], metrics: [{ column: "metric_revenue", total: 29, average: 29 }],
-          metric_profile: { available_metric_columns: ["metric_revenue"], recommended_metric_columns: ["metric_revenue"], fields: [
+          ...dataset, columns, preview: [preview],
+          selected_metric_columns: metrics, metrics: [{ column: metrics[0], total: 2, average: 2 }],
+          metric_profile: { available_metric_columns: metrics, recommended_metric_columns: metrics, fields: [
             { column: "record_date", role: "time", status: "available" },
             { column: "canonical_name", role: "dimension", status: "available" },
-            { column: "source_revenue", role: "technical", status: "excluded" },
-            { column: "metric_revenue", role: "metric", status: "recommended" },
+            { column: "source_153__quantity", role: "technical", status: "excluded" },
+            ...metrics.map(column => ({ column, role: "metric", status: "recommended" })),
           ] },
         } })
         default: return route.fulfill({ status: 404, json: { detail: "No fixture for this request" } })
@@ -58,8 +67,27 @@ test("linked dataset details open with an older metric profile and still show ro
     })
     await page.goto(`${base}/datasets/1`)
     await page.getByRole("heading", { name: /linked-products/ }).waitFor()
+    const table = page.getByRole("table", { name: "Preview rows for linked-products.parquet" })
+    const headers = table.getByRole("columnheader")
+    const overviewHeaders = ["Date", "Matched name", "Source", "Match status", "Quantity (source 153)", "Quantity (source 154)"]
+    await table.getByRole("cell", { name: "Desk lamp", exact: true }).waitFor()
+    assert.deepEqual(await headers.allTextContents(), overviewHeaders)
+    assert.equal(await table.getByRole("checkbox").count(), 0)
+
+    const search = page.getByRole("searchbox", { name: "Search dataset columns by name" })
+    await search.fill("quantity")
+    assert.deepEqual(await headers.allTextContents(), overviewHeaders.slice(-2))
+
+    await page.getByRole("button", { name: "Source details", exact: true }).click()
     await page.getByText(/1 dimension\(s\), 1 time field\(s\), and 1 excluded field\(s\)/).waitFor()
-    await page.getByRole("cell", { name: "Desk lamp", exact: true }).waitFor()
+    assert.deepEqual(await headers.allTextContents(), columns)
+    assert.equal(await table.getByRole("checkbox", { name: "Use metric_153__quantity as a metric" }).isChecked(), true)
+    await search.fill("net_sales")
+    assert.deepEqual(await headers.allTextContents(), ["source_153__net_sales", "source_154__net_sales"])
+    await table.getByRole("cell", { name: "29", exact: true }).waitFor()
+
+    await page.getByRole("button", { name: "Overview", exact: true }).click()
+    assert.deepEqual(await headers.allTextContents(), overviewHeaders)
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

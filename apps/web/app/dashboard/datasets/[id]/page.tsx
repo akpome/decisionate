@@ -125,6 +125,22 @@ type MetricSelectionRetry =
   | { action: "save"; columns: string[]; objective: string; restoreRecommended: boolean }
   | { action: "refresh" }
 
+const LINKED_PREVIEW_COLUMNS = new Map([
+  ["record_date", "Date"],
+  ["canonical_name", "Matched name"],
+  ["source_dataset", "Source"],
+  ["match_status", "Match status"],
+])
+
+function linkedPreviewLabel(column: string) {
+  const label = LINKED_PREVIEW_COLUMNS.get(column)
+  if (label) return label
+  const alias = /^(metric|source)_(\d+)__(.+)$/.exec(column)
+  if (!alias) return formatMetricLabel(column)
+  const [, kind, source, name] = alias
+  return `${formatMetricLabel(name)} (${kind === "source" ? "raw " : ""}source ${source})`
+}
+
 function getErrorMessage(
   error: unknown,
   fallback: string
@@ -253,6 +269,7 @@ export default function DatasetDetailsPage() {
     useState("general_business")
   const [columnSearch, setColumnSearch] =
     useState("")
+  const [showLinkedSourceDetails, setShowLinkedSourceDetails] = useState(false)
   const [savingMetricSelection, setSavingMetricSelection] =
     useState(false)
   const [metricSelectionError, setMetricSelectionError] =
@@ -323,6 +340,7 @@ export default function DatasetDetailsPage() {
       setSelectedMetricColumns([])
       setMetricObjective("general_business")
       setColumnSearch("")
+      setShowLinkedSourceDetails(false)
       setMetricSelectionError("")
       setMetricSelectionNotice("")
       setMetricSelectionRetry(null)
@@ -432,13 +450,21 @@ export default function DatasetDetailsPage() {
     (dataset?.preview?.[0]
       ? Object.keys(dataset.preview[0])
       : [])
+  const hasLinkedHistory = dataset?.source_type === "entity_matching" &&
+    previewColumns.includes("record_date") && previewColumns.includes("match_status")
+  const showLinkedOverview = hasLinkedHistory && !showLinkedSourceDetails
+  const columnsInView = showLinkedOverview
+    ? [...new Set([...LINKED_PREVIEW_COLUMNS.keys(), ...getSelectedMetricColumns(dataset)])]
+        .filter(column => previewColumns.includes(column))
+    : previewColumns
+  const previewLabel = showLinkedOverview ? linkedPreviewLabel : (column: string) => column
   const normalizedColumnSearch =
     columnSearch.trim().toLowerCase()
   const visiblePreviewColumns = normalizedColumnSearch
-    ? previewColumns.filter(column =>
-      column.toLowerCase().includes(normalizedColumnSearch)
+    ? columnsInView.filter(column =>
+      previewLabel(column).toLowerCase().includes(normalizedColumnSearch)
     )
-    : previewColumns
+    : columnsInView
   const profile = dataset?.metric_profile
   const profileFields = profile?.fields ?? []
   const dimensionColumns = profile?.dimension_columns ?? profileFields.filter(field => field.role === "dimension").map(field => field.column)
@@ -506,6 +532,7 @@ export default function DatasetDetailsPage() {
     dataset?.file_name,
     dataset?.preview?.length,
     previewColumnSignature,
+    showLinkedOverview,
   ])
 
   useEffect(() => {
@@ -1029,6 +1056,25 @@ export default function DatasetDetailsPage() {
               <h2 className="text-xl font-semibold">
                 Dataset Preview
               </h2>
+              {hasLinkedHistory && (
+                <div role="group" aria-label="Linked dataset view" className="inline-flex rounded-md border border-gray-200 bg-white p-0.5">
+                  {([false, true] as const).map(detailsView => (
+                    <button
+                      key={String(detailsView)}
+                      type="button"
+                      aria-pressed={showLinkedSourceDetails === detailsView}
+                      onClick={() => {
+                        if (showLinkedSourceDetails === detailsView) return
+                        setShowLinkedSourceDetails(detailsView)
+                        setColumnSearch("")
+                      }}
+                      className={`h-9 rounded px-3 text-sm ${showLinkedSourceDetails === detailsView ? "bg-blue-50 font-medium text-blue-700" : "text-gray-700 hover:bg-gray-50"}`}
+                    >
+                      {detailsView ? "Source details" : "Overview"}
+                    </button>
+                  ))}
+                </div>
+              )}
               <label className="block w-full sm:w-64">
                 <span className="sr-only">
                   Search columns
@@ -1045,12 +1091,12 @@ export default function DatasetDetailsPage() {
                 />
               </label>
             </div>
-            {!showCuratedPicker && <p className="mt-1 max-w-2xl text-sm text-gray-500">
+            {!showLinkedOverview && !showCuratedPicker && <p className="mt-1 max-w-2xl text-sm text-gray-500">
               Decisionate recommends business metrics automatically; use the table checkboxes to choose any columns for metric calculations.
             </p>}
           </div>
 
-          {canManageWorkspaceData && !showCuratedPicker && (
+          {canManageWorkspaceData && !showLinkedOverview && !showCuratedPicker && (
             <div className="flex shrink-0 flex-wrap justify-end gap-2">
               <button
                 type="button"
@@ -1088,7 +1134,7 @@ export default function DatasetDetailsPage() {
           )}
         </div>
 
-        {dataset.metric_profile && (
+        {!showLinkedOverview && dataset.metric_profile && (
           <div className="mb-4 grid gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-950 md:grid-cols-[minmax(0,220px)_1fr]">
             <label className="flex flex-col gap-1 font-medium">
               Business objective
@@ -1156,7 +1202,7 @@ export default function DatasetDetailsPage() {
           </div>
         )}
 
-        {showCuratedPicker && curatedRecommendations && <CuratedMetricPicker
+        {!showLinkedOverview && showCuratedPicker && curatedRecommendations && <CuratedMetricPicker
           recommendations={curatedRecommendations}
           selected={selectedMetricColumns}
           dimensions={[...new Set([...dimensionColumns, ...timeColumns])]}
@@ -1266,7 +1312,7 @@ export default function DatasetDetailsPage() {
                       className="border-b px-4 py-3 text-left font-medium text-gray-600"
                     >
                       <label className="flex min-w-0 items-center gap-2">
-                        {!showCuratedPicker && <input
+                        {!showLinkedOverview && !showCuratedPicker && <input
                           type="checkbox"
                           checked={selectedMetricColumnSet.has(column)}
                           disabled={
@@ -1287,7 +1333,7 @@ export default function DatasetDetailsPage() {
                           className="h-4 w-4 shrink-0 accent-blue-600"
                         />}
                         <span className="truncate">
-                          {column}
+                          {previewLabel(column)}
                         </span>
                       </label>
                     </th>
@@ -1351,7 +1397,7 @@ export default function DatasetDetailsPage() {
           </div>
         </div>
 
-        {previewColumns.length === 0 ? (
+        {!showLinkedOverview && (previewColumns.length === 0 ? (
           <p className="mt-3 text-sm text-gray-500">
             No columns are available in this dataset.
           </p>
@@ -1363,7 +1409,7 @@ export default function DatasetDetailsPage() {
           <p className="mt-3 text-sm text-gray-500">
             Recommended metrics are used by default. Select or unselect any source column with the table checkboxes.
           </p>
-        )}
+        ))}
       </div>
     </div>
   )

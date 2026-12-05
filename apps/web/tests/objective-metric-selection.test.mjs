@@ -42,8 +42,9 @@ test("failed objective saves do not relabel the previous selection as the new ob
   await assert.rejects(loaded.exports.handleObjectiveChange("cash_flow"), /offline/)
 })
 
-test("the business objective remains available with either metric picker", () => {
-  const start = source.indexOf('{dataset.metric_profile && (')
+test("the business objective remains available with either metric picker in the editing view", () => {
+  const start = source.indexOf('{!showLinkedOverview && dataset.metric_profile && (')
+  assert.ok(start >= 0)
   const objectivePanel = source.slice(start, source.indexOf('Recommended:', start))
   assert.match(objectivePanel, /Business objective/)
   assert.match(objectivePanel, /handleObjectiveChange\(event.target.value\)/)
