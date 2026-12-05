@@ -5,7 +5,9 @@ Analysis. For example, Return on spend compares recorded past revenue per dollar
 Compare metrics explores whether changes in spend and orders move together.
 They answer different questions. Do not compare raw spend amounts and order
 counts as equivalent units. The checklist below is for a multi-dataset comparison;
-Customer retention and Sales conversion each use one dataset. Cash flow planning
+Sales conversion uses one dataset. Customer retention can use one purchase
+dataset or a saved match across sources. Product sales uses linked products
+and equivalent sales measures. Cash flow planning
 accepts one payment schedule or separate schedules for incoming and outgoing payments.
 
 ## First analysis checklist

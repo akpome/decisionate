@@ -112,7 +112,8 @@ test("Business impact shares the desktop tools and mobile selector with a single
   assert.match(html, /href="\/business-analysis\/impact" aria-current="page"/)
   assert.equal((html.match(/aria-current="page"/g) || []).length, 1)
   assert.match(html, /<option value="impact" selected="">Business impact<\/option>/)
-  assert.equal((html.match(/<option /g) || []).length, 7)
+  assert.equal((html.match(/<option /g) || []).length, 8)
+  assert.match(html, /href="\/business-analysis\/product-sales"/)
   const selector = tree.props.children[0].props.children[1]
   selector.props.onChange({ target: { value: "metrics" } })
   assert.equal(destination, "/business-analysis")

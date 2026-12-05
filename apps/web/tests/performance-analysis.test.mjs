@@ -17,14 +17,14 @@ test("historical comparisons remain within Business Analysis without more sideba
   assert.equal(performancePath("profit"), "/business-analysis/profitability")
   const nav = read("../features/reports/analysis-tools.tsx")
   assert.ok(nav.includes("Compare metrics"))
-  assert.deepEqual(Object.values(toolLabels).sort(), ["Cash flow planning", "Customer retention", "Profitability", "Return on spend", "Sales conversion"])
+  assert.deepEqual(Object.values(toolLabels).sort(), ["Cash flow planning", "Customer retention", "Product sales", "Profitability", "Return on spend", "Sales conversion"])
   assert.match(nav, /Analysis tool<select/)
   assert.match(nav, /lg:hidden/)
   assert.match(read("../features/reports/report-workspace.tsx"), /!weekly && <AnalysisTools active=\{impactPage \? "impact" : "metrics"\}/)
   assert.doesNotMatch(read("../app/dashboard/dashboard-shell.tsx"), /label: "Return on spend"|label: "Profitability"/)
 })
 
-test("all five tools have their own routes and explicit input checks", () => {
+test("growth comparisons have their own routes and explicit input checks", () => {
   for (const kind of ["retention", "conversion", "cashflow"]) {
     assert.match(performancePath(kind), /^\/business-analysis\//)
     const value = newPerformance(kind)
@@ -43,6 +43,20 @@ test("all five tools have their own routes and explicit input checks", () => {
     value.amounts_confirmed = true
     assert.equal(missingSetup(value), "")
   }
+})
+
+test("linked comparisons require a chosen sales measure or a purchase ID per source", () => {
+  const sales = newPerformance("product_sales")
+  Object.assign(sales, { source: { dataset_id: 3, date_column: "record_date" }, date_range: { start: "2025-01-01", end: "2025-04-30" }, amounts_confirmed: true })
+  assert.equal(performancePath(sales.kind), "/business-analysis/product-sales")
+  assert.match(missingSetup(sales), /combined sales measure/)
+  sales.total_name = "Units sold"
+  assert.equal(missingSetup(sales), "")
+  const retention = { ...newPerformance("retention"), source: sales.source, date_range: sales.date_range, amounts_confirmed: true,
+    linked_order_columns: { 1: "source_1__order_id", 2: "" } }
+  assert.match(missingSetup(retention), /each linked source/)
+  retention.linked_order_columns[2] = "source_2__purchase_id"
+  assert.equal(missingSetup(retention), "")
 })
 
 test("retention IDs, sales steps and cash directions cannot reuse ambiguous columns", () => {

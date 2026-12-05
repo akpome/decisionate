@@ -8,7 +8,7 @@ import { AmountChoice, AmountSources, command, DatasetChoice, field, GroupChoice
 import { scheduledAmount, type AmountSelection, type CashFlowDefinition, type GrowthDefinition, type RecordSource } from "./types"
 
 export function GrowthSetup({ definition: value, onChange, context }: {
-  definition: GrowthDefinition; onChange: (value: GrowthDefinition) => void; context: SourceContext
+  definition: Exclude<GrowthDefinition, { kind: "product_sales" }>; onChange: (value: GrowthDefinition) => void; context: SourceContext
 }) {
   const separateCash = value.kind === "cashflow" && Boolean(value.outgoing_source)
   const { dataset, error, retry } = useAmountDataset(value.kind === "retention" || separateCash ? 0 : value.source.dataset_id, context)
@@ -129,6 +129,8 @@ function ScheduledPayments({ definition, outgoingSource, context, onChange }: {
 }
 
 export function GrowthConfirmation({ definition }: { definition: GrowthDefinition }) {
+  if (definition.kind === "product_sales") return <>These sources use the same sales measure, cover the selected dates, and do not count the same sale twice.</>
+  if (definition.kind === "retention" && definition.linked_order_columns) return <>These sources cover the selected dates and contain completed purchases. Each purchase is recorded in only one source.</>
   if (definition.kind === "retention") return <>These records contain completed purchases with stable customer and purchase IDs. Cancelled purchases and duplicate exports have been excluded.</>
   if (definition.kind === "conversion") return <>Each step counts the same group of people or opportunities, once per step, in the order shown. The records cover these dates and use the same follow-up window.</>
   return <>These records include all expected incoming and outgoing payments for this period, in {definition.currency}. No payment is counted twice across sources. Starting cash excludes these future payments. Blank amounts have been replaced with explicit zeros where appropriate.</>

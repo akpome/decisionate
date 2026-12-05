@@ -454,6 +454,26 @@ class PerformanceRoutesTests(unittest.TestCase):
             cleanup_workspace(db, "owner"); db.commit()
             self.assertEqual(db.query(PerformanceAnalysis).count(), 0)
 
+    def test_linked_product_preview_can_be_saved_reopened_and_listed(self):
+        from app.infrastructure import analysis_worker
+        from tests.test_linked_business_analysis import product_data, product_setup
+
+        dataset, frame = product_data()[3]
+        with self.sessions() as db:
+            db.add(Dataset(id=3, user_id="owner", workspace_id="owner", file_name=dataset.file_name,
+                file_path="linked.parquet", source_type=dataset.source_type, source_config=dataset.source_config,
+                row_count=len(frame), column_count=len(frame.columns)))
+            db.commit()
+        job = self.preview(product_setup())
+        with patch.object(analysis_worker, "SessionLocal", self.sessions), patch("app.modules.performance.service.load_dataframe_from_dataset", return_value=frame):
+            analysis_worker.execute_job(job)
+        saved = self.client.post(f"/api/v2/performance-analyses/jobs/{job}/save")
+        self.assertEqual(saved.status_code, 201, saved.text)
+        record = saved.json()
+        self.assertEqual(record["product_sales"]["products"][0]["total"], 8)
+        self.assertEqual(self.client.get(f"/api/v2/performance-analyses/{record['analysis_id']}").json(), record)
+        self.assertEqual(self.client.get("/api/v2/performance-analyses?kind=product_sales").json()["analyses"][0]["analysis_id"], record["analysis_id"])
+
     def test_saved_evidence_creates_only_one_decision_and_retains_filters(self):
         from unittest.mock import AsyncMock
         from app.modules.decisions.models import Decision

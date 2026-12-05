@@ -13,6 +13,7 @@ async function sourceBundle(workspace = false) {
     "@/app/use-decisionate-language": "export const useDecisionateText = () => ({ t: value => value })",
     "@/lib/api": `
       export class ApiError extends Error {}
+      export const getDatasets = async () => fetch("/linked-fixture-data").then(response => response.json())
       export const getDatasetDimensions = async () => ({ columns: [], values: [], next_offset: null })
       export const getDatasetJoinMetadata = async () => ({ datasets: [] })
       export async function correlationRequest(user, path, init) {
@@ -35,7 +36,7 @@ async function sourceBundle(workspace = false) {
     stdin: { resolveDir: web, loader: "tsx", contents: workspace ? `
       import { createRoot } from "react-dom/client";
       import { PerformanceWorkspace } from "./features/performance/performance-workspace";
-      const kind = { returns: "return", profitability: "profit", "cash-flow": "cashflow" }[location.pathname.split("/").at(-1)];
+      const kind = { returns: "return", profitability: "profit", "cash-flow": "cashflow", "product-sales": "product_sales", retention: "retention" }[location.pathname.split("/").at(-1)];
       createRoot(document.querySelector("#root")).render(<PerformanceWorkspace kind={kind} userId="owner" canSave canManage canDecide />);
     ` : `
       import { useState } from "react";
@@ -261,4 +262,81 @@ test("editing and resuming a saved preview updates the original comparison", { t
   } finally {
     await browser.close()
   }
+})
+
+test("linked product ranking and repeat-purchase paths reuse a saved match on mobile", { timeout: 30_000 }, async () => {
+  const bundle = await sourceBundle(true)
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    page.setDefaultTimeout(6_000)
+    const base = "https://decisionate.test", api = "/performance-analyses", errors = []
+    page.on("pageerror", error => errors.push(error.message))
+    const blank = { name: "Sales comparison", generated_at: "2026-01-10", headline: "Desk lamp ranks first", next_action: "",
+      period: { start: "2026-01-01", end: "2026-01-03" }, highlights: [], columns: [], limitations: [], rows: [{ name: "Desk lamp", ready: true, issues: [] }] }
+    let preview, saved
+    await page.route(`${base}/**`, route => {
+      const path = new URL(route.request().url()).pathname
+      if (path === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle })
+      if (path === "/linked-fixture-data") return route.fulfill({ json: [
+        { id: 1, file_name: "Store" }, { id: 2, file_name: "Website" },
+        ...["product", "customer"].map((entity_type, index) => ({ id: 3 + index, file_name: `Linked ${entity_type}s`, source_type: "entity_matching",
+          source_config: JSON.stringify({ entity_type, entity_history: { date_columns: { 1: "date", 2: "date" },
+            fields: [{ column: "source_1__order_id" }, { column: "source_2__purchase_id" }],
+            metric_totals: [{ name: "Units sold", unit: "count", currency: null }] } }) })),
+      ] })
+      if (path === api) return route.fulfill({ json: { analyses: [], next_offset: null } })
+      if (path === `${api}/jobs`) {
+        const definition = route.request().postDataJSON()
+        preview = { ...blank, definition, ...(definition.kind === "product_sales" ? { product_sales: { metric_name: "Units sold", currency: null, ranked_count: 1, grain: "day", warnings: [],
+          sources: [{ id: "1", name: "Store" }, { id: "2", name: "Website" }],
+          products: [{ id: "lamp", name: "Desk lamp", total: 8, source_values: { 1: 5, 2: 3 },
+            trend: [{ date: "2026-01-01", value: 5, source_values: { 1: 5 } }, { date: "2026-01-02", value: null, source_values: {} }, { date: "2026-01-03", value: 3, source_values: { 2: 3 } }],
+            records: [{ source: "Store", date: "2026-01-01", row: "17", value: 5 }] }],
+        } } : { headline: "1 of 2 customers bought again", retention_paths: [{ first: "Website", next: "Store", count: 1 }] }) }
+        return route.fulfill({ json: { job_id: "linked-preview" } })
+      }
+      if (path === `${api}/jobs/linked-preview`) return route.fulfill({ json: { job_id: "linked-preview", status: "succeeded", result: preview } })
+      if (path === `${api}/jobs/linked-preview/save`) {
+        saved = { ...preview, analysis_id: "linked-saved" }
+        return route.fulfill({ json: saved })
+      }
+      if (path === `${api}/linked-saved`) return route.fulfill({ json: saved })
+      return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
+    })
+    await page.goto(`${base}/business-analysis/product-sales?linked_dataset=3`)
+    await page.getByLabel("Rank products by").selectOption("Units sold")
+    await page.getByLabel("From", { exact: true }).fill("2026-01-01")
+    await page.getByLabel("To", { exact: true }).fill("2026-01-03")
+    await page.getByRole("checkbox", { name: /same sales measure/ }).check()
+    await page.getByRole("button", { name: "Show results" }).click()
+    await page.getByRole("button", { name: "Desk lamp" }).click()
+    const drilldown = page.getByRole("region", { name: "Sales details for Desk lamp" })
+    await drilldown.getByRole("cell", { name: "17", exact: true }).waitFor()
+    const chart = drilldown.locator("svg.recharts-surface").first()
+    await chart.waitFor()
+    const width = Number(await chart.getAttribute("width"))
+    assert.ok(width > 0 && width <= 390)
+    await drilldown.getByLabel("Trend source").selectOption("2")
+    await drilldown.getByText("2026-01-03: 3", { exact: true }).waitFor()
+    await page.getByRole("button", { name: "Save comparison" }).click()
+    await page.getByText("Saved", { exact: true }).waitFor()
+    await page.reload()
+    await page.getByRole("button", { name: "Desk lamp" }).waitFor()
+    assert.equal(saved.definition.source.dataset_id, 3)
+    await page.getByRole("button", { name: "Edit comparison" }).click()
+    await page.waitForFunction(() => document.querySelector('select:has(option[value="Units sold"])')?.value === "Units sold")
+    assert.equal(await page.getByLabel("Rank products by").inputValue(), "Units sold")
+    await page.goto(`${base}/business-analysis/retention?linked_dataset=4`)
+    await page.getByLabel("Purchase ID in Store").selectOption("source_1__order_id")
+    await page.getByLabel("Purchase ID in Website").selectOption("source_2__purchase_id")
+    await page.getByLabel("First recorded purchases from").fill("2026-01-01")
+    await page.getByLabel("History through").fill("2026-04-01")
+    await page.getByRole("checkbox", { name: /completed purchases/ }).check()
+    await page.getByRole("button", { name: "Show results" }).click()
+    const paths = page.getByRole("region", { name: "Where customers bought again" })
+    await paths.getByRole("cell", { name: "Website" }).waitFor()
+    assert.deepEqual(preview.definition.linked_order_columns, { 1: "source_1__order_id", 2: "source_2__purchase_id" })
+    assert.deepEqual(errors, [])
+  } finally { await browser.close() }
 })

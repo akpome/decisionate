@@ -75,6 +75,13 @@ export function GrowthResults({ result }: { result: GrowthResult }) {
       </table>
       </div>
     </div>}
+    {Boolean(result.retention_paths?.length) && <section className="space-y-2" aria-label="Where customers bought again">
+      <h3 className="text-sm font-semibold">Where customers bought again</h3>
+      <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+        <thead><tr className="border-b bg-gray-50"><th className="p-2">First purchase source</th><th className="p-2">Next purchase source</th><th className="p-2">Customers</th></tr></thead>
+        <tbody>{result.retention_paths?.map(path => <tr className="border-b" key={JSON.stringify([path.first, path.next])}><td className="break-words p-2">{path.first}</td><td className="break-words p-2">{path.next}</td><td className="p-2 tabular-nums">{path.count.toLocaleString()}</td></tr>)}</tbody>
+      </table></div>
+    </section>}
     <details className="border-b border-gray-200 pb-4 text-sm"><summary className="cursor-pointer py-2 font-medium">What is included</summary>
       <ul className="list-disc space-y-2 py-3 pl-5 text-gray-600">{result.limitations.map(text => <li key={text}>{text}</li>)}</ul>
       <p className="text-xs text-gray-500">Calculated {result.generated_at.slice(0, 10)}. {result.analysis_id ? "Saved comparison; source updates do not change it." : "Unsaved preview."}</p>

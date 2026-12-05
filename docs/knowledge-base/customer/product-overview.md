@@ -103,11 +103,16 @@ from the Analysis tool dropdown.
   the total costs for those same sales. Compare results shows money left and
   margin. A best seller can leave less money after fees, delivery or product
   costs. The result isn't net profit unless you've included all relevant costs.
+- [Product sales](/business-analysis/product-sales): "What sells best across
+  my locations and website?" Use linked products with an equivalent sales
+  measure. Rank by units or net sales, compare source contributions, and select
+  a product to see its trend and source rows.
 - [Customer retention](/business-analysis/retention): "Do buyers come back,
   and how soon?" Use completed purchases with dates, a customer ID and a
   purchase ID. Choose 30, 60 or 90 days, then Show results to see how many
   eligible buyers made a second purchase. Buyers without enough follow-up
-  time are too early to judge. Use the result to pick a reminder timing to test.
+  time are too early to judge. With matched customers, see which source they
+  bought from first and where they bought again.
 - [Sales conversion](/business-analysis/conversion): "Where do I lose potential
   sales?" Use counts for the same people or opportunities at each step, such
   as 100 enquiries, 70 quotes and 20 sales. Show results displays conversion

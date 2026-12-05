@@ -75,6 +75,12 @@ function EntityMatchingWorkspace() {
   const nextTotalId = useRef(0)
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("for") === "product_sales") {
+      queueMicrotask(() => setEntityType("product"))
+    }
+  }, [])
+
+  useEffect(() => {
     if (!user?.id) return
     let current = true
     void getDatasets(
@@ -710,14 +716,18 @@ function EntityMatchingWorkspace() {
           {result.warnings?.map(warning => <p key={warning} className="mb-2 text-sm text-amber-800">{warning}</p>)}
           <h2 className="text-lg font-semibold text-gray-950">{t("Saved linked history")}</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-3"><Summary label={t("Identities")} value={result.canonical_entity_count.toLocaleString()} /><Summary label={t("Rows matched across sources")} value={result.matched_row_count.toLocaleString()} /><Summary label={t("Unlinked source rows")} value={result.unmatched_row_count.toLocaleString()} /></div>
-          {result.unified_dataset_id && (
+          {result.unified_dataset_id && <div className="mt-4 flex flex-wrap gap-2">
             <Link
               href={`/datasets/${result.unified_dataset_id}`}
-              className="mt-4 inline-flex items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100"
+              className="inline-flex items-center rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium hover:bg-gray-50"
             >
               {t("Open")} {result.unified_dataset_name ?? t("unified dataset")}
             </Link>
-          )}
+            {(entityType === "customer" || result.entity_totals) && <Link
+              href={`/business-analysis/${entityType === "product" ? "product-sales" : "retention"}?linked_dataset=${result.unified_dataset_id}`}
+              className="inline-flex items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100"
+            >{t(entityType === "product" ? "Compare product sales" : "Compare repeat purchases")}</Link>}
+          </div>}
           {result.entity_totals && <div className="mt-5"><LinkedEntityTotals totals={result.entity_totals} /></div>}
           <div className="mt-5 overflow-x-auto"><table className="min-w-[32rem] w-full text-left text-sm"><thead className="border-b text-xs uppercase tracking-wide text-gray-500"><tr><th className="px-2 py-2">Canonical name</th><th className="px-2 py-2">Sources</th><th className="px-2 py-2">Rows</th><th className="px-2 py-2">Match evidence</th></tr></thead><tbody>{result.entities.map(entity => <tr key={entity.id} className="border-b last:border-0"><td className="px-2 py-3 font-medium text-gray-800">{entity.display_name || entity.canonical_key}</td><td className="px-2 py-3 text-gray-600">{entity.source_count}</td><td className="px-2 py-3 text-gray-600">{entity.match_count}</td><td className="px-2 py-3 text-gray-600">{t(entity.confirmed ? "Confirmed" : entity.source_count > 1 ? "Exact shared key" : "One source")}</td></tr>)}</tbody></table></div>
           {result.summary?.length > 0 && <details className="mt-5 border-t pt-4">

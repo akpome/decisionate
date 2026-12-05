@@ -11,7 +11,8 @@ from app.modules.correlation.schemas import DateRange
 from app.modules.datasets.services.dimension_filters import apply_dimension_filter, dimension_columns, dimension_value, DimensionFilterError
 from app.modules.datasets.services.joins import _parse_dates
 from app.modules.forecasting.services import forecast_dates_need_year
-from .growth_schemas import CashFlowDefinition, ConversionDefinition, RetentionDefinition, cash_flow_sources, references
+from .growth_schemas import CashFlowDefinition, ConversionDefinition, ProductSalesDefinition, RetentionDefinition, cash_flow_sources, references
+from .linked_analysis import matched_retention, product_sales
 from .service import amount
 
 
@@ -40,7 +41,8 @@ def highlight(label, value, format="count"):
 
 
 def calculate_growth(frames, definition):
-    title = {"retention": "Customer retention", "conversion": "Sales conversion", "cashflow": "Cash flow planning"}[definition.kind]
+    title = {"retention": "Customer retention", "conversion": "Sales conversion", "cashflow": "Cash flow planning",
+             "product_sales": "Product sales"}[definition.kind]
     start = definition.start_date if isinstance(definition, CashFlowDefinition) else definition.date_range.start
     end = start + pd.Timedelta(weeks=definition.weeks) - pd.Timedelta(days=1) if isinstance(definition, CashFlowDefinition) else definition.date_range.end
     result = {"name": f"{title}: {start} to {end}", "definition": definition.model_dump(mode="json"),
@@ -52,7 +54,9 @@ def calculate_growth(frames, definition):
         return result
     try:
         if isinstance(definition, RetentionDefinition):
-            retention(frames, definition, result)
+            (matched_retention if definition.linked_order_columns is not None else retention)(frames, definition, result)
+        elif isinstance(definition, ProductSalesDefinition):
+            product_sales(frames, definition, result)
         elif isinstance(definition, ConversionDefinition):
             conversion(frames, definition, result)
         else:

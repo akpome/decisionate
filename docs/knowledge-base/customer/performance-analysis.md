@@ -109,12 +109,42 @@ it in the Analysis tool dropdown on a smaller screen) to see money left after co
 Money left is revenue minus the selected costs, not automatically net profit.
 Missing overhead, fees and other costs are not invented or allocated for you.
 
+## How do I use Product sales?
+
+Open Business Analysis > Product sales to answer which products sell best
+across your locations or website.
+
+1. Under Linked products, choose a saved product match. To set one up, choose
+   Match product datasets. Match the same product codes (such as SKUs), select
+   each record date, and use Add a combined total to map equivalent columns
+   such as quantity and units_sold. Confirm the units and that the sources do
+   not count the same sale twice. Preview matches, confirm any uncertain groups
+   you can verify, and Save linked history. Choose Compare product sales.
+2. Under Rank products by, choose a saved measure, such as Units sold or Net
+   sales. Set From and To, confirm the coverage and check for overlap, then
+   choose Show results.
+3. The results rank products by the selected measure and show the combined
+   amount and each source's contribution. Select a product name to see its
+   trend and recent source rows. Under Trend source, switch between the combined
+   view and an individual source. No record is not the same as zero sales.
+4. Choose Save comparison. Reopen it under Saved comparisons and use Edit
+   comparison to change dates or rerun it without mapping the columns again.
+   If the original sources changed, rebuild the linked history first.
+
+The ranking checks all eligible products and displays the top 50. Products
+with incomplete amounts are not ranked; a source with no records in the date
+range blocks the comparison. Matching the product does not deduplicate sales.
+A shared purchase reference, date and matched product can flag possible overlap;
+different references do not prove the records are distinct. A net-sales ranking
+is not a profit ranking. Use Profitability to compare money left after costs.
+
 ## How do I use Customer retention?
 
 Open Business Analysis in the sidebar. Select the Customer retention tab (or
 choose it in the Analysis tool dropdown on a smaller screen) to check repeat purchases.
 
-1. Select a Purchase dataset containing completed purchases, then choose its
+1. Under Purchase records, choose One purchase dataset for the standard view.
+   Select a Purchase dataset containing completed purchases, then choose its
    Purchase date column, Customer ID column and Purchase ID column.
 2. Set First recorded purchases from and History through. Time to buy again
    gives customers 30, 60 or 90 days to make a second distinct purchase.
@@ -131,6 +161,31 @@ first-ever. Compare 30, 60 or 90 days to see how much repeat buying happened
 by each cutoff. For example, use those results to choose a reminder timing to
 test, then record it as a decision. The retention report does not pick an
 optimal send date, send reminders or predict which customers will leave.
+
+## Where did customers buy again across sources?
+
+Open Business Analysis > Customer retention. Under Purchase records, choose
+Customers matched across sources. Use this when a buyer can shop online first
+and return in-store, or visit different locations.
+
+1. Under Linked customers, choose a saved customer match. To create one, use
+   Match customer datasets in Entity Matching. Verify shared customer keys and
+   dates, then save the linked history and choose Compare repeat purchases.
+2. Choose the Purchase ID column for every source. This is an order or receipt
+   identifier, not the customer ID. Set First recorded purchases from, History
+   through, and Time to buy again (30, 60 or 90 days). Confirm the sources cover
+   the dates and each completed purchase appears only once across sources.
+3. Choose Show results. Check repeat purchases by first purchase source. Where
+   customers bought again shows the source of the first repeat purchase within
+   the window. Use Save comparison to reopen the setup or results later.
+
+The report counts purchase lines with the same purchase ID within a source
+once. When different sources have the same purchase reference, date, and
+matched customer, check for duplicate sales. Only a later date can count as a
+repeat in this view. Purchases on the same day in several sources are shown
+as ambiguous, not assigned an order. The first purchase is the first one in the
+saved history, not necessarily first-ever. Incomplete matching can make repeat
+purchases look lower. Results do not display customer identifiers.
 
 ## How do I use Sales conversion?
 

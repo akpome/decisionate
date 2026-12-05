@@ -1099,6 +1099,11 @@ export default function DatasetDetailsPage() {
         )}
       </div>
 
+      {hasLinkedHistory && (sourceDetails.config?.entity_type === "customer" || dataset.entity_totals) && <Link
+        href={`/business-analysis/${sourceDetails.config?.entity_type === "customer" ? "retention" : "product-sales"}?linked_dataset=${datasetId}`}
+        className="inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100">
+        <BarChart3 size={16} aria-hidden="true" />{sourceDetails.config?.entity_type === "customer" ? "Compare repeat purchases" : "Compare product sales"}
+      </Link>}
       {dataset.entity_totals && <LinkedEntityTotals totals={dataset.entity_totals} />}
 
       {/* Preview */}

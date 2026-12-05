@@ -108,7 +108,7 @@ def save_preview(job_id, request, db, analysis_id=None):
 
 
 @router.get("")
-def history(request: Request, kind: Literal["return", "profit", "retention", "conversion", "cashflow"], offset: int = Query(0, ge=0), db=Depends(database)):
+def history(request: Request, kind: Literal["return", "profit", "product_sales", "retention", "conversion", "cashflow"], offset: int = Query(0, ge=0), db=Depends(database)):
     user, workspace = identity(request)
     records = db.query(PerformanceAnalysis).filter_by(workspace_id=workspace, kind=kind).order_by(
         PerformanceAnalysis.created_at.desc()).offset(offset).limit(26).all()
@@ -157,6 +157,9 @@ async def create_performance_decision(analysis_id: str, payload: PerformanceDeci
         "file_name": datasets[item.dataset_id].file_name, "metric_column": item.metric_key, "label": item.metric_key}
         for item in references(definition) if getattr(item, "metric_key", None)}
     result = read_payload(analysis.snapshot)
+    if definition.kind == "product_sales":
+        # The source rows and trends stay in the saved comparison payload, not on the decision record.
+        result.pop("product_sales", None)
     outcome = (definition.items[0].revenue if isinstance(definition, PerformanceDefinition)
                and not definition.items[0].additional_revenue else None)
     outcome_id, outcome_key = (outcome.dataset_id, outcome.metric_key) if outcome else (None, None)

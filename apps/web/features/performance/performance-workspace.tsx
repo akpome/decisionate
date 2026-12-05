@@ -13,6 +13,8 @@ import { SeparateDatasetSetup, SingleDatasetSetup } from "./performance-setup"
 import { PerformanceResults } from "./performance-results"
 import { GrowthConfirmation, GrowthSetup } from "./growth-setup"
 import { GrowthResults } from "./growth-results"
+import { LinkedAnalysisSetup } from "./linked-analysis-setup"
+import { ProductSalesResults } from "./product-sales-results"
 import { decisionOutcomeOptions, isCombinedOutcome } from "./decision-outcomes"
 import { blankItem, isMoneyDefinition, itemSources, missingSetup, newPerformance, performancePath, sameDatasetLayout, toolLabels, type ToolDefinition, type ToolKind, type ToolResult as PerformanceResult, type PerformanceDefinition } from "./types"
 
@@ -30,6 +32,7 @@ function setComparisonLocation(kind: ToolKind, comparison?: string, job?: string
 const decisionExamples: Record<ToolKind, readonly [string, string]> = {
   return: ["For example, test a smaller campaign budget.", "Maintain sales per dollar spent."],
   profit: ["For example, test a new price on one product.", "Keep more of each sale after costs."],
+  product_sales: ["For example, give a top-selling product more shelf space.", "Sell more of this product without adding excess stock."],
   retention: ["For example, send a reminder after the first purchase.", "More customers return for a second purchase."],
   conversion: ["For example, simplify the checkout form.", "More shoppers who start checkout finish it."],
   cashflow: ["For example, collect overdue invoices this week.", "Keep the cash balance above our reserve."],
@@ -76,7 +79,16 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     const timer = setTimeout(() => {
       void loadHistory()
       const params = new URLSearchParams(window.location.search), savedId = params.get("comparison"), resumeId = params.get("job")
-      if (!savedId && !resumeId) return
+      if (!savedId && !resumeId) {
+        const dataset_id = Number(params.get("linked_dataset"))
+        if (dataset_id > 0 && Number.isSafeInteger(dataset_id)) {
+          const initial = newPerformance(kind)
+          const source = { dataset_id, date_column: "record_date" }
+          if (initial.kind === "product_sales") setDefinition({ ...initial, source })
+          if (initial.kind === "retention") setDefinition({ ...initial, source, customer_column: undefined, order_column: undefined, linked_order_columns: {} })
+        }
+        return
+      }
       setBusy(true); pending.current = true; setPhase("loading")
       let canResume = false
       void (async () => {
@@ -258,7 +270,13 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
           </div>
         </div>
         </> : <>
-          <GrowthSetup definition={definition} onChange={change} context={context} />
+          {definition.kind === "retention" && <div className="max-w-md"><WrappingSelect label="Purchase records" value={definition.linked_order_columns ? "linked" : "one"} options={[
+            { value: "one", label: "One purchase dataset" }, { value: "linked", label: "Customers matched across sources" },
+          ]} onChange={mode => change({ ...definition, source: { dataset_id: 0, date_column: mode === "linked" ? "record_date" : "" },
+            customer_column: undefined, order_column: undefined, linked_order_columns: mode === "linked" ? {} : undefined })} /></div>}
+          {definition.kind === "product_sales" || (definition.kind === "retention" && definition.linked_order_columns)
+            ? <LinkedAnalysisSetup value={definition} onChange={change} context={context} />
+            : <GrowthSetup definition={definition} onChange={change} context={context} />}
           <label className="flex max-w-4xl items-start gap-3 border-t border-gray-200 pt-5 text-sm leading-6"><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={definition.amounts_confirmed} onChange={event => setDefinition({ ...definition, amounts_confirmed: event.target.checked })} />
             <span><GrowthConfirmation definition={definition} /></span>
           </label>
@@ -271,7 +289,9 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
       </fieldset>
     </form>}
     {view === "results" && result && <>
-      {"highlights" in result ? <GrowthResults result={result} /> : <PerformanceResults result={result} />}
+      {"highlights" in result ? result.product_sales
+        ? <ProductSalesResults key={`${result.generated_at}:${result.analysis_id ?? "preview"}`} result={result} sales={result.product_sales} />
+        : <GrowthResults result={result} /> : <PerformanceResults result={result} />}
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <button className={command} disabled={busy} onClick={() => { change(definition, { preserveConfirmation: true }); setView("setup") }}><ArrowLeft size={16} />Edit comparison</button>
         {canSave && !result.analysis_id && result.rows.some(row => row.ready) && <button className={command} disabled={busy || !jobId} onClick={() => void action(async () => { await saveComparison() })}><Save size={16} />{savedComparison ? "Save changes" : "Save comparison"}</button>}

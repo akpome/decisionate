@@ -64,6 +64,11 @@ If you only want to compare ad spend with orders by date, use Business Analysis
    record date and approved metrics. Saving linked history makes a snapshot;
    rerun matching to include new source records.
 
+For a product ranking, use Compare product sales after saving a product match
+with a combined sales measure. Pick dates and compare each product's combined
+amount and source contributions. For customers, choose Compare repeat purchases
+and select each source's purchase ID to see where the same buyers return.
+
 Decisionate matches exact values after standardizing their format. It does not
 guess that two different spellings, names or local IDs are the same person.
 

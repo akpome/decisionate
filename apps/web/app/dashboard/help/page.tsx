@@ -97,8 +97,12 @@ const faqItems = [
     answer: "No. Ask Decisionate answers reviewed product questions and shows its sources. It does not inspect your datasets, calculate your channel winner or change settings. If it cannot confirm an answer, it says so and may suggest related questions you can try. Use Contact support for account-specific help, without sharing credentials or private records.",
   },
   {
+    question: "Which products sell best across my locations and website?",
+    answer: "Open Business Analysis > Product sales. Choose Linked products, then Rank products by a combined measure such as Units sold or Net sales. Set the dates and choose Show results. Compare the contributions from each source and select a product for its trend and source rows. To create the match, choose Match product datasets and save a combined sales measure using equivalent columns. Verify that the sources do not contain duplicate sales.",
+  },
+  {
     question: "How can I tell whether customers are coming back?",
-    answer: "Open Business Analysis and choose Customer retention. Select completed purchase records, the date, customer ID and purchase ID columns. Choose the dates and give customers 30, 60 or 90 days to return. Only customers with enough follow-up enter the repeat-purchase rate; newer customers are shown as too early to tell. The first purchase means first in the available filtered history, not necessarily first-ever. Customer identifiers are not shown in the result.",
+    answer: "Open Business Analysis and choose Customer retention. Use One purchase dataset for a single source, or Customers matched across sources to see where buyers made their next purchase. For a saved customer match, choose the purchase ID from each source. Choose the dates and give customers 30, 60 or 90 days to return. Only customers with enough follow-up enter the repeat-purchase rate. The first purchase means first in the available history, not necessarily first-ever. Customer identifiers are not shown in the result.",
   },
   {
     question: "Where are potential sales being lost?",
@@ -464,7 +468,7 @@ const referenceChapters: ReferenceChapter[] = [
         title: "Choose the right analysis tool",
         steps: [
           "Open Business Analysis. Choose a tool along the top, or use the Analysis tool dropdown on smaller screens. Each tool keeps its own setup and saved results.",
-          "Compare metrics checks trends, unusual changes and relationships. Business impact checks an existing decision. Return on spend, Profitability, Customer retention, Sales conversion and Cash flow planning answer the specific questions below.",
+          "Compare metrics checks trends, unusual changes and relationships. Business impact checks an existing decision. Product sales ranks linked products across sources. Return on spend, Profitability, Customer retention, Sales conversion and Cash flow planning answer the specific questions below.",
           "Use Budget Planner for future spending choices, Weekly Reports for recurring monitoring, and Forecasts for projected metric values. These remain separate pages in the Analysis sidebar group.",
         ],
       },

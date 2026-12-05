@@ -18,18 +18,38 @@ class RecordSource(StrictModel):
 class RetentionDefinition(StrictModel):
     kind: Literal["retention"]
     source: RecordSource
-    customer_column: str = Field(min_length=1, max_length=200)
-    order_column: str = Field(min_length=1, max_length=200)
+    customer_column: str | None = Field(default=None, min_length=1, max_length=200, exclude_if=lambda value: value is None)
+    order_column: str | None = Field(default=None, min_length=1, max_length=200, exclude_if=lambda value: value is None)
+    linked_order_columns: dict[str, str] | None = Field(default=None, min_length=2, max_length=10, exclude_if=lambda value: value is None)
     date_range: DateRange
     return_days: Literal[30, 60, 90] = 90
     amounts_confirmed: bool = False
 
     @model_validator(mode="after")
     def distinct_columns(self):
-        if len({self.customer_column, self.order_column, self.source.date_column}) != 3:
+        if self.linked_order_columns is not None:
+            if self.customer_column or self.order_column or self.source.date_column != "record_date" or self.source.dimension_filter:
+                raise ValueError("Matched customer analysis uses the saved match and record date.")
+        elif not self.customer_column or not self.order_column or len({self.customer_column, self.order_column, self.source.date_column}) != 3:
             raise ValueError("Choose different columns for the customer, purchase and purchase date.")
         if (self.date_range.end - self.date_range.start).days > 1096:
             raise ValueError("Choose up to three years of purchase history.")
+        return self
+
+
+class ProductSalesDefinition(StrictModel):
+    kind: Literal["product_sales"]
+    source: RecordSource
+    total_name: str = Field(min_length=1, max_length=80)
+    date_range: DateRange
+    amounts_confirmed: bool = False
+
+    @model_validator(mode="after")
+    def linked_dates(self):
+        if self.source.date_column != "record_date" or self.source.dimension_filter:
+            raise ValueError("Product sales uses the saved product match and record date.")
+        if (self.date_range.end - self.date_range.start).days > 1096:
+            raise ValueError("Choose up to three years of sales records.")
         return self
 
 
@@ -94,7 +114,7 @@ class CashFlowDefinition(StrictModel):
         return self
 
 
-ToolDefinition = Annotated[PerformanceDefinition | RetentionDefinition | ConversionDefinition | CashFlowDefinition, Field(discriminator="kind")]
+ToolDefinition = Annotated[PerformanceDefinition | ProductSalesDefinition | RetentionDefinition | ConversionDefinition | CashFlowDefinition, Field(discriminator="kind")]
 definition_adapter = TypeAdapter(ToolDefinition)
 
 
@@ -107,7 +127,7 @@ def cash_flow_sources(definition):
 def references(definition):
     if isinstance(definition, PerformanceDefinition):
         return selections(definition)
-    if isinstance(definition, RetentionDefinition):
+    if isinstance(definition, (RetentionDefinition, ProductSalesDefinition)):
         return [definition.source]
     if isinstance(definition, CashFlowDefinition):
         incoming, outgoing = cash_flow_sources(definition)
