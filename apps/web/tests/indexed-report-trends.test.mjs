@@ -109,7 +109,6 @@ const { MetricTrends, IndexedTrendTooltip } = load("../features/reports/report-m
   react: { ...React, useState: () => [currentScale, value => { currentScale = value }] },
   "@/app/use-decisionate-language": language,
   recharts: {
-    ResponsiveContainer: props => React.createElement(React.Fragment, null, props.children),
     LineChart: props => { recorded.charts.push(props); return React.createElement("svg", null, props.children) },
     Line: props => { recorded.lines.push(props); return React.createElement("path", { "data-indexed-line": props.name, stroke: props.stroke }) },
     ReferenceLine: props => { recorded.references.push(props); return null },

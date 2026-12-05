@@ -88,11 +88,11 @@ type MetricSelectionProfile = {
   objective: string
   recommended_metric_columns: string[]
   ambiguous_metric_columns: string[]
-  advanced_metric_columns: string[]
-  available_metric_columns: string[]
-  dimension_columns: string[]
-  time_columns: string[]
-  excluded_columns: string[]
+  advanced_metric_columns?: string[]
+  available_metric_columns?: string[]
+  dimension_columns?: string[]
+  time_columns?: string[]
+  excluded_columns?: string[]
   fields: MetricProfileField[]
 }
 
@@ -439,10 +439,15 @@ export default function DatasetDetailsPage() {
       column.toLowerCase().includes(normalizedColumnSearch)
     )
     : previewColumns
-  const profileMetricColumns = dataset?.metric_profile
+  const profile = dataset?.metric_profile
+  const profileFields = profile?.fields ?? []
+  const dimensionColumns = profile?.dimension_columns ?? profileFields.filter(field => field.role === "dimension").map(field => field.column)
+  const timeColumns = profile?.time_columns ?? profileFields.filter(field => field.role === "time").map(field => field.column)
+  const excludedColumns = profile?.excluded_columns ?? profileFields.filter(field => field.status === "excluded").map(field => field.column)
+  const profileMetricColumns = profile?.available_metric_columns
     ? [
-      ...dataset.metric_profile.available_metric_columns,
-      ...dataset.metric_profile.advanced_metric_columns,
+      ...profile.available_metric_columns,
+      ...(profile.advanced_metric_columns ?? []),
     ]
     : dataset?.numeric_columns ??
       getPreviewNumericColumns(
@@ -451,7 +456,7 @@ export default function DatasetDetailsPage() {
       )
   const numericMetricColumns = new Set(profileMetricColumns)
   const metricFieldByColumn = new Map(
-    (dataset?.metric_profile?.fields ?? []).map(field => [
+    profileFields.map(field => [
       field.column,
       field,
     ])
@@ -1143,9 +1148,9 @@ export default function DatasetDetailsPage() {
                 </p>
               )}
               <p className="text-xs text-blue-800">
-                {dataset.metric_profile.dimension_columns.length} dimension(s),{" "}
-                {dataset.metric_profile.time_columns.length} time field(s), and{" "}
-                {dataset.metric_profile.excluded_columns.length} excluded field(s) were identified automatically.
+                {dimensionColumns.length} dimension(s),{" "}
+                {timeColumns.length} time field(s), and{" "}
+                {excludedColumns.length} excluded field(s) were identified automatically.
               </p>
             </div>
           </div>
@@ -1154,7 +1159,7 @@ export default function DatasetDetailsPage() {
         {showCuratedPicker && curatedRecommendations && <CuratedMetricPicker
           recommendations={curatedRecommendations}
           selected={selectedMetricColumns}
-          dimensions={[...new Set([...(dataset.metric_profile?.dimension_columns ?? []), ...(dataset.metric_profile?.time_columns ?? [])])]}
+          dimensions={[...new Set([...dimensionColumns, ...timeColumns])]}
           disabled={!canManageWorkspaceData}
           saving={savingMetricSelection}
           onChange={columns => {

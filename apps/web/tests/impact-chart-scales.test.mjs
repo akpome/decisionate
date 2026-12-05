@@ -78,7 +78,6 @@ const { ImpactChart } = load("../features/reports/impact-chart.tsx", {
   "@/app/use-decisionate-language": language,
   react: { ...React, useState: initial => initial === "after" ? [period, value => { period = value }] : [scale, value => { scale = value }] },
   recharts: {
-    ResponsiveContainer: props => React.createElement(React.Fragment, null, props.children),
     LineChart: props => { recorded.charts.push(props); return React.createElement("svg", null, props.children) },
     Line: props => { recorded.lines.push(props); return React.createElement("path", { stroke: props.stroke }) },
     ReferenceLine: props => { recorded.references.push(props); return null },
@@ -91,6 +90,10 @@ function render(value = analysis, mode = "actual", range = "after") {
   for (const key of Object.keys(recorded)) recorded[key] = []
   return renderToStaticMarkup(React.createElement(ImpactChart, { analysis: value }))
 }
+
+test("a saved assessment without trend data does not try to render a chart", () => {
+  assert.equal(render({ ...analysis, trend: undefined }), "")
+})
 
 test("the impact chart defaults to actual values and switches to indexed without hiding the estimated effect", () => {
   const html = render()

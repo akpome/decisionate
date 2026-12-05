@@ -124,6 +124,12 @@ class DatasetMetricSelectionTests(unittest.TestCase):
         self.assertIn("actions", fields)
         self.assertIn("spend", profile["available_metric_columns"])
 
+    def test_profile_without_a_frame_has_empty_column_classifications(self):
+        dataset = SimpleNamespace(source_type="csv", source_config=None)
+        profile = build_metric_selection_profile(dataset, None)
+        for key in ("dimension_columns", "time_columns", "excluded_columns", "fields"):
+            self.assertEqual(profile[key], [])
+
     def test_all_connectors_handle_matching_empty_numeric_fields(self):
         empty_columns = (
             "tax_calculation_method", "line_tax_amount", "tax_total",

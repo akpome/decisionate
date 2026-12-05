@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts"
 import { useDecisionateText } from "@/app/use-decisionate-language"
 import { formatReportValue, type BusinessReport } from "./types"
 import { indexedMetricTrends, type IndexedTrendRow, type IndexedTrendSeries } from "./indexed-trends"
@@ -72,16 +72,14 @@ export function MetricTrends({ report }: { report: BusinessReport }) {
       </figcaption>
       {plotted.length > 0 ? <>
         <div className="h-80 min-w-0 sm:h-96" role="group" aria-label={`${title}: ${plotted.map(item => item.label).join("; ")}.${scale === "indexed" ? ` ${data.baselinePeriod} = 100.` : ""}`}>
-          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <LineChart data={data.rows} margin={{ top: 12, right: 16, bottom: 4, left: 10 }} accessibilityLayer>
-              <CartesianGrid stroke="var(--color-gray-200)" vertical={false} />
-              <XAxis dataKey="period" tickFormatter={periodLabel} stroke="var(--color-gray-400)" tick={{ fontSize: 11, fill: "var(--color-gray-600)" }} minTickGap={35} tickMargin={8} />
-              <YAxis width={60} domain={["auto", "auto"]} stroke="var(--color-gray-400)" tickFormatter={value => (Math.abs(Number(value)) >= 1e12 ? scientificFormat : axisFormat).format(Number(value))} tick={{ fontSize: 11, fill: "var(--color-gray-600)" }} label={{ value: t(scale === "indexed" ? "Index" : "Actual value"), angle: -90, position: "insideLeft", style: { fontSize: 11, fill: "var(--color-gray-600)" } }} />
-              {scale === "indexed" && <ReferenceLine y={100} stroke="var(--color-gray-500)" strokeDasharray="4 4" ifOverflow="extendDomain" label={{ value: "100", position: "insideTopRight", style: { fontSize: 11, fill: "var(--color-gray-600)" } }} />}
-              <Tooltip filterNull={false} isAnimationActive={false} wrapperStyle={{ pointerEvents: "auto", zIndex: 20 }} content={({ active, label }) => <IndexedTrendTooltip active={active} row={rows.get(String(label))} series={plotted} scale={scale} />} />
-              {plotted.map(item => <Line key={item.key} type="linear" dataKey={(row: IndexedTrendRow) => row[scale === "indexed" ? "indexed" : "raw"][item.key]} name={item.label} stroke={item.color} strokeDasharray={item.dash} strokeWidth={2} dot={(scale === "indexed" ? item.points : item.rawPoints) <= 24 ? { r: 2 } : false} connectNulls={false} isAnimationActive={false} />)}
-            </LineChart>
-          </ResponsiveContainer>
+          <LineChart responsive style={{ width: "100%", height: "100%" }} data={data.rows} margin={{ top: 12, right: 16, bottom: 4, left: 10 }} accessibilityLayer>
+            <CartesianGrid stroke="var(--color-gray-200)" vertical={false} />
+            <XAxis dataKey="period" tickFormatter={periodLabel} stroke="var(--color-gray-400)" tick={{ fontSize: 11, fill: "var(--color-gray-600)" }} minTickGap={35} tickMargin={8} />
+            <YAxis width={60} domain={["auto", "auto"]} stroke="var(--color-gray-400)" tickFormatter={value => (Math.abs(Number(value)) >= 1e12 ? scientificFormat : axisFormat).format(Number(value))} tick={{ fontSize: 11, fill: "var(--color-gray-600)" }} label={{ value: t(scale === "indexed" ? "Index" : "Actual value"), angle: -90, position: "insideLeft", style: { fontSize: 11, fill: "var(--color-gray-600)" } }} />
+            {scale === "indexed" && <ReferenceLine y={100} stroke="var(--color-gray-500)" strokeDasharray="4 4" ifOverflow="extendDomain" label={{ value: "100", position: "insideTopRight", style: { fontSize: 11, fill: "var(--color-gray-600)" } }} />}
+            <Tooltip filterNull={false} isAnimationActive={false} wrapperStyle={{ pointerEvents: "auto", zIndex: 20 }} content={({ active, label }) => <IndexedTrendTooltip active={active} row={rows.get(String(label))} series={plotted} scale={scale} />} />
+            {plotted.map(item => <Line key={item.key} type="linear" dataKey={(row: IndexedTrendRow) => row[scale === "indexed" ? "indexed" : "raw"][item.key]} name={item.label} stroke={item.color} strokeDasharray={item.dash} strokeWidth={2} dot={(scale === "indexed" ? item.points : item.rawPoints) <= 24 ? { r: 2 } : false} connectNulls={false} isAnimationActive={false} />)}
+          </LineChart>
         </div>
         <ul aria-label={t("Chart legend")} className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {plotted.map(item => <li key={item.key} className="flex min-w-0 items-start gap-2 text-xs"><SeriesSwatch series={item} /><div className="min-w-0"><p className="break-words font-medium">{item.label}</p><p className="mt-1 break-words text-gray-500">{scale === "indexed" ? t("100 = {value} on {date}").replace("{value}", originalTrendValue(item.baseline, item.metric.currency)).replace("{date}", data.baselinePeriod ?? "") : `${item.metric.currency || item.metric.unit} / ${item.metric.aggregation}`}</p>{scale === "indexed" && item.overflow > 0 && <p className="mt-1 text-amber-800">{t("Some values are outside the supported index range.")}</p>}</div></li>)}

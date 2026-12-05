@@ -121,7 +121,10 @@ def entity_history_profile(dataframe, contract):
     selected = [key for key in contract["policy"]["selected"] if key in dataframe]
     return {"version": 1, "source_type": "entity_matching", "objective": "general_business",
             "fields": fields, "recommended_metric_columns": selected, "available_metric_columns": selected,
-            "ambiguous_metric_columns": [], "advanced_metric_columns": []}
+            "ambiguous_metric_columns": [], "advanced_metric_columns": [],
+            "dimension_columns": [field["column"] for field in fields if field["role"] == "dimension"],
+            "time_columns": [field["column"] for field in fields if field["role"] == "time"],
+            "excluded_columns": [field["column"] for field in fields if field["status"] == "excluded"]}
 
 
 def summarize_linked_entities(history, limit=100):

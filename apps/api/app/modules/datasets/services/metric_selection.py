@@ -266,6 +266,9 @@ def build_metric_selection_profile(
             "ambiguous_metric_columns": [],
             "advanced_metric_columns": [],
             "available_metric_columns": [],
+            "dimension_columns": [],
+            "time_columns": [],
+            "excluded_columns": [],
             "fields": [],
         }
 

@@ -15,7 +15,7 @@ from app.modules.datasets.services.entity_history import build_linked_entity_his
 from app.modules.datasets.services.entity_resolution import build_entity_resolution
 from app.modules.datasets.services.entity_resolution import _row_candidates
 from app.modules.datasets.services.metric_policy import FRAME_POLICY_KEY
-from app.modules.datasets.services.metric_selection import filter_dataframe_to_selected_metrics
+from app.modules.datasets.services.metric_selection import build_metric_selection_profile, filter_dataframe_to_selected_metrics
 
 
 def dataset(identifier, config=None):
@@ -77,6 +77,15 @@ class EntityHistoryTests(unittest.TestCase):
         self.assertEqual(series["9:metric_1__revenue"].value.tolist(), [10, 20, 30])
         self.assertTrue(pd.isna(series["9:metric_2__revenue"].value.iloc[1]))
         self.assertEqual(series["9:metric_2__revenue"].value.sum(), 400)
+
+    def test_linked_history_metric_profile_includes_column_classifications(self):
+        history, contract, _ = self.history()
+        linked = SimpleNamespace(source_type="entity_matching", source_config=json.dumps({"entity_history": contract}))
+        profile = build_metric_selection_profile(linked, history)
+        self.assertEqual(profile["time_columns"], ["record_date"])
+        self.assertIn("source_1__region", profile["dimension_columns"])
+        self.assertTrue({"source_1__revenue", "source_2__revenue"} <= set(profile["excluded_columns"]))
+        self.assertEqual(profile["available_metric_columns"], contract["policy"]["selected"])
 
     def test_optional_summary_never_adds_same_named_source_metrics(self):
         history, _, _ = self.history()
