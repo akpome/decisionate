@@ -58,6 +58,12 @@ type DatasetCellValue =
 type DatasetRow =
   Record<string, DatasetCellValue>
 
+type PreviewColumn = {
+  key: string
+  label: string
+  columnsBySource?: Map<string, string>
+}
+
 type DatasetMetric = {
   column: string
   total: number
@@ -132,13 +138,32 @@ const LINKED_PREVIEW_COLUMNS = new Map([
   ["match_status", "Match status"],
 ])
 
-function linkedPreviewLabel(column: string) {
-  const label = LINKED_PREVIEW_COLUMNS.get(column)
-  if (label) return label
-  const alias = /^(metric|source)_(\d+)__(.+)$/.exec(column)
-  if (!alias) return formatMetricLabel(column)
-  const [, kind, source, name] = alias
-  return `${formatMetricLabel(name)} (${kind === "source" ? "raw " : ""}source ${source})`
+function linkedOverviewColumns(columns: string[], selectedMetrics: string[]): PreviewColumn[] {
+  const available = new Set(columns)
+  const overview = [...LINKED_PREVIEW_COLUMNS]
+    .filter(([column]) => available.has(column))
+    .map(([key, label]): PreviewColumn => ({ key, label }))
+  const grouped = new Map<string, Map<string, string>>()
+
+  for (const key of new Set(selectedMetrics)) {
+    if (!available.has(key) || LINKED_PREVIEW_COLUMNS.has(key)) continue
+    const alias = /^(metric|source)_(\d+)__(.+)$/.exec(key)
+    if (!alias) {
+      overview.push({ key, label: formatMetricLabel(key) })
+      continue
+    }
+
+    const [, kind, source, name] = alias
+    const group = `${kind}:${name}`
+    let columnsBySource = grouped.get(group)
+    if (!columnsBySource) {
+      columnsBySource = new Map()
+      grouped.set(group, columnsBySource)
+      overview.push({ key, label: `${kind === "source" ? "Raw " : ""}${formatMetricLabel(name)}`, columnsBySource })
+    }
+    columnsBySource.set(source, key)
+  }
+  return overview
 }
 
 function getErrorMessage(
@@ -451,18 +476,17 @@ export default function DatasetDetailsPage() {
       ? Object.keys(dataset.preview[0])
       : [])
   const hasLinkedHistory = dataset?.source_type === "entity_matching" &&
-    previewColumns.includes("record_date") && previewColumns.includes("match_status")
+    previewColumns.includes("record_date") && previewColumns.includes("match_status") &&
+    previewColumns.includes("source_dataset_id")
   const showLinkedOverview = hasLinkedHistory && !showLinkedSourceDetails
-  const columnsInView = showLinkedOverview
-    ? [...new Set([...LINKED_PREVIEW_COLUMNS.keys(), ...getSelectedMetricColumns(dataset)])]
-        .filter(column => previewColumns.includes(column))
-    : previewColumns
-  const previewLabel = showLinkedOverview ? linkedPreviewLabel : (column: string) => column
+  const columnsInView: PreviewColumn[] = showLinkedOverview
+    ? linkedOverviewColumns(previewColumns, getSelectedMetricColumns(dataset))
+    : previewColumns.map(key => ({ key, label: key }))
   const normalizedColumnSearch =
     columnSearch.trim().toLowerCase()
   const visiblePreviewColumns = normalizedColumnSearch
-    ? columnsInView.filter(column =>
-      previewLabel(column).toLowerCase().includes(normalizedColumnSearch)
+    ? columnsInView.filter(({ label }) =>
+      label.toLowerCase().includes(normalizedColumnSearch)
     )
     : columnsInView
   const profile = dataset?.metric_profile
@@ -503,7 +527,7 @@ export default function DatasetDetailsPage() {
       ? selectedMetric
       : undefined
   const previewColumnSignature =
-    visiblePreviewColumns.join("\u0000")
+    visiblePreviewColumns.map(column => column.key).join("\u0000")
 
   useEffect(() => {
     const table = previewTableRef.current
@@ -1302,7 +1326,7 @@ export default function DatasetDetailsPage() {
             >
             <thead className="bg-gray-50">
               <tr>
-                {visiblePreviewColumns.map((column) => {
+                {visiblePreviewColumns.map(({ key: column, label }) => {
                   const metricField =
                     metricFieldByColumn.get(column)
 
@@ -1333,7 +1357,7 @@ export default function DatasetDetailsPage() {
                           className="h-4 w-4 shrink-0 accent-blue-600"
                         />}
                         <span className="truncate">
-                          {previewLabel(column)}
+                          {label}
                         </span>
                       </label>
                     </th>
@@ -1352,15 +1376,17 @@ export default function DatasetDetailsPage() {
                   ) => (
                     <tr key={index}>
                       {visiblePreviewColumns.map(
-                        column => {
+                        ({ key, columnsBySource }) => {
+                          // Linked rows carry values from just one source. Do not substitute another source's value.
+                          const column = columnsBySource ? columnsBySource.get(String(row.source_dataset_id)) : key
                           const previewValue =
-                            formatPreviewValue(row[column])
+                            formatPreviewValue(column === undefined ? undefined : row[column])
                           const displayValue =
                             truncatePreviewValue(previewValue)
 
                           return (
                             <td
-                              key={column}
+                              key={key}
                               className="max-w-xs align-top border-b px-4 py-2 text-gray-700"
                             >
                               <div
