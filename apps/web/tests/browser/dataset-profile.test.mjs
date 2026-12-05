@@ -15,7 +15,7 @@ const fixtures = {
   "next/navigation": "const router = {}; export const useParams = () => ({ id: '1' }); export const useRouter = () => router",
 }
 
-test("linked dataset shows each row's quantity in a shared column and retains the full source table", { timeout: 20_000 }, async () => {
+test("linked dataset shows each row's original name and quantity and retains the full source table", { timeout: 20_000 }, async () => {
   const bundle = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     define: { "process.env": JSON.stringify({ NEXT_PUBLIC_API_URL: `${base}/api` }) },
@@ -40,7 +40,7 @@ test("linked dataset shows each row's quantity in a shared column and retains th
       canonical_entity_id: "entity-1", canonical_entity_key: "sku:lamp", canonical_name: "Desk lamp", match_status: "Linked",
       source_153__date: "2026-11-12", source_153__sku: "lamp", source_153__product_name: "Desk Lamp",
       source_153__quantity: 2, source_153__net_sales: 29, source_153__currency: "CAD", metric_153__quantity: 2,
-      source_154__date: null, source_154__sku: null, source_154__product_name: null,
+      source_154__date: null, source_154__sku: null, "source_154__Item Name": null, source_154__customer_name: null,
       source_154__quantity: null, source_154__net_sales: null, source_154__currency: null, metric_154__quantity: null,
     }
     const otherSource = {
@@ -48,12 +48,16 @@ test("linked dataset shows each row's quantity in a shared column and retains th
       source_dataset_id: 154, source_dataset: "online.csv",
       source_153__date: null, source_153__sku: null, source_153__product_name: null,
       source_153__quantity: null, source_153__net_sales: null, source_153__currency: null, metric_153__quantity: null,
-      source_154__date: "2026-11-12", source_154__sku: "lamp", source_154__product_name: "LED Desk Lamp",
+      source_154__date: "2026-11-12", source_154__sku: "lamp", "source_154__Item Name": "LED Desk Lamp", source_154__customer_name: "Unrelated name",
       source_154__quantity: 0, source_154__net_sales: 0, source_154__currency: "CAD", metric_154__quantity: 0,
     }
+    const unnamed = { ...otherSource, source_row: "2", source_dataset: "unnamed.csv", "source_154__Item Name": " " }
     const columns = Object.keys(preview)
     const metrics = ["metric_153__quantity", "metric_154__quantity"]
-    const dataset = { id: 1, file_name: "linked-products.parquet", source_type: "entity_matching", row_count: 2, column_count: columns.length }
+    const dataset = {
+      id: 1, file_name: "linked-products.parquet", source_type: "entity_matching",
+      source_config: JSON.stringify({ entity_type: "product" }), row_count: 3, column_count: columns.length,
+    }
     await page.route(`${base}/**`, route => {
       switch (new URL(route.request().url()).pathname) {
         case "/fixture.js": return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
@@ -61,7 +65,7 @@ test("linked dataset shows each row's quantity in a shared column and retains th
         case "/api/organizations/workspaces": return route.fulfill({ json: [{ owner_user_id: "owner", role: "owner" }] })
         case "/api/datasets/": return route.fulfill({ json: [dataset] })
         case "/api/datasets/1/details": return route.fulfill({ json: {
-          ...dataset, columns, preview: [preview, otherSource],
+          ...dataset, columns, preview: [preview, otherSource, unnamed],
           selected_metric_columns: metrics, metrics: [{ column: metrics[0], total: 2, average: 2 }],
           metric_profile: { available_metric_columns: metrics, recommended_metric_columns: metrics, fields: [
             { column: "record_date", role: "time", status: "available" },
@@ -78,12 +82,16 @@ test("linked dataset shows each row's quantity in a shared column and retains th
     const table = page.getByRole("table", { name: "Preview rows for linked-products.parquet" })
     const headers = table.getByRole("columnheader")
     const overviewHeaders = ["Date", "Matched name", "Source", "Match status", "Quantity"]
-    await table.getByRole("cell", { name: "Desk lamp", exact: true }).first().waitFor()
+    await table.getByText("Desk lamp", { exact: true }).first().waitFor()
     assert.deepEqual(await headers.allTextContents(), overviewHeaders)
-    assert.deepEqual(await table.getByRole("row", { name: /store\.csv/ }).getByRole("cell").allTextContents(),
-      ["2026-11-12", "Desk lamp", "store.csv", "Linked", "2"])
-    assert.deepEqual(await table.getByRole("row", { name: /online\.csv/ }).getByRole("cell").allTextContents(),
-      ["2026-11-12", "Desk lamp", "online.csv", "Linked", "0"])
+    const storeRow = table.getByRole("row", { name: /store\.csv/ })
+    const onlineRow = table.getByRole("row", { name: /online\.csv/ })
+    const unnamedRow = table.getByRole("row", { name: /unnamed\.csv/ })
+    await storeRow.getByText("Source name: Desk Lamp", { exact: true }).waitFor()
+    await onlineRow.getByText("Source name: LED Desk Lamp", { exact: true }).waitFor()
+    assert.equal(await unnamedRow.getByText("Source name:").count(), 0)
+    assert.equal(await storeRow.getByRole("cell").last().textContent(), "2")
+    assert.equal(await onlineRow.getByRole("cell").last().textContent(), "0")
     assert.equal(await table.getByRole("checkbox").count(), 0)
 
     const search = page.getByRole("searchbox", { name: "Search dataset columns by name" })

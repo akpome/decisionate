@@ -1,5 +1,6 @@
 type DatasetSourceConfig = {
   ingestion_mode?: string
+  entity_type?: string
   original_file_name?: string
   file_extension?: string
   file_format?: string
@@ -36,6 +37,7 @@ export function parseDatasetSourceConfig(
           cleanStringValue(
             parsedConfig.ingestion_mode
           ),
+        entity_type: cleanStringValue(parsedConfig.entity_type),
         original_file_name:
           cleanStringValue(
             parsedConfig.original_file_name

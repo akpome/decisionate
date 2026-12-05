@@ -138,6 +138,29 @@ const LINKED_PREVIEW_COLUMNS = new Map([
   ["match_status", "Match status"],
 ])
 
+const LINKED_SOURCE_NAME_FIELDS = {
+  product: ["product_name", "item_name", "name"],
+  customer: ["customer_name", "contact_name", "account_name", "company_name", "name"],
+}
+
+function linkedSourceNameColumns(columns: string[], entityType?: string) {
+  const bySource = new Map<string, { key: string; rank: number }[]>()
+  if (entityType !== "product" && entityType !== "customer") return bySource
+  const preferredFields = LINKED_SOURCE_NAME_FIELDS[entityType]
+  for (const key of columns) {
+    const alias = /^source_(\d+)__(.+)$/.exec(key)
+    if (!alias) continue
+    const [, source, field] = alias
+    const rank = preferredFields.indexOf(field.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_"))
+    if (rank < 0) continue
+    const names = bySource.get(source) ?? []
+    names.push({ key, rank })
+    bySource.set(source, names)
+  }
+  for (const names of bySource.values()) names.sort((a, b) => a.rank - b.rank)
+  return bySource
+}
+
 function linkedOverviewColumns(columns: string[], selectedMetrics: string[]): PreviewColumn[] {
   const available = new Set(columns)
   const overview = [...LINKED_PREVIEW_COLUMNS]
@@ -674,6 +697,9 @@ export default function DatasetDetailsPage() {
       dataset.source_config,
       dataset.source_label
     )
+  const sourceNameColumns = showLinkedOverview
+    ? linkedSourceNameColumns(previewColumns, sourceDetails.config?.entity_type)
+    : undefined
   const metrics =
     (dataset.metrics ?? []).filter(
       metric =>
@@ -1378,11 +1404,18 @@ export default function DatasetDetailsPage() {
                       {visiblePreviewColumns.map(
                         ({ key, columnsBySource }) => {
                           // Linked rows carry values from just one source. Do not substitute another source's value.
-                          const column = columnsBySource ? columnsBySource.get(String(row.source_dataset_id)) : key
+                          const sourceId = String(row.source_dataset_id)
+                          const column = columnsBySource ? columnsBySource.get(sourceId) : key
                           const previewValue =
                             formatPreviewValue(column === undefined ? undefined : row[column])
                           const displayValue =
                             truncatePreviewValue(previewValue)
+                          const sourceName = key === "canonical_name"
+                            ? sourceNameColumns?.get(sourceId)?.map(field => {
+                                const value = row[field.key]
+                                return typeof value === "string" || typeof value === "number" ? String(value).trim() : ""
+                              }).find(Boolean)
+                            : undefined
 
                           return (
                             <td
@@ -1399,6 +1432,11 @@ export default function DatasetDetailsPage() {
                               >
                                 {displayValue}
                               </div>
+                              {sourceName && (
+                                <div className="mt-0.5 max-w-xs truncate text-xs text-gray-600" title={sourceName}>
+                                  Source name: {sourceName}
+                                </div>
+                              )}
                             </td>
                           )
                         }
