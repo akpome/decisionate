@@ -22,7 +22,7 @@ def reporting_timezone():
     return value
 
 
-def metric_catalog(dataset, frame):
+def metric_catalog(dataset, frame, *, minimum_values=2):
     if dataset.source_type == "entity_matching" and not config_for(dataset).get("entity_history"):
         from app.modules.datasets.services.entity_history import LEGACY_SUMMARY_MESSAGE
         return {"dataset_id": dataset.id, "dataset_label": dataset.file_name, "connector": dataset.source_type,
@@ -77,7 +77,7 @@ def metric_catalog(dataset, frame):
                 continue
             currency = currencies.iloc[0]
         values = pd.to_numeric(frame[key], errors="coerce").replace([float("inf"), -float("inf")], float("nan"))
-        if values.notna().sum() < 2:
+        if values.notna().sum() < minimum_values:
             issues.append({"metric_key": key, "code": "insufficient_values"})
             continue
         metrics.append({

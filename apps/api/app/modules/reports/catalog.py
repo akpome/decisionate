@@ -104,9 +104,9 @@ def prepare_report_source(dataset, frame):
     return view, prepared
 
 
-def report_metric_catalog(dataset, frame):
+def report_metric_catalog(dataset, frame, *, minimum_values=2):
     view, prepared = prepare_report_source(dataset, frame)
-    result = metric_catalog(view, prepared)
+    result = metric_catalog(view, prepared, minimum_values=minimum_values)
     result["metric_issues"].extend(getattr(view, "report_metric_issues", []))
     if get_dataset_selected_metric_columns(dataset) is None:
         result["metric_issues"] = [issue for issue in result["metric_issues"] if issue["code"] not in {"selection_not_saved", "no_metrics_selected"}]

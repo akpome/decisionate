@@ -269,6 +269,14 @@ export type DatasetSummary = {
 
 export type EntityType = "customer" | "product"
 
+export type EntityMetricTotal = { name: string; columns: Record<string, string> }
+
+export type LinkedEntityTotals = {
+  metrics: Array<{ name: string; unit: string; currency: string | null }>
+  rows: Array<{ canonical_key: string; name: string; values: Array<number | null> }>
+  limited: boolean
+}
+
 export type EntityMatchingPayload = {
   dataset_ids: number[]
   entity_type: EntityType
@@ -277,6 +285,8 @@ export type EntityMatchingPayload = {
   date_columns?: Record<string, string>
   approved_match_keys?: string[]
   include_summary?: boolean
+  metric_totals?: EntityMetricTotal[]
+  confirm_distinct_records?: boolean
   replace_existing?: boolean
 }
 
@@ -298,6 +308,7 @@ export type EntityMatchingMetadata = {
 
 export type EntityMatchingPreview = {
   output_format: "linked_history"
+  metric_totals_validated?: boolean
   entity_type: EntityType
   datasets: Array<{
     dataset_id: number
@@ -333,6 +344,7 @@ export type EntityMatchingRun = {
   unified_dataset_name?: string
   unified_dataset_row_count?: number
   warnings: string[]
+  entity_totals?: LinkedEntityTotals | null
   summary: Array<{ canonical_key: string; name: string; metrics: Array<{
     label: string; value: number; aggregation: string; unit: string; currency: string | null
   }> }>
@@ -3713,7 +3725,16 @@ export async function runEntityMatching(
   if (!response.ok) {
     await throwApiError(response, "Failed to save entity matching")
   }
-  return response.json()
+  const result: EntityMatchingRun = await response.json()
+  const workspace = getWorkspaceCacheIdentity(userId, workspaceId)
+  invalidateApiReadCache([
+    `datasets:${workspace}`,
+    ...(result.unified_dataset_id ? [
+      `dataset-details:${workspace}:${result.unified_dataset_id}:`,
+      `dataset-metrics:${workspace}:${result.unified_dataset_id}`,
+    ] : []),
+  ])
+  return result
 }
 
 export async function getDatasetJoinMetadata(

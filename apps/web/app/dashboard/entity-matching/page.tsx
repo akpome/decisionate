@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
 import {
+  Plus,
   RefreshCw,
   RotateCcw,
   Save,
@@ -21,17 +22,22 @@ import {
   type EntityMatchingDatasetMetadata,
   type EntityMatchingPreview,
   type EntityMatchingRun,
+  type EntityMetricTotal,
   type EntityType,
 } from "@/lib/api"
 import { useActiveWorkspace } from "@/lib/use-active-workspace"
 import { useWorkspaceAccess } from "@/lib/use-workspace-access"
 import { DashboardPageHeader } from "@/features/dashboard/components/dashboard-page-header"
 import { WorkspaceAccessNotice } from "@/features/dashboard/components/workspace-access-notice"
+import { LinkedEntityTotals } from "@/features/datasets/components/linked-entity-totals"
 import { useDecisionateText } from "@/app/use-decisionate-language"
 
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback
 }
+
+type TotalDraft = EntityMetricTotal & { id: number }
+const MAX_METRIC_TOTALS = 5
 
 export default function EntityMatchingPage() {
   const { user } = useUser()
@@ -52,6 +58,8 @@ function EntityMatchingWorkspace() {
   const [dateColumns, setDateColumns] = useState<Record<string, string>>({})
   const [approvedMatches, setApprovedMatches] = useState<string[]>([])
   const [includeSummary, setIncludeSummary] = useState(false)
+  const [totalDrafts, setTotalDrafts] = useState<TotalDraft[]>([])
+  const [confirmedTotals, setConfirmedTotals] = useState(false)
   const [entityType, setEntityType] = useState<EntityType>("customer")
   const [preview, setPreview] = useState<EntityMatchingPreview | null>(null)
   const [result, setResult] = useState<EntityMatchingRun | null>(null)
@@ -64,6 +72,7 @@ function EntityMatchingWorkspace() {
   const [loadingMetadata, setLoadingMetadata] = useState(false)
   const pending = useRef(false)
   const initialized = useRef(false)
+  const nextTotalId = useRef(0)
 
   useEffect(() => {
     if (!user?.id) return
@@ -164,10 +173,35 @@ function EntityMatchingWorkspace() {
   )
   const columnsMissing = selectedIds.some(id => !columnMetadata.some(dataset => dataset.dataset_id === id))
   const columnMetadataLoading = !metadataFailed && (loadingMetadata || columnsMissing)
+  const totalOptions = Object.fromEntries(selectedDatasets.map(dataset => {
+    const metadata = columnMetadata.find(item => item.dataset_id === dataset.id)
+    const keys = selectedKeyColumns[String(dataset.id)] ?? []
+    return [dataset.id, (selectedMetricColumns[String(dataset.id)] ?? []).filter(column =>
+      metadata?.default_metric_columns.includes(column) && !metadata.date_columns.includes(column) && !keys.includes(column)
+    )]
+  }))
+  const metricTotals = totalDrafts.map(({ name, columns }) => ({
+    name: name.trim(), columns: Object.fromEntries(Object.entries(columns).filter(([id, column]) => totalOptions[id]?.includes(column))),
+  }))
+  const totalsIncomplete = metricTotals.some(total => !total.name || Object.keys(total.columns).length < 2)
+  const duplicateTotalName = new Set(metricTotals.map(total => total.name.toLowerCase())).size !== metricTotals.length
+
+  function invalidateTotals() {
+    setPreview(null)
+    setResult(null)
+    setStatusMessage("")
+    setConfirmedTotals(false)
+  }
+
+  function updateTotal(id: number, update: (draft: TotalDraft) => TotalDraft) {
+    invalidateTotals()
+    setTotalDrafts(current => current.map(draft => draft.id === id ? update(draft) : draft))
+  }
 
   function toggleDataset(datasetId: number) {
     setPreview(null)
     setResult(null)
+    setConfirmedTotals(false)
     setSelectedIds(current =>
       current.includes(datasetId)
         ? current.filter(id => id !== datasetId)
@@ -180,6 +214,7 @@ function EntityMatchingWorkspace() {
   function toggleKeyColumn(datasetId: number, column: string) {
     setPreview(null)
     setResult(null)
+    setConfirmedTotals(false)
     const datasetKey = String(datasetId)
     setSelectedKeyColumns(existing => {
       const current = existing[datasetKey] ?? []
@@ -202,6 +237,7 @@ function EntityMatchingWorkspace() {
   function toggleMetricColumn(datasetId: number, column: string) {
     setPreview(null)
     setResult(null)
+    setConfirmedTotals(false)
     const datasetKey = String(datasetId)
     setSelectedMetricColumns(existing => {
       const current = existing[datasetKey] ?? []
@@ -218,6 +254,7 @@ function EntityMatchingWorkspace() {
   function clearMetricColumns(datasetId: number) {
     setPreview(null)
     setResult(null)
+    setConfirmedTotals(false)
     const datasetKey = String(datasetId)
     setSelectedMetricColumns(existing => ({
       ...existing,
@@ -233,6 +270,7 @@ function EntityMatchingWorkspace() {
 
     setPreview(null)
     setResult(null)
+    setConfirmedTotals(false)
     const datasetKey = String(datasetId)
     const selectedKeys = selectedKeyColumns[datasetKey] ?? []
     setSelectedMetricColumns(existing => ({
@@ -276,11 +314,15 @@ function EntityMatchingWorkspace() {
     : columnMetadataLoading ? "Loading dataset columns..."
     : hasMissingKeyColumns() ? "Choose at least one identity column for each dataset."
     : hasMissingMetricColumns() ? "Choose at least one metric to include from each dataset."
+    : totalsIncomplete ? "Name each combined total and choose columns from at least two datasets."
+    : duplicateTotalName ? "Give each combined total a different name."
+    : metricTotals.length && !confirmedTotals ? "Confirm the columns and records before previewing."
     : ""
 
   function refresh() {
     if (pending.current) return
     setPreview(null); setResult(null); setError(""); setStatusMessage("")
+    setConfirmedTotals(false)
     setLoading(true)
     setRefreshVersion(current => current + 1)
   }
@@ -301,9 +343,13 @@ function EntityMatchingWorkspace() {
         key_columns: getMatchingKeyColumns(),
         metric_columns: selectedMetricColumns,
         date_columns: dateColumns,
+        ...(metricTotals.length ? { metric_totals: metricTotals, confirm_distinct_records: confirmedTotals } : {}),
       }, user.id, activeWorkspaceId)
       if (nextPreview.output_format !== "linked_history") {
         throw new Error("Linked history is not available from this API version yet. Refresh after the API deployment finishes.")
+      }
+      if (metricTotals.length && !nextPreview.metric_totals_validated) {
+        throw new Error("Combined totals are not available from this API version yet. Refresh after the API deployment finishes.")
       }
       setPreview(nextPreview)
     } catch (previewError) {
@@ -329,6 +375,7 @@ function EntityMatchingWorkspace() {
         date_columns: dateColumns,
         approved_match_keys: approvedMatches,
         include_summary: includeSummary,
+        ...(metricTotals.length ? { metric_totals: metricTotals, confirm_distinct_records: confirmedTotals } : {}),
         replace_existing: true,
       }, user.id, activeWorkspaceId)
       setResult(saved)
@@ -391,6 +438,8 @@ function EntityMatchingWorkspace() {
                 setResult(null)
                 setSelectedKeyColumns({})
                 setSelectedMetricColumns({})
+                setTotalDrafts([])
+                setConfirmedTotals(false)
               }}
               className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             >
@@ -542,6 +591,64 @@ function EntityMatchingWorkspace() {
           </div>
         )}
 
+        {selectedDatasets.length >= 2 && !columnMetadataLoading && !metadataFailed && (
+          <section className="mt-5 border-t border-gray-200 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold">{t("Combine totals (optional)")}</h3>
+              <button type="button" disabled={totalDrafts.length >= MAX_METRIC_TOTALS}
+                onClick={() => {
+                  invalidateTotals()
+                  const id = ++nextTotalId.current
+                  setTotalDrafts(current => [...current, { id, name: "", columns: {} }])
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-sm disabled:opacity-50">
+                <Plus size={16} aria-hidden="true" />{t("Add a combined total")}
+              </button>
+            </div>
+            {totalDrafts.map((draft, index) => (
+              <fieldset key={draft.id} className="mt-3 min-w-0 border-b border-gray-200 pb-3">
+                <legend className="text-sm font-medium">{t("Combined total")} {index + 1}</legend>
+                <div className="mt-2 flex items-end gap-2">
+                  <label className="block w-full max-w-md text-sm text-gray-700">
+                    {t("Total name")}
+                    <input value={draft.name} maxLength={80} placeholder={t("e.g. Units sold")}
+                      onChange={event => updateTotal(draft.id, current => ({ ...current, name: event.target.value }))}
+                      className="mt-1 h-10 w-full rounded-md border border-gray-200 bg-white px-3" />
+                  </label>
+                  <button type="button" aria-label={`${t("Remove combined total")} ${index + 1}`} title={t("Remove combined total")}
+                    onClick={() => { invalidateTotals(); setTotalDrafts(current => current.filter(total => total.id !== draft.id)) }}
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-gray-200 bg-white">
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
+                  {selectedDatasets.map(dataset => {
+                    const options = totalOptions[dataset.id] ?? []
+                    const selected = draft.columns[dataset.id]
+                    return <label key={dataset.id} className="min-w-0 break-words text-sm text-gray-700">
+                      {dataset.file_name}
+                      <select value={options.includes(selected) ? selected : ""} disabled={!options.length}
+                        onChange={event => updateTotal(draft.id, current => ({ ...current, columns: { ...current.columns, [dataset.id]: event.target.value } }))}
+                        className="mt-1 h-10 w-full min-w-0 rounded-md border border-gray-200 bg-white px-3 disabled:opacity-60">
+                        <option value="">{t(options.length ? "Do not include this dataset" : "No selected numeric metrics")}</option>
+                        {options.map(column => <option key={column} value={column}>{column}</option>)}
+                      </select>
+                    </label>
+                  })}
+                </div>
+              </fieldset>
+            ))}
+            {totalDrafts.length > 0 && (
+              <label className="mt-3 flex items-start gap-2 text-sm text-gray-700">
+                <input type="checkbox" checked={confirmedTotals} onChange={event => {
+                  setPreview(null); setResult(null); setConfirmedTotals(event.target.checked)
+                }} className="mt-0.5 shrink-0 accent-blue-600" />
+                {t("These columns measure the same thing in the same unit, and no record is counted twice.")}
+              </label>
+            )}
+          </section>
+        )}
+
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => void handlePreview()} disabled={busy || !canManageWorkspaceData || Boolean(setupIssue)} aria-describedby={setupIssue ? "matching-setup-issue" : undefined} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"><ScanSearch size={16} />{t(busy ? "Working..." : "Preview matches")}</button>
           <span className="text-xs text-gray-500">{selectedDatasets.length} {t("selected")}</span>
@@ -611,6 +718,7 @@ function EntityMatchingWorkspace() {
               {t("Open")} {result.unified_dataset_name ?? t("unified dataset")}
             </Link>
           )}
+          {result.entity_totals && <div className="mt-5"><LinkedEntityTotals totals={result.entity_totals} /></div>}
           <div className="mt-5 overflow-x-auto"><table className="min-w-[32rem] w-full text-left text-sm"><thead className="border-b text-xs uppercase tracking-wide text-gray-500"><tr><th className="px-2 py-2">Canonical name</th><th className="px-2 py-2">Sources</th><th className="px-2 py-2">Rows</th><th className="px-2 py-2">Match evidence</th></tr></thead><tbody>{result.entities.map(entity => <tr key={entity.id} className="border-b last:border-0"><td className="px-2 py-3 font-medium text-gray-800">{entity.display_name || entity.canonical_key}</td><td className="px-2 py-3 text-gray-600">{entity.source_count}</td><td className="px-2 py-3 text-gray-600">{entity.match_count}</td><td className="px-2 py-3 text-gray-600">{t(entity.confirmed ? "Confirmed" : entity.source_count > 1 ? "Exact shared key" : "One source")}</td></tr>)}</tbody></table></div>
           {result.summary?.length > 0 && <details className="mt-5 border-t pt-4">
             <summary className="cursor-pointer font-semibold">{t("Entity summary by source (first 100 entities)")}</summary>

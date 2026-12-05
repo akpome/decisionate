@@ -44,6 +44,7 @@ function harness(updates = {}, canManage = true) {
       if (name === "next/link") return { __esModule: true, default: "a" }
       if (name.includes("dashboard-page-header")) return { DashboardPageHeader: () => null }
       if (name.includes("workspace-access-notice")) return { WorkspaceAccessNotice: () => null }
+      if (name.includes("linked-entity-totals")) return { LinkedEntityTotals: () => null }
       return require(name)
     },
   })
@@ -130,4 +131,26 @@ test("saving is guarded against rapid repeats and a saved result stays saved unt
   const approve = h.nodes(node => node.type === "input" && node.props.type === "checkbox" && node.props.className?.includes("mt-1"))[0]
   approve.props.onChange({ target: { checked: true } })
   assert.equal(h.button("Save linked history").props.disabled, false)
+})
+
+test("combined total mapping requires confirmation and travels with preview and save", async () => {
+  const h = harness({ apiPreview: { ...preview, metric_totals_validated: true } })
+  h.button("Add a combined total").props.onClick()
+  assert.equal(h.button("Preview matches").props.disabled, true)
+  h.nodes(node => node.type === "input" && node.props.maxLength === 80)[0].props.onChange({ target: { value: "Total sales" } })
+  const pickers = h.nodes(node => node.type === "select" && node.props.value === "" && node.props.className.includes("disabled:opacity-60"))
+  assert.equal(pickers.length, 2)
+  for (const select of pickers) select.props.onChange({ target: { value: "revenue" } })
+  assert.equal(h.button("Preview matches").props.disabled, true)
+  const confirmation = h.nodes(node => node.type === "input" && node.props.className?.includes("mt-0.5"))[0]
+  confirmation.props.onChange({ target: { checked: true } })
+  await h.button("Preview matches").props.onClick()
+  await new Promise(resolve => setImmediate(resolve))
+  await h.button("Save linked history").props.onClick()
+  await new Promise(resolve => setImmediate(resolve))
+  for (const write of h.writes) {
+    assert.deepEqual(JSON.parse(JSON.stringify(write.metric_totals)), [{ name: "Total sales", columns: { 1: "revenue", 2: "revenue" } }])
+    assert.equal(write.confirm_distinct_records, true)
+  }
+  assert.equal(h.writes.length, 2)
 })

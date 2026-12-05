@@ -34,8 +34,9 @@ import {
 import {
   AnalysisStatus,
 } from "@/features/ai/components/analysis-status"
-import { getDatasetAIAnalysis, getDatasetDetails, type AIAnalysis, type DatasetMetricRecommendations } from "@/lib/api";
+import { getDatasetAIAnalysis, getDatasetDetails, type AIAnalysis, type DatasetMetricRecommendations, type LinkedEntityTotals as EntityTotals } from "@/lib/api";
 import { CuratedMetricPicker, getRecommendedMetricKeys } from "@/features/datasets/components/curated-metric-picker"
+import { LinkedEntityTotals } from "@/features/datasets/components/linked-entity-totals"
 import { refreshDatasetMetrics, saveMetricSelectionWithRecovery } from "@/features/datasets/lib/metric-selection-save"
 import {
   useActiveWorkspace,
@@ -125,6 +126,7 @@ type DatasetDetails = {
   analysis_completed_at?: string | null
   anomalies?: Record<string, unknown> | null
   preview?: DatasetRow[]
+  entity_totals?: EntityTotals | null
 }
 
 type MetricSelectionRetry =
@@ -1096,6 +1098,8 @@ export default function DatasetDetailsPage() {
           </div>
         )}
       </div>
+
+      {dataset.entity_totals && <LinkedEntityTotals totals={dataset.entity_totals} />}
 
       {/* Preview */}
 

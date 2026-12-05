@@ -50,7 +50,8 @@ If you only want to compare ad spend with orders by date, use Business Analysis
    Customers or Products in Entity type and select at least two sources.
 2. In Identity columns by dataset, choose the fields that identify the same
    person or product across sources. Select each Record date column, then check
-   the amounts or counts you need under Metrics for analysis.
+   the amounts or counts you need under Metrics for analysis. To add equivalent
+   measures across distinct records, use Combine totals before previewing.
 3. Select Preview matches. Check the proposed groups and unmatched counts.
    Under Matches needing confirmation, approve only groups you know are the
    same entity. Exact shared identifiers are stronger than matching names.
@@ -126,9 +127,31 @@ from. You can use it in Business Analysis > Compare metrics > Single dataset
 report once it has usable dates and selected metrics. It is not a live sync;
 rerun matching and save again to include newer source records.
 
+## Combine totals across matched records
+
+For a total per matched product or customer, open Entity Matching. Check the
+source columns under Metrics for analysis, then select Add a combined total.
+Name it (for example, Units sold) and pick the equivalent column in each source
+you want to include, such as quantity in the store file and units_sold in the
+online file. Include at least two sources. Confirm that the columns measure the
+same thing in the same unit and that none of the records are counted twice.
+Preview matches, confirm uncertain links, and Save linked history. Look for
+Combined totals by match in the saved result or open the linked dataset from
+Datasets. These totals cover the saved records, not an independently selected
+date range. Only measures that can be added are supported; money must have the
+same recorded currency. If a match is missing a record or amount in any source
+selected for that total, the result shows Missing source data instead of a
+partial total. The table displays the first 100 cross-source matches.
+It does not merge the source columns into a single chart metric or remove
+duplicate transactions.
+
 ## Combine sales from two datasets
 
-If you want one sales total, put distinct transactions from both systems into
+For totals per matched product or customer, use Combine totals in Entity
+Matching. To create one sales metric you can chart, stack distinct sales as
+described below.
+
+For one sales metric to chart across all transactions, put distinct transactions from both systems into
 one table with the same columns, for example Date, Order ID, Channel and Net
 sales. This is stacking rows. If both sources are mapped to those four columns,
 stacking 100 and 80 rows gives 180 rows and still four columns. If you keep extra
@@ -148,7 +171,8 @@ columns from either source, the stacked table can have more columns.
 A $100 online purchase and a separate $80 in-store purchase can total $180.
 A $100 sale and its $100 accounting invoice are one sale, not $200. Entity
 Matching links customer or product identities; it does not merge sales columns,
-standardize amounts, or deduplicate transactions for you.
+standardize amounts, or deduplicate transactions for you. The optional totals
+are a separate summary, not a replacement for the underlying metrics.
 
 ## Does stacking rows add columns?
 
@@ -156,5 +180,6 @@ Not if you align the columns first. If both sources use Date, Channel and Net
 sales, stacking 100 and 80 rows gives 180 rows and still three columns. Keeping
 extra fields from just one source can add columns, with blanks for other rows.
 Entity Matching is different: it keeps each source's fields separate and adds
-shared identity and source fields. For a combined sales total, use an aligned
-stack of distinct transactions instead.
+shared identity and source fields. It can show combined totals by match without
+changing those rows. For a combined chart metric, use an aligned stack of
+distinct transactions instead.

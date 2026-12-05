@@ -213,6 +213,11 @@ class DatasetMultiMetricAnalysisRequest(BaseModel):
 EntityType = Literal["customer", "product"]
 
 
+class EntityMetricTotal(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    columns: dict[str, str] = Field(min_length=2, max_length=10)
+
+
 class EntityMatchingRequest(BaseModel):
     dataset_ids: List[int] = Field(
         min_length=2,
@@ -224,6 +229,8 @@ class EntityMatchingRequest(BaseModel):
     date_columns: Dict[str, str] = Field(default_factory=dict)
     approved_match_keys: List[str] = Field(default_factory=list, max_length=100)
     include_summary: bool = False
+    metric_totals: list[EntityMetricTotal] = Field(default_factory=list, max_length=5)
+    confirm_distinct_records: bool = False
     replace_existing: bool = True
 
 
@@ -253,6 +260,7 @@ class EntityMatchingPreviewResponse(BaseModel):
     unmatched_row_count: int
     review_groups: list[dict] = Field(default_factory=list)
     review_group_count: int = 0
+    metric_totals_validated: bool = False
 
 
 class EntityMatchingRunResponse(BaseModel):
@@ -268,6 +276,7 @@ class EntityMatchingRunResponse(BaseModel):
     unified_dataset_row_count: int | None = None
     entities: list[dict]
     summary: list[dict] = Field(default_factory=list)
+    entity_totals: dict | None = None
     warnings: list[str] = Field(default_factory=list)
 
 

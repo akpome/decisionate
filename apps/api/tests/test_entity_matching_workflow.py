@@ -77,6 +77,61 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
             config = json.loads(db.get(Dataset, first["unified_dataset_id"]).source_config)
             self.assertEqual(config["entity_history"]["version"], 1)
 
+    def test_differently_named_columns_reopen_as_one_total_without_changing_rows(self):
+        self.frames[1] = pd.DataFrame({"sku": ["lamp", "table", "pen", "bowl"], "quantity": [5, 1, 0, 4]})
+        self.frames[2] = pd.DataFrame({"sku": ["lamp", "table", "pen"], "units_sold": [3, None, 0]})
+        payload = EntityMatchingRequest(
+            dataset_ids=[1, 2], entity_type="product", metric_columns={"1": ["quantity"], "2": ["units_sold"]},
+            metric_totals=[{"name": "Units sold", "columns": {"1": "quantity", "2": "units_sold"}}],
+            confirm_distinct_records=True,
+        )
+        preview = router.preview_entity_matching(SimpleNamespace(), payload)
+        self.assertTrue(EntityMatchingPreviewResponse(**preview).metric_totals_validated)
+        result = router.run_entity_matching(SimpleNamespace(), payload)
+        totals = result["entity_totals"]
+        self.assertEqual(totals["metrics"], [{"name": "Units sold", "unit": "count", "currency": None}])
+        self.assertEqual({row["name"]: row["values"] for row in totals["rows"]}, {"lamp": [8.0], "table": [None], "pen": [0.0]})
+        self.assertEqual(result["unified_dataset_row_count"], 7)
+        self.assertEqual(self.outputs[0]["source_2__units_sold"].dropna().tolist(), [3.0, 0.0])
+        with self.Session() as db:
+            linked = db.get(Dataset, result["unified_dataset_id"])
+            details = router.build_dataset_details_response(linked, self.outputs[0], include_ai_analysis=False)
+            self.assertEqual(details["entity_totals"], totals)
+
+    def test_totals_require_confirmation_and_report_compatible_currencies(self):
+        self.frames[1]["currency"] = "CAD"
+        self.frames[2]["currency"] = "USD"
+        payload = EntityMatchingRequest.model_validate({**self.payload.model_dump(),
+            "metric_totals": [{"name": "Sales", "columns": {"1": "revenue", "2": "revenue"}}],
+        })
+        with self.assertRaises(HTTPException) as error:
+            router.run_entity_matching(SimpleNamespace(), payload)
+        self.assertIn("Confirm", error.exception.detail)
+        payload.confirm_distinct_records = True
+        with self.assertRaises(HTTPException) as error:
+            router.preview_entity_matching(SimpleNamespace(), payload)
+        self.assertIn("same recorded currency", error.exception.detail)
+        self.frames[2]["currency"] = "CAD"
+        saved = router.run_entity_matching(SimpleNamespace(), payload)
+        self.assertEqual(saved["entity_totals"]["metrics"][0]["currency"], "CAD")
+        self.assertEqual(saved["entity_totals"]["rows"][0]["values"], [430.0])
+
+    def test_totals_reject_non_additive_columns_without_publishing(self):
+        for frame in self.frames.values():
+            frame["unit_price"] = 15
+            frame["currency"] = "CAD"
+        payload = EntityMatchingRequest.model_validate({**self.payload.model_dump(),
+            "metric_columns": {"1": ["unit_price"], "2": ["unit_price"]},
+            "metric_totals": [{"name": "Price", "columns": {"1": "unit_price", "2": "unit_price"}}],
+            "confirm_distinct_records": True,
+        })
+        with self.assertRaises(HTTPException) as error:
+            router.run_entity_matching(SimpleNamespace(), payload)
+        self.assertIn("can be added", error.exception.detail)
+        self.assertEqual(self.outputs, [])
+        with self.Session() as db:
+            self.assertEqual(db.query(CanonicalEntity).count(), 0)
+
     def test_save_as_new_does_not_hit_identity_unique_constraint(self):
         first = self.save()
         second = self.save(replace_existing=False)

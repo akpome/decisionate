@@ -200,7 +200,9 @@ from app.modules.datasets.services.entity_resolution import (
     confidence_bucket,
     infer_entity_columns,
 )
-from app.modules.datasets.services.entity_history import build_linked_entity_history, summarize_linked_entities
+from app.modules.datasets.services.entity_history import (
+    build_linked_entity_history, linked_entity_totals, summarize_linked_entities, validate_linked_metric_totals,
+)
 from app.modules.datasets.services.source_metadata import (
     build_connector_dataset_filename,
     build_dataset_source_metadata,
@@ -1903,6 +1905,14 @@ def build_dataset_details_response(
             else None
         ),
     }
+
+    if getattr(dataset, "source_type", None) == "entity_matching":
+        history_contract = parse_dataset_source_config(dataset).get("entity_history") or {}
+        if history_contract.get("metric_totals"):
+            response["entity_totals"] = _safe_dataset_detail_section(
+                "entity_totals", lambda: linked_entity_totals(dataframe, history_contract["metric_totals"]),
+                None, dataset, detail_warnings,
+            )
 
     if include_ai_analysis:
         try:
@@ -4204,6 +4214,12 @@ def _resolve_entity_matching_metric_columns(
     return resolved_columns
 
 
+def _entity_metric_total_requests(payload):
+    if payload.metric_totals and not payload.confirm_distinct_records:
+        raise ValueError("Confirm the columns measure the same thing and the records are not counted twice.")
+    return [mapping.model_dump() for mapping in payload.metric_totals]
+
+
 @router.get(
     "/entity-matching/metadata",
     response_model=EntityMatchingMetadataResponse,
@@ -4312,16 +4328,19 @@ def preview_entity_matching(
             payload.entity_type,
             payload.key_columns,
         )
-        _resolve_entity_matching_metric_columns(
+        resolved_metric_columns = _resolve_entity_matching_metric_columns(
             frames,
             payload.metric_columns,
             resolved_key_columns,
         )
-        return build_entity_resolution(
+        metric_totals = _entity_metric_total_requests(payload)
+        if metric_totals:
+            validate_linked_metric_totals(frames, resolved_metric_columns, metric_totals)
+        return {**build_entity_resolution(
             frames,
             payload.entity_type,
             resolved_key_columns,
-        )
+        ), "metric_totals_validated": bool(metric_totals)}
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     finally:
@@ -4348,6 +4367,7 @@ def run_entity_matching(
     db = SessionLocal()
     new_stored_reference = None
     try:
+        metric_totals = _entity_metric_total_requests(payload)
         frames = _load_entity_matching_frames(
             db,
             payload.dataset_ids,
@@ -4478,8 +4498,10 @@ def run_entity_matching(
             canonical_entity_ids,
             resolved_metric_columns,
             payload.date_columns,
+            metric_totals=metric_totals,
         )
         summary = summarize_linked_entities(unified_dataframe) if payload.include_summary else []
+        entity_totals = linked_entity_totals(unified_dataframe, history_contract.get("metric_totals"))
         (
             stored_file_path,
             storage_provider,
@@ -4555,6 +4577,7 @@ def run_entity_matching(
             "unified_dataset_name": unified_dataset.file_name,
             "unified_dataset_row_count": unified_dataset.row_count,
             "summary": summary,
+            "entity_totals": entity_totals,
             "warnings": warnings,
         }
     except ValueError as error:

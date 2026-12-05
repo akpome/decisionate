@@ -66,6 +66,10 @@ test("linked dataset shows each row's original name and quantity and retains the
         case "/api/datasets/": return route.fulfill({ json: [dataset] })
         case "/api/datasets/1/details": return route.fulfill({ json: {
           ...dataset, columns, preview: [preview, otherSource, unnamed],
+          entity_totals: { metrics: [{ name: "Total units", unit: "count", currency: null }], rows: [
+            { canonical_key: "sku:lamp", name: "Desk lamp", values: [2] },
+            { canonical_key: "sku:bowl", name: "Bowl", values: [null] },
+          ], limited: false },
           selected_metric_columns: metrics, metrics: [{ column: metrics[0], total: 2, average: 2 }],
           metric_profile: { available_metric_columns: metrics, recommended_metric_columns: metrics, fields: [
             { column: "record_date", role: "time", status: "available" },
@@ -79,6 +83,10 @@ test("linked dataset shows each row's original name and quantity and retains the
     })
     await page.goto(`${base}/datasets/1`)
     await page.getByRole("heading", { name: /linked-products/ }).waitFor()
+    const totals = page.getByRole("region", { name: "Combined totals by match" })
+    await totals.getByRole("columnheader", { name: "Total units" }).waitFor()
+    assert.equal(await totals.getByRole("row", { name: /Desk lamp/ }).getByRole("cell").textContent(), "2")
+    await totals.getByRole("cell", { name: "Missing source data" }).waitFor()
     const table = page.getByRole("table", { name: "Preview rows for linked-products.parquet" })
     const headers = table.getByRole("columnheader")
     const overviewHeaders = ["Date", "Matched name", "Source", "Match status", "Quantity"]

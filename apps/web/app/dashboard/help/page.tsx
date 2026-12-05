@@ -119,7 +119,7 @@ const faqItems = [
   {
     question: "Does Entity Matching create an analysis dataset?",
     answer:
-      "Yes. Preview matches, confirm uncertain links, then Save linked history. Each source row and its date are retained, including unmatched rows, and source metrics remain separate. Original datasets are unchanged. The output is a snapshot; rerun matching for updated source data. Include entity summary by source adds an optional summary without replacing history. Older unified datasets are legacy summaries and must be rebuilt from original records before analysis. Matching is optional and does not prove causation or remove duplicate transactions across systems.",
+      "Yes. Preview matches, confirm uncertain links, then Save linked history. Each source row and its date are retained, including unmatched rows, and original datasets are unchanged. To add equivalent measures per match, choose Add a combined total before previewing, name the total, select the columns in at least two sources, and confirm that their units match and records do not overlap. The totals are available in the saved linked dataset without replacing source metrics. The output is a snapshot; rerun matching for updated source data. Matching does not deduplicate transactions across systems.",
   },
   {
     question: "What is Decisionate for?",
