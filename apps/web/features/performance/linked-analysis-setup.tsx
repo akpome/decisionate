@@ -71,7 +71,7 @@ export function LinkedAnalysisSetup({ value, onChange, context }: {
         {history?.metric_totals?.map(metric => <option key={metric.name} value={metric.name}>{metric.name}{metric.currency ? ` (${metric.currency})` : ""}</option>)}
       </select>
     </label>}
-    {product && selected && !history?.metric_totals?.length && <p role="status" className="text-sm text-amber-800">This match has no combined sales measure. Add a combined total in Entity Matching and save it again.</p>}
+    {product && selected && !history?.metric_totals?.length && <p role="status" className="text-sm text-amber-800">This older match has no combined sales measure. Use Match product datasets to rebuild it with a sales column from each source.</p>}
     {!product && orderSources.length > 0 && <div className="grid min-w-0 gap-3 md:grid-cols-2">{orderSources.map(([id, date]) => {
       const prefix = `source_${id}__`
       const label = datasets.find(dataset => String(dataset.id) === id)?.file_name ?? `Dataset #${id}`

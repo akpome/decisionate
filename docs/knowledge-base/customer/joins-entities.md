@@ -50,8 +50,9 @@ If you only want to compare ad spend with orders by date, use Business Analysis
    Customers or Products in Entity type and select at least two sources.
 2. In Identity columns by dataset, choose the fields that identify the same
    person or product across sources. Select each Record date column, then check
-   the amounts or counts you need under Metrics for analysis. To add equivalent
-   measures across distinct records, use Combine totals before previewing.
+   the amounts or counts you need under Metrics for analysis. For Products,
+   name a combined sales measure and choose a sales column from every selected
+   dataset before previewing. Combined totals are optional for Customers.
 3. Select Preview matches. Check the proposed groups and unmatched counts.
    Under Matches needing confirmation, approve only groups you know are the
    same entity. Exact shared identifiers are stronger than matching names.
@@ -134,12 +135,14 @@ rerun matching and save again to include newer source records.
 
 ## Combine totals across matched records
 
-For a total per matched product or customer, open Entity Matching. Check the
-source columns under Metrics for analysis, then select Add a combined total.
-Name it (for example, Units sold) and pick the equivalent column in each source
-you want to include, such as quantity in the store file and units_sold in the
-online file. Include at least two sources. Confirm that the columns measure the
-same thing in the same unit and that none of the records are counted twice.
+Open Entity Matching and check the source columns under Metrics for analysis.
+For Products, the first combined total is already there and is required. Name
+it (for example, Units sold) and choose an equivalent sales column from every
+selected dataset, such as quantity in the store file and units_sold in the
+online file. Use Add another total to compare a second measure. For Customers,
+Add a combined total is optional and each total needs at least two sources.
+Confirm that the columns measure the same thing in the same unit and that none
+of the records are counted twice.
 Preview matches, confirm uncertain links, and Save linked history. Look for
 Combined totals by match in the saved result or open the linked dataset from
 Datasets. These totals cover the saved records, not an independently selected

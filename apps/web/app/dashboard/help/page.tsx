@@ -98,7 +98,7 @@ const faqItems = [
   },
   {
     question: "Which products sell best across my locations and website?",
-    answer: "Open Business Analysis > Product sales. Choose Linked products, then Rank products by a combined measure such as Units sold or Net sales. Set the dates and choose Show results. Compare the contributions from each source and select a product for its trend and source rows. To create the match, choose Match product datasets and save a combined sales measure using equivalent columns. Verify that the sources do not contain duplicate sales.",
+    answer: "Open Business Analysis > Product sales. Choose Linked products, then Rank products by a combined measure such as Units sold or Net sales. Set the dates and choose Show results. Compare the contributions from each source and select a product for its trend and source rows. To create the match, choose Match product datasets and fill in the required combined sales measure with an equivalent column from each dataset. Verify that the sources do not contain duplicate sales.",
   },
   {
     question: "How can I tell whether customers are coming back?",
@@ -123,7 +123,7 @@ const faqItems = [
   {
     question: "Does Entity Matching create an analysis dataset?",
     answer:
-      "Yes. Preview matches, confirm uncertain links, then Save linked history. Each source row and its date are retained, including unmatched rows, and original datasets are unchanged. To add equivalent measures per match, choose Add a combined total before previewing, name the total, select the columns in at least two sources, and confirm that their units match and records do not overlap. The totals are available in the saved linked dataset without replacing source metrics. The output is a snapshot; rerun matching for updated source data. Matching does not deduplicate transactions across systems.",
+      "Yes. Preview matches, confirm uncertain links, then Save linked history. Each source row and its date are retained, including unmatched rows, and original datasets are unchanged. For a product match, name the required combined total, select an equivalent sales column from every selected dataset, and confirm that their units match and records do not overlap. Combined totals are optional for customer matches. The output is a snapshot; rerun matching for updated source data. Matching does not deduplicate transactions across systems.",
   },
   {
     question: "What is Decisionate for?",

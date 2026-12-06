@@ -154,3 +154,33 @@ test("combined total mapping requires confirmation and travels with preview and 
   }
   assert.equal(h.writes.length, 2)
 })
+
+test("product matching starts with a required total and suggests a single common selected column", async () => {
+  const h = harness({ entityType: "product", apiPreview: { ...preview, metric_totals_validated: true } })
+  assert.equal(h.nodes(node => node.type === "button" && node.props["aria-label"] === "Remove combined total 1").length, 0)
+  const total = h.nodes(node => node.type === "input" && node.props.maxLength === 80)[0]
+  assert.equal(total.props.required, true)
+  const pickers = h.nodes(node => node.type === "select" && node.props.required)
+  assert.equal(pickers.length, 2)
+  assert.ok(pickers.every(node => node.props.value === "revenue"))
+  assert.equal(h.nodes(node => node.type === "option" && node.props.children === "Do not include this dataset").length, 0)
+  const placeholders = h.nodes(node => node.type === "option" && node.props.children === "Choose a sales column")
+  assert.equal(placeholders.length, 2)
+  assert.ok(placeholders.every(node => node.props.disabled))
+  total.props.onChange({ target: { value: "Net sales" } })
+  assert.equal(h.button("Preview matches").props.disabled, true)
+  h.nodes(node => node.type === "input" && node.props.className?.includes("mt-0.5"))[0].props.onChange({ target: { checked: true } })
+  await h.button("Preview matches").props.onClick()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(JSON.parse(JSON.stringify(h.writes[0].metric_totals)), [{ name: "Net sales", columns: { 1: "revenue", 2: "revenue" } }])
+})
+
+test("product totals cannot skip a third matched dataset", () => {
+  const h = harness({ entityType: "product", selectedIds: [1, 2, 3], datasets: [...datasets, { ...datasets[0], id: 3 }],
+    columnMetadata: [...metadata, { ...metadata[0], dataset_id: 3 }], selectedKeyColumns: { 1: ["email"], 2: ["email"], 3: ["email"] },
+    selectedMetricColumns: { 1: ["revenue"], 2: ["revenue"], 3: ["revenue"] }, confirmedTotals: true,
+    totalDrafts: [{ id: 1, name: "Net sales", columns: { 1: "revenue", 2: "revenue" } }] })
+  assert.equal(h.button("Preview matches").props.disabled, true)
+  assert.equal(h.nodes(node => node.props.id === "matching-setup-issue")[0].props.children, "Choose a sales column from every selected dataset.")
+  assert.equal(h.nodes(node => node.type === "select" && node.props.required && node.props.value === "").length, 1)
+})

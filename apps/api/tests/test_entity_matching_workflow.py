@@ -116,6 +116,18 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
         self.assertEqual(saved["entity_totals"]["metrics"][0]["currency"], "CAD")
         self.assertEqual(saved["entity_totals"]["rows"][0]["values"], [430.0])
 
+    def test_product_matching_requires_totals_from_all_selected_datasets(self):
+        missing = EntityMatchingRequest(dataset_ids=[1, 2], entity_type="product")
+        incomplete = EntityMatchingRequest(dataset_ids=[1, 2, 3], entity_type="product", confirm_distinct_records=True,
+            metric_totals=[{"name": "Net sales", "columns": {"1": "net_sales", "2": "net_sales"}}])
+        for endpoint in (router.preview_entity_matching, router.run_entity_matching):
+            for payload, message in ((missing, "Add a combined sales measure"), (incomplete, "from every selected dataset")):
+                with self.subTest(endpoint=endpoint.__name__, payload=payload), self.assertRaises(HTTPException) as error:
+                    endpoint(SimpleNamespace(), payload)
+                self.assertEqual(error.exception.status_code, 400)
+                self.assertIn(message, error.exception.detail)
+        self.assertEqual(self.outputs, [])
+
     def test_totals_reject_non_additive_columns_without_publishing(self):
         for frame in self.frames.values():
             frame["unit_price"] = 15

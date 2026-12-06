@@ -38,6 +38,7 @@ function getErrorMessage(error: unknown, fallback: string) {
 
 type TotalDraft = EntityMetricTotal & { id: number }
 const MAX_METRIC_TOTALS = 5
+const REQUIRED_SALES_TOTAL: TotalDraft = { id: 0, name: "", columns: {} }
 
 export default function EntityMatchingPage() {
   const { user } = useUser()
@@ -179,6 +180,10 @@ function EntityMatchingWorkspace() {
   )
   const columnsMissing = selectedIds.some(id => !columnMetadata.some(dataset => dataset.dataset_id === id))
   const columnMetadataLoading = !metadataFailed && (loadingMetadata || columnsMissing)
+  const product = entityType === "product"
+  const requireEverySource = product || selectedIds.length === 2
+  const draftsWithRequiredTotal = (drafts: TotalDraft[]) => product && !drafts.length ? [REQUIRED_SALES_TOTAL] : drafts
+  const visibleTotalDrafts = draftsWithRequiredTotal(totalDrafts)
   const totalOptions = Object.fromEntries(selectedDatasets.map(dataset => {
     const metadata = columnMetadata.find(item => item.dataset_id === dataset.id)
     const keys = selectedKeyColumns[String(dataset.id)] ?? []
@@ -186,10 +191,17 @@ function EntityMatchingWorkspace() {
       metadata?.default_metric_columns.includes(column) && !metadata.date_columns.includes(column) && !keys.includes(column)
     )]
   }))
-  const metricTotals = totalDrafts.map(({ name, columns }) => ({
-    name: name.trim(), columns: Object.fromEntries(Object.entries(columns).filter(([id, column]) => totalOptions[id]?.includes(column))),
+  const sourceOptions = Object.entries(totalOptions)
+  const commonColumn = sourceOptions[0]?.[1][0]
+  const suggestedSalesColumn = commonColumn && sourceOptions.every(([, options]) => options.length === 1 && options[0] === commonColumn)
+    ? commonColumn : ""
+  const metricTotals = visibleTotalDrafts.map(({ id, name, columns }) => ({
+    name: name.trim(), columns: Object.fromEntries(sourceOptions.flatMap(([source, options]) => {
+      const column = columns[source] ?? (id === REQUIRED_SALES_TOTAL.id ? suggestedSalesColumn : "")
+      return options.includes(column) ? [[source, column]] : []
+    })),
   }))
-  const totalsIncomplete = metricTotals.some(total => !total.name || Object.keys(total.columns).length < 2)
+  const totalsIncomplete = metricTotals.some(total => Object.keys(total.columns).length < (requireEverySource ? selectedIds.length : 2))
   const duplicateTotalName = new Set(metricTotals.map(total => total.name.toLowerCase())).size !== metricTotals.length
 
   function invalidateTotals() {
@@ -201,7 +213,7 @@ function EntityMatchingWorkspace() {
 
   function updateTotal(id: number, update: (draft: TotalDraft) => TotalDraft) {
     invalidateTotals()
-    setTotalDrafts(current => current.map(draft => draft.id === id ? update(draft) : draft))
+    setTotalDrafts(current => draftsWithRequiredTotal(current).map(draft => draft.id === id ? update(draft) : draft))
   }
 
   function toggleDataset(datasetId: number) {
@@ -320,7 +332,9 @@ function EntityMatchingWorkspace() {
     : columnMetadataLoading ? "Loading dataset columns..."
     : hasMissingKeyColumns() ? "Choose at least one identity column for each dataset."
     : hasMissingMetricColumns() ? "Choose at least one metric to include from each dataset."
-    : totalsIncomplete ? "Name each combined total and choose columns from at least two datasets."
+    : metricTotals.some(total => !total.name) ? "Name each combined total."
+    : totalsIncomplete ? product ? "Choose a sales column from every selected dataset."
+      : requireEverySource ? "Choose a metric from both datasets." : "Choose columns from at least two datasets."
     : duplicateTotalName ? "Give each combined total a different name."
     : metricTotals.length && !confirmedTotals ? "Confirm the columns and records before previewing."
     : ""
@@ -600,43 +614,44 @@ function EntityMatchingWorkspace() {
         {selectedDatasets.length >= 2 && !columnMetadataLoading && !metadataFailed && (
           <section className="mt-5 border-t border-gray-200 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold">{t("Combine totals (optional)")}</h3>
-              <button type="button" disabled={totalDrafts.length >= MAX_METRIC_TOTALS}
+              <h3 className="text-sm font-semibold">{t(product ? "Combined sales measures (required)" : "Combine totals (optional)")}</h3>
+              <button type="button" disabled={visibleTotalDrafts.length >= MAX_METRIC_TOTALS}
                 onClick={() => {
                   invalidateTotals()
                   const id = ++nextTotalId.current
-                  setTotalDrafts(current => [...current, { id, name: "", columns: {} }])
+                  setTotalDrafts(current => [...draftsWithRequiredTotal(current), { id, name: "", columns: {} }])
                 }}
                 className="inline-flex h-9 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-sm disabled:opacity-50">
-                <Plus size={16} aria-hidden="true" />{t("Add a combined total")}
+                <Plus size={16} aria-hidden="true" />{t(product ? "Add another total" : "Add a combined total")}
               </button>
             </div>
-            {totalDrafts.map((draft, index) => (
+            {visibleTotalDrafts.map((draft, index) => (
               <fieldset key={draft.id} className="mt-3 min-w-0 border-b border-gray-200 pb-3">
                 <legend className="text-sm font-medium">{t("Combined total")} {index + 1}</legend>
                 <div className="mt-2 flex items-end gap-2">
                   <label className="block w-full max-w-md text-sm text-gray-700">
                     {t("Total name")}
-                    <input value={draft.name} maxLength={80} placeholder={t("e.g. Units sold")}
+                    <input value={draft.name} maxLength={80} required placeholder={t("e.g. Units sold")}
                       onChange={event => updateTotal(draft.id, current => ({ ...current, name: event.target.value }))}
                       className="mt-1 h-10 w-full rounded-md border border-gray-200 bg-white px-3" />
                   </label>
-                  <button type="button" aria-label={`${t("Remove combined total")} ${index + 1}`} title={t("Remove combined total")}
+                  {(!product || visibleTotalDrafts.length > 1) && <button type="button" aria-label={`${t("Remove combined total")} ${index + 1}`} title={t("Remove combined total")}
                     onClick={() => { invalidateTotals(); setTotalDrafts(current => current.filter(total => total.id !== draft.id)) }}
                     className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-gray-200 bg-white">
                     <X size={16} aria-hidden="true" />
-                  </button>
+                  </button>}
                 </div>
                 <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
                   {selectedDatasets.map(dataset => {
                     const options = totalOptions[dataset.id] ?? []
-                    const selected = draft.columns[dataset.id]
+                    const selected = metricTotals[index].columns[dataset.id] ?? ""
                     return <label key={dataset.id} className="min-w-0 break-words text-sm text-gray-700">
                       {dataset.file_name}
-                      <select value={options.includes(selected) ? selected : ""} disabled={!options.length}
+                      <select value={selected} disabled={!options.length} required={requireEverySource}
                         onChange={event => updateTotal(draft.id, current => ({ ...current, columns: { ...current.columns, [dataset.id]: event.target.value } }))}
                         className="mt-1 h-10 w-full min-w-0 rounded-md border border-gray-200 bg-white px-3 disabled:opacity-60">
-                        <option value="">{t(options.length ? "Do not include this dataset" : "No selected numeric metrics")}</option>
+                        <option value="" disabled={requireEverySource}>{t(!options.length ? "No selected numeric metrics"
+                          : product ? "Choose a sales column" : requireEverySource ? "Choose a metric" : "Not used in this total")}</option>
                         {options.map(column => <option key={column} value={column}>{column}</option>)}
                       </select>
                     </label>
@@ -644,10 +659,11 @@ function EntityMatchingWorkspace() {
                 </div>
               </fieldset>
             ))}
-            {totalDrafts.length > 0 && (
+            {visibleTotalDrafts.length > 0 && (
               <label className="mt-3 flex items-start gap-2 text-sm text-gray-700">
                 <input type="checkbox" checked={confirmedTotals} onChange={event => {
                   setPreview(null); setResult(null); setConfirmedTotals(event.target.checked)
+                  if (event.target.checked) setTotalDrafts(visibleTotalDrafts.map((draft, index) => ({ ...draft, ...metricTotals[index] })))
                 }} className="mt-0.5 shrink-0 accent-blue-600" />
                 {t("These columns measure the same thing in the same unit, and no record is counted twice.")}
               </label>

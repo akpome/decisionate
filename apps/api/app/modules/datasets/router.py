@@ -4215,6 +4215,12 @@ def _resolve_entity_matching_metric_columns(
 
 
 def _entity_metric_total_requests(payload):
+    if payload.entity_type == "product":
+        if not payload.metric_totals:
+            raise ValueError("Add a combined sales measure before matching products.")
+        sources = {str(dataset_id) for dataset_id in payload.dataset_ids}
+        if any(set(mapping.columns) != sources for mapping in payload.metric_totals):
+            raise ValueError("Choose a sales column from every selected dataset for each combined total.")
     if payload.metric_totals and not payload.confirm_distinct_records:
         raise ValueError("Confirm the columns measure the same thing and the records are not counted twice.")
     return [mapping.model_dump() for mapping in payload.metric_totals]
@@ -4317,6 +4323,7 @@ def preview_entity_matching(
 
     db = SessionLocal()
     try:
+        metric_totals = _entity_metric_total_requests(payload)
         frames = _load_entity_matching_frames(
             db,
             payload.dataset_ids,
@@ -4333,7 +4340,6 @@ def preview_entity_matching(
             payload.metric_columns,
             resolved_key_columns,
         )
-        metric_totals = _entity_metric_total_requests(payload)
         if metric_totals:
             validate_linked_metric_totals(frames, resolved_metric_columns, metric_totals)
         return {**build_entity_resolution(
