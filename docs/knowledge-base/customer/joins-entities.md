@@ -51,7 +51,8 @@ If you only want to compare ad spend with orders by date, use Business Analysis
    at least two sources. To drop a source, use the remove button beside its name.
 2. In Identity columns by dataset, choose the fields that identify the same
    person or product across sources and select each Record date column.
-   Under Combine totals, choose equivalent columns to add across sources.
+   Under Combine totals, one total is ready to fill in. Choose equivalent
+   columns to add across sources, then select Add another total if needed.
    For Products, name a total and choose a sales column from every selected
    dataset before previewing. Customers can be matched without a total.
    Columns used in a total are included automatically.
@@ -138,16 +139,19 @@ rerun matching and save again to include newer source records.
 ## Combine totals across matched records
 
 Open Entity Matching and select at least two datasets under Datasets. Under
-Combine totals, Products starts with one total. Name it (for example, Units
-sold) and choose an equivalent sales column from every selected dataset, such
-as quantity in the store file and units_sold in the online file. Use Add another
-total to compare a second measure. For Customers, choose Add a combined total
-when you want a total across at least two sources, such as net sales per buyer.
+Combine totals, one total is ready for Customers or Products. Name it (for
+example, Units sold) and choose equivalent columns, such as quantity in the
+store file and units_sold in the online file. For Products, choose a column
+from every selected dataset. For Customers, choose at least two sources for
+each total or leave the first total blank to match identities only. Use
+Add another total for a second measure, such as Net sales.
 You pick those columns only once. Confirm that the columns measure the same
 thing in the same unit and that none of the records are counted twice.
 Preview matches, confirm uncertain links, and Save linked history. Look for
 Combined totals by match in the saved result or open the linked dataset from
-Datasets. These totals cover the saved records, not an independently selected
+Datasets. Each matched customer or product has its own row, with a separate
+column for each named total, such as Units sold and Net sales. These totals
+cover the saved records, not an independently selected
 date range. Only measures that can be added are supported; money must have the
 same recorded currency. If a match is missing a record or amount in any source
 selected for that total, the result shows Missing source data instead of a

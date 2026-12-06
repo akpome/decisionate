@@ -90,23 +90,29 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
             config = json.loads(db.get(Dataset, first["unified_dataset_id"]).source_config)
             self.assertEqual(config["entity_history"]["version"], 1)
 
-    def test_differently_named_columns_reopen_as_one_total_without_changing_rows(self):
-        self.frames[1] = pd.DataFrame({"sku": ["lamp", "table", "pen", "bowl"], "quantity": [5, 1, 0, 4]})
-        self.frames[2] = pd.DataFrame({"sku": ["lamp", "table", "pen"], "units_sold": [3, None, 0]})
+    def test_multiple_totals_reopen_as_distinct_measures_without_changing_source_rows(self):
+        self.frames[1] = pd.DataFrame({"sku": ["lamp", "table", "pen", "bowl"], "quantity": [5, 1, 0, 4],
+                                      "net_sales": [100, 20, 0, 50], "currency": "CAD"})
+        self.frames[2] = pd.DataFrame({"sku": ["lamp", "table", "pen"], "units_sold": [3, None, 0],
+                                      "net_sales": [60, 40, 0], "currency": "CAD"})
         payload = EntityMatchingRequest(
-            dataset_ids=[1, 2], entity_type="product", metric_columns={"1": ["quantity"], "2": ["units_sold"]},
-            metric_totals=[{"name": "Units sold", "columns": {"1": "quantity", "2": "units_sold"}}],
+            dataset_ids=[1, 2], entity_type="product", metric_columns={"1": ["quantity", "net_sales"], "2": ["units_sold", "net_sales"]},
+            metric_totals=[{"name": "Units sold", "columns": {"1": "quantity", "2": "units_sold"}},
+                           {"name": "Net sales", "columns": {"1": "net_sales", "2": "net_sales"}}],
             confirm_distinct_records=True,
         )
         preview = router.preview_entity_matching(SimpleNamespace(), payload)
         self.assertTrue(EntityMatchingPreviewResponse(**preview).metric_totals_validated)
         result = router.run_entity_matching(SimpleNamespace(), payload)
         totals = result["entity_totals"]
-        self.assertEqual(totals["metrics"], [{"name": "Units sold", "unit": "count", "currency": None}])
-        self.assertEqual({row["name"]: row["values"] for row in totals["rows"]}, {"lamp": [8.0], "table": [None], "pen": [0.0]})
+        self.assertEqual(totals["metrics"], [{"name": "Units sold", "unit": "count", "currency": None},
+                                             {"name": "Net sales", "unit": "currency", "currency": "CAD"}])
+        self.assertEqual({row["name"]: row["values"] for row in totals["rows"]},
+                         {"lamp": [8.0, 160.0], "table": [None, 60.0], "pen": [0.0, 0.0]})
         lamp = next(entity for entity in result["summary"] if entity["name"] == "lamp")
         self.assertEqual({metric["label"]: metric["value"] for metric in lamp["metrics"]},
-                         {"source-1.csv (#1) / quantity": 5.0, "source-2.csv (#2) / units sold": 3.0})
+                         {"source-1.csv (#1) / quantity": 5.0, "source-2.csv (#2) / units sold": 3.0,
+                          "source-1.csv (#1) / net sales": 100.0, "source-2.csv (#2) / net sales": 60.0})
         self.assertEqual(result["unified_dataset_row_count"], 7)
         self.assertEqual(self.outputs[0]["source_2__units_sold"].dropna().tolist(), [3.0, 0.0])
         with self.Session() as db:

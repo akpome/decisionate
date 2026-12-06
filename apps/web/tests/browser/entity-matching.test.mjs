@@ -14,7 +14,7 @@ const fixtures = {
   "next/link": "export default function Link(props) { return <a {...props} /> }",
 }
 
-test("match selected datasets and see the source summary automatically after saving", { timeout: 20_000 }, async () => {
+test("match datasets and see each combined total in its own column after saving", { timeout: 20_000 }, async () => {
   const bundle = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     define: { "process.env": JSON.stringify({ NEXT_PUBLIC_API_URL: `${base}/api` }) },
@@ -35,7 +35,7 @@ test("match selected datasets and see the source summary automatically after sav
     const errors = [], previews = [], saves = []
     page.on("pageerror", error => errors.push(error.message))
     const datasets = ["store.csv", "warehouse.csv", "online.csv", "retail.csv"].map((file_name, index) => ({
-      id: index + 1, file_name, source_type: "csv", row_count: 3, column_count: 3,
+      id: index + 1, file_name, source_type: "csv", row_count: 3, column_count: 4,
     }))
     await page.route(`${base}/**`, route => {
       const url = new URL(route.request().url())
@@ -47,8 +47,8 @@ test("match selected datasets and see the source summary automatically after sav
         case "/api/datasets/entity-matching/metadata": return route.fulfill({ json: { datasets: url.searchParams.getAll("dataset_ids").map(id => {
           const { file_name } = datasets[Number(id) - 1]
           const metric = id === "3" ? "units_sold" : "quantity"
-          return { dataset_id: Number(id), file_name, columns: ["date", "sku", metric], default_key_columns: ["sku"],
-            metric_columns: [metric], default_metric_columns: [metric], date_columns: ["date"], default_date_column: "date" }
+          return { dataset_id: Number(id), file_name, columns: ["date", "sku", metric, "net_sales"], default_key_columns: ["sku"],
+            metric_columns: [metric, "net_sales"], default_metric_columns: [metric, "net_sales"], date_columns: ["date"], default_date_column: "date" }
         }) } })
         case "/api/datasets/entity-matching/preview":
           previews.push(route.request().postDataJSON())
@@ -62,6 +62,10 @@ test("match selected datasets and see the source summary automatically after sav
               { label: "store.csv / quantity", value: 2, unit: "count", aggregation: "SUM" },
               { label: "online.csv / units sold", value: 3, unit: "count", aggregation: "SUM" },
             ] }],
+            entity_totals: {
+              metrics: [{ name: "Units sold", unit: "count", currency: null }, { name: "Net sales", unit: "currency", currency: "CAD" }],
+              rows: [{ canonical_key: "sku:lamp", name: "Lamp", values: [5, 125] }], limited: false,
+            },
           } })
         default: return route.fulfill({ status: 404, json: { detail: "No fixture for this request" } })
       }
@@ -78,20 +82,30 @@ test("match selected datasets and see the source summary automatically after sav
     assert.equal(await picker.inputValue(), "")
 
     await page.getByRole("heading", { name: "Combine totals", exact: true }).waitFor()
-    await page.getByRole("textbox", { name: "Total name" }).fill("Units sold")
-    await page.getByRole("combobox", { name: "store.csv", exact: true }).selectOption("quantity")
-    await page.getByRole("combobox", { name: "online.csv", exact: true }).selectOption("units_sold")
+    const total = index => page.getByRole("group", { name: `Combined total ${index}`, exact: true })
+    await total(1).getByRole("textbox", { name: "Total name" }).fill("Units sold")
+    assert.equal(await total(2).count(), 0)
+    await total(1).getByRole("combobox", { name: "store.csv", exact: true }).selectOption("quantity")
+    await total(1).getByRole("combobox", { name: "online.csv", exact: true }).selectOption("units_sold")
+    await page.getByRole("button", { name: "Add another total" }).click()
+    await total(2).getByRole("textbox", { name: "Total name" }).fill("Net sales")
+    await total(2).getByRole("combobox", { name: "store.csv", exact: true }).selectOption("net_sales")
+    await total(2).getByRole("combobox", { name: "online.csv", exact: true }).selectOption("net_sales")
     await page.getByRole("checkbox", { name: /These columns measure the same thing/ }).check()
     await page.getByRole("button", { name: "Preview matches" }).click()
     await page.getByRole("heading", { name: "Match preview" }).waitFor()
     assert.deepEqual(previews.map(({ dataset_ids, metric_columns, metric_totals }) => ({ dataset_ids, metric_columns, metric_totals })), [{
-      dataset_ids: [1, 3], metric_columns: { 1: ["quantity"], 3: ["units_sold"] },
-      metric_totals: [{ name: "Units sold", columns: { 1: "quantity", 3: "units_sold" } }],
+      dataset_ids: [1, 3], metric_columns: { 1: ["quantity", "net_sales"], 3: ["units_sold", "net_sales"] },
+      metric_totals: [{ name: "Units sold", columns: { 1: "quantity", 3: "units_sold" } },
+        { name: "Net sales", columns: { 1: "net_sales", 3: "net_sales" } }],
     }])
     assert.equal(await page.getByText("Additional metrics", { exact: true }).count(), 0)
     assert.equal(await page.getByRole("checkbox", { name: "Include entity summary by source" }).count(), 0)
     await page.getByRole("button", { name: "Save linked history" }).click()
     await page.getByRole("heading", { name: "Saved linked history" }).waitFor()
+    const totals = page.getByRole("region", { name: "Combined totals by match", exact: true })
+    assert.deepEqual(await totals.getByRole("columnheader").allTextContents(), ["Matched name", "Units sold", "Net sales (CAD)"])
+    assert.deepEqual(await totals.getByRole("row", { name: /^Lamp/ }).getByRole("cell").allTextContents(), ["5", "125"])
     await page.getByRole("cell", { name: "store.csv / quantity", exact: true }).waitFor()
     assert.equal(await page.getByRole("cell", { name: "online.csv / units sold", exact: true }).isVisible(), true)
     assert.equal(saves.length, 1)

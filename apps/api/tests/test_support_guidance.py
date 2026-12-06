@@ -173,7 +173,7 @@ class GuidanceTests(unittest.TestCase):
             ("What the point of entity matching?", "/entity-matching", ("Identity columns by dataset", "Combine totals", "Entity summary by source", "Preview matches", "Save linked history")),
             ("Does the entity matching create a dataset?", "/entity-matching", ("without creating a dataset", "creates a separate dataset", "originals stay unchanged")),
             ("How do I combine sales from two datasets?", "/datasets", ("Net sales", "Add data > Upload file", "distinct transactions", "not $200")),
-            ("How do I total units sold across matched products?", "/entity-matching", ("Add a combined total", "quantity", "units_sold", "Combined totals by match", "Missing source data")),
+            ("How do I total units sold across matched products?", "/entity-matching", ("Add another total", "quantity", "units_sold", "Combined totals by match", "Missing source data")),
             ("Which products sell best across my locations and website?", "/business-analysis/product-sales", ("Linked products", "Rank products by", "Trend source", "Save comparison")),
             ("How many first-time online buyers bought again in-store?", "/business-analysis/retention", ("Customers matched across sources", "Purchase ID", "Where customers bought again")),
             ("Does this mean that after the 2 datasets are stacked, more columns would be created?", "/datasets", ("Not if you align the columns first", "180 rows and still three columns")),

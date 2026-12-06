@@ -1,10 +1,8 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-05",
-  "base_git_revision": "f4080f9a05bc7725036b191e2a91d205adcfb32b",
+  "base_git_revision": "4de42ff69e38ccab85310a42a8ab419b2a6ec2a5",
   "referenced_sources_modified_in_worktree": [
-    "apps/api/app/modules/datasets/schemas.py",
-    "apps/api/app/modules/datasets/services/entity_history.py",
     "apps/web/app/dashboard/entity-matching/page.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
@@ -140,7 +138,7 @@
     "apps/web/app/dashboard/decisions/[id]/page.tsx": "28484fea1a9e3e1c5b96f90ac21ff8cbe8e38cd1caa3623a065bedb8a3649752",
     "apps/web/app/dashboard/decisions/new/page.tsx": "980f0bad30e7cfc3975d38f30d5dc887bbb608c6ef65c97122995369bb8bb69c",
     "apps/web/app/dashboard/decisions/page.tsx": "f1086ea16c13974acc384d14090de10054f1bc6ba92243e9dd885c5be99e3758",
-    "apps/web/app/dashboard/entity-matching/page.tsx": "a4de72d691ef0eac87367dfda01a1c3600572c3899e2aecf281c4996cfd23ffa",
+    "apps/web/app/dashboard/entity-matching/page.tsx": "d7ba979d111ae1cdd4a7303394eef894d1e77f90fd9e0ff6128f170e71d19b26",
     "apps/web/app/dashboard/forecasts/page.tsx": "35c64b06035e9b1a11b50787ae22a3a665f119b81f9e023ee5b5aba5c9fa9be0",
     "apps/web/app/dashboard/help/page.tsx": "3d99d4cfa0596ffe7c7b5babacbfb6981c00220dd570b656c9824884ce522fa5",
     "apps/web/app/dashboard/page.tsx": "ee35c8169e0f6a0558b7a17d58df0368e7cc3adc7e5fbe429f96f1a37e2fa092",
@@ -307,7 +305,7 @@
     "customer/sharing-exports.md": "23ae166a9520b0d2383dae6e5545708d42ab0a65eeab93ede6260e2c9365b190",
     "customer/troubleshooting-support.md": "aaf69897e395397dbf1dc3ac80885fd49cfe66b8cc4fbdc17d049d43b10c44d6",
     "customer/privacy-preferences.md": "f53d81daed63f169f038d99d78543aba5a1989ae84b45544e73f3aac46ccabd8",
-    "customer/joins-entities.md": "8dd860fa9695389a473c2f23fff4c35339bb2bcea2a3fd299e226097977a0abc",
+    "customer/joins-entities.md": "e96d2b475ec2896b616cd380fe71c0323a1922414f9e9ef79e70a51ab168d6a9",
     "operator/architecture.md": "df658dbffd747e149576131d1e71a0b6606a74d3e66784eba050d37a9bde17f6",
     "operator/worker-verification.md": "0361853c7eeee8b3ee28d38e0a0899fd6be66452df559762be49172a321d3432",
     "operator/ai-configuration.md": "faf7ffbfba84655f7d0f69f1d9bfbe5a1daa128ec14b36cfb2e86b1a1921b112",

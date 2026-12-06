@@ -137,6 +137,17 @@ test("the dataset picker adds available sources and removing a chip invalidates 
 
 test("customer identities can be matched without selecting any metrics", async () => {
   const h = harness()
+  const totals = () => h.nodes(node => node.type === "input" && node.props.maxLength === 80)
+  assert.equal(totals().length, 1)
+  assert.equal(totals()[0].props.value, "")
+  h.button("Add another total").props.onClick()
+  assert.equal(totals().length, 2)
+  assert.equal(h.button("Preview matches").props.disabled, true)
+  h.nodes(node => node.props["aria-label"] === "Remove combined total 2")[0].props.onClick()
+  totals()[0].props.onChange({ target: { value: "Sales" } })
+  assert.equal(h.button("Preview matches").props.disabled, true)
+  h.nodes(node => node.props["aria-label"] === "Clear combined total 1")[0].props.onClick()
+  assert.equal(totals().length, 1)
   assert.equal(h.button("Preview matches").props.disabled, false)
   await h.button("Preview matches").props.onClick()
   assert.deepEqual(JSON.parse(JSON.stringify(h.writes[0].metric_columns)), { 1: [], 2: [] })
@@ -160,8 +171,6 @@ test("combined columns are included once and need no separate metric selection",
     columnMetadata: [{ ...metadata[0], columns: [...metadata[0].columns, "orders"], default_metric_columns: ["revenue", "orders"] },
       { ...metadata[1], columns: ["email", "date", "net_sales"], default_metric_columns: ["net_sales"] }],
   })
-  h.button("Add a combined total").props.onClick()
-  assert.equal(h.button("Preview matches").props.disabled, true)
   h.nodes(node => node.type === "input" && node.props.maxLength === 80)[0].props.onChange({ target: { value: "Total sales" } })
   const pickers = h.nodes(node => node.type === "select" && node.props.value === "" && node.props.className.includes("disabled:opacity-60"))
   assert.equal(pickers.length, 2)
