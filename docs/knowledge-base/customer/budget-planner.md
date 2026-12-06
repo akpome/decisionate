@@ -37,7 +37,7 @@ Those platforms can claim the same sale.
 
 The budget is for the entire plan, not each week. Plans cover one to thirteen
 weeks and start on a Monday within four weeks. Optional minimum and maximum
-amounts apply to each option over that whole period. The first version keeps
+amounts apply to each option over that whole period. The planner keeps
 each option within 20% of its recent eight-week average spending, scaled to the
 planning period. A substantially different budget may therefore be unsupported.
 
@@ -69,6 +69,11 @@ The model cannot certify that you have captured every important influence.
 The gray bars show the recent spending proportions at your proposed total
 budget. Green bars show the suggested test. Both totals match, so estimated
 additional results reflect a change in mix rather than simply more money.
+The 20% limit does not use the gray bars as its starting point. Under each
+option, Actual spend shows the average of the last eight weeks multiplied
+by the number of planning weeks. Allowed range shows the most that option
+can be reduced or increased, including any tighter limits you set. The
+suggested amount must stay inside that range; it need not change by 20%.
 Spending is modeled evenly across the planning weeks. Any gap before the plan
 assumes the recent spending level continues. Supplied business influences stay
 at their recent average.

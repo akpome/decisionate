@@ -59,12 +59,16 @@ class BudgetEngineTests(unittest.TestCase):
         return plan_matrix(s, y, np.empty((len(y), 0)), np.arange(len(y)), definition(**changes))
 
     def test_supported_response_preserves_budget_and_shifts_to_stronger_option(self):
-        result = self.calculate()
+        spend, outcome = observations()
+        result = self.calculate(spend, outcome)
         self.assertEqual(result["status"], "ready", result)
         self.assertEqual(round(sum(row["suggested"] for row in result["allocations"]), 2), 8000)
         self.assertGreater(result["allocations"][0]["suggested"], result["allocations"][0]["current"])
         self.assertGreater(result["estimate"]["lower"], 0)
-        for row in result["allocations"]:
+        for row, recent in zip(result["allocations"], spend[-8:].mean(axis=0) * 4):
+            self.assertAlmostEqual(row["recent_spend"], recent)
+            self.assertAlmostEqual(row["minimum"], np.ceil(.8 * recent * 100) / 100)
+            self.assertAlmostEqual(row["maximum"], np.floor(1.2 * recent * 100) / 100)
             self.assertGreaterEqual(row["suggested"], row["minimum"])
             self.assertLessEqual(row["suggested"], row["maximum"])
 

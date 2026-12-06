@@ -36,8 +36,12 @@ def fit(x, y, count):
     return fitted.x
 
 
+def cent_bounds(lower, upper):
+    return np.ceil(lower * 100 - 1e-6).astype(np.int64), np.floor(upper * 100 + 1e-6).astype(np.int64)
+
+
 def allocate_cents(values, lower, upper, total):
-    low, high = np.ceil(lower * 100 - 1e-6).astype(np.int64), np.floor(upper * 100 + 1e-6).astype(np.int64)
+    low, high = cent_bounds(lower, upper)
     cents = np.clip(np.floor(values * 100).astype(np.int64), low, high)
     target = round(total * 100)
     if np.any(low > high) or low.sum() > target or high.sum() < target:
@@ -147,8 +151,10 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
         return stop("The possible improvement is too uncertain to recommend moving money. Keep the current mix or run a measured test.")
     if not definition.comparable_spend_confirmed or not definition.business_context_confirmed:
         return stop("Confirm that spending options do not overlap, use the same currency, and that important business influences have been considered.")
+    minimum_cents, maximum_cents = cent_bounds(lower, upper)
     result.update(status="ready", allocations=[{"name": option.name, "current": float(current[i]),
-                  "suggested": float(proposed[i]), "minimum": float(lower[i]), "maximum": float(upper[i]),
+                  "suggested": float(proposed[i]), "recent_spend": float(recent[i]),
+                  "minimum": float(minimum_cents[i] / 100), "maximum": float(maximum_cents[i] / 100),
                   "reason": ("The model favors increasing this option within the budget and spending limits."
                              if proposed[i] > current[i] else "The model favors moving some of this budget to other options."
                              if proposed[i] < current[i] else "Keep this option at its current share of the budget.")}

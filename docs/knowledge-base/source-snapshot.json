@@ -1,12 +1,11 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-05",
-  "base_git_revision": "fcd59fb25902018954b5b72a4e26b90644921a61",
+  "base_git_revision": "59e235750f45e5212bcefc5e1a51f366e95f6449",
   "referenced_sources_modified_in_worktree": [
-    "apps/api/app/modules/datasets/router.py",
-    "apps/api/app/modules/datasets/services/entity_history.py",
-    "apps/web/app/dashboard/entity-matching/page.tsx",
-    "apps/web/lib/api.ts"
+    "apps/api/app/modules/budget_planner/engine.py",
+    "apps/web/features/budget-planner/budget-planner.tsx",
+    "apps/web/features/budget-planner/types.ts"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -32,7 +31,7 @@
     "apps/api/app/modules/billing/renewals.py": "03830dbe866134079d51d848f3aa620d59ef33ce319122a11be041924bc19744",
     "apps/api/app/modules/billing/router.py": "9563110fe46237a5da52c47aca33d194c4838a90e853e0a0edd2972cf79956b7",
     "apps/api/app/modules/billing/service.py": "eb504ab538dda96a9e2a007dc0472261e457e2d620edb1255b2406cdc3959d38",
-    "apps/api/app/modules/budget_planner/engine.py": "9e8f833904be2dd7bf4bffddbcfeb11aca9020f62dac046c688dbb4cb873d49d",
+    "apps/api/app/modules/budget_planner/engine.py": "04b2e94be45f3796204661ba0b13f973e0ca05b9ecdfe1f7171ee9265cff45ec",
     "apps/api/app/modules/budget_planner/router.py": "e7e7b56818882fa4d4f38b5c304ec841b49f5a73f39b2a175e55193f98822559",
     "apps/api/app/modules/budget_planner/schemas.py": "dd708d87d160bea9ead6e68749e2e49ece91e9ce1d7717207573540c1f9ae168",
     "apps/api/app/modules/budget_planner/service.py": "56fb47319e7456eb2e22ee21d9ddce2f672523f1dea976e0480eaf73b43dd602",
@@ -167,9 +166,9 @@
     "apps/web/features/auth/lib/auth-redirects.ts": "8ddfab46f1afc7790b86ef8e1810dc8adce5e84517b9a59b998c0ca1361f3305",
     "apps/web/features/auth/lib/auth-workspaces.ts": "1e8be9b750ed7abadce02f4d854f305c84d39b3b0c41f6ec0dac7c25da6e3421",
     "apps/web/features/auth/lib/signup-consent.ts": "06b4e23a2e1c1b16cb132585e84cf4a073eaf07bd79227e578235fd02363e1d5",
-    "apps/web/features/budget-planner/budget-planner.tsx": "5f89132c1a07ac4e59b8b8d4832b2bcd9639bd74a5f507e8588c6ff9a481b49a",
+    "apps/web/features/budget-planner/budget-planner.tsx": "e61193f75cda8979c3754ef39e047a2632f8d72dea18b0016edc927e621f058a",
     "apps/web/features/budget-planner/source-picker.tsx": "06e813f0e7d9be11581d47ae6d0bd4a09415386c3b73e187adf49e6369f00587",
-    "apps/web/features/budget-planner/types.ts": "4a1d633c31eab8b598b8d4ce9cbf05a0815d5ef53c21ffd4b5ac6df7ad1b8d01",
+    "apps/web/features/budget-planner/types.ts": "f26cf5e48a018b33a4f9c2fd90b253ffa5be18a0c32c5762dd37f1225c083e6b",
     "apps/web/features/dashboard/components/compare-groups.tsx": "9a7827db8c2b545eaffe289fbcbc12ae8e27fd27f0929b54f7b688df906efbb7",
     "apps/web/features/dashboard/components/dashboard-date-inputs.tsx": "4753647b3f53e3b0d0177b23e117830254a606f09afb1fa9f2ef7623b8dff350",
     "apps/web/features/dashboard/components/dataset-selector.tsx": "a97f7c821526304760e3cff731ab56c05c586cc40f2551f3294765b565e7e90b",
@@ -280,7 +279,7 @@
   "article_sha256": {
     "customer/hosted-portals.md": "e0e4cac1282c53e3bd1105be017da6233f44b587660340f0279dfca5ad1e14d8",
     "customer/performance-analysis.md": "9c392571720867691f5b71ff89de476b83662142a65ad74622b5cf249b23e41d",
-    "customer/budget-planner.md": "89a14e3dd0470c15598cc2b0413edc63442cb11ae70085bbce28a9a74625660c",
+    "customer/budget-planner.md": "a35f4b00f42f5401a32d4757bee5134930d534a73ef00bfd7610f51b48c8060e",
     "customer/product-overview.md": "cf921365906d4c307f995a900842ccb9c7059879894a8504424cb000ade9494d",
     "customer/getting-started.md": "954dcb5f4e750588dc7899a192197e45c90ef988b76a0ab84127e8961a1b8b0d",
     "customer/workspaces-access.md": "e7ba7679d5c87acc4d9b5768c121f059f0b402ce6f6aaf0ebbd8d1429fc0576f",

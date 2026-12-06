@@ -133,7 +133,19 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide }: { use
         <p className="mt-2 text-sm text-gray-600">{result.plan_id ? "Saved estimate" : "Preview calculated"}: {result.generated_at?.slice(0, 10)}{result.outcome?.dataset_label ? ` / Result: ${result.outcome.dataset_label} / ${result.outcome.label}` : ""}</p></div>
       <div className="grid gap-6 border-y py-5 lg:grid-cols-2"><div><h3>Estimated additional {result.outcome?.label || "result"}</h3><p className="text-2xl font-semibold text-emerald-700">{amount(result.estimate!.additional_result, result.outcome?.currency)}</p><p>Model range: {amount(result.estimate!.lower, result.outcome?.currency)} to {amount(result.estimate!.upper, result.outcome?.currency)}</p></div><p>Compared with keeping the recent spending mix at the same total budget. This is a candidate for a measured test, not a guaranteed improvement.</p></div>
       <div className="flex flex-wrap gap-5 text-sm"><span><i className="mr-2 inline-block h-3 w-3 bg-gray-400" />Recent mix at this budget</span><span><i className="mr-2 inline-block h-3 w-3 bg-emerald-600" />Suggested test</span></div>
-      {result.allocations.map(item => <div key={item.name} className="space-y-2"><h3>{item.name}</h3>{(["current", "suggested"] as const).map(kind => <div key={kind} className="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-3"><div className="h-4 bg-gray-100" aria-hidden="true"><div className={`h-4 ${kind === "current" ? "bg-gray-400" : "bg-emerald-600"}`} style={{ width: `${100 * item[kind] / result.definition.budget}%` }} /></div><span className="text-right text-sm"><span className="sr-only">{kind}: </span>{amount(item[kind], result.definition.currency)}</span></div>)}<p className="text-sm">{item.suggested >= item.current ? "Increase" : "Decrease"} by {amount(Math.abs(item.suggested - item.current), result.definition.currency)}</p>{item.reason && <p className="text-sm text-gray-600">{item.reason}</p>}</div>)}
+      {result.allocations.map(item => <div key={item.name} className="space-y-2">
+        <h3>{item.name}</h3>
+        {(["current", "suggested"] as const).map(kind => <div key={kind} className="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-3">
+          <div className="h-4 bg-gray-100" aria-hidden="true"><div className={`h-4 ${kind === "current" ? "bg-gray-400" : "bg-emerald-600"}`} style={{ width: `${100 * item[kind] / result.definition.budget}%` }} /></div>
+          <span className="text-right text-sm"><span className="sr-only">{kind === "current" ? "Recent mix at this budget: " : "Suggested test: "}</span>{amount(item[kind], result.definition.currency)}</span>
+        </div>)}
+        <p className="text-sm">{item.suggested >= item.current ? "Increase" : "Decrease"} by {amount(Math.abs(item.suggested - item.current), result.definition.currency)} vs. the recent mix at this budget</p>
+        {item.recent_spend != null && <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-600">
+          <div><dt>Actual spend (8-week average scaled to this plan)</dt><dd className="font-medium text-gray-900">{amount(item.recent_spend, result.definition.currency)}</dd></div>
+          <div><dt>Allowed range (up to 20% above or below actual)</dt><dd className="font-medium text-gray-900">{amount(item.minimum, result.definition.currency)} to {amount(item.maximum, result.definition.currency)}</dd></div>
+        </dl>}
+        {item.reason && <p className="text-sm text-gray-600">{item.reason}</p>}
+      </div>)}
       <details className="border-t pt-5"><summary>What this estimate is based on</summary>{result.history && <p className="my-2">{result.history.weeks} shared weeks: {result.history.start} to {result.history.end}.</p>}<ul className="list-disc space-y-2 pl-5">{[...result.checks, ...result.limitations].map(text => <li key={text}>{text}</li>)}</ul></details>
       <div className="flex flex-wrap gap-3 border-t pt-5">
         <button disabled={busy} onClick={() => setStep(0)}><ArrowLeft size={16} />Edit setup</button>

@@ -6,7 +6,7 @@ export type BudgetDefinition = { name: string; outcome: Selection; options: Spen
 export type BudgetResult = { status: "ready" | "needs_evidence"; checks: string[]; limitations: string[]; definition: BudgetDefinition; generated_at: string; engine_version: string;
   plan_id?: string; decision_id?: number; history: { start: string; end: string; weeks: number } | null;
   outcome: { label: string; dataset_label: string; currency: string | null } | null;
-  allocations: { name: string; current: number; suggested: number; minimum: number; maximum: number; reason?: string }[];
+  allocations: { name: string; current: number; suggested: number; minimum: number; maximum: number; recent_spend?: number; reason?: string }[];
   estimate: { additional_result: number; lower: number; upper: number } | null }
 export const blankSelection = (): Selection => ({ dataset_id: 0, metric_key: "", date_column: "", data_grain: "daily" })
 export function nextMonday(now = new Date()) {
