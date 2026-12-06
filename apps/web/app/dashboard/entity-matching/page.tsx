@@ -56,10 +56,8 @@ function EntityMatchingWorkspace() {
   const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [columnMetadata, setColumnMetadata] = useState<EntityMatchingDatasetMetadata[]>([])
   const [selectedKeyColumns, setSelectedKeyColumns] = useState<Record<string, string[]>>({})
-  const [additionalMetrics, setAdditionalMetrics] = useState<Record<string, string[]>>({})
   const [dateColumns, setDateColumns] = useState<Record<string, string>>({})
   const [approvedMatches, setApprovedMatches] = useState<string[]>([])
-  const [includeSummary, setIncludeSummary] = useState(false)
   const [totalDrafts, setTotalDrafts] = useState<TotalDraft[]>([])
   const [confirmedTotals, setConfirmedTotals] = useState(false)
   const [entityType, setEntityType] = useState<EntityType>("customer")
@@ -192,14 +190,9 @@ function EntityMatchingWorkspace() {
       return options.includes(column) ? [[source, column]] : []
     })),
   }))
-  const includedMetrics = Object.fromEntries(sourceOptions.map(([source, options]) => {
-    const mapped = metricTotals.flatMap(total => total.columns[source] ? [total.columns[source]] : [])
-    return [source, [...new Set([...mapped, ...(additionalMetrics[source] ?? []).filter(column => options.includes(column))])]]
-  }))
-  const additionalMetricOptions = sourceOptions.map(([source, options]) => ({
-    source,
-    columns: options.filter(column => !metricTotals.some(total => total.columns[source] === column)),
-  }))
+  const includedMetrics = Object.fromEntries(sourceOptions.map(([source]) => [
+    source, [...new Set(metricTotals.flatMap(total => total.columns[source] ? [total.columns[source]] : []))],
+  ]))
   const totalsIncomplete = metricTotals.some(total => Object.keys(total.columns).length < (requireEverySource ? selectedIds.length : 2))
   const duplicateTotalName = new Set(metricTotals.map(total => total.name.toLowerCase())).size !== metricTotals.length
 
@@ -230,28 +223,6 @@ function EntityMatchingWorkspace() {
     invalidateTotals()
     const datasetKey = String(datasetId)
     setSelectedKeyColumns(existing => {
-      const current = existing[datasetKey] ?? []
-      const next = current.includes(column)
-        ? current.filter(selected => selected !== column)
-        : [...current, column]
-      return {
-        ...existing,
-        [datasetKey]: next,
-      }
-    })
-    setAdditionalMetrics(existing => ({
-      ...existing,
-      [datasetKey]: (existing[datasetKey] ?? []).filter(
-        selected => selected !== column
-      ),
-    }))
-  }
-
-  function toggleAdditionalMetric(datasetKey: string, column: string) {
-    setPreview(null)
-    setResult(null)
-    setStatusMessage("")
-    setAdditionalMetrics(existing => {
       const current = existing[datasetKey] ?? []
       const next = current.includes(column)
         ? current.filter(selected => selected !== column)
@@ -345,7 +316,7 @@ function EntityMatchingWorkspace() {
         metric_columns: includedMetrics,
         date_columns: dateColumns,
         approved_match_keys: approvedMatches,
-        include_summary: includeSummary,
+        include_summary: true,
         ...(metricTotals.length ? { metric_totals: metricTotals, confirm_distinct_records: confirmedTotals } : {}),
         replace_existing: true,
       }, user.id, activeWorkspaceId)
@@ -407,7 +378,6 @@ function EntityMatchingWorkspace() {
                 setEntityType(event.target.value as EntityType)
                 invalidateTotals()
                 setSelectedKeyColumns({})
-                setAdditionalMetrics({})
                 setTotalDrafts([])
               }}
               className="mt-1 h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
@@ -573,26 +543,6 @@ function EntityMatchingWorkspace() {
           </section>
         )}
 
-        {selectedDatasets.length >= 2 && !columnMetadataLoading && !metadataFailed && additionalMetricOptions.some(option => option.columns.length > 0) && (
-          <details className="mt-5 border-t border-gray-200 pt-4">
-            <summary className="cursor-pointer text-sm font-medium text-gray-900">{t("Additional metrics")}</summary>
-            <div className="mt-3 grid gap-4 lg:grid-cols-2">
-              {additionalMetricOptions.filter(option => option.columns.length > 0).map(({ source, columns }) => (
-                <fieldset key={source} className="min-w-0">
-                  <legend className="max-w-full break-words text-sm font-medium text-gray-700">{selectedDatasets.find(dataset => String(dataset.id) === source)?.file_name}</legend>
-                  <div className="grid max-h-36 gap-1 overflow-y-auto py-2 sm:grid-cols-2">
-                    {columns.map(column => <label key={column} className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-xs text-gray-700 hover:bg-gray-50">
-                      <input type="checkbox" checked={additionalMetrics[source]?.includes(column) ?? false}
-                        onChange={() => toggleAdditionalMetric(source, column)} className="h-3.5 w-3.5 shrink-0 accent-blue-600" />
-                      <span className="min-w-0 truncate" title={column}>{column}</span>
-                    </label>)}
-                  </div>
-                </fieldset>
-              ))}
-            </div>
-          </details>
-        )}
-
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => void handlePreview()} disabled={busy || !canManageWorkspaceData || Boolean(setupIssue)} aria-describedby={setupIssue ? "matching-setup-issue" : undefined} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"><ScanSearch size={16} />{t(busy ? "Working..." : "Preview matches")}</button>
           <span className="text-xs text-gray-500">{selectedDatasets.length} {t("selected")}</span>
@@ -639,8 +589,6 @@ function EntityMatchingWorkspace() {
             </div>
           )}
           <div className="mt-5 flex flex-wrap items-center gap-4">
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeSummary} disabled={busy}
-              onChange={event => { setResult(null); setStatusMessage(""); setIncludeSummary(event.target.checked) }} />{t("Include entity summary by source")}</label>
             <button type="button" onClick={() => void handleSave()} disabled={busy || !canManageWorkspaceData || Boolean(result) || Boolean(setupIssue)}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
               <Save size={16} />{t(busy ? "Saving..." : result ? "Linked history saved" : "Save linked history")}
@@ -668,9 +616,9 @@ function EntityMatchingWorkspace() {
           </div>}
           {result.entity_totals && <div className="mt-5"><LinkedEntityTotals totals={result.entity_totals} /></div>}
           <div className="mt-5 overflow-x-auto"><table className="min-w-[32rem] w-full text-left text-sm"><thead className="border-b text-xs uppercase tracking-wide text-gray-500"><tr><th className="px-2 py-2">Canonical name</th><th className="px-2 py-2">Sources</th><th className="px-2 py-2">Rows</th><th className="px-2 py-2">Match evidence</th></tr></thead><tbody>{result.entities.map(entity => <tr key={entity.id} className="border-b last:border-0"><td className="px-2 py-3 font-medium text-gray-800">{entity.display_name || entity.canonical_key}</td><td className="px-2 py-3 text-gray-600">{entity.source_count}</td><td className="px-2 py-3 text-gray-600">{entity.match_count}</td><td className="px-2 py-3 text-gray-600">{t(entity.confirmed ? "Confirmed" : entity.source_count > 1 ? "Exact shared key" : "One source")}</td></tr>)}</tbody></table></div>
-          {result.summary?.length > 0 && <details className="mt-5 border-t pt-4">
+          {result.summary?.some(entity => entity.metrics.length > 0) && <details open className="mt-5 border-t pt-4">
             <summary className="cursor-pointer font-semibold">{t("Entity summary by source (first 100 entities)")}</summary>
-            <div className="overflow-x-auto"><table className="mt-3 min-w-[32rem] w-full text-left text-sm">
+            <div className="mt-3 max-h-80 overflow-auto"><table className="min-w-[32rem] w-full text-left text-sm">
               <thead><tr><th className="p-2">Entity</th><th className="p-2">Source / metric</th><th className="p-2">Aggregation</th><th className="p-2">Value</th></tr></thead>
               <tbody>{result.summary.flatMap(entity => entity.metrics.map(metric => <tr key={`${entity.canonical_key}:${metric.label}`} className="border-t">
                 <td className="p-2">{entity.name}</td><td className="p-2">{metric.label}</td><td className="p-2">{metric.aggregation}</td>

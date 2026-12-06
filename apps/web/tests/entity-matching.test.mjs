@@ -83,8 +83,8 @@ test("date changes invalidate the preview and previous result", () => {
   assert.equal(h.button("Save linked history"), undefined)
 })
 
-test("uncertain matches are opt-in and the summary is independently optional", async () => {
-  const h = harness({ preview, approvedMatches: ["weak"], includeSummary: true })
+test("uncertain matches are opt-in and the summary is requested automatically", async () => {
+  const h = harness({ preview, approvedMatches: ["weak"] })
   await h.button("Save linked history").props.onClick()
   await new Promise(resolve => setImmediate(resolve))
   assert.deepEqual(Array.from(h.writes[0].approved_match_keys), ["weak"])
@@ -157,7 +157,6 @@ test("saving is guarded against rapid repeats and a saved result stays saved unt
 
 test("combined columns are included once and need no separate metric selection", async () => {
   const h = harness({ apiPreview: { ...preview, metric_totals_validated: true },
-    additionalMetrics: { 1: ["revenue", "orders"] },
     columnMetadata: [{ ...metadata[0], columns: [...metadata[0].columns, "orders"], default_metric_columns: ["revenue", "orders"] },
       { ...metadata[1], columns: ["email", "date", "net_sales"], default_metric_columns: ["net_sales"] }],
   })
@@ -168,8 +167,7 @@ test("combined columns are included once and need no separate metric selection",
   assert.equal(pickers.length, 2)
   pickers[0].props.onChange({ target: { value: "revenue" } })
   pickers[1].props.onChange({ target: { value: "net_sales" } })
-  const additionalLabels = h.nodes(node => node.type === "label" && node.props.className?.includes("text-xs") && node.props.children?.[0]?.type === "input")
-  assert.deepEqual(additionalLabels.map(label => label.props.children[1].props.children), ["orders"])
+  assert.equal(h.nodes(node => node.type === "summary" && node.props.children === "Additional metrics").length, 0)
   assert.equal(h.button("Preview matches").props.disabled, true)
   const confirmation = h.nodes(node => node.type === "input" && node.props.className?.includes("mt-0.5"))[0]
   confirmation.props.onChange({ target: { checked: true } })
@@ -179,7 +177,7 @@ test("combined columns are included once and need no separate metric selection",
   await new Promise(resolve => setImmediate(resolve))
   for (const write of h.writes) {
     assert.deepEqual(JSON.parse(JSON.stringify(write.metric_totals)), [{ name: "Total sales", columns: { 1: "revenue", 2: "net_sales" } }])
-    assert.deepEqual(JSON.parse(JSON.stringify(write.metric_columns)), { 1: ["revenue", "orders"], 2: ["net_sales"] })
+    assert.deepEqual(JSON.parse(JSON.stringify(write.metric_columns)), { 1: ["revenue"], 2: ["net_sales"] })
     assert.equal(write.confirm_distinct_records, true)
   }
   assert.equal(h.writes.length, 2)

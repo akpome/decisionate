@@ -14,7 +14,7 @@ const fixtures = {
   "next/link": "export default function Link(props) { return <a {...props} /> }",
 }
 
-test("search for matching datasets and preview a total without picking the columns twice", { timeout: 20_000 }, async () => {
+test("match selected datasets and see the source summary automatically after saving", { timeout: 20_000 }, async () => {
   const bundle = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     define: { "process.env": JSON.stringify({ NEXT_PUBLIC_API_URL: `${base}/api` }) },
@@ -32,7 +32,7 @@ test("search for matching datasets and preview a total without picking the colum
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
     page.setDefaultTimeout(5_000)
-    const errors = [], previews = []
+    const errors = [], previews = [], saves = []
     page.on("pageerror", error => errors.push(error.message))
     const datasets = ["store.csv", "warehouse.csv", "online.csv", "retail.csv"].map((file_name, index) => ({
       id: index + 1, file_name, source_type: "csv", row_count: 3, column_count: 3,
@@ -54,6 +54,15 @@ test("search for matching datasets and preview a total without picking the colum
           previews.push(route.request().postDataJSON())
           return route.fulfill({ json: { output_format: "linked_history", metric_totals_validated: true, datasets: [],
             candidate_row_count: 6, matched_group_count: 2, matched_row_count: 6, unmatched_row_count: 0, review_groups: [] } })
+        case "/api/datasets/entity-matching/run":
+          saves.push(route.request().postDataJSON())
+          return route.fulfill({ json: { canonical_entity_count: 2, source_row_count: 6, unified_dataset_row_count: 6,
+            unified_dataset_id: 5, unified_dataset_name: "linked-products.parquet", matched_row_count: 6, unmatched_row_count: 0,
+            entities: [], summary: [{ canonical_key: "sku:lamp", name: "Lamp", metrics: [
+              { label: "store.csv / quantity", value: 2, unit: "count", aggregation: "SUM" },
+              { label: "online.csv / units sold", value: 3, unit: "count", aggregation: "SUM" },
+            ] }],
+          } })
         default: return route.fulfill({ status: 404, json: { detail: "No fixture for this request" } })
       }
     })
@@ -79,6 +88,14 @@ test("search for matching datasets and preview a total without picking the colum
       dataset_ids: [1, 3], metric_columns: { 1: ["quantity"], 3: ["units_sold"] },
       metric_totals: [{ name: "Units sold", columns: { 1: "quantity", 3: "units_sold" } }],
     }])
+    assert.equal(await page.getByText("Additional metrics", { exact: true }).count(), 0)
+    assert.equal(await page.getByRole("checkbox", { name: "Include entity summary by source" }).count(), 0)
+    await page.getByRole("button", { name: "Save linked history" }).click()
+    await page.getByRole("heading", { name: "Saved linked history" }).waitFor()
+    await page.getByRole("cell", { name: "store.csv / quantity", exact: true }).waitFor()
+    assert.equal(await page.getByRole("cell", { name: "online.csv / units sold", exact: true }).isVisible(), true)
+    assert.equal(saves.length, 1)
+    assert.equal(saves[0].include_summary, true)
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

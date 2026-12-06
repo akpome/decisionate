@@ -69,16 +69,17 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
     def test_customer_match_keeps_source_records_without_metrics_or_totals(self):
         result = self.save(metric_columns={"1": [], "2": []})
         self.assertEqual(result["unified_dataset_row_count"], 5)
+        self.assertEqual(result["summary"], [])
         self.assertIn("source_1__revenue", self.outputs[0].columns)
         self.assertFalse(any(column.startswith("metric_") for column in self.outputs[0].columns))
 
     def test_save_and_rebuild_preserve_sources_legacy_and_reuse_current_output(self):
-        first = self.save(include_summary=True)
+        first = self.save()
         second = self.save()
         self.assertEqual(first["unified_dataset_id"], second["unified_dataset_id"])
         self.assertEqual(first["unified_dataset_row_count"], 5)
         self.assertEqual(len(first["summary"]), 1)
-        self.assertEqual(second["summary"], [])
+        self.assertEqual(second["summary"], first["summary"])
         with self.Session() as db:
             self.assertEqual(db.query(Dataset).count(), 4)
             self.assertEqual(db.get(Dataset, 3).file_path, "legacy")
@@ -103,6 +104,9 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
         totals = result["entity_totals"]
         self.assertEqual(totals["metrics"], [{"name": "Units sold", "unit": "count", "currency": None}])
         self.assertEqual({row["name"]: row["values"] for row in totals["rows"]}, {"lamp": [8.0], "table": [None], "pen": [0.0]})
+        lamp = next(entity for entity in result["summary"] if entity["name"] == "lamp")
+        self.assertEqual({metric["label"]: metric["value"] for metric in lamp["metrics"]},
+                         {"source-1.csv (#1) / quantity": 5.0, "source-2.csv (#2) / units sold": 3.0})
         self.assertEqual(result["unified_dataset_row_count"], 7)
         self.assertEqual(self.outputs[0]["source_2__units_sold"].dropna().tolist(), [3.0, 0.0])
         with self.Session() as db:

@@ -215,8 +215,10 @@ def entity_history_profile(dataframe, contract):
 
 
 def summarize_linked_entities(history, limit=100):
-    """Optional entity summary, calculated from history without replacing it."""
+    """Summarize the selected metrics by entity and source."""
     policy = frame_policy(history)
+    if not policy or not policy["selected"]:
+        return []
     results = []
     for key, rows in history.groupby("canonical_entity_key", sort=False):
         if len(results) >= limit:

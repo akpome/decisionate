@@ -228,7 +228,7 @@ class EntityMatchingRequest(BaseModel):
     metric_columns: Dict[str, List[str]] = Field(default_factory=dict)
     date_columns: Dict[str, str] = Field(default_factory=dict)
     approved_match_keys: List[str] = Field(default_factory=list, max_length=100)
-    include_summary: bool = False
+    include_summary: bool = True
     metric_totals: list[EntityMetricTotal] = Field(default_factory=list, max_length=5)
     confirm_distinct_records: bool = False
     replace_existing: bool = True

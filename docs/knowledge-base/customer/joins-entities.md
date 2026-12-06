@@ -54,15 +54,14 @@ If you only want to compare ad spend with orders by date, use Business Analysis
    Under Combine totals, choose equivalent columns to add across sources.
    For Products, name a total and choose a sales column from every selected
    dataset before previewing. Customers can be matched without a total.
-   Columns used in a total are included automatically. Open Additional metrics
-   only for measures you want to keep separate.
+   Columns used in a total are included automatically.
 3. Select Preview matches. Check the proposed groups and unmatched counts.
    Under Matches needing confirmation, approve only groups you know are the
    same entity. Exact shared identifiers are stronger than matching names.
 4. Choose Save linked history. This creates a separate dataset with every
    original row, including unmatched rows. The source datasets are unchanged.
-   Include entity summary by source is optional; it adds a summary to the
-   results, not another dataset.
+   Entity summary by source appears automatically when there are measures to
+   summarize. The summary is part of the results, not another dataset.
 5. Find the linked dataset in Datasets. For a report, open Business Analysis
    > Compare metrics > Single dataset report and choose it. Use its shared
    record date and approved metrics. Saving linked history makes a snapshot;
@@ -79,8 +78,8 @@ guess that two different spellings, names or local IDs are the same person.
 Preview matches shows any missing identity or total selections before a run.
 If dataset columns cannot be loaded, Retry dataset columns keeps the chosen
 sources and valid column selections. After saving, Linked history saved prevents
-another identical save. Changing match approvals or the optional summary allows
-an updated save; changing source or column selections requires another preview.
+another identical save. Changing match approvals allows an updated save;
+changing source or column selections requires another preview.
 
 Linked history is a separate dataset with a shared record date, customer or
 product identity, source dataset and source row. Original columns are kept with
@@ -104,11 +103,11 @@ all source rows are retained. The preview displays up to 100 uncertain groups
 and 20 records per group. Larger groups cannot be confirmed in this view; refine
 the identity columns. Additional unreviewed groups remain separate.
 
-Include entity summary by source optionally shows a summary for the first 100
-identified entities after saving. It uses approved metric rules, not blanket
-addition of every numeric field. It does not replace the dated history or
-create a second analysis dataset. Unidentified rows remain in linked history,
-but are not assigned to a customer or product summary.
+Entity summary by source shows the selected measures separately for each
+source, for up to 100 identified entities after saving. It uses approved
+metric rules, not blanket addition of every numeric field. Matching customers
+without selecting a total does not produce a metric summary. Unidentified rows
+remain in linked history but are not assigned to a customer or product summary.
 
 Saving again with the same source datasets and entity type updates the linked
 output. It is a saved snapshot, not a live connector; rerun matching to include
@@ -144,9 +143,8 @@ sold) and choose an equivalent sales column from every selected dataset, such
 as quantity in the store file and units_sold in the online file. Use Add another
 total to compare a second measure. For Customers, choose Add a combined total
 when you want a total across at least two sources, such as net sales per buyer.
-You pick those columns only once. Use Additional metrics for measures that
-should stay separate. Confirm that the columns measure the same thing in the
-same unit and that none of the records are counted twice.
+You pick those columns only once. Confirm that the columns measure the same
+thing in the same unit and that none of the records are counted twice.
 Preview matches, confirm uncertain links, and Save linked history. Look for
 Combined totals by match in the saved result or open the linked dataset from
 Datasets. These totals cover the saved records, not an independently selected
