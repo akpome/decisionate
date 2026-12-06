@@ -73,6 +73,21 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
         self.assertIn("source_1__revenue", self.outputs[0].columns)
         self.assertFalse(any(column.startswith("metric_") for column in self.outputs[0].columns))
 
+    def test_preview_and_save_require_one_identity_column_per_source(self):
+        self.frames[1]["customer_name"] = "Sample customer"
+        for endpoint in (router.preview_entity_matching, router.run_entity_matching):
+            for columns in (["email", "customer_name"], [], ["missing"]):
+                with self.subTest(endpoint=endpoint.__name__, columns=columns), self.assertRaises(HTTPException) as error:
+                    endpoint(SimpleNamespace(), self.payload.model_copy(update={"key_columns": {"1": columns, "2": ["email"]}}))
+                self.assertEqual(error.exception.status_code, 400)
+                self.assertRegex(error.exception.detail, r"Choose one (valid )?identity column for source-1\.csv")
+            with self.assertRaises(HTTPException) as error:
+                endpoint(SimpleNamespace(), self.payload.model_copy(update={"key_columns": {"2": ["email"]}}))
+            self.assertIn("Choose one valid identity column for source-1.csv", error.exception.detail)
+        self.assertEqual(self.outputs, [])
+        preview = router.preview_entity_matching(SimpleNamespace(), self.payload)
+        self.assertEqual(preview["datasets"][0]["key_columns"], ["email"])
+
     def test_save_and_rebuild_preserve_sources_legacy_and_reuse_current_output(self):
         first = self.save()
         second = self.save()
@@ -110,9 +125,8 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
         self.assertEqual({row["name"]: row["values"] for row in totals["rows"]},
                          {"lamp": [8.0, 160.0], "table": [None, 60.0], "pen": [0.0, 0.0]})
         lamp = next(entity for entity in result["summary"] if entity["name"] == "lamp")
-        self.assertEqual({metric["label"]: metric["value"] for metric in lamp["metrics"]},
-                         {"source-1.csv (#1) / quantity": 5.0, "source-2.csv (#2) / units sold": 3.0,
-                          "source-1.csv (#1) / net sales": 100.0, "source-2.csv (#2) / net sales": 60.0})
+        self.assertEqual({(metric["source_dataset_id"], metric["source_column"]): metric["value"] for metric in lamp["metrics"]},
+                         {("1", "quantity"): 5.0, ("2", "units_sold"): 3.0, ("1", "net_sales"): 100.0, ("2", "net_sales"): 60.0})
         self.assertEqual(result["unified_dataset_row_count"], 7)
         self.assertEqual(self.outputs[0]["source_2__units_sold"].dropna().tolist(), [3.0, 0.0])
         with self.Session() as db:

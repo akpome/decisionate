@@ -29,6 +29,7 @@ import { useWorkspaceAccess } from "@/lib/use-workspace-access"
 import { SearchableSelect } from "@/components/searchable-select"
 import { DashboardPageHeader } from "@/features/dashboard/components/dashboard-page-header"
 import { WorkspaceAccessNotice } from "@/features/dashboard/components/workspace-access-notice"
+import { EntitySummaryBySource } from "@/features/datasets/components/entity-summary-by-source"
 import { LinkedEntityTotals } from "@/features/datasets/components/linked-entity-totals"
 import { useDecisionateText } from "@/app/use-decisionate-language"
 
@@ -55,7 +56,7 @@ function EntityMatchingWorkspace() {
   const [datasets, setDatasets] = useState<DatasetSummary[]>([])
   const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [columnMetadata, setColumnMetadata] = useState<EntityMatchingDatasetMetadata[]>([])
-  const [selectedKeyColumns, setSelectedKeyColumns] = useState<Record<string, string[]>>({})
+  const [selectedKeyColumns, setSelectedKeyColumns] = useState<Record<string, string>>({})
   const [dateColumns, setDateColumns] = useState<Record<string, string>>({})
   const [approvedMatches, setApprovedMatches] = useState<string[]>([])
   const [totalDrafts, setTotalDrafts] = useState<TotalDraft[]>([FIRST_TOTAL])
@@ -132,19 +133,12 @@ function EntityMatchingWorkspace() {
           String(dataset.dataset_id), dataset.date_columns.includes(existing[String(dataset.dataset_id)])
             ? existing[String(dataset.dataset_id)] : dataset.default_date_column ?? "",
         ])))
-        setSelectedKeyColumns(existing => {
-          const next: Record<string, string[]> = {}
-          metadata.datasets.forEach(dataset => {
-            const datasetKey = String(dataset.dataset_id)
-            const existingColumns = existing[datasetKey]?.filter(
-              column => dataset.columns.includes(column)
-            )
-            next[datasetKey] = existingColumns !== undefined
-              ? existingColumns
-              : dataset.default_key_columns
-          })
-          return next
-        })
+        setSelectedKeyColumns(existing => Object.fromEntries(metadata.datasets.map(dataset => {
+          const key = String(dataset.dataset_id)
+          const selected = existing[key]
+          return [key, dataset.columns.includes(selected) ? selected
+            : dataset.default_key_columns.length === 1 ? dataset.default_key_columns[0] : ""]
+        })))
       })
       .catch(metadataError => {
         if (current) {
@@ -175,9 +169,9 @@ function EntityMatchingWorkspace() {
     && !totalDrafts[0].name.trim() && !Object.values(totalDrafts[0].columns).some(Boolean)
   const totalOptions = Object.fromEntries(selectedDatasets.map(dataset => {
     const metadata = columnMetadata.find(item => item.dataset_id === dataset.id)
-    const keys = selectedKeyColumns[String(dataset.id)] ?? []
+    const key = selectedKeyColumns[String(dataset.id)]
     return [dataset.id, metadata?.default_metric_columns.filter(column =>
-      !metadata.date_columns.includes(column) && !keys.includes(column)
+      !metadata.date_columns.includes(column) && column !== key
     ) ?? []]
   }))
   const sourceOptions = Object.entries(totalOptions)
@@ -220,41 +214,20 @@ function EntityMatchingWorkspace() {
     )
   }
 
-  function toggleKeyColumn(datasetId: number, column: string) {
+  function changeKeyColumn(datasetId: number, column: string) {
     invalidateTotals()
-    const datasetKey = String(datasetId)
-    setSelectedKeyColumns(existing => {
-      const current = existing[datasetKey] ?? []
-      const next = current.includes(column)
-        ? current.filter(selected => selected !== column)
-        : [...current, column]
-      return {
-        ...existing,
-        [datasetKey]: next,
-      }
-    })
+    setSelectedKeyColumns(existing => ({ ...existing, [datasetId]: column }))
   }
 
   function getMatchingKeyColumns() {
-    return Object.fromEntries(
-      selectedIds.map(datasetId => [
-        String(datasetId),
-        selectedKeyColumns[String(datasetId)] ?? [],
-      ])
-    )
-  }
-
-  function hasMissingKeyColumns() {
-    return selectedIds.some(
-      datasetId => !(selectedKeyColumns[String(datasetId)] ?? []).length
-    )
+    return Object.fromEntries(selectedIds.map(id => [id, [selectedKeyColumns[id]]]))
   }
 
   const setupIssue = loading ? "Loading datasets..."
     : metadataFailed ? "Dataset columns could not be loaded. Retry to continue."
     : selectedIds.length < 2 ? "Choose at least two datasets to match."
     : columnMetadataLoading ? "Loading dataset columns..."
-    : hasMissingKeyColumns() ? "Choose at least one identity column for each dataset."
+    : selectedIds.some(id => !selectedKeyColumns[id]) ? "Choose one identity column for each dataset."
     : metricTotals.some(total => !total.name) ? "Name each combined total."
     : totalsIncomplete ? product ? "Choose a sales column from every selected dataset."
       : requireEverySource ? "Choose a metric from both datasets." : "Choose columns from at least two datasets."
@@ -428,7 +401,6 @@ function EntityMatchingWorkspace() {
                 const metadata = columnMetadata.find(
                   item => item.dataset_id === dataset.id
                 )
-                const selectedColumns = selectedKeyColumns[String(dataset.id)] ?? []
                 return (
                   <fieldset key={dataset.id} className="min-w-0 border-t border-gray-200 py-3">
                     <legend className="max-w-full px-1 text-sm font-medium text-gray-800">
@@ -437,45 +409,34 @@ function EntityMatchingWorkspace() {
                     {!metadata ? (
                       <p className="text-xs text-gray-500">{columnMetadataLoading ? t("Loading available columns...") : t("No columns available.")}</p>
                     ) : (
-                      <div className="max-h-48 overflow-y-auto py-2">
-                        <div className="grid gap-1 sm:grid-cols-2">
-                          {metadata.columns.map(column => {
-                            const isDefault = metadata.default_key_columns.includes(column)
-                            return (
-                              <label key={column} className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50">
-                                <input
-                                  type="checkbox"
-                                  checked={selectedColumns.includes(column)}
-                                  onChange={() => toggleKeyColumn(dataset.id, column)}
-                                  disabled={!canManageWorkspaceData}
-                                  className="h-4 w-4 shrink-0 accent-blue-600"
-                                />
-                                <span className="min-w-0 truncate" title={column}>{column}</span>
-                                {isDefault && <span className="shrink-0 text-[10px] uppercase tracking-wide text-blue-600">{t("Suggested")}</span>}
-                              </label>
-                            )
-                          })}
-                        </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="min-w-0 text-sm text-gray-700">
+                          {t("Identity column")}
+                          <select aria-label={`${dataset.file_name} identity column`} required
+                            value={selectedKeyColumns[dataset.id] ?? ""}
+                            onChange={event => changeKeyColumn(dataset.id, event.target.value)}
+                            className="mt-1 h-10 w-full min-w-0 rounded-md border border-gray-200 bg-white px-3">
+                            <option value="" disabled>{t("Choose an identity column")}</option>
+                            {metadata.columns.map(column => <option key={column} value={column}>
+                              {column}{metadata.default_key_columns.includes(column) && ` (${t("Suggested")})`}
+                            </option>)}
+                          </select>
+                        </label>
+                        <label className="min-w-0 text-sm text-gray-700">
+                          {t("Record date column")}
+                          <select aria-label={`${dataset.file_name} record date column`}
+                            value={dateColumns[dataset.id] ?? ""}
+                            onChange={event => {
+                              setDateColumns(existing => ({ ...existing, [dataset.id]: event.target.value }))
+                              setPreview(null)
+                              setResult(null)
+                            }}
+                            className="mt-1 h-10 w-full min-w-0 rounded-md border border-gray-200 bg-white px-3">
+                            {!metadata.date_columns.length && <option value="">{t("No date column available")}</option>}
+                            {metadata.date_columns.map(column => <option key={column} value={column}>{column}</option>)}
+                          </select>
+                        </label>
                       </div>
-                    )}
-                    {!selectedColumns.length && metadata && (
-                      <p className="mt-2 text-xs text-amber-700">{t("Select at least one column before previewing or saving.")}</p>
-                    )}
-                    {metadata && (
-                      <label className="mt-3 block text-sm text-gray-700">
-                        {t("Record date column")}
-                        <select aria-label={`${dataset.file_name} record date column`}
-                          value={dateColumns[String(dataset.id)] ?? ""}
-                          onChange={event => {
-                            setDateColumns(existing => ({ ...existing, [String(dataset.id)]: event.target.value }))
-                            setPreview(null)
-                            setResult(null)
-                          }}
-                          className="mt-1 h-10 w-full min-w-0 rounded-lg border border-gray-200 bg-white px-3">
-                          {!metadata.date_columns.length && <option value="">{t("No date column available")}</option>}
-                          {metadata.date_columns.map(column => <option key={column} value={column}>{column}</option>)}
-                        </select>
-                      </label>
                     )}
                   </fieldset>
                 )
@@ -486,18 +447,7 @@ function EntityMatchingWorkspace() {
 
         {selectedDatasets.length >= 2 && !columnMetadataLoading && !metadataFailed && (
           <section className="mt-5 border-t border-gray-200 pt-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold">{t("Combine totals")}</h3>
-              <button type="button" disabled={totalDrafts.length >= MAX_METRIC_TOTALS}
-                onClick={() => {
-                  invalidateTotals()
-                  const id = ++nextTotalId.current
-                  setTotalDrafts(current => [...current, { id, name: "", columns: {} }])
-                }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-sm disabled:opacity-50">
-                <Plus size={16} aria-hidden="true" />{t("Add another total")}
-              </button>
-            </div>
+            <h3 className="text-sm font-semibold">{t("Combine totals")}</h3>
             {totalDrafts.map((draft, index) => (
               <fieldset key={draft.id} className="mt-3 min-w-0 border-b border-gray-200 pb-3">
                 <legend className="text-sm font-medium">{t("Combined total")} {index + 1}</legend>
@@ -537,6 +487,15 @@ function EntityMatchingWorkspace() {
                 </div>
               </fieldset>
             ))}
+            <button type="button" disabled={totalDrafts.length >= MAX_METRIC_TOTALS}
+              onClick={() => {
+                invalidateTotals()
+                const id = ++nextTotalId.current
+                setTotalDrafts(current => [...current, { id, name: "", columns: {} }])
+              }}
+              className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-sm disabled:opacity-50">
+              <Plus size={16} aria-hidden="true" />{t("Add another total")}
+            </button>
             {metricTotals.length > 0 && (
               <label className="mt-3 flex items-start gap-2 text-sm text-gray-700">
                 <input type="checkbox" checked={confirmedTotals} onChange={event => {
@@ -566,7 +525,7 @@ function EntityMatchingWorkspace() {
           </div>
           <div className="mt-5 overflow-x-auto">
             <table className="min-w-[32rem] w-full text-left text-sm">
-              <thead className="border-b text-xs uppercase tracking-wide text-gray-500"><tr><th className="px-2 py-2">Dataset</th><th className="px-2 py-2">Selected identity columns</th><th className="px-2 py-2">Rows</th><th className="px-2 py-2">Unmatched</th></tr></thead>
+              <thead className="border-b text-xs uppercase tracking-wide text-gray-500"><tr><th className="px-2 py-2">Dataset</th><th className="px-2 py-2">Identity column</th><th className="px-2 py-2">Rows</th><th className="px-2 py-2">Unmatched</th></tr></thead>
               <tbody>{preview.datasets.map(dataset => <tr key={dataset.dataset_id} className="border-b last:border-0"><td className="px-2 py-3 font-medium text-gray-800">{dataset.file_name}</td><td className="px-2 py-3 text-gray-600">{dataset.key_columns.join(", ") || "No supported key"}</td><td className="px-2 py-3 text-gray-600">{dataset.candidate_row_count.toLocaleString()}</td><td className="px-2 py-3 text-gray-600">{dataset.unmatched_row_count.toLocaleString()}</td></tr>)}</tbody>
             </table>
           </div>
@@ -622,16 +581,7 @@ function EntityMatchingWorkspace() {
           </div>}
           {result.entity_totals && <div className="mt-5"><LinkedEntityTotals totals={result.entity_totals} /></div>}
           <div className="mt-5 overflow-x-auto"><table className="min-w-[32rem] w-full text-left text-sm"><thead className="border-b text-xs uppercase tracking-wide text-gray-500"><tr><th className="px-2 py-2">Canonical name</th><th className="px-2 py-2">Sources</th><th className="px-2 py-2">Rows</th><th className="px-2 py-2">Match evidence</th></tr></thead><tbody>{result.entities.map(entity => <tr key={entity.id} className="border-b last:border-0"><td className="px-2 py-3 font-medium text-gray-800">{entity.display_name || entity.canonical_key}</td><td className="px-2 py-3 text-gray-600">{entity.source_count}</td><td className="px-2 py-3 text-gray-600">{entity.match_count}</td><td className="px-2 py-3 text-gray-600">{t(entity.confirmed ? "Confirmed" : entity.source_count > 1 ? "Exact shared key" : "One source")}</td></tr>)}</tbody></table></div>
-          {result.summary?.some(entity => entity.metrics.length > 0) && <details open className="mt-5 border-t pt-4">
-            <summary className="cursor-pointer font-semibold">{t("Entity summary by source (first 100 entities)")}</summary>
-            <div className="mt-3 max-h-80 overflow-auto"><table className="min-w-[32rem] w-full text-left text-sm">
-              <thead><tr><th className="p-2">Entity</th><th className="p-2">Source / metric</th><th className="p-2">Aggregation</th><th className="p-2">Value</th></tr></thead>
-              <tbody>{result.summary.flatMap(entity => entity.metrics.map(metric => <tr key={`${entity.canonical_key}:${metric.label}`} className="border-t">
-                <td className="p-2">{entity.name}</td><td className="p-2">{metric.label}</td><td className="p-2">{metric.aggregation}</td>
-                <td className="p-2">{metric.currency ?? metric.unit} {metric.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
-              </tr>))}</tbody>
-            </table></div>
-          </details>}
+          <EntitySummaryBySource summary={result.summary ?? []} datasets={selectedDatasets} totals={metricTotals} />
         </section>
       )}
     </div>

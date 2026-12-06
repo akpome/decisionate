@@ -22,7 +22,7 @@ const preview = { output_format: "linked_history", datasets: [], candidate_row_c
     sources: [{ dataset_id: 1, file_name: "a", row: 1, keys: ["name:sam"] }, { dataset_id: 2, file_name: "b", row: 1, keys: ["name:sam"] }] }] }
 
 function harness(updates = {}, canManage = true) {
-  const states = { datasets, selectedIds: [1, 2], columnMetadata: metadata, selectedKeyColumns: { 1: ["email"], 2: ["email"] },
+  const states = { datasets, selectedIds: [1, 2], columnMetadata: metadata, selectedKeyColumns: { 1: "email", 2: "email" },
     dateColumns: { 1: "date", 2: "date" }, loading: false, ...updates }
   let cursor = 0, refCursor = 0
   const refs = []
@@ -46,6 +46,7 @@ function harness(updates = {}, canManage = true) {
       if (name.includes("dashboard-page-header")) return { DashboardPageHeader: () => null }
       if (name.includes("workspace-access-notice")) return { WorkspaceAccessNotice: () => null }
       if (name.includes("linked-entity-totals")) return { LinkedEntityTotals: () => null }
+      if (name.includes("entity-summary-by-source")) return { EntitySummaryBySource: () => null }
       return require(name)
     },
   })
@@ -81,6 +82,17 @@ test("date changes invalidate the preview and previous result", () => {
   assert.equal(h.states.preview, null)
   assert.equal(h.states.result, null)
   assert.equal(h.button("Save linked history"), undefined)
+})
+
+test("choosing another identity column replaces the first and invalidates the preview", async () => {
+  const h = harness({ preview, columnMetadata: [{ ...metadata[0], columns: [...metadata[0].columns, "customer_email"] }, metadata[1]] })
+  const picker = h.nodes(element => element.props["aria-label"] === "source-1.csv identity column")[0]
+  assert.equal(picker.props.value, "email")
+  assert.equal(picker.props.multiple, undefined)
+  picker.props.onChange({ target: { value: "customer_email" } })
+  assert.equal(h.states.preview, null)
+  await h.button("Preview matches").props.onClick()
+  assert.deepEqual(JSON.parse(JSON.stringify(h.writes[0].key_columns)), { 1: ["customer_email"], 2: ["email"] })
 })
 
 test("uncertain matches are opt-in and the summary is requested automatically", async () => {
@@ -198,7 +210,7 @@ test("product matching starts with a total and suggests the only numeric column 
   assert.equal(h.nodes(node => node.type === "button" && node.props["aria-label"] === "Remove combined total 1").length, 0)
   const total = h.nodes(node => node.type === "input" && node.props.maxLength === 80)[0]
   assert.equal(total.props.required, true)
-  const pickers = h.nodes(node => node.type === "select" && node.props.required)
+  const pickers = h.nodes(node => node.type === "select" && node.props.required && !node.props["aria-label"])
   assert.equal(pickers.length, 2)
   assert.ok(pickers.every(node => node.props.value === "revenue"))
   assert.equal(h.nodes(node => node.type === "option" && node.props.children === "Do not include this dataset").length, 0)
@@ -215,7 +227,7 @@ test("product matching starts with a total and suggests the only numeric column 
 
 test("product totals cannot skip a third matched dataset", () => {
   const h = harness({ entityType: "product", selectedIds: [1, 2, 3], datasets: [...datasets, { ...datasets[0], id: 3 }],
-    columnMetadata: [...metadata, { ...metadata[0], dataset_id: 3 }], selectedKeyColumns: { 1: ["email"], 2: ["email"], 3: ["email"] },
+    columnMetadata: [...metadata, { ...metadata[0], dataset_id: 3 }], selectedKeyColumns: { 1: "email", 2: "email", 3: "email" },
     confirmedTotals: true,
     totalDrafts: [{ id: 1, name: "Net sales", columns: { 1: "revenue", 2: "revenue" } }] })
   assert.equal(h.button("Preview matches").props.disabled, true)

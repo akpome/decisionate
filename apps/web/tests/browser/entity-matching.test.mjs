@@ -14,7 +14,7 @@ const fixtures = {
   "next/link": "export default function Link(props) { return <a {...props} /> }",
 }
 
-test("match datasets and see each combined total in its own column after saving", { timeout: 20_000 }, async () => {
+test("match by one identity column and see the named measures side by side by source", { timeout: 20_000 }, async () => {
   const bundle = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     define: { "process.env": JSON.stringify({ NEXT_PUBLIC_API_URL: `${base}/api` }) },
@@ -35,7 +35,7 @@ test("match datasets and see each combined total in its own column after saving"
     const errors = [], previews = [], saves = []
     page.on("pageerror", error => errors.push(error.message))
     const datasets = ["store.csv", "warehouse.csv", "online.csv", "retail.csv"].map((file_name, index) => ({
-      id: index + 1, file_name, source_type: "csv", row_count: 3, column_count: 4,
+      id: index + 1, file_name, source_type: "csv", row_count: 3, column_count: 5,
     }))
     await page.route(`${base}/**`, route => {
       const url = new URL(route.request().url())
@@ -47,7 +47,7 @@ test("match datasets and see each combined total in its own column after saving"
         case "/api/datasets/entity-matching/metadata": return route.fulfill({ json: { datasets: url.searchParams.getAll("dataset_ids").map(id => {
           const { file_name } = datasets[Number(id) - 1]
           const metric = id === "3" ? "units_sold" : "quantity"
-          return { dataset_id: Number(id), file_name, columns: ["date", "sku", metric, "net_sales"], default_key_columns: ["sku"],
+          return { dataset_id: Number(id), file_name, columns: ["date", "sku", "product_name", metric, "net_sales"], default_key_columns: ["sku", "product_name"],
             metric_columns: [metric, "net_sales"], default_metric_columns: [metric, "net_sales"], date_columns: ["date"], default_date_column: "date" }
         }) } })
         case "/api/datasets/entity-matching/preview":
@@ -59,8 +59,10 @@ test("match datasets and see each combined total in its own column after saving"
           return route.fulfill({ json: { canonical_entity_count: 2, source_row_count: 6, unified_dataset_row_count: 6,
             unified_dataset_id: 5, unified_dataset_name: "linked-products.parquet", matched_row_count: 6, unmatched_row_count: 0,
             entities: [], summary: [{ canonical_key: "sku:lamp", name: "Lamp", metrics: [
-              { label: "store.csv / quantity", value: 2, unit: "count", aggregation: "SUM" },
-              { label: "online.csv / units sold", value: 3, unit: "count", aggregation: "SUM" },
+              { label: "store.csv (#1) / quantity", value: 2, unit: "count", aggregation: "SUM" },
+              { label: "store net sales", source_dataset_id: "1", source_column: "net_sales", value: 50, unit: "currency", currency: "CAD", aggregation: "SUM" },
+              { label: "online units sold", source_dataset_id: "3", source_column: "units_sold", value: 3, unit: "count", aggregation: "SUM" },
+              { label: "online net sales", source_dataset_id: "3", source_column: "net_sales", value: 75, unit: "currency", currency: "CAD", aggregation: "SUM" },
             ] }],
             entity_totals: {
               metrics: [{ name: "Units sold", unit: "count", currency: null }, { name: "Net sales", unit: "currency", currency: "CAD" }],
@@ -82,12 +84,21 @@ test("match datasets and see each combined total in its own column after saving"
     assert.equal(await picker.inputValue(), "")
 
     await page.getByRole("heading", { name: "Combine totals", exact: true }).waitFor()
+    const storeIdentity = page.getByRole("combobox", { name: "store.csv identity column", exact: true })
+    assert.equal(await storeIdentity.inputValue(), "")
+    await storeIdentity.selectOption("product_name")
+    await storeIdentity.selectOption("sku")
+    await page.getByRole("combobox", { name: "online.csv identity column", exact: true }).selectOption("sku")
     const total = index => page.getByRole("group", { name: `Combined total ${index}`, exact: true })
     await total(1).getByRole("textbox", { name: "Total name" }).fill("Units sold")
     assert.equal(await total(2).count(), 0)
     await total(1).getByRole("combobox", { name: "store.csv", exact: true }).selectOption("quantity")
     await total(1).getByRole("combobox", { name: "online.csv", exact: true }).selectOption("units_sold")
-    await page.getByRole("button", { name: "Add another total" }).click()
+    const addTotal = page.getByRole("button", { name: "Add another total" })
+    const addBounds = await addTotal.boundingBox()
+    const totalBounds = await total(1).boundingBox()
+    assert.ok(addBounds.y >= totalBounds.y + totalBounds.height)
+    await addTotal.click()
     await total(2).getByRole("textbox", { name: "Total name" }).fill("Net sales")
     await total(2).getByRole("combobox", { name: "store.csv", exact: true }).selectOption("net_sales")
     await total(2).getByRole("combobox", { name: "online.csv", exact: true }).selectOption("net_sales")
@@ -101,14 +112,18 @@ test("match datasets and see each combined total in its own column after saving"
     }])
     assert.equal(await page.getByText("Additional metrics", { exact: true }).count(), 0)
     assert.equal(await page.getByRole("checkbox", { name: "Include entity summary by source" }).count(), 0)
+    assert.deepEqual(previews[0].key_columns, { 1: ["sku"], 3: ["sku"] })
     await page.getByRole("button", { name: "Save linked history" }).click()
     await page.getByRole("heading", { name: "Saved linked history" }).waitFor()
     const totals = page.getByRole("region", { name: "Combined totals by match", exact: true })
     assert.deepEqual(await totals.getByRole("columnheader").allTextContents(), ["Matched name", "Units sold", "Net sales (CAD)"])
     assert.deepEqual(await totals.getByRole("row", { name: /^Lamp/ }).getByRole("cell").allTextContents(), ["5", "125"])
-    await page.getByRole("cell", { name: "store.csv / quantity", exact: true }).waitFor()
-    assert.equal(await page.getByRole("cell", { name: "online.csv / units sold", exact: true }).isVisible(), true)
+    const summary = page.getByRole("region", { name: "Entity summary by source", exact: true })
+    assert.deepEqual(await summary.getByRole("columnheader").allTextContents(), ["Entity", "Source", "Units sold", "Net sales"])
+    assert.deepEqual(await summary.getByRole("row", { name: /store\.csv/ }).getByRole("cell").allTextContents(), ["store.csv", "2", "50 CAD"])
+    assert.deepEqual(await summary.getByRole("row", { name: /online\.csv/ }).getByRole("cell").allTextContents(), ["online.csv", "3", "75 CAD"])
     assert.equal(saves.length, 1)
+    assert.deepEqual(saves[0].key_columns, { 1: ["sku"], 3: ["sku"] })
     assert.equal(saves[0].include_summary, true)
     assert.deepEqual(errors, [])
   } finally {

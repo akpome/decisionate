@@ -49,10 +49,12 @@ If you only want to compare ad spend with orders by date, use Business Analysis
 1. Open Entity Matching in the sidebar. Under Choose source datasets, choose
    Customers or Products in Entity type. Under Datasets, search for and select
    at least two sources. To drop a source, use the remove button beside its name.
-2. In Identity columns by dataset, choose the fields that identify the same
-   person or product across sources and select each Record date column.
+2. In Identity columns by dataset, choose one Identity column for each source
+   that identifies the same person or product, such as email or SKU. Select
+   each Record date column separately.
    Under Combine totals, one total is ready to fill in. Choose equivalent
-   columns to add across sources, then select Add another total if needed.
+   columns to add across sources, then select Add another total below the
+   totals if needed.
    For Products, name a total and choose a sales column from every selected
    dataset before previewing. Customers can be matched without a total.
    Columns used in a total are included automatically.
@@ -104,11 +106,13 @@ all source rows are retained. The preview displays up to 100 uncertain groups
 and 20 records per group. Larger groups cannot be confirmed in this view; refine
 the identity columns. Additional unreviewed groups remain separate.
 
-Entity summary by source shows the selected measures separately for each
-source, for up to 100 identified entities after saving. It uses approved
-metric rules, not blanket addition of every numeric field. Matching customers
-without selecting a total does not produce a metric summary. Unidentified rows
-remain in linked history but are not assigned to a customer or product summary.
+Entity summary by source shows one row per entity and source for up to 100
+identified entities after saving. Each named measure, such as Units sold or
+Net sales, has its own column showing that source's contribution. It uses
+approved metric rules, not blanket addition of every numeric field. Matching
+customers without selecting a total does not produce a metric summary.
+Unidentified rows remain in linked history but are not assigned to a customer
+or product summary.
 
 Saving again with the same source datasets and entity type updates the linked
 output. It is a saved snapshot, not a live connector; rerun matching to include

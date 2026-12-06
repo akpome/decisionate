@@ -4147,14 +4147,16 @@ def _resolve_entity_matching_key_columns(
             if key_columns is not None and dataset_key in key_columns
             else None
         )
+        if requested_columns is not None and len(requested_columns) != 1:
+            raise ValueError(f"Choose one identity column for {dataset.file_name}")
         selected_columns = infer_entity_columns(
             dataframe,
             entity_type,
             requested_columns,
         )
-        if not selected_columns:
+        if len(selected_columns) != 1:
             raise ValueError(
-                f"Choose at least one valid identity column for {dataset.file_name}"
+                f"Choose one valid identity column for {dataset.file_name}"
             )
         resolved_columns[dataset_key] = [
             field["column"]

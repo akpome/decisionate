@@ -130,6 +130,7 @@ def build_linked_entity_history(frames, resolution, canonical_ids, metric_column
                 descriptors[alias] = {**entry, "columnKey": alias,
                                       "components": [metric_alias[c] for c in entry.get("components", [])],
                                       "source_dataset_id": dataset_key,
+                                      "source_column": key,
                                       "label": f"{dataset.file_name} (#{dataset.id}) / {key.replace('_', ' ')}"}
             fields.append({"column": alias, "role": "metric" if alias in selected else "technical",
                            "status": "recommended" if alias in selected else "excluded", "registry": None,
@@ -230,6 +231,7 @@ def summarize_linked_entities(history, limit=100):
             value = aggregate_metric(rows, entry)
             if value is not None:
                 values.append({"label": entry["label"], "value": value, "aggregation": entry["aggregation"],
-                               "unit": entry["unit"], "currency": entry.get("currency")})
+                               "unit": entry["unit"], "currency": entry.get("currency"),
+                               "source_dataset_id": entry["source_dataset_id"], "source_column": entry["source_column"]})
         results.append({"canonical_key": key, "name": rows["canonical_name"].iloc[0], "metrics": values})
     return results

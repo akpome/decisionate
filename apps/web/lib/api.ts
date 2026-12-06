@@ -347,6 +347,7 @@ export type EntityMatchingRun = {
   entity_totals?: LinkedEntityTotals | null
   summary: Array<{ canonical_key: string; name: string; metrics: Array<{
     label: string; value: number; aggregation: string; unit: string; currency: string | null
+    source_dataset_id?: string; source_column?: string
   }> }>
   entities: Array<{
     id: number
