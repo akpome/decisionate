@@ -60,6 +60,18 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
             self.assertEqual(db.query(Dataset).count(), 3)
             self.assertEqual(db.query(CanonicalEntity).count(), 0)
 
+    def test_metadata_does_not_offer_text_fields_as_default_metrics(self):
+        self.frames[1] = pd.DataFrame({"email": ["alice@example.net", "bob@example.net"], "location": ["West", "East"]})
+        metadata = router.get_entity_matching_metadata(SimpleNamespace(), [1], "customer")["datasets"][0]
+        self.assertIn("location", metadata["metric_columns"])
+        self.assertEqual(metadata["default_metric_columns"], [])
+
+    def test_customer_match_keeps_source_records_without_metrics_or_totals(self):
+        result = self.save(metric_columns={"1": [], "2": []})
+        self.assertEqual(result["unified_dataset_row_count"], 5)
+        self.assertIn("source_1__revenue", self.outputs[0].columns)
+        self.assertFalse(any(column.startswith("metric_") for column in self.outputs[0].columns))
+
     def test_save_and_rebuild_preserve_sources_legacy_and_reuse_current_output(self):
         first = self.save(include_summary=True)
         second = self.save()

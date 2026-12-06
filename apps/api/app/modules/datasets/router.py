@@ -4285,7 +4285,7 @@ def get_entity_matching_metadata(
                     not is_identifier_column(column)
                     and str(column) not in default_key_columns
                 )
-            ] or available_metric_columns
+            ]
             metadata.append({
                 "dataset_id": dataset.id,
                 "file_name": str(dataset.file_name),

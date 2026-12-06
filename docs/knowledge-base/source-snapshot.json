@@ -1,12 +1,11 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-05",
-  "base_git_revision": "6b3d86cb3d8f69a710a0fe9fa4a8b079b2034561",
+  "base_git_revision": "314269664ebe33f73e3dd6ea3a4a5699c54793e5",
   "referenced_sources_modified_in_worktree": [
     "apps/api/app/modules/datasets/router.py",
     "apps/web/app/dashboard/entity-matching/page.tsx",
-    "apps/web/app/dashboard/help/page.tsx",
-    "apps/web/features/performance/linked-analysis-setup.tsx"
+    "apps/web/app/dashboard/help/page.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -39,7 +38,7 @@
     "apps/api/app/modules/correlation/defaults.py": "6f835bc95725d263bec8d1ec296529b6c3500a372e6b37d7c22651ed2feb0f08",
     "apps/api/app/modules/correlation/direction.py": "31ac71f6c0dbc03fab8054c97b02dd84b1ab265683d4b0d8aea6514289973f1b",
     "apps/api/app/modules/correlation/engine.py": "ad042891837b6b7a1e7bc54dea96ca73feef53af0fc4bef797332af0df86eecf",
-    "apps/api/app/modules/datasets/router.py": "f4f72f18866b8aaa43e281448e355ffddced72f32bb3f8d356702e9ba54cd72b",
+    "apps/api/app/modules/datasets/router.py": "beed549efeab1468341c85e5c9d90b27fe6ac0f566dd33ccc5267a9e55cbd570",
     "apps/api/app/modules/datasets/schemas.py": "60146c28492e4ee018ea85afe0f3f02006fcb9de9d941ec9222e204f284fe18d",
     "apps/api/app/modules/datasets/services/connector_history.py": "855d0e0d7a218b5819b09965859c51a689a0ec29dfe8c12ef372bd15ba9084df",
     "apps/api/app/modules/datasets/services/connector_range_sync.py": "231bba5e0aff328e1cdfa9c93f9a1bbc7164075e9f78f1f8a75022fee6025e02",
@@ -141,9 +140,9 @@
     "apps/web/app/dashboard/decisions/[id]/page.tsx": "28484fea1a9e3e1c5b96f90ac21ff8cbe8e38cd1caa3623a065bedb8a3649752",
     "apps/web/app/dashboard/decisions/new/page.tsx": "980f0bad30e7cfc3975d38f30d5dc887bbb608c6ef65c97122995369bb8bb69c",
     "apps/web/app/dashboard/decisions/page.tsx": "f1086ea16c13974acc384d14090de10054f1bc6ba92243e9dd885c5be99e3758",
-    "apps/web/app/dashboard/entity-matching/page.tsx": "5958d015bffd15d806908b4f55c6bc8f17687d490dbb86e5079edfb1cea7c9a5",
+    "apps/web/app/dashboard/entity-matching/page.tsx": "bd88456bff512f6006e2a67e52372b267591765def1e5af8fb32b64c3a3dd76c",
     "apps/web/app/dashboard/forecasts/page.tsx": "35c64b06035e9b1a11b50787ae22a3a665f119b81f9e023ee5b5aba5c9fa9be0",
-    "apps/web/app/dashboard/help/page.tsx": "93b9eeaba57bc5212eb06fdc7e0019f450e7231cb3bbb905220766fd56ed0f35",
+    "apps/web/app/dashboard/help/page.tsx": "3d99d4cfa0596ffe7c7b5babacbfb6981c00220dd570b656c9824884ce522fa5",
     "apps/web/app/dashboard/page.tsx": "ee35c8169e0f6a0558b7a17d58df0368e7cc3adc7e5fbe429f96f1a37e2fa092",
     "apps/web/app/dashboard/relationships/page.tsx": "b971b6cb7ce3d035e5d2e2e2ce6c13a27f731f64defa1356d3c15f56127c393b",
     "apps/web/app/dashboard/reports/combined/page.tsx": "3ef973956705f169c5d3b7d137bead3794cbe92859bfb798fbcee7cf3d2ae8b1",
@@ -279,7 +278,7 @@
   },
   "article_sha256": {
     "customer/hosted-portals.md": "e0e4cac1282c53e3bd1105be017da6233f44b587660340f0279dfca5ad1e14d8",
-    "customer/performance-analysis.md": "962cce7bf433e2f5b63fb270c53fa8acb366a3e444657f3479ce0d6a797a3a7a",
+    "customer/performance-analysis.md": "9c392571720867691f5b71ff89de476b83662142a65ad74622b5cf249b23e41d",
     "customer/budget-planner.md": "89a14e3dd0470c15598cc2b0413edc63442cb11ae70085bbce28a9a74625660c",
     "customer/product-overview.md": "cf921365906d4c307f995a900842ccb9c7059879894a8504424cb000ade9494d",
     "customer/getting-started.md": "954dcb5f4e750588dc7899a192197e45c90ef988b76a0ab84127e8961a1b8b0d",
@@ -308,7 +307,7 @@
     "customer/sharing-exports.md": "23ae166a9520b0d2383dae6e5545708d42ab0a65eeab93ede6260e2c9365b190",
     "customer/troubleshooting-support.md": "aaf69897e395397dbf1dc3ac80885fd49cfe66b8cc4fbdc17d049d43b10c44d6",
     "customer/privacy-preferences.md": "f53d81daed63f169f038d99d78543aba5a1989ae84b45544e73f3aac46ccabd8",
-    "customer/joins-entities.md": "4a2259d90e5095913fa11ed138c51e0edf24999212333a0412810e0f91cfe83e",
+    "customer/joins-entities.md": "7cf97389832d8e875112e6164f3bebe1e619991948e13af7e9cd2c196d5b6766",
     "operator/architecture.md": "df658dbffd747e149576131d1e71a0b6606a74d3e66784eba050d37a9bde17f6",
     "operator/worker-verification.md": "0361853c7eeee8b3ee28d38e0a0899fd6be66452df559762be49172a321d3432",
     "operator/ai-configuration.md": "faf7ffbfba84655f7d0f69f1d9bfbe5a1daa128ec14b36cfb2e86b1a1921b112",

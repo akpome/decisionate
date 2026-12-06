@@ -47,12 +47,15 @@ If you only want to compare ad spend with orders by date, use Business Analysis
 > Compare metrics instead. You do not need to match identities first.
 
 1. Open Entity Matching in the sidebar. Under Choose source datasets, choose
-   Customers or Products in Entity type and select at least two sources.
+   Customers or Products in Entity type. Under Datasets, search for and select
+   at least two sources. To drop a source, use the remove button beside its name.
 2. In Identity columns by dataset, choose the fields that identify the same
-   person or product across sources. Select each Record date column, then check
-   the amounts or counts you need under Metrics for analysis. For Products,
-   name a combined sales measure and choose a sales column from every selected
-   dataset before previewing. Combined totals are optional for Customers.
+   person or product across sources and select each Record date column.
+   Under Combine totals, choose equivalent columns to add across sources.
+   For Products, name a total and choose a sales column from every selected
+   dataset before previewing. Customers can be matched without a total.
+   Columns used in a total are included automatically. Open Additional metrics
+   only for measures you want to keep separate.
 3. Select Preview matches. Check the proposed groups and unmatched counts.
    Under Matches needing confirmation, approve only groups you know are the
    same entity. Exact shared identifiers are stronger than matching names.
@@ -73,7 +76,7 @@ and select each source's purchase ID to see where the same buyers return.
 Decisionate matches exact values after standardizing their format. It does not
 guess that two different spellings, names or local IDs are the same person.
 
-Preview matches shows any missing identity or metric selections before a run.
+Preview matches shows any missing identity or total selections before a run.
 If dataset columns cannot be loaded, Retry dataset columns keeps the chosen
 sources and valid column selections. After saving, Linked history saved prevents
 another identical save. Changing match approvals or the optional summary allows
@@ -135,14 +138,15 @@ rerun matching and save again to include newer source records.
 
 ## Combine totals across matched records
 
-Open Entity Matching and check the source columns under Metrics for analysis.
-For Products, the first combined total is already there and is required. Name
-it (for example, Units sold) and choose an equivalent sales column from every
-selected dataset, such as quantity in the store file and units_sold in the
-online file. Use Add another total to compare a second measure. For Customers,
-Add a combined total is optional and each total needs at least two sources.
-Confirm that the columns measure the same thing in the same unit and that none
-of the records are counted twice.
+Open Entity Matching and select at least two datasets under Datasets. Under
+Combine totals, Products starts with one total. Name it (for example, Units
+sold) and choose an equivalent sales column from every selected dataset, such
+as quantity in the store file and units_sold in the online file. Use Add another
+total to compare a second measure. For Customers, choose Add a combined total
+when you want a total across at least two sources, such as net sales per buyer.
+You pick those columns only once. Use Additional metrics for measures that
+should stay separate. Confirm that the columns measure the same thing in the
+same unit and that none of the records are counted twice.
 Preview matches, confirm uncertain links, and Save linked history. Look for
 Combined totals by match in the saved result or open the linked dataset from
 Datasets. These totals cover the saved records, not an independently selected

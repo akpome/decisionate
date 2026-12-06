@@ -98,7 +98,7 @@ const faqItems = [
   },
   {
     question: "Which products sell best across my locations and website?",
-    answer: "Open Business Analysis > Product sales. Choose Linked products, then Rank products by a combined measure such as Units sold or Net sales. Set the dates and choose Show results. Compare the contributions from each source and select a product for its trend and source rows. To create the match, choose Match product datasets and fill in the required combined sales measure with an equivalent column from each dataset. Verify that the sources do not contain duplicate sales.",
+    answer: "Open Business Analysis > Product sales. Choose Linked products, then Rank products by a combined measure such as Units sold or Net sales. Set the dates and choose Show results. Compare the contributions from each source and select a product for its trend and source rows. To create the match, choose Match product datasets. Under Combine totals, name the total and select an equivalent column from each dataset. You do not need to select those columns again. Verify that the sources do not contain duplicate sales.",
   },
   {
     question: "How can I tell whether customers are coming back?",

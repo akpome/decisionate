@@ -23,7 +23,7 @@ const preview = { output_format: "linked_history", datasets: [], candidate_row_c
 
 function harness(updates = {}, canManage = true) {
   const states = { datasets, selectedIds: [1, 2], columnMetadata: metadata, selectedKeyColumns: { 1: ["email"], 2: ["email"] },
-    selectedMetricColumns: { 1: ["revenue"], 2: ["revenue"] }, dateColumns: { 1: "date", 2: "date" }, loading: false, ...updates }
+    dateColumns: { 1: "date", 2: "date" }, loading: false, ...updates }
   let cursor = 0, refCursor = 0
   const refs = []
   const writes = [], loaded = { exports: {} }
@@ -37,6 +37,7 @@ function harness(updates = {}, canManage = true) {
       if (name === "@/lib/use-active-workspace") return { useActiveWorkspace: () => ({ activeWorkspaceId: "owner", workspaceVersion: 0 }) }
       if (name === "@/lib/use-workspace-access") return { useWorkspaceAccess: () => ({ canManageWorkspaceData: canManage, loadingWorkspaceAccess: false }) }
       if (name === "@/app/use-decisionate-language") return { useDecisionateText: () => ({ t: value => value }) }
+      if (name === "@/components/searchable-select") return { SearchableSelect: "dataset-search" }
       if (name === "@/lib/api") return {
         previewEntityMatching: async payload => { writes.push(payload); return updates.apiPreview ?? preview },
         runEntityMatching: async payload => { writes.push(payload); return { canonical_entity_count: 1, source_row_count: 6, unified_dataset_row_count: 6, unified_dataset_name: "linked.parquet", matched_row_count: 6, unmatched_row_count: 0, entities: [] } },
@@ -111,14 +112,35 @@ test("an older API cannot silently save a collapsed summary", async () => {
   assert.match(h.states.error, /API version/)
 })
 
-test("missing identity and metric choices have visible readiness messages and cannot submit", async () => {
-  for (const patch of [{ selectedKeyColumns: {} }, { selectedMetricColumns: {} }, { metadataFailed: true }]) {
+test("missing identity choices and failed metadata have a visible readiness message and cannot submit", async () => {
+  for (const patch of [{ selectedKeyColumns: {} }, { metadataFailed: true }]) {
     const h = harness(patch)
     assert.equal(h.button("Preview matches").props.disabled, true)
     assert.ok(h.nodes(node => node.props.id === "matching-setup-issue").length)
     await h.button("Preview matches").props.onClick()
     assert.equal(h.writes.length, 0)
   }
+})
+
+test("the dataset picker adds available sources and removing a chip invalidates the preview", () => {
+  const h = harness({ datasets: [...datasets, { ...datasets[0], id: 3, file_name: "source-3.csv" }], preview })
+  const picker = () => h.nodes(node => node.type === "dataset-search")[0]
+  assert.deepEqual(Array.from(picker().props.options, option => option.value), ["3"])
+  picker().props.onChange("3")
+  assert.equal(h.states.preview, null)
+  assert.deepEqual(Array.from(h.states.selectedIds), [1, 2, 3])
+  assert.equal(picker().props.disabled, true)
+  h.nodes(node => node.props["aria-label"] === "Remove dataset: source-1.csv")[0].props.onClick()
+  assert.deepEqual(Array.from(h.states.selectedIds), [2, 3])
+  assert.deepEqual(Array.from(picker().props.options, option => option.label), ["source-1.csv"])
+})
+
+test("customer identities can be matched without selecting any metrics", async () => {
+  const h = harness()
+  assert.equal(h.button("Preview matches").props.disabled, false)
+  await h.button("Preview matches").props.onClick()
+  assert.deepEqual(JSON.parse(JSON.stringify(h.writes[0].metric_columns)), { 1: [], 2: [] })
+  assert.equal(h.writes[0].metric_totals, undefined)
 })
 
 test("saving is guarded against rapid repeats and a saved result stays saved until an approval changes", async () => {
@@ -133,14 +155,21 @@ test("saving is guarded against rapid repeats and a saved result stays saved unt
   assert.equal(h.button("Save linked history").props.disabled, false)
 })
 
-test("combined total mapping requires confirmation and travels with preview and save", async () => {
-  const h = harness({ apiPreview: { ...preview, metric_totals_validated: true } })
+test("combined columns are included once and need no separate metric selection", async () => {
+  const h = harness({ apiPreview: { ...preview, metric_totals_validated: true },
+    additionalMetrics: { 1: ["revenue", "orders"] },
+    columnMetadata: [{ ...metadata[0], columns: [...metadata[0].columns, "orders"], default_metric_columns: ["revenue", "orders"] },
+      { ...metadata[1], columns: ["email", "date", "net_sales"], default_metric_columns: ["net_sales"] }],
+  })
   h.button("Add a combined total").props.onClick()
   assert.equal(h.button("Preview matches").props.disabled, true)
   h.nodes(node => node.type === "input" && node.props.maxLength === 80)[0].props.onChange({ target: { value: "Total sales" } })
   const pickers = h.nodes(node => node.type === "select" && node.props.value === "" && node.props.className.includes("disabled:opacity-60"))
   assert.equal(pickers.length, 2)
-  for (const select of pickers) select.props.onChange({ target: { value: "revenue" } })
+  pickers[0].props.onChange({ target: { value: "revenue" } })
+  pickers[1].props.onChange({ target: { value: "net_sales" } })
+  const additionalLabels = h.nodes(node => node.type === "label" && node.props.className?.includes("text-xs") && node.props.children?.[0]?.type === "input")
+  assert.deepEqual(additionalLabels.map(label => label.props.children[1].props.children), ["orders"])
   assert.equal(h.button("Preview matches").props.disabled, true)
   const confirmation = h.nodes(node => node.type === "input" && node.props.className?.includes("mt-0.5"))[0]
   confirmation.props.onChange({ target: { checked: true } })
@@ -149,14 +178,16 @@ test("combined total mapping requires confirmation and travels with preview and 
   await h.button("Save linked history").props.onClick()
   await new Promise(resolve => setImmediate(resolve))
   for (const write of h.writes) {
-    assert.deepEqual(JSON.parse(JSON.stringify(write.metric_totals)), [{ name: "Total sales", columns: { 1: "revenue", 2: "revenue" } }])
+    assert.deepEqual(JSON.parse(JSON.stringify(write.metric_totals)), [{ name: "Total sales", columns: { 1: "revenue", 2: "net_sales" } }])
+    assert.deepEqual(JSON.parse(JSON.stringify(write.metric_columns)), { 1: ["revenue", "orders"], 2: ["net_sales"] })
     assert.equal(write.confirm_distinct_records, true)
   }
   assert.equal(h.writes.length, 2)
 })
 
-test("product matching starts with a required total and suggests a single common selected column", async () => {
+test("product matching starts with a total and suggests the only numeric column common to both sources", async () => {
   const h = harness({ entityType: "product", apiPreview: { ...preview, metric_totals_validated: true } })
+  assert.equal(h.nodes(node => node.type === "h3" && node.props.children === "Combine totals").length, 1)
   assert.equal(h.nodes(node => node.type === "button" && node.props["aria-label"] === "Remove combined total 1").length, 0)
   const total = h.nodes(node => node.type === "input" && node.props.maxLength === 80)[0]
   assert.equal(total.props.required, true)
@@ -178,7 +209,7 @@ test("product matching starts with a required total and suggests a single common
 test("product totals cannot skip a third matched dataset", () => {
   const h = harness({ entityType: "product", selectedIds: [1, 2, 3], datasets: [...datasets, { ...datasets[0], id: 3 }],
     columnMetadata: [...metadata, { ...metadata[0], dataset_id: 3 }], selectedKeyColumns: { 1: ["email"], 2: ["email"], 3: ["email"] },
-    selectedMetricColumns: { 1: ["revenue"], 2: ["revenue"], 3: ["revenue"] }, confirmedTotals: true,
+    confirmedTotals: true,
     totalDrafts: [{ id: 1, name: "Net sales", columns: { 1: "revenue", 2: "revenue" } }] })
   assert.equal(h.button("Preview matches").props.disabled, true)
   assert.equal(h.nodes(node => node.props.id === "matching-setup-issue")[0].props.children, "Choose a sales column from every selected dataset.")

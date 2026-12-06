@@ -6,7 +6,6 @@ import Link from "next/link"
 import {
   Plus,
   RefreshCw,
-  RotateCcw,
   Save,
   ScanSearch,
   UsersRound,
@@ -27,6 +26,7 @@ import {
 } from "@/lib/api"
 import { useActiveWorkspace } from "@/lib/use-active-workspace"
 import { useWorkspaceAccess } from "@/lib/use-workspace-access"
+import { SearchableSelect } from "@/components/searchable-select"
 import { DashboardPageHeader } from "@/features/dashboard/components/dashboard-page-header"
 import { WorkspaceAccessNotice } from "@/features/dashboard/components/workspace-access-notice"
 import { LinkedEntityTotals } from "@/features/datasets/components/linked-entity-totals"
@@ -38,6 +38,7 @@ function getErrorMessage(error: unknown, fallback: string) {
 
 type TotalDraft = EntityMetricTotal & { id: number }
 const MAX_METRIC_TOTALS = 5
+const MAX_SOURCE_DATASETS = 10
 const REQUIRED_SALES_TOTAL: TotalDraft = { id: 0, name: "", columns: {} }
 
 export default function EntityMatchingPage() {
@@ -55,7 +56,7 @@ function EntityMatchingWorkspace() {
   const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [columnMetadata, setColumnMetadata] = useState<EntityMatchingDatasetMetadata[]>([])
   const [selectedKeyColumns, setSelectedKeyColumns] = useState<Record<string, string[]>>({})
-  const [selectedMetricColumns, setSelectedMetricColumns] = useState<Record<string, string[]>>({})
+  const [additionalMetrics, setAdditionalMetrics] = useState<Record<string, string[]>>({})
   const [dateColumns, setDateColumns] = useState<Record<string, string>>({})
   const [approvedMatches, setApprovedMatches] = useState<string[]>([])
   const [includeSummary, setIncludeSummary] = useState(false)
@@ -146,19 +147,6 @@ function EntityMatchingWorkspace() {
           })
           return next
         })
-        setSelectedMetricColumns(existing => {
-          const next: Record<string, string[]> = {}
-          metadata.datasets.forEach(dataset => {
-            const datasetKey = String(dataset.dataset_id)
-            const existingColumns = existing[datasetKey]?.filter(
-              column => dataset.metric_columns.includes(column)
-            )
-            next[datasetKey] = existingColumns !== undefined
-              ? existingColumns
-              : dataset.default_metric_columns
-          })
-          return next
-        })
       })
       .catch(metadataError => {
         if (current) {
@@ -178,6 +166,9 @@ function EntityMatchingWorkspace() {
     () => datasets.filter(dataset => selectedIds.includes(dataset.id)),
     [datasets, selectedIds]
   )
+  const datasetOptions = useMemo(() => datasets.filter(dataset => !selectedIds.includes(dataset.id)).map(dataset => ({
+    value: String(dataset.id), label: dataset.file_name,
+  })), [datasets, selectedIds])
   const columnsMissing = selectedIds.some(id => !columnMetadata.some(dataset => dataset.dataset_id === id))
   const columnMetadataLoading = !metadataFailed && (loadingMetadata || columnsMissing)
   const product = entityType === "product"
@@ -187,9 +178,9 @@ function EntityMatchingWorkspace() {
   const totalOptions = Object.fromEntries(selectedDatasets.map(dataset => {
     const metadata = columnMetadata.find(item => item.dataset_id === dataset.id)
     const keys = selectedKeyColumns[String(dataset.id)] ?? []
-    return [dataset.id, (selectedMetricColumns[String(dataset.id)] ?? []).filter(column =>
-      metadata?.default_metric_columns.includes(column) && !metadata.date_columns.includes(column) && !keys.includes(column)
-    )]
+    return [dataset.id, metadata?.default_metric_columns.filter(column =>
+      !metadata.date_columns.includes(column) && !keys.includes(column)
+    ) ?? []]
   }))
   const sourceOptions = Object.entries(totalOptions)
   const commonColumn = sourceOptions[0]?.[1][0]
@@ -200,6 +191,14 @@ function EntityMatchingWorkspace() {
       const column = columns[source] ?? (id === REQUIRED_SALES_TOTAL.id ? suggestedSalesColumn : "")
       return options.includes(column) ? [[source, column]] : []
     })),
+  }))
+  const includedMetrics = Object.fromEntries(sourceOptions.map(([source, options]) => {
+    const mapped = metricTotals.flatMap(total => total.columns[source] ? [total.columns[source]] : [])
+    return [source, [...new Set([...mapped, ...(additionalMetrics[source] ?? []).filter(column => options.includes(column))])]]
+  }))
+  const additionalMetricOptions = sourceOptions.map(([source, options]) => ({
+    source,
+    columns: options.filter(column => !metricTotals.some(total => total.columns[source] === column)),
   }))
   const totalsIncomplete = metricTotals.some(total => Object.keys(total.columns).length < (requireEverySource ? selectedIds.length : 2))
   const duplicateTotalName = new Set(metricTotals.map(total => total.name.toLowerCase())).size !== metricTotals.length
@@ -217,22 +216,18 @@ function EntityMatchingWorkspace() {
   }
 
   function toggleDataset(datasetId: number) {
-    setPreview(null)
-    setResult(null)
-    setConfirmedTotals(false)
+    invalidateTotals()
     setSelectedIds(current =>
       current.includes(datasetId)
         ? current.filter(id => id !== datasetId)
-        : current.length >= 10
+        : current.length >= MAX_SOURCE_DATASETS
           ? current
           : [...current, datasetId]
     )
   }
 
   function toggleKeyColumn(datasetId: number, column: string) {
-    setPreview(null)
-    setResult(null)
-    setConfirmedTotals(false)
+    invalidateTotals()
     const datasetKey = String(datasetId)
     setSelectedKeyColumns(existing => {
       const current = existing[datasetKey] ?? []
@@ -244,7 +239,7 @@ function EntityMatchingWorkspace() {
         [datasetKey]: next,
       }
     })
-    setSelectedMetricColumns(existing => ({
+    setAdditionalMetrics(existing => ({
       ...existing,
       [datasetKey]: (existing[datasetKey] ?? []).filter(
         selected => selected !== column
@@ -252,12 +247,11 @@ function EntityMatchingWorkspace() {
     }))
   }
 
-  function toggleMetricColumn(datasetId: number, column: string) {
+  function toggleAdditionalMetric(datasetKey: string, column: string) {
     setPreview(null)
     setResult(null)
-    setConfirmedTotals(false)
-    const datasetKey = String(datasetId)
-    setSelectedMetricColumns(existing => {
+    setStatusMessage("")
+    setAdditionalMetrics(existing => {
       const current = existing[datasetKey] ?? []
       const next = current.includes(column)
         ? current.filter(selected => selected !== column)
@@ -267,36 +261,6 @@ function EntityMatchingWorkspace() {
         [datasetKey]: next,
       }
     })
-  }
-
-  function clearMetricColumns(datasetId: number) {
-    setPreview(null)
-    setResult(null)
-    setConfirmedTotals(false)
-    const datasetKey = String(datasetId)
-    setSelectedMetricColumns(existing => ({
-      ...existing,
-      [datasetKey]: [],
-    }))
-  }
-
-  function resetMetricColumns(datasetId: number) {
-    const metadata = columnMetadata.find(
-      item => item.dataset_id === datasetId
-    )
-    if (!metadata) return
-
-    setPreview(null)
-    setResult(null)
-    setConfirmedTotals(false)
-    const datasetKey = String(datasetId)
-    const selectedKeys = selectedKeyColumns[datasetKey] ?? []
-    setSelectedMetricColumns(existing => ({
-      ...existing,
-      [datasetKey]: metadata.default_metric_columns.filter(
-        column => !selectedKeys.includes(column)
-      ),
-    }))
   }
 
   function getMatchingKeyColumns() {
@@ -314,24 +278,11 @@ function EntityMatchingWorkspace() {
     )
   }
 
-  function hasMissingMetricColumns() {
-    return selectedIds.some(datasetId => {
-      const metadata = columnMetadata.find(
-        item => item.dataset_id === datasetId
-      )
-      return Boolean(
-        metadata?.metric_columns.length &&
-        !(selectedMetricColumns[String(datasetId)] ?? []).length
-      )
-    })
-  }
-
   const setupIssue = loading ? "Loading datasets..."
     : metadataFailed ? "Dataset columns could not be loaded. Retry to continue."
     : selectedIds.length < 2 ? "Choose at least two datasets to match."
     : columnMetadataLoading ? "Loading dataset columns..."
     : hasMissingKeyColumns() ? "Choose at least one identity column for each dataset."
-    : hasMissingMetricColumns() ? "Choose at least one metric to include from each dataset."
     : metricTotals.some(total => !total.name) ? "Name each combined total."
     : totalsIncomplete ? product ? "Choose a sales column from every selected dataset."
       : requireEverySource ? "Choose a metric from both datasets." : "Choose columns from at least two datasets."
@@ -361,7 +312,7 @@ function EntityMatchingWorkspace() {
         dataset_ids: selectedIds,
         entity_type: entityType,
         key_columns: getMatchingKeyColumns(),
-        metric_columns: selectedMetricColumns,
+        metric_columns: includedMetrics,
         date_columns: dateColumns,
         ...(metricTotals.length ? { metric_totals: metricTotals, confirm_distinct_records: confirmedTotals } : {}),
       }, user.id, activeWorkspaceId)
@@ -391,7 +342,7 @@ function EntityMatchingWorkspace() {
         dataset_ids: selectedIds,
         entity_type: entityType,
         key_columns: getMatchingKeyColumns(),
-        metric_columns: selectedMetricColumns,
+        metric_columns: includedMetrics,
         date_columns: dateColumns,
         approved_match_keys: approvedMatches,
         include_summary: includeSummary,
@@ -448,42 +399,48 @@ function EntityMatchingWorkspace() {
         </div>
 
         <div className="mt-5 grid min-w-0 gap-4 md:grid-cols-[220px_minmax(0,1fr)]">
-          <label className="space-y-2">
-            <span className="text-sm font-medium text-gray-700">{t("Entity type")}</span>
+          <label className="block min-w-0">
+            <span className="block text-xs font-medium text-gray-600">{t("Entity type")}</span>
             <select
               value={entityType}
               onChange={event => {
                 setEntityType(event.target.value as EntityType)
-                setPreview(null)
-                setResult(null)
+                invalidateTotals()
                 setSelectedKeyColumns({})
-                setSelectedMetricColumns({})
+                setAdditionalMetrics({})
                 setTotalDrafts([])
-                setConfirmedTotals(false)
               }}
-              className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="mt-1 h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             >
               <option value="customer">{t("Customers")}</option>
               <option value="product">{t("Products")}</option>
             </select>
           </label>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="min-w-0 space-y-2">
             {!loading && datasets.length === 0 && !error && <Link href="/datasets" className="text-sm text-blue-700 underline">{t("Add datasets")}</Link>}
-            {loading ? <p role="status" className="text-sm text-gray-500">{t("Loading datasets...")}</p> : datasets.map(dataset => (
-              <label key={dataset.id} className={`flex min-w-0 items-center gap-3 rounded-lg border px-3 py-3 ${selectedIds.includes(dataset.id) ? "border-blue-300 bg-blue-50" : "border-gray-200 bg-white"}`}>
-                <input
-                  type="checkbox"
-                  checked={selectedIds.includes(dataset.id)}
-                  onChange={() => toggleDataset(dataset.id)}
-                  disabled={!canManageWorkspaceData || (!selectedIds.includes(dataset.id) && selectedIds.length >= 10)}
-                  className="h-4 w-4 accent-blue-600"
-                />
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-gray-800">{dataset.file_name}</span>
-                  <span className="block text-xs text-gray-500">{dataset.row_count.toLocaleString()} {t("rows")}</span>
-                </span>
-              </label>
-            ))}
+            {(loading || datasets.length > 0) && (
+              <SearchableSelect
+                label={t("Datasets")}
+                options={datasetOptions}
+                value={null}
+                loading={loading}
+                loadingLabel={t("Loading datasets...")}
+                disabled={busy || !canManageWorkspaceData || selectedIds.length >= MAX_SOURCE_DATASETS || (!loading && !datasetOptions.length)}
+                placeholder={t(selectedIds.length >= MAX_SOURCE_DATASETS ? "Dataset limit reached"
+                  : !loading && !datasetOptions.length ? "All datasets selected" : "Choose or search datasets")}
+                emptyLabel={t("No matching datasets.")}
+                onChange={value => toggleDataset(Number(value))}
+              />
+            )}
+            {selectedDatasets.length > 0 && <ul aria-label={t("Selected datasets")} className="flex flex-wrap gap-2">
+              {selectedDatasets.map(dataset => <li key={dataset.id} className="flex min-w-0 max-w-full items-center rounded-md border border-gray-200 bg-white pl-2 text-xs text-gray-800">
+                <span className="truncate" title={dataset.file_name}>{dataset.file_name}</span>
+                <button type="button" onClick={() => toggleDataset(dataset.id)} aria-label={`${t("Remove dataset")}: ${dataset.file_name}`} title={`${t("Remove dataset")}: ${dataset.file_name}`}
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-900">
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </li>)}
+            </ul>}
           </div>
         </div>
 
@@ -501,7 +458,6 @@ function EntityMatchingWorkspace() {
                   item => item.dataset_id === dataset.id
                 )
                 const selectedColumns = selectedKeyColumns[String(dataset.id)] ?? []
-                const selectedMetrics = selectedMetricColumns[String(dataset.id)] ?? []
                 return (
                   <fieldset key={dataset.id} className="min-w-0 border-t border-gray-200 py-3">
                     <legend className="max-w-full px-1 text-sm font-medium text-gray-800">
@@ -550,60 +506,6 @@ function EntityMatchingWorkspace() {
                         </select>
                       </label>
                     )}
-                    {metadata && (
-                      <div className="mt-3 border-t border-gray-200 pt-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-xs font-semibold text-gray-700">{t("Metrics for analysis")}</p>
-                          <span className="flex flex-wrap items-center gap-2 text-[11px]">
-                            <button
-                              type="button"
-                              onClick={() => clearMetricColumns(dataset.id)}
-                              disabled={!selectedMetrics.length || !canManageWorkspaceData}
-                              className="inline-flex items-center gap-1 text-gray-500 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
-                              title={t("Unselect all metrics or columns")}
-                            >
-                              <X size={12} aria-hidden="true" />
-                              {t("Unselect all")}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => resetMetricColumns(dataset.id)}
-                              disabled={!canManageWorkspaceData}
-                              className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 disabled:cursor-not-allowed disabled:opacity-40"
-                              title={t("Reset metrics or columns to the default selection")}
-                            >
-                              <RotateCcw size={12} aria-hidden="true" />
-                              {t("Reset to default")}
-                            </button>
-                          </span>
-                        </div>
-                        {metadata.metric_columns.length > 0 ? (
-                          <div className="mt-2 max-h-36 overflow-y-auto py-2">
-                            <div className="grid gap-1 sm:grid-cols-2">
-                              {metadata.metric_columns
-                                .filter(column => !selectedColumns.includes(column))
-                                .map(column => (
-                                <label key={column} className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-xs text-gray-700 hover:bg-gray-50">
-                                  <input
-                                    type="checkbox"
-                                    checked={selectedMetrics.includes(column)}
-                                    onChange={() => toggleMetricColumn(dataset.id, column)}
-                                    disabled={!canManageWorkspaceData}
-                                    className="h-3.5 w-3.5 shrink-0 accent-blue-600"
-                                  />
-                                  <span className="min-w-0 truncate" title={column}>{column}</span>
-                                </label>
-                              ))}
-                            </div>
-                          </div>
-                        ) : (
-                          <p className="mt-2 text-xs text-gray-500">{t("No non-identity columns are available.")}</p>
-                        )}
-                        {!selectedMetrics.length && metadata.metric_columns.length > 0 && (
-                          <p className="mt-2 text-xs text-amber-700">{t("Select at least one field to include.")}</p>
-                        )}
-                      </div>
-                    )}
                   </fieldset>
                 )
               })}
@@ -614,7 +516,7 @@ function EntityMatchingWorkspace() {
         {selectedDatasets.length >= 2 && !columnMetadataLoading && !metadataFailed && (
           <section className="mt-5 border-t border-gray-200 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold">{t(product ? "Combined sales measures (required)" : "Combine totals (optional)")}</h3>
+              <h3 className="text-sm font-semibold">{t("Combine totals")}</h3>
               <button type="button" disabled={visibleTotalDrafts.length >= MAX_METRIC_TOTALS}
                 onClick={() => {
                   invalidateTotals()
@@ -622,7 +524,7 @@ function EntityMatchingWorkspace() {
                   setTotalDrafts(current => [...draftsWithRequiredTotal(current), { id, name: "", columns: {} }])
                 }}
                 className="inline-flex h-9 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-sm disabled:opacity-50">
-                <Plus size={16} aria-hidden="true" />{t(product ? "Add another total" : "Add a combined total")}
+                <Plus size={16} aria-hidden="true" />{t(visibleTotalDrafts.length > 0 ? "Add another total" : "Add a combined total")}
               </button>
             </div>
             {visibleTotalDrafts.map((draft, index) => (
@@ -650,7 +552,7 @@ function EntityMatchingWorkspace() {
                       <select value={selected} disabled={!options.length} required={requireEverySource}
                         onChange={event => updateTotal(draft.id, current => ({ ...current, columns: { ...current.columns, [dataset.id]: event.target.value } }))}
                         className="mt-1 h-10 w-full min-w-0 rounded-md border border-gray-200 bg-white px-3 disabled:opacity-60">
-                        <option value="" disabled={requireEverySource}>{t(!options.length ? "No selected numeric metrics"
+                        <option value="" disabled={requireEverySource}>{t(!options.length ? "No numeric metrics available"
                           : product ? "Choose a sales column" : requireEverySource ? "Choose a metric" : "Not used in this total")}</option>
                         {options.map(column => <option key={column} value={column}>{column}</option>)}
                       </select>
@@ -669,6 +571,26 @@ function EntityMatchingWorkspace() {
               </label>
             )}
           </section>
+        )}
+
+        {selectedDatasets.length >= 2 && !columnMetadataLoading && !metadataFailed && additionalMetricOptions.some(option => option.columns.length > 0) && (
+          <details className="mt-5 border-t border-gray-200 pt-4">
+            <summary className="cursor-pointer text-sm font-medium text-gray-900">{t("Additional metrics")}</summary>
+            <div className="mt-3 grid gap-4 lg:grid-cols-2">
+              {additionalMetricOptions.filter(option => option.columns.length > 0).map(({ source, columns }) => (
+                <fieldset key={source} className="min-w-0">
+                  <legend className="max-w-full break-words text-sm font-medium text-gray-700">{selectedDatasets.find(dataset => String(dataset.id) === source)?.file_name}</legend>
+                  <div className="grid max-h-36 gap-1 overflow-y-auto py-2 sm:grid-cols-2">
+                    {columns.map(column => <label key={column} className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-xs text-gray-700 hover:bg-gray-50">
+                      <input type="checkbox" checked={additionalMetrics[source]?.includes(column) ?? false}
+                        onChange={() => toggleAdditionalMetric(source, column)} className="h-3.5 w-3.5 shrink-0 accent-blue-600" />
+                      <span className="min-w-0 truncate" title={column}>{column}</span>
+                    </label>)}
+                  </div>
+                </fieldset>
+              ))}
+            </div>
+          </details>
         )}
 
         <div className="mt-5 flex flex-wrap items-center gap-3">

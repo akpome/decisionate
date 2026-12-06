@@ -1,0 +1,86 @@
+import assert from "node:assert/strict"
+import { fileURLToPath } from "node:url"
+import test from "node:test"
+import { build } from "esbuild"
+import { chromium } from "playwright-core"
+
+const web = fileURLToPath(new URL("../../", import.meta.url))
+const base = "https://decisionate.test"
+const fixtures = {
+  "@clerk/nextjs": `
+    const user = { id: "owner", primaryEmailAddress: { emailAddress: "owner@example.test" } }
+    export const useUser = () => ({ user, isLoaded: true })
+    export const useAuth = () => ({ userId: user.id, isLoaded: true, isSignedIn: true })`,
+  "next/link": "export default function Link(props) { return <a {...props} /> }",
+}
+
+test("search for matching datasets and preview a total without picking the columns twice", { timeout: 20_000 }, async () => {
+  const bundle = await build({
+    bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
+    define: { "process.env": JSON.stringify({ NEXT_PUBLIC_API_URL: `${base}/api` }) },
+    stdin: { resolveDir: web, loader: "tsx", contents: `
+      import { createRoot } from "react-dom/client";
+      import EntityMatchingPage from "./app/dashboard/entity-matching/page";
+      createRoot(document.querySelector("#root")).render(<EntityMatchingPage />);
+    ` },
+    plugins: [{ name: "matching-fixtures", setup(builder) {
+      builder.onResolve({ filter: /.*/ }, args => args.path in fixtures ? { path: args.path, namespace: "fixture" } : null)
+      builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ contents: fixtures[args.path], loader: "tsx", resolveDir: web }))
+    } }],
+  })
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    page.setDefaultTimeout(5_000)
+    const errors = [], previews = []
+    page.on("pageerror", error => errors.push(error.message))
+    const datasets = ["store.csv", "warehouse.csv", "online.csv", "retail.csv"].map((file_name, index) => ({
+      id: index + 1, file_name, source_type: "csv", row_count: 3, column_count: 3,
+    }))
+    await page.route(`${base}/**`, route => {
+      const url = new URL(route.request().url())
+      switch (url.pathname) {
+        case "/fixture.js": return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
+        case "/entity-matching": return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
+        case "/api/organizations/workspaces": return route.fulfill({ json: [{ owner_user_id: "owner", role: "owner" }] })
+        case "/api/datasets/": return route.fulfill({ json: datasets })
+        case "/api/datasets/entity-matching/metadata": return route.fulfill({ json: { datasets: url.searchParams.getAll("dataset_ids").map(id => {
+          const { file_name } = datasets[Number(id) - 1]
+          const metric = id === "3" ? "units_sold" : "quantity"
+          return { dataset_id: Number(id), file_name, columns: ["date", "sku", metric], default_key_columns: ["sku"],
+            metric_columns: [metric], default_metric_columns: [metric], date_columns: ["date"], default_date_column: "date" }
+        }) } })
+        case "/api/datasets/entity-matching/preview":
+          previews.push(route.request().postDataJSON())
+          return route.fulfill({ json: { output_format: "linked_history", metric_totals_validated: true, datasets: [],
+            candidate_row_count: 6, matched_group_count: 2, matched_row_count: 6, unmatched_row_count: 0, review_groups: [] } })
+        default: return route.fulfill({ status: 404, json: { detail: "No fixture for this request" } })
+      }
+    })
+
+    await page.goto(`${base}/entity-matching?for=product_sales`)
+    await page.getByRole("button", { name: "Remove dataset: warehouse.csv" }).click()
+    const picker = page.getByRole("combobox", { name: "Datasets", exact: true })
+    await picker.fill("online")
+    assert.deepEqual(await page.getByRole("option", { name: /\.csv$/ }).allTextContents(), ["online.csv"])
+    await picker.press("ArrowDown")
+    await picker.press("Enter")
+    await page.getByRole("button", { name: "Remove dataset: online.csv" }).waitFor()
+    assert.equal(await picker.inputValue(), "")
+
+    await page.getByRole("heading", { name: "Combine totals", exact: true }).waitFor()
+    await page.getByRole("textbox", { name: "Total name" }).fill("Units sold")
+    await page.getByRole("combobox", { name: "store.csv", exact: true }).selectOption("quantity")
+    await page.getByRole("combobox", { name: "online.csv", exact: true }).selectOption("units_sold")
+    await page.getByRole("checkbox", { name: /These columns measure the same thing/ }).check()
+    await page.getByRole("button", { name: "Preview matches" }).click()
+    await page.getByRole("heading", { name: "Match preview" }).waitFor()
+    assert.deepEqual(previews.map(({ dataset_ids, metric_columns, metric_totals }) => ({ dataset_ids, metric_columns, metric_totals })), [{
+      dataset_ids: [1, 3], metric_columns: { 1: ["quantity"], 3: ["units_sold"] },
+      metric_totals: [{ name: "Units sold", columns: { 1: "quantity", 3: "units_sold" } }],
+    }])
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+  }
+})
