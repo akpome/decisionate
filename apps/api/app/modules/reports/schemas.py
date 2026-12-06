@@ -183,11 +183,20 @@ class WeeklyMetricTarget(ReportMetricKey):
 
 
 class WeeklyReportSettings(ReportDefinition):
-    scope: Literal["multi"] = "multi"
     grain: Literal["weekly"] = "weekly"
     date_range: DateRange = Field(default_factory=weekly_history_range)
     reporting_timezone: str | None = Field(default=None, max_length=100)
     weekly_targets: list[WeeklyMetricTarget] = Field(default_factory=list, max_length=25)
+
+    @model_validator(mode="after")
+    def check_metrics(self):
+        self.scope = "single" if len({item.dataset_id for item in self.metrics}) == 1 and not self.impact else "multi"
+        if self.scope == "single":
+            self.include_relationships = False
+            self.lag = LagPolicy()
+            self.pair_directions = []
+            self.excluded_pairs = []
+        return super().check_metrics()
 
     @model_validator(mode="after")
     def targets_match_selected_metrics(self):

@@ -1666,7 +1666,10 @@
           "How do I know if a metric met its weekly target?"
         ],
         "Can I monitor weekly metrics without correlation?": [
-          "Can I monitor weekly metrics without correlation?"
+          "Can I monitor weekly metrics without correlation?",
+          "Can I remove every relationship pair and still get a weekly report?",
+          "Does weekly metric monitoring still need two datasets?",
+          "Can I use one dataset for a weekly report?"
         ],
         "Why did saving my weekly report not send an email?": [
           "Why did saving my weekly report not send an email?",

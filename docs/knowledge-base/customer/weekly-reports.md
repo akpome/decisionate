@@ -1,9 +1,8 @@
 # Configure Weekly Reports
 
-Weekly reports are cross-dataset reviews, not a repeated single-metric screenshot.
-Open Weekly Reports in the sidebar. It requires usable metrics from at least
-two datasets for delivery. Business Analysis is a separate page and does not
-control the weekly report's dates or time grouping.
+Weekly Reports monitors metrics from one or more datasets. Open Weekly Reports
+in the sidebar. Business Analysis is a separate page and does not control the
+weekly report's dates or time grouping.
 The pages do not share a workflow tab bar. Weekly Reports uses Report
 setup and Report preview; Business Analysis uses Build analysis and Analysis preview.
 
@@ -14,8 +13,9 @@ setup and Report preview; Business Analysis uses Build analysis and Analysis pre
    it. Repeat for each new source. Datasets with saved metrics appear
    automatically when you reopen your setup. Choose the metrics to monitor,
    then check each Date column and any dimension filters. Remove dataset
-   removes it from the setup, not from your workspace. For email delivery,
-   at least two selected datasets need usable data in the last completed week.
+   removes it from the setup, not from your workspace. One dataset is enough
+   to monitor its metrics and targets. Add a second dataset when you want to
+   check relationships across sources.
 2. Check the reporting timezone, seasonal setting, weekly targets and any
    relationship pairs to test. In Report details, edit the name or add a
    Business question. If it is blank, the report asks what changed last week
@@ -93,8 +93,9 @@ it does not change recipients, enable delivery or replace a scheduled send.
 Only authorized workspace managers can use it. If the owner's account has no
 usable email address, sending is blocked rather than using another recipient.
 
-Sending requires usable data from at least two selected datasets in the last
-completed week. If the preview has insufficient coverage, Email workspace owner is
+Sending requires usable data in the last completed week. A one-dataset report
+needs usable metrics from that dataset; a multi-dataset report needs usable
+metrics from at least two of its datasets. If the preview has insufficient coverage, Email workspace owner is
 disabled and shows the exact dates needed. Sync or upload data for that week,
 then preview again. Historical demo files belong in Business Analysis; weekly
 reports do not shift to the most recent dates in an old file. Saved weekly
@@ -207,17 +208,17 @@ the current preferences and ask support to review delivery history first.
 
 ## Can I monitor weekly metrics without correlation?
 
-Yes. Keep the metrics you want and remove all unwanted relationship pairs,
-including all pairs if you only want metric monitoring. The selected metrics
+Yes. Choose metrics from one dataset, or add several datasets and turn off
+Enable correlation analysis. You can also remove individual relationship
+pairs without removing their metrics. The selected metrics
 still receive weekly values, previous-week comparisons and daily and whole-week
-unusual-change checks where history supports them. Removing a pair does not
-remove its metrics. Weekly delivery still requires usable metrics from at least
-two datasets in the latest completed week.
+unusual-change checks where history supports them. A one-dataset weekly report
+can be emailed when that dataset has usable metrics in the latest completed week.
 
 Preview report, review the results, then Save changes to update the workspace's
 single current weekly report. Owner delivery is enabled by default, but saving
 does not send an immediate email and preserves an explicitly paused schedule.
-For an on-demand report about one dataset or older dates, use Business Analysis.
+For an on-demand report or older dates, use Business Analysis.
 For routine delivery, check Scheduled email separately. A seasonal setting
 affects supported unusual-change baselines, not proof that two metrics are related.
 

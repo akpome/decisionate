@@ -185,7 +185,7 @@ class GuidanceTests(unittest.TestCase):
             ("Can I combine revenue and costs from several datasets in Profitability?", "/business-analysis/profitability", ("Add revenue source", "Add cost source")),
             ("How do I delete a saved Business Analysis report?", "/business-analysis", ("Saved reports", "Delete saved report")),
             ("How do I email the weekly report to the workspace owner now?", "/weekly-reports", ("Email workspace owner", "usable data")),
-            ("Can I monitor weekly metrics without correlation?", "/weekly-reports", ("remove all unwanted relationship pairs", "Save changes")),
+            ("Can I monitor weekly metrics without correlation?", "/weekly-reports", ("Choose metrics from one dataset", "Enable correlation analysis", "Save changes")),
             ("Where are the guides for all the tools?", "/help", ("Browse all tool guides", "Search workflow guides")),
             ("What does each link in Decisionate do?", "/help", ("Dashboards: Choose a different view", "Entity Matching: Choose Customers or Products", "Billing: Review the plan")),
             ("Where are the tools that are not in the sidebar?", "/help", ("Scheduled email is inside Weekly Reports", "Review joined data", "Client Workspaces")),

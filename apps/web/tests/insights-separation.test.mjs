@@ -99,10 +99,10 @@ test("saved relationship insights remain accessible without entering the selecte
   assert.match(read("../features/relationships/correlation-widgets.tsx"), /historicalEvidenceHref\(card.run_id, card.result_id\)/)
 })
 
-test("single dataset reports do not expose cross-source direction or weekly template controls", () => {
+test("single dataset reports hide cross-source controls but can be copied to Weekly Reports", () => {
   const source = read("../features/reports/report-workspace.tsx")
-  assert.match(source, /const relationships = !single && !definition.impact && definition.include_relationships !== false/)
-  assert.match(source, /\{!single && <section aria-label="Relationship analysis"/)
-  assert.match(source, /!single && !weekly && !impactPage && canManage && report.report_id && <Link href=\{`\/weekly-reports\?copy=/)
+  assert.match(source, /const showRelationshipSettings = !single && !definition.impact/)
+  assert.match(source, /\{showRelationshipSettings && <section aria-label="Relationship analysis"/)
+  assert.match(source, /!weekly && !impactPage && canManage && report.report_id && <Link href=\{`\/weekly-reports\?copy=/)
   assert.doesNotMatch(source, /saveWeeklyTemplate\(/)
 })

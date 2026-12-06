@@ -140,8 +140,8 @@ regularly:
 - [Weekly Reports](/weekly-reports): "What needs my attention every week?"
   Choose the metrics, date columns and optional targets once. Preview and save
   to monitor last week's totals, missed targets and unusual changes where the
-  data supports them. It's a recurring review, not a forecast. Email delivery
-  needs usable data from at least two selected datasets in the completed week.
+  data supports them. It's a recurring review, not a forecast. Monitor one
+  dataset or several. Email delivery requires usable data in the completed week.
 - [Relationships](/relationships): "I want to revisit the same pair of numbers."
   Choose two dated metrics from different datasets, such as ad spend and orders.
   Preview and save their relationship. It gives a coefficient and observed delay

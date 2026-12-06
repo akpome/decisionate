@@ -232,8 +232,9 @@ def save_completed_job(db, identity, user, workspace, *, commit=True):
         result = result.get("cross_dataset_report", result)
         result["weekly_report"] = True
         result["weekly_history_kind"] = "evidence"
-        if len({item["dataset_id"] for item in result["definition"]["metrics"]}) < 2:
-            raise HTTPException(400, "Weekly report snapshots require usable metrics from at least two datasets.")
+        minimum = 1 if result["definition"].get("scope") == "single" else 2
+        if len({item["dataset_id"] for item in result["definition"]["metrics"]}) < minimum:
+            raise HTTPException(400, "This weekly report does not have enough available metrics to save a snapshot.")
     report = BusinessReport(workspace_id=workspace, user_id=user, name=result["name"],
                             definition=encode(result["definition"]), snapshot="{}")
     db.add(report)

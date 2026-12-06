@@ -126,15 +126,27 @@ class BusinessReportEngineTests(unittest.TestCase):
         self.assertEqual(result["metrics"], [])
         self.assertIn("no usable observations", result["warnings"][0])
 
-    def test_weekly_report_forces_multi_scope_and_cannot_send_a_single_source(self):
+    def test_weekly_report_can_send_one_source_but_keeps_multi_source_coverage_requirements(self):
         preference = WeeklyReportPreferenceResponse(enabled=True, cadence="weekly", delivery_day="monday", recipient_emails=["owner@example.test"], metric_focus=["1:spend"], include_recommendations=False)
         template = definition(scope="single", metrics=definition()["metrics"][:1])
         with patch("app.modules.alerts.router.complete_week", return_value=definition()["date_range"]):
             result = build_weekly_cross_dataset_report({1: self.frames[1]}, preference, template)
-        self.assertEqual(result["definition"]["scope"], "multi")
-        self.assertEqual(result["status"], "limited_coverage")
+        self.assertEqual(result["definition"]["scope"], "single")
+        self.assertEqual(result["status"], "ready")
+        self.assertFalse(result["findings"])
+        digest = SimpleNamespace(enabled=True, cross_dataset_report=result, recipient_emails=["owner@example.test"],
+                                 metric_focus=["1:spend"], relationship_focus=[], metrics=result["metrics"], relationships=[])
+        validate_weekly_report_digest_for_delivery(digest)
+        digest.cross_dataset_report = {**result, "dataset_count": 0}
         with self.assertRaises(HTTPException):
-            validate_weekly_report_digest_for_delivery(SimpleNamespace(enabled=True, cross_dataset_report={**result, "status": "ready"}))
+            validate_weekly_report_digest_for_delivery(digest)
+        with patch("app.modules.alerts.router.complete_week", return_value=definition()["date_range"]):
+            partial = build_weekly_cross_dataset_report({1: self.frames[1]}, preference, definition())
+        self.assertEqual(partial["definition"]["scope"], "multi")
+        self.assertEqual(partial["status"], "limited_coverage")
+        digest.cross_dataset_report = partial
+        with self.assertRaises(HTTPException):
+            validate_weekly_report_digest_for_delivery(digest)
 
     def test_observation_defaults_are_shared_while_report_validation_preserves_its_floor(self):
         from app.modules.correlation.schemas import ResultFilters
@@ -496,16 +508,19 @@ class BusinessReportWorkflowTests(unittest.TestCase):
             self.assertEqual(len(descriptors), 1)
             self.assertEqual(db.query(Decision).count(), 0)
 
-    def test_single_template_is_rejected_without_changing_weekly_preferences(self):
+    def test_single_report_can_replace_a_multi_source_weekly_template(self):
         original = self.save()
         self.assertEqual(self.client.post(f"/api/v2/business-reports/{original['report_id']}/weekly").status_code, 200)
         payload = definition(scope="single", metrics=definition()["metrics"][:1])
         saved = self.client.post("/api/v2/business-reports", json=payload).json()
         response = self.client.post(f"/api/v2/business-reports/{saved['report_id']}/weekly")
-        self.assertEqual(response.status_code, 400, response.text)
+        self.assertEqual(response.status_code, 200, response.text)
         with self.Session() as db:
             preference = db.query(WeeklyReportPreference).one()
-            self.assertEqual(preference.business_report_id, original["report_id"])
+            self.assertEqual(preference.business_report_id, saved["report_id"])
+            settings = json.loads(preference.weekly_report_definition)
+            self.assertEqual(settings["scope"], "single")
+            self.assertFalse(settings["include_relationships"])
             self.assertTrue(preference.enabled)
 
     def test_single_scope_still_authorizes_sources_before_loading_them(self):

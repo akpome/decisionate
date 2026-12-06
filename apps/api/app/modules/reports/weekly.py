@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 from app.modules.correlation.catalog import reporting_timezone
 from app.modules.correlation.defaults import MAXIMUM_LAG
+from app.modules.correlation.schemas import LagPolicy
 from .anomalies import historical_start
 from .names import weekly_report_name
 from .payloads import read_payload, store_payload, update_payload_metadata
@@ -29,7 +30,9 @@ def preference_timezone(preference):
 
 def weekly_settings_copy(definition):
     value = {**definition, "name": weekly_report_name(definition.get("name")), "scope": "multi", "grain": "weekly", "included_findings": None, "source_run_id": None}
-    if definition.get("grain") != "weekly":
+    if len({item["dataset_id"] for item in definition.get("metrics") or []}) == 1 and not value.get("impact"):
+        value.update(scope="single", include_relationships=False, lag=LagPolicy().model_dump(), pair_directions=[], excluded_pairs=[])
+    elif definition.get("grain") != "weekly":
         # A daily/monthly lag cannot be reinterpreted as the same number of weeks.
         value["lag"] = {"enabled": True, "minimum": 0, "maximum": MAXIMUM_LAG, "direction": "a_leads_b"}
         value["pair_directions"] = [{**pair, "direction": "same_period"} for pair in definition.get("pair_directions") or []]

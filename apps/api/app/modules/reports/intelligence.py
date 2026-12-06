@@ -131,8 +131,9 @@ def build_intelligence(report):
     sources = report.get("source_quality", [])
     for source in sources:
         quality.extend(source.get("warnings", []))
-    quality.extend(["Figures from different sources are kept separate. Overlapping sales or costs are not consolidated, and cross-source duplicates are not automatically verified.",
-                    "Profitability needs verified costs; this report does not infer profit or advertising return from unrelated totals."])
+    if definition.get("scope") != "single":
+        quality.append("Figures from different sources are kept separate. Overlapping sales or costs are not consolidated, and cross-source duplicates are not automatically verified.")
+    quality.append("Profitability needs verified costs; this report does not infer profit or advertising return from unrelated totals.")
     return {"version": VERSION, "as_of": report["generated_at"], "window": report["window"],
             "reporting_timezone": definition.get("reporting_timezone", "UTC"),
             "summary": "", "narrative_source": "rules", "findings": findings, "default_finding_count": 5,
@@ -144,8 +145,13 @@ def build_intelligence(report):
 
 def narrative_statements(report):
     intelligence = report["intelligence"]
+    dataset_count = report["dataset_count"]
+    metric_count = len(report["metrics"])
+    scope = f"It covers {metric_count} selected {'metric' if metric_count == 1 else 'metrics'}, with usable values in {dataset_count} {'dataset' if dataset_count == 1 else 'datasets'} this week."
+    if report["definition"].get("scope") != "single":
+        scope += " Figures are shown separately rather than added across sources."
     statements = {"period": f"This review covers {report['window']['start']} to {report['window']['end']} and compares it with {report['previous_window']['start']} to {report['previous_window']['end']}.",
-                  "scope": f"It covers {len(report['metrics'])} selected metrics, with usable values in {report['dataset_count']} datasets this week. Figures are shown separately rather than added across sources.",
+                  "scope": scope,
                   "caution": "These observations help choose what to investigate; they do not identify causes, assign sales to an advertising channel or prove that a decision worked."}
     for index, item in enumerate(intelligence["findings"][:5]):
         statements[f"finding{index}"] = item["observation"]

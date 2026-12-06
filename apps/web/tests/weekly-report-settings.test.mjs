@@ -18,7 +18,7 @@ const defaults = load("../features/relationships/defaults.ts")
 const pairs = load("../features/reports/pair-directions.ts")
 const types = load("../features/reports/types.ts", { "./pair-directions": pairs, "@/features/relationships/defaults": defaults })
 const names = load("../features/reports/default-report-name.ts")
-const { weeklyDefinition } = load("../features/reports/weekly-settings.ts", { "./types": types, "./default-report-name": names })
+const { weeklyDefinition, weeklyPreviewDefinition } = load("../features/reports/weekly-settings.ts", { "./types": types, "./default-report-name": names })
 const metrics = [{ dataset_id: 1, metric_key: "spend", date_column: "date", aggregation: "sum" }, { dataset_id: 2, metric_key: "orders", date_column: "created", aggregation: "sum" }]
 const direction = { metric_a: metrics[0], metric_b: metrics[1], direction: "a_leads_b" }
 
@@ -27,6 +27,16 @@ test("weekly targets stay with their selected dataset and metric when reopening 
   const outside = { ...spend, dataset_id: 9 }
   assert.deepEqual(Array.from(weeklyDefinition({ metrics, weekly_targets: [spend, outside] }).weekly_targets), [spend])
   assert.equal(types.editableDefinition({ metrics }).weekly_targets, undefined)
+})
+
+test("a single-dataset weekly preview omits hidden relationship settings", () => {
+  const draft = weeklyDefinition({ metrics })
+  draft.lag.maximum = -1
+  const value = weeklyPreviewDefinition({ ...draft, metrics: metrics.slice(0, 1) })
+  assert.equal(value.scope, "single")
+  assert.equal(value.include_relationships, false)
+  assert.equal(value.lag.maximum, 0)
+  assert.equal(weeklyPreviewDefinition(draft).scope, "multi")
 })
 
 test("the weekly report renders met, missed and incomplete results without scoring partial totals", () => {
@@ -175,7 +185,7 @@ test("weekly preview calculates draft edits without persisting settings or snaps
   visit(ast)
   const calls = [], definition = weeklyDefinition({ name: "Draft report", metrics })
   const calculate = vm.runInNewContext(ts.transpileModule(`${declaration}\ncalculate`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, {
-    weekly: true, canManage: true, weeklyDirty: true, busy: false, previewDisabled: false, definition, weeklySettings: null, weeklyDefinition,
+    weekly: true, canManage: true, weeklyDirty: true, busy: false, previewDisabled: false, definition, weeklySettings: null, weeklyPreviewDefinition,
     defaultReportQuestion: () => "What changed last week, and what needs attention next?",
     selectedReportDimensionFilters: types.selectedReportDimensionFilters, reportPairDirections: pairs.reportPairDirections, analysisSubmission: { current: false }, analysisJob: null, routeController: { current: null },
     execute: async action => action(), crypto: { randomUUID: () => "unique" },

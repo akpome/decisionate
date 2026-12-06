@@ -19,7 +19,7 @@ export function reportSetupIssue(definition: ReportDefinition, weekly: boolean, 
   if (definition.impact) return ""
   if (!definition.metrics.length) return "Choose at least one metric to report on."
   const datasets = new Set(definition.metrics.map(metric => metric.dataset_id))
-  if (definition.scope !== "single" && datasets.size < 2) return "Choose metrics from at least two datasets."
+  if (!weekly && definition.scope !== "single" && datasets.size < 2) return "Choose metrics from at least two datasets."
   if (definition.metrics.length > 25) return "Keep up to 25 metrics in this report."
   if (definition.metrics.some(metric => !metric.date_column)) return "Choose a date column for each selected dataset."
   if (definition.dimension_filters?.some(filter => datasets.has(filter.dataset_id) && !filter.values.length)) return "Choose a value for each selected dimension column."
@@ -29,7 +29,7 @@ export function reportSetupIssue(definition: ReportDefinition, weekly: boolean, 
     if (!validDate(start) || !validDate(end)) return "Choose valid start and end dates."
     if (start > end) return "The end date must be on or after the start date."
   }
-  if (definition.scope !== "single" && definition.include_relationships !== false) {
+  if (definition.scope !== "single" && datasets.size >= 2 && definition.include_relationships !== false) {
     const minimum = definition.filters.minimum_observations
     if (!Number.isInteger(minimum) || minimum < MINIMUM_RELATIONSHIP_OBSERVATIONS || minimum > MAXIMUM_RELATIONSHIP_OBSERVATIONS) return `Minimum historical observations must be a whole number from ${MINIMUM_RELATIONSHIP_OBSERVATIONS} to ${MAXIMUM_RELATIONSHIP_OBSERVATIONS}.`
     if (!Number.isInteger(definition.lag.maximum) || definition.lag.maximum < definition.lag.minimum || definition.lag.maximum > RELATIONSHIP_DEFAULTS.maximumLag) return `Maximum delay must be a whole number from ${definition.lag.minimum} to ${RELATIONSHIP_DEFAULTS.maximumLag}.`

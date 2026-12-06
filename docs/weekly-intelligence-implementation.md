@@ -46,9 +46,10 @@
   workflow. Deliberate creation in Decisions is adoption; no new approval state.
 - Existing outcome measurement is explicit. Weekly reports can show recorded
   measurements and newly observed weekly values, not silently record an outcome.
-- The existing weekly delivery contract requires two usable datasets. A report
-  can still show useful single-source results with limited coverage; this does
-  not make it eligible for cross-dataset delivery or change `ready` semantics.
+- Weekly reports configured with one dataset require usable results from that
+  dataset for delivery and do not check cross-dataset relationships. Reports
+  configured with multiple datasets still require usable results from at least
+  two datasets for delivery.
 - SMTP/provider acceptance is not inbox delivery. Existing unknown-send states
   require reconciliation; do not blindly retry them.
 - No automatic ad attribution, currency conversion, financial consolidation,

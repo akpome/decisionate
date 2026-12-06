@@ -34,8 +34,9 @@ class WeeklyReportSettingsTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()
 
-    def draft_preview(self, **updates):
-        response = self.client.post("/api/v2/business-reports/weekly-preview-jobs", json=self.settings(**updates))
+    def draft_preview(self, *, payload=None, **updates):
+        response = self.client.post("/api/v2/business-reports/weekly-preview-jobs",
+                                    json=payload if payload is not None else self.settings(**updates))
         self.assertEqual(response.status_code, 202, response.text)
         identity = response.json()["job_id"]
         with patch.object(alerts, "load_dataframe_from_dataset", side_effect=lambda dataset: self.frames[dataset.id][1].copy()), \
@@ -100,6 +101,38 @@ class WeeklyReportSettingsTests(unittest.TestCase):
         self.put(name="Target cleared")
         archive = self.client.get(f"/api/v2/business-reports/{archive_id}")
         self.assertEqual(archive.json()["weekly_target_assessments"], assessment)
+
+    def test_one_dataset_previews_saves_and_queues_owner_delivery(self):
+        with self.Session() as db:
+            db.add(AppUser(id="owner", email="owner@example.test"))
+            db.add(Organization(name="Owner workspace", owner_user_id="owner"))
+            db.commit()
+        window = weekly_context()["window"]
+        dates = pd.date_range(window["start"], window["end"])
+        self.frames[2] = self.frames[2][0], pd.DataFrame({"date": dates, "net_sales": 10, "currency": "CAD"})
+        reference = fixtures.definition()["metrics"][1]
+        target = {"dataset_id": 2, "metric_key": "net_sales", "direction": "at_least", "value": 70}
+        identity, preview = self.draft_preview(payload={
+            **self.settings(), "metrics": [reference], "weekly_targets": [target], "include_relationships": True,
+        })
+        self.assertEqual(preview["definition"]["scope"], "single")
+        self.assertFalse(preview["definition"]["include_relationships"])
+        self.assertEqual(preview["result"]["status"], "ready")
+        self.assertEqual(preview["result"]["weekly_target_assessments"][0]["status"], "met")
+        saved = self.client.post(f"/api/v2/business-reports/jobs/{identity}/save-weekly")
+        self.assertEqual(saved.status_code, 201, saved.text)
+        self.assertEqual(saved.json()["settings"]["definition"]["metrics"], [reference])
+        self.assertTrue(saved.json()["settings"]["enabled"])
+        queued = self.client.post(f"/api/v2/business-reports/weekly-owner-jobs?preview_job_id={identity}&include_ai_analysis=false")
+        self.assertEqual(queued.status_code, 202, queued.text)
+        send_id = queued.json()["job_id"]
+        with patch.object(alerts, "load_dataframe_from_dataset", side_effect=lambda dataset: self.frames[dataset.id][1].copy()), \
+                patch.object(alerts, "send_weekly_report_email", return_value={"recipients": ["owner@example.test"], "delivered_count": 1}) as send:
+            analysis_worker.execute_job(send_id)
+        delivered = self.client.get(f"/api/v2/business-reports/jobs/{send_id}").json()
+        self.assertEqual(delivered["status"], "succeeded", delivered)
+        send.assert_called_once()
+        self.assertEqual(send.call_args.args[0].cross_dataset_report["dataset_count"], 1)
 
     def test_targets_must_be_numeric_and_unique_to_selected_metrics(self):
         target = {"dataset_id": 1, "metric_key": "spend", "direction": "at_most", "value": 0}

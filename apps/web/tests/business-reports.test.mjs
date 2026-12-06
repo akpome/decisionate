@@ -17,10 +17,10 @@ const source = readFileSync(new URL("../features/reports/types.ts", import.meta.
 vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2021 } }).outputText,
   { module: loadedModule, exports: loadedModule.exports, require: name => name === "./pair-directions" ? pairModule.exports : name === "@/features/relationships/defaults" ? defaults.exports : require(name), Intl, Number, Math })
 const { editableDefinition, formatReportValue, selectedReportDimensionFilters } = loadedModule.exports
+const metrics = [{ dataset_id: 1, metric_key: "spend", aggregation: "sum", date_column: "date" },
+  { dataset_id: 2, metric_key: "orders", aggregation: "sum", date_column: "date" }]
 
 test("combined reports retain metrics and filters but cannot revive saved relationship settings", () => {
-  const metrics = [{ dataset_id: 1, metric_key: "spend", aggregation: "sum", date_column: "date" },
-    { dataset_id: 2, metric_key: "orders", aggregation: "sum", date_column: "date" }]
   const dimension_filters = [{ dataset_id: 1, column: "country", values: ["CA"] }]
   const value = editableDefinition({ scope: "multi", include_relationships: false, metrics, dimension_filters,
     seasonal_business: true, included_findings: ["old-finding"], source_run_id: "old-correlation-run",
@@ -44,7 +44,7 @@ test("single and combined reports never count or render hidden relationship test
   const ast = ts.createSourceFile("workspace.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const expressions = {}
   function visit(node) {
-    if (ts.isVariableDeclaration(node) && ["relationships", "taskCount"].includes(node.name.getText(ast))) {
+    if (ts.isVariableDeclaration(node) && ["showRelationshipSettings", "relationships", "taskCount"].includes(node.name.getText(ast))) {
       expressions[node.name.getText(ast)] = node.initializer.getText(ast)
     }
     ts.forEachChild(node, visit)
@@ -52,16 +52,20 @@ test("single and combined reports never count or render hidden relationship test
   visit(ast)
   assert.ok(expressions.relationships)
   assert.ok(expressions.taskCount)
-  for (const [value, expected] of [[{ scope: "multi", include_relationships: false }, false],
-    [{ scope: "single" }, false], [{ scope: "multi", impact: { decision_id: 1 } }, false], [{ scope: "multi" }, true]]) {
+  for (const [value, expected, weekly = false] of [[{ scope: "multi", include_relationships: false }, false],
+    [{ scope: "single" }, false], [{ scope: "multi", impact: { decision_id: 1 } }, false], [{ scope: "multi" }, true],
+    [{ metrics: metrics.slice(0, 1) }, false, true], [{ metrics }, true, true]]) {
     const definition = editableDefinition(value)
-    const relationships = vm.runInNewContext(expressions.relationships, { definition, single: definition.scope === "single" })
+    const showRelationshipSettings = vm.runInNewContext(expressions.showRelationshipSettings, {
+      definition, single: definition.scope === "single", weekly, datasetCount: new Set(definition.metrics.map(metric => metric.dataset_id)).size,
+    })
+    const relationships = vm.runInNewContext(expressions.relationships, { definition, showRelationshipSettings })
     assert.equal(relationships, expected)
     const count = vm.runInNewContext(expressions.taskCount, { relationships, definition,
       reportTestCount: () => { assert.equal(relationships, true); return 3900 } })
     assert.equal(count, expected ? 3900 : 0)
   }
-  assert.match(source, /\{!single && <section aria-label="Relationship analysis"/)
+  assert.match(source, /\{showRelationshipSettings && <section aria-label="Relationship analysis"/)
   assert.match(source, /checked=\{relationships\}[^\n]+Enable correlation analysis/)
   assert.match(source, /\{relationships && <div className="mt-3 space-y-3"/)
   assert.match(source, /\{relationships && <ReportRelationshipFindings/)

@@ -722,8 +722,8 @@ def weekly_template(report_id: str, request: Request, db=Depends(database)):
     require_workspace_data_manager(request)
     report = allowed_report(db, report_id, user, workspace, for_update=True)
     definition = json.loads(report.definition)
-    if definition.get("scope", "multi") != "multi" or len({item["dataset_id"] for item in definition["metrics"]}) < 2:
-        raise HTTPException(400, "Weekly reports require a multi dataset report template")
+    if not definition.get("metrics"):
+        raise HTTPException(400, "Choose a report with at least one metric for Weekly Reports.")
     from .weekly import apply_weekly_settings, weekly_settings_copy
     preference = apply_weekly_settings(db, weekly_settings_copy(definition), workspace)
     preference.business_report_id = report.id

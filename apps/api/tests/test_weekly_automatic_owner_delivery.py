@@ -86,14 +86,14 @@ class WeeklyAutomaticOwnerDeliveryTests(unittest.TestCase):
         send.assert_called_once()
         self.assertEqual(send.call_args.args[0].recipient_emails, ["actual-owner@example.test", "team@example.test"])
 
-    def test_scheduled_report_checks_saved_target_for_latest_week(self):
+    def test_scheduled_single_dataset_report_checks_saved_target_for_latest_week(self):
         week = weekly_context()["window"]
         dates = pd.date_range(week["start"], week["end"])
-        for identity, column in [(1, "spend"), (2, "net_sales")]:
-            source, _ = self.frames[identity]
-            self.frames[identity] = source, pd.DataFrame({"date": dates, column: 2, "currency": "CAD"})
+        source, _ = self.frames[1]
+        self.frames[1] = source, pd.DataFrame({"date": dates, "spend": 2, "currency": "CAD"})
+        settings = fixtures.definition(grain="weekly", include_relationships=False, include_anomalies=False)
         response = self.client.put("/api/v2/business-reports/weekly-settings", json={
-            **fixtures.definition(grain="weekly", include_relationships=False, include_anomalies=False),
+            **settings, "metrics": settings["metrics"][:1],
             "weekly_targets": [{"dataset_id": 1, "metric_key": "spend", "direction": "at_most", "value": 14}],
         })
         self.assertEqual(response.status_code, 200, response.text)
@@ -101,6 +101,7 @@ class WeeklyAutomaticOwnerDeliveryTests(unittest.TestCase):
         send.assert_called_once()
         report = send.call_args.args[0].cross_dataset_report
         self.assertEqual(report["window"], week)
+        self.assertEqual(report["dataset_count"], 1)
         target, = report["weekly_target_assessments"]
         self.assertEqual((target["status"], target["actual"], target["gap"]), ("met", 14, 0))
 

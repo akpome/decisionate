@@ -30,7 +30,7 @@ import { impactReady, newImpactStudy, retainedImpactStudy, type ImpactStudy } fr
 import { ImpactBuilder } from "./impact-builder"
 import { impactSetupIssue } from "./impact-builder-state"
 import { ImpactResult } from "./impact-result"
-import { weeklyDefinition, weeklyDeliveryIssue, type WeeklySettings } from "./weekly-settings"
+import { weeklyDefinition, weeklyDeliveryIssue, weeklyPreviewDefinition, type WeeklySettings } from "./weekly-settings"
 import { automaticImpactDefinition, decisionReviewDefinition, decisionReviewDetails, type DecisionReviewContext } from "./decision-review"
 import { ImpactDecisionPicker } from "./impact-decision-picker"
 import { WeeklyAssessmentSetup, WeeklyDecisionUpdate } from "./weekly-decision-update"
@@ -152,7 +152,8 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   const restoringDatasets = addDatasetsManually && reportDatasets.length < reportDatasetIds.size
   const joinedDatasetIds = new Set(datasets.filter(isJoinedReportDataset).map(dataset => dataset.dataset_id))
   const joinedSelection = definition.metrics.some(metric => joinedDatasetIds.has(metric.dataset_id))
-  const relationships = !single && !definition.impact && definition.include_relationships !== false
+  const showRelationshipSettings = !single && !definition.impact && (!weekly || datasetCount >= 2)
+  const relationships = showRelationshipSettings && definition.include_relationships !== false
   const singleDatasetId = single ? definition.metrics[0]?.dataset_id ?? selectedDatasetId : null
   const singleDataset = single ? datasets.find(dataset => dataset.dataset_id === singleDatasetId) : undefined
   const pagePath = reportPagePath(weekly, impactPage, initialScope)
@@ -324,7 +325,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
           const selected = weeklyContext?.definition
           const editable = canManage && selected && (!selected.impact || selected.impact.decision_id)
           const job = await request<AnalysisJob>(editable ? "/weekly-preview-jobs" : "/weekly-jobs?include_ai_analysis=true", {
-            method: "POST", ...(editable ? { body: JSON.stringify(weeklyDefinition(selected, weeklyContext?.history_window)) } : {}),
+            method: "POST", ...(editable ? { body: JSON.stringify(weeklyPreviewDefinition(selected, weeklyContext?.history_window)) } : {}),
           })
           if (!current) return
           setAnalysisJob(job); setBusy(true); setLoading(false)
@@ -531,7 +532,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
     let completed = false
     try { await execute(async () => {
       const selected = override || definition
-      const settings = weekly ? weeklyDefinition(selected, weeklySettings?.history_window) : selected
+      const settings = weekly ? weeklyPreviewDefinition(selected, weeklySettings?.history_window) : selected
       const { weekly_targets, ...reportSettings } = settings
       const payload = { ...reportSettings, ...(weekly && weekly_targets ? { weekly_targets } : {}), business_question: selected.business_question.trim() || defaultReportQuestion(selected, weekly), dimension_filters: selectedReportDimensionFilters(selected), included_findings: null,
         pair_directions: settings.scope === "multi" && settings.include_relationships !== false && !settings.impact ? reportPairDirections(settings.metrics, settings.pair_directions) : [] }
@@ -549,7 +550,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
       const result = await waitForAnalysis<BusinessReport>(request, job.job_id, { signal, onUpdate: setAnalysisJob })
       signal?.throwIfAborted()
       if (!weekly) setDefinition(editableDefinition(result.definition))
-      else if (override) { setDefinition(payload); setWeeklyDirty(true) }
+      else if (override) { setDefinition(weeklyDefinition(payload)); setWeeklyDirty(true) }
       setReport(result)
       setView("report")
       completed = true
@@ -771,7 +772,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
           {!weekly && <button type="button" className={button} disabled={busy || !canSave || Boolean(report.report_id) || Boolean(report.definition.impact?.decision_id && !canEditDecisions)} onClick={() => void execute(async () => { const saved = await saveSnapshot(); setMessage(saved.decision_review_id ? "Assessment saved to the existing decision. Its recorded outcome and lessons are unchanged." : "Report saved.") })}><Save size={16} />{report.definition.impact?.decision_id ? "Save assessment to decision" : "Save report"}</button>}
           {weekly && weeklyPreviewReady && canManage && !report.weekly_current && !analysisJob?.weekly_settings_saved && <button type="button" className={primaryButton} disabled={busy || !canSave || Boolean(report.definition.impact?.decision_id && !canEditDecisions)} onClick={() => void saveWeeklyReport()}><Save size={16} />Save changes</button>}
           {report.definition.impact?.decision_id && <Link className={button} href={`/decisions/${report.definition.impact.decision_id}#business-impact-review`}>Return to decision</Link>}
-          {!single && !weekly && !impactPage && canManage && report.report_id && <Link href={`/weekly-reports?copy=${encodeURIComponent(report.report_id)}`} className={button}><CalendarDays size={16} />{t("Copy selection to Weekly Reports")}</Link>}
+          {!weekly && !impactPage && canManage && report.report_id && <Link href={`/weekly-reports?copy=${encodeURIComponent(report.report_id)}`} className={button}><CalendarDays size={16} />{t("Copy selection to Weekly Reports")}</Link>}
           {!weekly && !impactPage && canManage && canSave && <button type="button" className={button} disabled={busy || sharing} title="Email a read-only report link" onClick={() => setSharingContext(shareContext)}><Share2 size={16} />Share link</button>}
           {!weekly && !impactPage && canManage && reportSharing?.key === shareContext && reportSharing.enabled && <button type="button" className={button} disabled={busy || sharing} onClick={() => setSharingContext(shareContext)}><Link2 size={16} />Manage shared links</button>}
           <button type="button" className={button} title="Print or save as PDF" aria-label="Print or save as PDF" onClick={() => window.print()}><Printer size={17} /></button>
@@ -845,7 +846,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
                   <label className="flex items-start gap-2 text-sm"><input className="mt-0.5 h-4 w-4 shrink-0" type="checkbox" checked={definition.include_anomalies !== false} onChange={event => edit({ include_anomalies: event.target.checked })} />{t("Detect unusual changes")}</label>
                   <p className="text-xs leading-5 text-gray-600">{t("Checks each selected metric for unusually high or low results compared with its earlier history. A flag is a reason to check, not proof of a problem.")}</p>
                 </section>
-                {!single && <section aria-label="Relationship analysis" className="border-y border-gray-100 py-3"><h3 className="text-sm font-medium">{t("Relationship analysis")}</h3>
+                {showRelationshipSettings && <section aria-label="Relationship analysis" className="border-y border-gray-100 py-3"><h3 className="text-sm font-medium">{t("Relationship analysis")}</h3>
                   <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={relationships} onChange={event => edit({ include_relationships: event.target.checked, source_run_id: null, lag: { ...definition.lag, enabled: event.target.checked } })} />{t("Enable correlation analysis")}</label>
                   {relationships && <div className="mt-3 space-y-3">
                   <label className="block text-xs text-gray-600">Correlation method<select className={input} value={definition.method} onChange={event => edit({ method: event.target.value as ReportDefinition["method"] })}><option value="spearman">Spearman (rank-based)</option><option value="pearson">Pearson (straight-line)</option></select></label>
@@ -857,7 +858,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
                     onRestore={pair => edit({ excluded_pairs: definition.excluded_pairs.filter(item => unorderedReportPairKey(item) !== unorderedReportPairKey(pair)) })} />}
                 </div>}</section>}
               </div>
-              <p className="shrink-0 text-sm text-gray-600">{definition.metrics.length} metrics / {datasetCount} datasets{relationships && <> / {taskCount} relationship checks</>}</p>
+              <p className="shrink-0 text-sm text-gray-600">{definition.metrics.length} {t(definition.metrics.length === 1 ? "metric" : "metrics")} / {datasetCount} {t(datasetCount === 1 ? "dataset" : "datasets")}{relationships && <> / {taskCount} relationship checks</>}</p>
               {previewIssue && <p id="report-preview-issue" role="status" className="shrink-0 text-sm text-amber-800">{t(previewIssue)}</p>}
               {previewButton}
             </section>

@@ -692,8 +692,12 @@ def build_weekly_report_digest(
         "Subject prefix",
     )
     subject = f"{subject_prefix + ' ' if subject_prefix else ''}{agency_name or clean_brand_name} Weekly Intelligence - {workspace_name or clean_brand_name} - {cross_report['window']['start']} to {cross_report['window']['end']}"
-    preview_text = (f"Cross-dataset weekly review: {cross_report['window']['start']} to {cross_report['window']['end']}; "
-                    f"{cross_report['dataset_count']} datasets, {len(digest_metrics)} metrics. "
+    single = cross_report["definition"].get("scope") == "single"
+    review_label = "Weekly review" if single else "Cross-dataset weekly review"
+    dataset_count = cross_report["dataset_count"]
+    preview_text = (f"{review_label}: {cross_report['window']['start']} to {cross_report['window']['end']}; "
+                    f"{dataset_count} {'dataset' if dataset_count == 1 else 'datasets'}, "
+                    f"{len(digest_metrics)} {'metric' if len(digest_metrics) == 1 else 'metrics'}. "
                     + ("Coverage limitations require attention." if cross_report["status"] != "ready" else "Compared with the preceding complete week."))
     fallback_recommendations = [item["action"] for item in cross_report["intelligence"]["recommendations"]] if cross_report.get("intelligence") else cross_report["recommendations"]
     ai_analysis = None
@@ -811,7 +815,9 @@ def build_weekly_cross_dataset_report(frames, preference, template=None, unavail
         valid_references.append(reference)
     references = valid_references
     lag = (template or {}).get("lag", {"enabled": False, "minimum": 0, "maximum": 0, "direction": "a_leads_b"})
-    definition = {**(template or {}), "scope": "multi", "name": (template or {}).get("name", DEFAULT_WEEKLY_REPORT_NAME),
+    # Keep a multi-source setup multi-source even if a configured source is currently unavailable.
+    scope = template["scope"] if template else "multi"
+    definition = {**(template or {}), "scope": scope, "name": (template or {}).get("name", DEFAULT_WEEKLY_REPORT_NAME),
                   "dimension_filters": [item for item in (template or {}).get("dimension_filters", [])
                                         if item["dataset_id"] in {reference["dataset_id"] for reference in references}],
                   "seasonal_business": (template or {}).get("seasonal_business", False),
@@ -1159,13 +1165,16 @@ def validate_weekly_report_digest_for_delivery(
             detail="Weekly KPI email notifications are not enabled",
         )
 
-    if digest.cross_dataset_report is not None and (digest.cross_dataset_report.get("status") != "ready"
-                                                  or digest.cross_dataset_report.get("dataset_count", 0) < 2):
-        window = digest.cross_dataset_report.get("window", {})
-        dates = f" ({window['start']} to {window['end']})" if window.get("start") and window.get("end") else ""
-        raise HTTPException(400, f"Weekly reports require usable metrics from at least two datasets in the latest complete week{dates}. "
-                            "Sync or upload data covering that week, then generate a new preview. "
-                            "Use Analysis for older data; weekly reports do not move their dates to match historical files.")
+    report = digest.cross_dataset_report
+    if report is not None:
+        single = (report.get("definition") or {}).get("scope") == "single"
+        if report.get("status") != "ready" or report.get("dataset_count", 0) < (1 if single else 2):
+            window = report.get("window", {})
+            dates = f" ({window['start']} to {window['end']})" if window.get("start") and window.get("end") else ""
+            sources = "the selected dataset" if single else "at least two datasets"
+            raise HTTPException(400, f"This weekly report requires usable metrics from {sources} in the latest complete week{dates}. "
+                                "Sync or upload data covering that week, then generate a new preview. "
+                                "Use Business Analysis for older data; weekly reports do not move their dates to match historical files.")
 
     if not digest.recipient_emails:
         raise HTTPException(

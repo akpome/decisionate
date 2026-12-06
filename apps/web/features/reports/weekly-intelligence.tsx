@@ -51,6 +51,7 @@ export function WeeklyIntelligenceReport({ report, snapshot, onReview, busy }: {
   report: BusinessReport; snapshot: ReactNode; onReview?: (findingId: string) => void; busy: boolean
 }) {
   const intelligence = report.intelligence!
+  const single = report.definition.scope === "single"
   const label = (id: string) => { const metric = report.metrics.find(item => item.id === id); return metric ? `${metric.dataset_label} / ${metric.label}` : id }
   const count = intelligence.default_finding_count
   const findingIds = new Set(intelligence.findings.map(item => item.id))
@@ -58,7 +59,7 @@ export function WeeklyIntelligenceReport({ report, snapshot, onReview, busy }: {
   const finding = (item: IntelligenceFinding) => <Finding key={item.id} item={item} report={report} actions={intelligence.recommendations.filter(action => action.finding_id === item.id)} onReview={onReview} busy={busy} />
   return <div className="min-w-0 space-y-6">
     <section className={section} aria-label="Weekly intelligence summary"><h3 className={heading}>This week at a glance</h3>
-      {report.status !== "ready" && <p role="status" className="border-l-2 border-amber-500 pl-3 text-sm text-amber-900">Some selected datasets have no usable results for this week. Creating a decision or emailing this report requires usable results from at least two datasets.</p>}
+      {report.status !== "ready" && <p role="status" className="border-l-2 border-amber-500 pl-3 text-sm text-amber-900">{single ? "The selected dataset has no usable results for this week. Update it before creating a decision or emailing the report." : "Some selected datasets have no usable results for this week. Creating a decision or emailing this report requires usable results from at least two datasets."}</p>}
       <p className="break-words text-sm leading-7">{intelligence.summary}</p>
       <p className="text-xs text-gray-500">{intelligence.narrative_source === "rules" ? "Evidence-based summary" : "AI-selected summary from verified evidence"} / {intelligence.reporting_timezone}</p>
     </section>
@@ -76,7 +77,7 @@ export function WeeklyIntelligenceReport({ report, snapshot, onReview, busy }: {
     <section className={section} aria-label="Business performance snapshot"><h3 className={heading}>Business performance</h3>
       {(report.definition.dimension_filters || []).map(selection => <p key={selection.dataset_id} className="break-words text-sm text-gray-600"><span className="font-medium">{report.metrics.find(metric => metric.dataset_id === selection.dataset_id)?.dataset_label || `Dataset ${selection.dataset_id}`}</span> / {dimensionFilterLabel(selection)}</p>)}
       {snapshot}</section>
-    <section className={section} aria-label="Cross-dataset investigations"><h3 className={heading}>Connections worth investigating</h3>
+    {!single && <section className={section} aria-label="Cross-dataset investigations"><h3 className={heading}>Connections worth investigating</h3>
       {!intelligence.investigations.length && <p className="text-sm text-gray-600">No eligible relationship was investigated for these changes. No cause has been identified.</p>}
       {intelligence.investigations.map(item => <article key={item.relationship_id} className="min-w-0 space-y-2">
         <h4 className="break-words text-sm font-medium">{item.metric_ids.map(label).join(" and ")}</h4>
@@ -87,7 +88,7 @@ export function WeeklyIntelligenceReport({ report, snapshot, onReview, busy }: {
           <p>{item.observations} matched periods / {item.history_window.start} to {item.history_window.end}</p><Notes values={item.limitations} />
         </details>
       </article>)}
-    </section>
+    </section>}
     {otherActions.length > 0 && <section className={section} aria-label="Additional recommendations"><h3 className={heading}>Other recorded next steps</h3>
       {otherActions.map(item => <article key={item.id} className="min-w-0 space-y-2">
         <p className="break-words text-sm leading-6">{item.action}</p>
@@ -112,7 +113,8 @@ export function WeeklyIntelligenceReport({ report, snapshot, onReview, busy }: {
       </article>)}
     </section>
     <section className={section} aria-label="Data quality and coverage"><h3 className={heading}>Data quality and coverage</h3>
-      <p className="text-sm">{report.status === "ready" ? "Cross-dataset coverage available. Individual relationships may still be unsupported." : "Limited coverage. This is not a completed cross-dataset assessment."}</p>
+      <p className="text-sm">{single ? report.status === "ready" ? "Dataset coverage available." : "No usable results for this week."
+        : report.status === "ready" ? "Cross-dataset coverage available. Individual relationships may still be unsupported." : "Limited coverage. This is not a completed cross-dataset assessment."}</p>
       <Notes values={intelligence.quality} />
       <details className="space-y-3"><summary className="cursor-pointer text-sm font-medium">Source records and analytical limits</summary>
         {intelligence.sources.map(source => <div key={`${source.dataset_id}:${source.date_column}`} className="space-y-1 text-sm"><p className="break-words font-medium">{source.dataset_label}</p><p>Date column: {source.date_column} / Latest record: {source.latest_observation || "Unavailable"}</p><p>Last successful connector sync: {source.last_synced_at || "Not verified"}</p></div>)}

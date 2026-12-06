@@ -211,7 +211,7 @@ test("business impact is a Business Analysis tool without unrelated dataset-scop
   assert.match(workspace, /!weekly && <AnalysisTools active=\{impactPage \? "impact" : "metrics"\}/)
   assert.doesNotMatch(workspace, /aria-label="Analysis type"/)
   assert.match(workspace, /!weekly && !impactPage && <nav aria-label="Analysis sources"/)
-  assert.match(workspace, /!single && !weekly && !impactPage && canManage && report.report_id/)
+  assert.match(workspace, /!weekly && !impactPage && canManage && report.report_id && <Link/)
 })
 
 test("saved impact reports restore their explicit analysis type without changing the saved definition", () => {
