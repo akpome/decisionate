@@ -17,7 +17,7 @@ function management(name, overrides = {}) {
   const calls = [], errors = []
   const state = { saved: [{ report_id: "report-1" }, { report_id: "report-2" }],
     report: { report_id: "report-1", analysis_job_id: "job-1", name: "Selected" }, view: "report", weekly: { enabled: true, definition: {} },
-    analysisJob: { job_id: "job-1" } }
+    analysisJob: { job_id: "job-1" }, addedDatasetIds: [3], dateColumns: { 3: "date" } }
   const managementAction = { current: false }, deletedReports = { current: new Set() }
   const handler = vm.runInNewContext(ts.transpileModule(`${functions.get(name)}\n${name}`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, {
     canManage: true, busy: false, weekly: true, impactPage: false, pagePath: "/business-analysis", report: state.report, managementAction, deletedReports,
@@ -28,6 +28,7 @@ function management(name, overrides = {}) {
     setSaved: update => { state.saved = update(state.saved) }, setReport: value => { state.report = value },
     setView: value => { state.view = value }, setWeeklySettings: value => { state.weekly = value },
     setWeeklyDirty: value => { state.dirty = value }, setDefinition: value => { state.definition = value }, setAnalysisJob: value => { state.analysisJob = value },
+    setAddedDatasetIds: value => { state.addedDatasetIds = value }, setDateColumns: value => { state.dateColumns = value },
     setMessage: value => { state.message = value }, ...overrides,
   })
   return { handler, calls, errors, state, managementAction, deletedReports }
@@ -60,6 +61,8 @@ test("removing weekly settings pauses delivery but does not delete snapshots", a
   assert.equal(state.weekly.enabled, false)
   assert.equal(state.dirty, false)
   assert.equal(state.definition.name, "Weekly Business Report")
+  assert.equal(state.addedDatasetIds.length, 0)
+  assert.equal(Object.keys(state.dateColumns).length, 0)
   assert.equal(managementAction.current, false)
 })
 

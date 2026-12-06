@@ -9,10 +9,13 @@ setup and Report preview; Business Analysis uses Build analysis and Analysis pre
 
 ## Configure weekly analysis and sending separately
 
-1. Open Weekly Reports from the sidebar and select Report setup. Pick the
-   datasets and metrics to monitor. Check each Date column and any optional
-   dimension filters. For email delivery, at least two selected datasets need
-   usable data in the last completed week.
+1. Open Weekly Reports from the sidebar and select Report setup. Under
+   Datasets and metrics, choose Add dataset, search for a source and select
+   it. Repeat for each new source. Datasets with saved metrics appear
+   automatically when you reopen your setup. Choose the metrics to monitor,
+   then check each Date column and any dimension filters. Remove dataset
+   removes it from the setup, not from your workspace. For email delivery,
+   at least two selected datasets need usable data in the last completed week.
 2. Check the reporting timezone, seasonal setting, weekly targets and any
    relationship pairs to test. In Report details, edit the name or add a
    Business question. If it is blank, the report asks what changed last week

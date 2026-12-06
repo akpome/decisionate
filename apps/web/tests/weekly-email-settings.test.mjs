@@ -73,7 +73,6 @@ test("email settings do not run analysis, reconcile away saved metrics or silent
 test("report save/send controls belong to preview while scheduled email has its own destination", () => {
   const source = read("../features/reports/report-workspace.tsx")
   assert.match(source, /report && view === "report" && <>/)
-  assert.match(source, /view === "explore" && <button[^\n]+Refresh available datasets/)
   assert.match(source, /Email workspace owner/)
   assert.match(source, /href="\/alerts#weekly-delivery"[^\n]+Scheduled email/)
   assert.match(source, /href="\/alerts#delivery-history"/)

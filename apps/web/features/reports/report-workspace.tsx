@@ -104,7 +104,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   const [catalogOffset, setCatalogOffset] = useState(0)
   const [catalogSearch, setCatalogSearch] = useState("")
   const [catalogReload, setCatalogReload] = useState(0)
-  const [catalogBusy, setCatalogBusy] = useState(weekly || impactPage || initialScope === "single")
+  const [catalogBusy, setCatalogBusy] = useState(impactPage || !weekly && initialScope === "single")
   const [catalogError, setCatalogError] = useState(false)
   const [retryingDataset, setRetryingDataset] = useState<number | null>(null)
   const [historyError, setHistoryError] = useState(false)
@@ -146,7 +146,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   }, [report?.report_id, canManage, weekly, impactPage, shareContext, userId, workspaceId])
   const datasetCount = new Set(definition.metrics.map(metric => metric.dataset_id)).size
   const single = definition.scope === "single"
-  const addDatasetsManually = !weekly && !impactPage && !single
+  const addDatasetsManually = !impactPage && !single
   const reportDatasetIds = new Set([...definition.metrics.map(metric => metric.dataset_id), ...addedDatasetIds])
   const reportDatasets = addDatasetsManually ? datasets.filter(dataset => reportDatasetIds.has(dataset.dataset_id)) : datasets
   const restoringDatasets = addDatasetsManually && reportDatasets.length < reportDatasetIds.size
@@ -311,7 +311,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
             return
           }
           setReport(result); if (!weekly) setDefinition(editableDefinition(result.definition)); setView("report")
-          void addSelectedDatasets(result.definition)
+          if (!weekly) void addSelectedDatasets(result.definition)
         } else if (weekly && canManage && params.get("copy")) {
           const source = await correlationRequest<BusinessReport>(userId, `/business-reports/${encodeURIComponent(params.get("copy")!)}`, { signal: controller.signal }, workspaceId)
           if (!current) return
@@ -388,7 +388,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
 
   function addReportDataset(dataset: CatalogDataset) {
     const signal = routeController.current?.signal
-    if (!signal || signal.aborted || busy || reportDatasetIds.has(dataset.dataset_id) || isJoinedReportDataset(dataset)) return
+    if (!signal || signal.aborted || busy || weekly && !canManage || reportDatasetIds.has(dataset.dataset_id) || isJoinedReportDataset(dataset)) return
     const cached = datasets.find(item => item.dataset_id === dataset.dataset_id)
     setAddedDatasetIds(current => [...current, dataset.dataset_id])
     if (cached && !cached.error_code) return
@@ -399,6 +399,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   }
 
   function removeReportDataset(identity: number) {
+    if (busy || weekly && !canManage) return
     setAddedDatasetIds(current => current.filter(id => id !== identity))
     setDateColumns(current => Object.fromEntries(Object.entries(current).filter(([id]) => Number(id) !== identity)))
     if (!definition.metrics.some(metric => metric.dataset_id === identity) && !definition.dimension_filters?.some(filter => filter.dataset_id === identity)) return
@@ -672,6 +673,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
         const result = await request<WeeklySettings>("/weekly-settings", { method: "DELETE" })
         setWeeklySettings(result); setWeeklyDirty(false)
         setDefinition(weeklyDefinition({}, result.history_window))
+        setAddedDatasetIds([]); setDateColumns({})
         setReport(null); setAnalysisJob(null); setView("explore")
         window.history.replaceState(null, "", pagePath)
         setMessage("Weekly settings removed and delivery paused. Saved snapshots and linked decisions were kept.")
@@ -726,9 +728,15 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
         const id = event.target.value
         if (!id) {
           if (weekly) void execute(async () => {
-            const settings = await request<WeeklySettings>("/weekly-settings")
+            const signal = routeController.current?.signal
+            if (!signal) return
+            const settings = await request<WeeklySettings>("/weekly-settings", { signal })
+            const selected = weeklyDefinition(settings.definition || {}, settings.history_window)
+            const hydrated = await hydrateCatalog(userId, workspaceId, datasets, selected, signal)
+            signal.throwIfAborted()
             setWeeklySettings(settings); setReport(settings.current_report || null); setAnalysisJob(null); setWeeklyDirty(false)
-            setDefinition(weeklyDefinition(settings.definition || {}, settings.history_window))
+            setDefinition(selected); setAddedDatasetIds([]); setDateColumns({})
+            setDatasets(existing => mergeCatalog(existing, hydrated))
             setView(settings.current_report ? "report" : "explore")
             window.history.replaceState(null, "", pagePath)
           })
@@ -743,8 +751,10 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
             return
           }
           setAnalysisJob(null)
-          setReport(result); if (!weekly) setDefinition(editableDefinition(result.definition)); setAddedDatasetIds([]); setDateColumns({}); setView("report")
+          setReport(result); setView("report")
           window.history.replaceState(null, "", `${pagePath}?report=${id}`)
+          if (weekly) return
+          setDefinition(editableDefinition(result.definition)); setAddedDatasetIds([]); setDateColumns({})
           const signal = routeController.current?.signal
           if (signal) void hydrateCatalog(userId, workspaceId, datasets, result.definition, signal)
             .then(hydrated => { if (!signal.aborted) setDatasets(existing => mergeCatalog(existing, hydrated)) })
@@ -774,7 +784,6 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
     {weekly && <section aria-label="Weekly settings status" className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-4 print:hidden">
       <p className="text-sm text-gray-600">{weeklyDirty ? "Unsaved report changes" : weeklySettings?.definition ? "Weekly report saved" : "No weekly report saved"} / {weeklySettings?.enabled ? "Automatic email on" : "Automatic email off"}</p>
       <div className="flex flex-wrap items-center gap-3">
-        {view === "explore" && <button type="button" className={button} disabled={busy || catalogBusy || retryingDataset !== null} title="Refresh available datasets" aria-label="Refresh available datasets" onClick={refreshCatalog}>{catalogBusy ? <LoaderCircle size={16} className="animate-spin" /> : <RefreshCw size={16} />}</button>}
         {canManageEmail && <Link href="/alerts#weekly-delivery" className={button}><CalendarDays size={16} />Scheduled email</Link>}
         {canManage && weeklySettings?.definition && view === "explore" && <details className="relative"><summary className="cursor-pointer text-sm text-gray-600">Report options</summary><div className="absolute right-0 z-10 mt-2 w-64 max-w-[80vw] rounded-md border border-gray-200 bg-white p-2 shadow-sm"><button type="button" className={`${button} w-full text-red-700`} disabled={busy} onClick={() => void removeWeeklySettings()}><Trash2 size={16} />Remove weekly report setup</button></div></details>}
       </div>
@@ -801,7 +810,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
           <div className="grid min-w-0 items-start gap-6 border-y border-gray-200 py-5 @min-[36rem]:grid-cols-[minmax(0,1fr)_clamp(17rem,33%,20rem)]">
             <ReportMetricPicker key={single ? `single-${singleDatasetId ?? "none"}` : "multi"} userId={userId} workspaceId={workspaceId} selectedDatasetId={singleDatasetId} onDatasetChange={chooseSingleDataset} onDatasetSearch={searchSingleDatasets} selectionDisabled={busy} dimensionFilters={definition.dimension_filters} onDimensionFilterChange={(identity, filter) => edit({ dimension_filters: [
               ...(definition.dimension_filters || []).filter(item => item.dataset_id !== identity), ...(filter ? [{ dataset_id: identity, ...filter }] : []),
-            ] })} datasetAdder={addDatasetsManually ? <ReportDatasetAdder userId={userId} workspaceId={workspaceId} addedIds={reportDatasetIds} disabled={busy} onAdd={addReportDataset} /> : undefined}
+            ] })} datasetAdder={addDatasetsManually ? <ReportDatasetAdder userId={userId} workspaceId={workspaceId} addedIds={reportDatasetIds} disabled={busy || weekly && (!canManage || !weeklySettings)} onAdd={addReportDataset} /> : undefined}
               onRemoveDataset={addDatasetsManually ? removeReportDataset : undefined} weeklyTargets={weekly ? definition.weekly_targets : undefined} onWeeklyTargetChange={weekly ? (metricId, target) => {
               const retained = (definition.weekly_targets || []).filter(item => `${item.dataset_id}:${item.metric_key}` !== metricId)
               edit({ weekly_targets: target ? [...retained, target] : retained })

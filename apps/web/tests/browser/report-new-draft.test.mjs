@@ -13,14 +13,14 @@ const modules = {
   "@/features/relationships/correlation-widgets": "export const CorrelationInsights = () => null",
 }
 
-test("New report starts a separate draft in both report tabs and leaves saved reports intact", { timeout: 40_000 }, async () => {
-  const bundle = await build({
+function bundleReportWorkspace() {
+  return build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     define: { "process.env": JSON.stringify({ NEXT_PUBLIC_API_URL: `${base}/api` }) },
     stdin: { resolveDir: web, loader: "tsx", contents: `
       import { createRoot } from "react-dom/client";
       import { ReportWorkspace } from "./features/reports/report-workspace";
-      createRoot(document.querySelector("#root")).render(<ReportWorkspace userId="owner" canManage canSave
+      createRoot(document.querySelector("#root")).render(<ReportWorkspace userId="owner" canManage canSave weekly={location.pathname === "/weekly-reports"}
         initialScope={location.pathname.endsWith("/dataset") ? "single" : "multi"} />);
     ` },
     plugins: [{ name: "report-fixtures", setup(builder) {
@@ -28,6 +28,10 @@ test("New report starts a separate draft in both report tabs and leaves saved re
       builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ contents: modules[args.path], loader: "tsx", resolveDir: web }))
     } }],
   })
+}
+
+test("New report starts a separate draft in both report tabs and leaves saved reports intact", { timeout: 40_000 }, async () => {
+  const bundle = await bundleReportWorkspace()
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   try {
     for (const scope of ["multi", "single"]) {
@@ -152,6 +156,78 @@ test("New report starts a separate draft in both report tabs and leaves saved re
       assert.deepEqual(errors, [])
       await page.close()
     }
+  } finally {
+    await browser.close()
+  }
+})
+
+test("Weekly Reports loads only added datasets and restores saved metrics and targets", { timeout: 20_000 }, async () => {
+  const bundle = await bundleReportWorkspace()
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
+  try {
+    const page = await browser.newPage()
+    page.setDefaultTimeout(5_000)
+    const api = "/api/api/v2/business-reports"
+    const window = { start: "2026-11-23", end: "2026-11-29" }
+    const history = { start: "2023-11-30", end: window.end }
+    const datasets = ["Orders", "Ad spend", "Other"].map((label, index) => ({
+      dataset_id: index + 1, dataset_label: `${label}.csv`, connector: "csv", date_columns: ["date", "alternate_date"],
+      availability: { date: history, alternate_date: history },
+      metrics: [{ dataset_id: index + 1, metric_key: "value", label, unit: "count", aggregation: "sum" }],
+    }))
+    let savedDefinition = null
+    const catalogReads = [], mutations = [], errors = []
+    page.on("pageerror", error => errors.push(error.message))
+    await page.route(`${base}/**`, route => {
+      const request = route.request(), url = new URL(request.url())
+      if (request.method() !== "GET") mutations.push(request.method())
+      if (url.pathname === "/weekly-reports") return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
+      if (url.pathname === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
+      if (url.pathname === "/api/organizations/me") return route.fulfill({ json: null })
+      if (url.pathname === "/api/organizations/workspaces" || url.pathname === api) return route.fulfill({ json: [] })
+      if (url.pathname === `${api}/weekly-settings`) return route.fulfill({ json: { definition: savedDefinition, enabled: true, reporting_timezone: "UTC", window, history_window: history } })
+      if (/^\/api\/datasets\/\d+\/dimensions$/.test(url.pathname)) return route.fulfill({ json: { columns: [], values: [], next_offset: null } })
+      if (url.pathname === `${api}/catalog`) {
+        const id = url.searchParams.get("dataset_id"), search = url.searchParams.get("search") || ""
+        catalogReads.push(id || "list")
+        return route.fulfill({ json: { datasets: datasets.filter(item => id ? item.dataset_id === Number(id) : item.dataset_label.toLowerCase().includes(search.toLowerCase())), next_offset: null } })
+      }
+      return route.fulfill({ status: 404, json: { detail: "No fixture for this request" } })
+    })
+
+    await page.goto(`${base}/weekly-reports`)
+    await page.getByText("No datasets added yet.", { exact: true }).waitFor()
+    assert.deepEqual(catalogReads, [])
+    const addDataset = page.getByRole("button", { name: "Add dataset", exact: true })
+    await addDataset.click()
+    const picker = page.getByRole("dialog", { name: "Add dataset" })
+    await picker.getByRole("searchbox", { name: "Search datasets" }).fill("Orders")
+    await picker.getByRole("button", { name: /Orders\.csv/ }).click()
+    await page.getByRole("checkbox", { name: /^Orders/ }).check()
+    await page.getByRole("spinbutton", { name: "Weekly target: Orders (Orders.csv)" }).fill("300")
+    assert.deepEqual(catalogReads.filter(id => id !== "list"), ["1"])
+    assert.equal(await page.getByRole("button", { name: /Remove dataset: Ad spend/ }).count(), 0)
+    await page.getByRole("button", { name: "Remove dataset: Orders.csv" }).click()
+    await page.getByText("No datasets added yet.", { exact: true }).waitFor()
+    assert.equal(await page.getByRole("spinbutton", { name: "Weekly target: Orders (Orders.csv)" }).count(), 0)
+
+    savedDefinition = { name: "Weekly business review", date_range: history, grain: "weekly", scope: "multi", include_relationships: false,
+      metrics: datasets.slice(0, 2).map(item => ({ dataset_id: item.dataset_id, metric_key: "value", date_column: "alternate_date", aggregation: "sum" })),
+      weekly_targets: [{ dataset_id: 1, metric_key: "value", value: 250, direction: "at_least" }],
+    }
+    catalogReads.length = 0
+    await page.reload()
+    const target = page.getByRole("spinbutton", { name: "Weekly target: Orders (Orders.csv)" })
+    await target.waitFor()
+    await page.getByRole("checkbox", { name: /^Ad spend/ }).waitFor()
+    assert.equal(await target.inputValue(), "250")
+    assert.equal(await page.locator("#report-date-column-1").inputValue(), "alternate_date")
+    assert.deepEqual(catalogReads, ["1", "2"])
+    assert.equal(await page.getByRole("button", { name: "Remove dataset: Other.csv" }).count(), 0)
+    await addDataset.click()
+    assert.equal(await picker.getByRole("button", { name: /Orders\.csv/ }).isDisabled(), true)
+    assert.deepEqual(mutations, [])
+    assert.deepEqual(errors, [])
   } finally {
     await browser.close()
   }

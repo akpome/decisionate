@@ -1,11 +1,10 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-05",
-  "base_git_revision": "59e235750f45e5212bcefc5e1a51f366e95f6449",
+  "base_git_revision": "27b9880621dedbcd679ac71ccd29bd3b9dede8d3",
   "referenced_sources_modified_in_worktree": [
-    "apps/api/app/modules/budget_planner/engine.py",
-    "apps/web/features/budget-planner/budget-planner.tsx",
-    "apps/web/features/budget-planner/types.ts"
+    "apps/web/app/dashboard/help/page.tsx",
+    "apps/web/features/reports/report-workspace.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -142,7 +141,7 @@
     "apps/web/app/dashboard/decisions/page.tsx": "f1086ea16c13974acc384d14090de10054f1bc6ba92243e9dd885c5be99e3758",
     "apps/web/app/dashboard/entity-matching/page.tsx": "4c624200bcbf90ba2e0299614a798ec84e116bd36ed4b620aca147cceb76f914",
     "apps/web/app/dashboard/forecasts/page.tsx": "35c64b06035e9b1a11b50787ae22a3a665f119b81f9e023ee5b5aba5c9fa9be0",
-    "apps/web/app/dashboard/help/page.tsx": "3d99d4cfa0596ffe7c7b5babacbfb6981c00220dd570b656c9824884ce522fa5",
+    "apps/web/app/dashboard/help/page.tsx": "89de17cbad2ddad61c6c88be2f2396ff444d85c62a6128b39679a0fb986f171e",
     "apps/web/app/dashboard/page.tsx": "ee35c8169e0f6a0558b7a17d58df0368e7cc3adc7e5fbe429f96f1a37e2fa092",
     "apps/web/app/dashboard/relationships/page.tsx": "b971b6cb7ce3d035e5d2e2e2ce6c13a27f731f64defa1356d3c15f56127c393b",
     "apps/web/app/dashboard/reports/combined/page.tsx": "3ef973956705f169c5d3b7d137bead3794cbe92859bfb798fbcee7cf3d2ae8b1",
@@ -240,7 +239,7 @@
     "apps/web/features/reports/report-pair-directions.tsx": "554eb696575052991f6e5ee5ccc5fb79c1ca2ec62346fb6330cd09d8feea6592",
     "apps/web/features/reports/report-takeaways.tsx": "12a3451cb69fe38670f834e7807c9e1ae468a56fdebe091809b80cd5b95029aa",
     "apps/web/features/reports/report-workflow.ts": "4ef151a9b5ed4971933c3bcee4e465ccd317b6e04d507347ce1d9532bcd75cbb",
-    "apps/web/features/reports/report-workspace.tsx": "7370c108d6296b3cf63c3abfd1828c09c6f6e6cdb7c1635f1b92c11c80fa1347",
+    "apps/web/features/reports/report-workspace.tsx": "90bfd2a15b6129ed5f50c1a2556bc915b26cf1651a45e1cb074c871aa955ee39",
     "apps/web/features/reports/types.ts": "c990cfcf5c468ca0856ebaf661f5de6681871f6c8e752ad8d5a22a1e2bcfb744",
     "apps/web/features/reports/weekly-decision-update.tsx": "818e381a93883c9bd269341c36f48766ce59e4dd641295a779e1cbd2bfe74600",
     "apps/web/features/reports/weekly-intelligence.tsx": "7269eec883846e65690a66e5b40ce61399f161cfcba4706da27e490afe3a80c1",
@@ -299,7 +298,7 @@
     "customer/relationship-monitors.md": "f9bd3661818bf94c06d40a34cae779356e45a8320dd0b79b89a74a9338b2288a",
     "customer/anomalies-seasonality.md": "f25b96ee511e6b5ea2221b93ae163e8aa7358614a862b06ec6f8e3b89ca79626",
     "customer/forecasts.md": "7d573f9cd5c896d218e1b140f49b9016d31c3a19cf294fe69c4efec466f89fa3",
-    "customer/weekly-reports.md": "211a44df82b1ed196bcc567c1528ad2c734f7ccc5444e2696928f66ebf95b622",
+    "customer/weekly-reports.md": "a782e42ae8d630e13298e06d573a41400cbc9ea7591bb0d9af82eca07e5c559e",
     "customer/email-branding.md": "b9d50b88154eb6cf223a312197b0b30dd47482cde51de0daa559e1c19d73aead",
     "customer/decisions-outcomes.md": "fbceb0fa673dae290259d98f00d57b34e8895420c0aaab4022e53ceeff2db990",
     "customer/ai-interpretation.md": "ec4d7ff6983dd87256b5ef72c26f7105da195f0ba27a92c75d14805dea886682",
