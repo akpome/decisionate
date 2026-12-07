@@ -66,10 +66,11 @@ Select Add to workspace next to a file to import it into the active workspace.
 When the file is marked Added, open it under Saved Datasets or select it in your
 analysis tool. Adding samples requires permission to upload datasets.
 
-Physical shops covers Google Business Profile, store dashboards, alerts,
+Physical shops covers Google Business Profile, store dashboards, unusual changes,
 forecasting and a staffing comparison. Online and mixed sales covers reports,
-relationships and return on spend. Customers and sales covers retention,
-conversion and entity matching. Money and cash covers profitability and cash
+relationships and return on spend, including two sales files and two spending
+files. Customers and sales covers retention, product sales, conversion and
+matching products by SKU or buyers by email. Money and cash covers profitability and cash
 scenarios. Planning and weekly review refreshes dates for Budget Planner and
 Weekly Reports. Imported copies include the week-ending date in their names.
 Connections and source formats shows samples for the catalog, including
@@ -78,6 +79,41 @@ file formats and databases. A practice sample is not a live connector.
 Use an empty or test workspace where possible. Samples are fictional and
 nothing is imported automatically. Keep them separate from real data and
 don't schedule client emails from a test report.
+
+## Practise product sales with the Square and Shopify samples
+
+1. In the sidebar open Datasets, then Sample datasets > Customers and sales.
+   Click Add to workspace beside square-product-lines.csv and shopify-product-lines.csv.
+2. Open Entity Matching. Set Entity type to Products. Under Datasets select
+   only those two files. Set Identity column to sku and Record date column to
+   date for each file. Under Combine totals name the first total Units sold
+   and select quantity in both files. Click Add another total, name it Net
+   sales and select net_sales in both. Confirm the units and single counting.
+3. Click Preview matches, review the identities, then Save linked history.
+   These fictional files have 64 source rows and six distinct SKUs. The
+   saved history retains the rows from products sold by only one store.
+4. Click Compare product sales, or open Business Analysis > Product sales and
+   select the saved match under Linked products. Under Rank products by choose
+   Units sold. Enter From 2025-01-02 and To 2025-02-01, confirm the records,
+   then click Show results. Open a product to see the source contributions.
+   Click Edit comparison to repeat with Net sales instead of Units sold.
+
+## Practise repeat buying across two sources
+
+1. Open Datasets > Sample datasets > Customers and sales. Click Add to
+   workspace for store-member-purchases.csv and web-member-purchases.csv.
+   These are separate purchases. Do not include square-customer-purchases.csv:
+   it contains both extracts together.
+2. Open Entity Matching, choose Customers and select only the two extracts
+   under Datasets. For each one select email as Identity column and date as
+   Record date column. Leave the first total blank. Click Preview matches,
+   review the proposed links, then Save linked history and Compare repeat purchases.
+3. In Business Analysis > Customer retention, under Purchase records choose
+   Customers matched across sources, choose the saved linked customers, and
+   select order_id for each source's Purchase ID. Set First recorded purchases
+   from to 2025-01-01, History through to 2026-11-29, and Time to buy again to
+   60 days. Confirm the records and click Show results. Check the number of
+   eligible buyers, repeat buyers and the store-to-online return path.
 
 ## Send a useful support request
 

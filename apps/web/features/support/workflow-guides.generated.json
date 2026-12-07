@@ -1570,6 +1570,16 @@
             "questions": []
           },
           {
+            "id": "budget-planner:why-does-the-budget-planner-example-move-cad-751-33",
+            "title": "Why does the Budget Planner example move CAD 751.33?",
+            "body": "In the four-week CAD 8,000 workshop and partnership exercise, the gray bars\nkeep the recent spending proportions but scale them to your new budget:\nCAD 3,848.07 for Workshops and CAD 4,151.93 for Partnerships. These are not\nthe amounts you actually spent.\n\nThe 20% limit protects against testing spending levels far outside the data.\nThe recent eight-week average for Partnerships, multiplied by four, is about\nCAD 4,250.74. Its lowest allowed allocation rounds inward to CAD 3,400.60.\nThe model proposes testing that amount. Compared with the gray allocation,\nCAD 4,151.93 minus CAD 3,400.60 frees CAD 751.33. Workshops receives that\nsame CAD 751.33, taking it to CAD 4,599.40. Both plans still total CAD 8,000.\nThe 20% is a limit, not a promise to move exactly 20% of either gray bar.",
+            "route": "/budget-planner",
+            "questions": [
+              "Why does the Budget Planner example move CAD 751.33?",
+              "Why is the 20% budget limit based on historical spend instead of the gray bars?"
+            ]
+          },
+          {
             "id": "budget-planner:save-plans-and-create-decisions",
             "title": "Save plans and create decisions",
             "body": "Only a completed, supported preview can be saved. Repeated saves of the same\npreview return the same plan; a new preview can be saved as a separate plan.\nChanging selections invalidates the unsaved preview. Saved plans are historical\nsnapshots, not live recommendations; preview again after data or dates change.\nDelete a saved plan from its delete button. Its linked decision is preserved.\n\nNew plan starts with empty selections, an empty budget and unconfirmed business\nassumptions. It does not copy the previously opened plan. Missing or conflicting\nsetup choices are shown beside Preview budget, including overlapping spending\noptions, duplicate names and invalid spending limits. A failed saved-plan list\ncan be retried without clearing the current setup or a successful preview.\n\nCreate Decision becomes available after saving. Record the specific action,\nexpected result and a review date after the planning period. Repeated creation\nfor the same plan opens the existing decision. The plan's selections, filters,\nallocation, model limits and evidence are retained with the decision. A saved\nplan does not itself mean the action was taken.\n\nBudget Planner handles budget allocation scenarios. It is not inventory,\nproduct assortment or staffing optimization, and it does not calculate profit\nunless an eligible profit result is actually supplied. Help & Support explains\nthe workflow but does not inspect your private datasets or determine your\nactual allocation in chat.",
@@ -1690,6 +1700,16 @@
               "Can I remove every relationship pair and still get a weekly report?",
               "Does weekly metric monitoring still need two datasets?",
               "Can I use one dataset for a weekly report?"
+            ]
+          },
+          {
+            "id": "weekly-reports:practise-weekly-targets-with-one-dataset",
+            "title": "Practise weekly targets with one dataset",
+            "body": "1. In the sidebar open Datasets, then Sample datasets. Open Planning and weekly\n   review and click Add to workspace beside weekly-shop-targets.csv. Use the\n   newly dated copy; older imports do not move forward with the calendar.\n2. Open Weekly Reports in the sidebar. In Report setup, click Add dataset,\n   search for weekly-shop-targets and select the dated file. Under Date column\n   select date; leave Dimension column on All rows.\n3. Check orders and net_sales. Under each Weekly target select At least.\n   Enter 300 for orders and 9300 for net_sales. Under Weekly settings choose\n   UTC. Confirm the displayed report week ends on the date in the filename.\n4. Click Preview report and read Weekly targets. The fictional final week has\n   380 orders and CAD 11,780 in net sales, so both targets are met. No second\n   file or relationship check is needed. Stop at preview to practise without\n   replacing a workspace's saved weekly report or changing email delivery.",
+            "route": "/weekly-reports",
+            "questions": [
+              "How do I test weekly targets with the sample dataset?",
+              "What should the weekly shop sample report show?"
             ]
           },
           {
@@ -2374,7 +2394,7 @@
           {
             "id": "troubleshooting-support:find-the-powerpoint-guides-and-add-sample-datasets",
             "title": "Find the PowerPoint guides and add sample datasets",
-            "body": "Open Help & Support > PowerPoint guides for the complete Decisionate product\nguide or a chapter. Each guide links to Datasets > Sample datasets and names\nthe files, date fields, measures and filters for its exercises.\n\nIn [Datasets](/datasets), expand Sample datasets and choose the matching topic.\nSelect Add to workspace next to a file to import it into the active workspace.\nWhen the file is marked Added, open it under Saved Datasets or select it in your\nanalysis tool. Adding samples requires permission to upload datasets.\n\nPhysical shops covers Google Business Profile, store dashboards, alerts,\nforecasting and a staffing comparison. Online and mixed sales covers reports,\nrelationships and return on spend. Customers and sales covers retention,\nconversion and entity matching. Money and cash covers profitability and cash\nscenarios. Planning and weekly review refreshes dates for Budget Planner and\nWeekly Reports. Imported copies include the week-ending date in their names.\nConnections and source formats shows samples for the catalog, including\nfile formats and databases. A practice sample is not a live connector.\n\nUse an empty or test workspace where possible. Samples are fictional and\nnothing is imported automatically. Keep them separate from real data and\ndon't schedule client emails from a test report.",
+            "body": "Open Help & Support > PowerPoint guides for the complete Decisionate product\nguide or a chapter. Each guide links to Datasets > Sample datasets and names\nthe files, date fields, measures and filters for its exercises.\n\nIn [Datasets](/datasets), expand Sample datasets and choose the matching topic.\nSelect Add to workspace next to a file to import it into the active workspace.\nWhen the file is marked Added, open it under Saved Datasets or select it in your\nanalysis tool. Adding samples requires permission to upload datasets.\n\nPhysical shops covers Google Business Profile, store dashboards, unusual changes,\nforecasting and a staffing comparison. Online and mixed sales covers reports,\nrelationships and return on spend, including two sales files and two spending\nfiles. Customers and sales covers retention, product sales, conversion and\nmatching products by SKU or buyers by email. Money and cash covers profitability and cash\nscenarios. Planning and weekly review refreshes dates for Budget Planner and\nWeekly Reports. Imported copies include the week-ending date in their names.\nConnections and source formats shows samples for the catalog, including\nfile formats and databases. A practice sample is not a live connector.\n\nUse an empty or test workspace where possible. Samples are fictional and\nnothing is imported automatically. Keep them separate from real data and\ndon't schedule client emails from a test report.",
             "route": "/datasets",
             "questions": [
               "Where can I download sample data?",
@@ -2384,6 +2404,26 @@
               "How do I add a sample to my workspace?",
               "Where can I get sample datasets to practice?",
               "Where can I download the Budget Planner sample data?"
+            ]
+          },
+          {
+            "id": "troubleshooting-support:practise-product-sales-with-the-square-and-shopify-samples",
+            "title": "Practise product sales with the Square and Shopify samples",
+            "body": "1. In the sidebar open Datasets, then Sample datasets > Customers and sales.\n   Click Add to workspace beside square-product-lines.csv and shopify-product-lines.csv.\n2. Open Entity Matching. Set Entity type to Products. Under Datasets select\n   only those two files. Set Identity column to sku and Record date column to\n   date for each file. Under Combine totals name the first total Units sold\n   and select quantity in both files. Click Add another total, name it Net\n   sales and select net_sales in both. Confirm the units and single counting.\n3. Click Preview matches, review the identities, then Save linked history.\n   These fictional files have 64 source rows and six distinct SKUs. The\n   saved history retains the rows from products sold by only one store.\n4. Click Compare product sales, or open Business Analysis > Product sales and\n   select the saved match under Linked products. Under Rank products by choose\n   Units sold. Enter From 2025-01-02 and To 2025-02-01, confirm the records,\n   then click Show results. Open a product to see the source contributions.\n   Click Edit comparison to repeat with Net sales instead of Units sold.",
+            "route": "/datasets",
+            "questions": [
+              "How do I practise Product sales with the sample datasets?",
+              "How do I compare the Square and Shopify product samples?"
+            ]
+          },
+          {
+            "id": "troubleshooting-support:practise-repeat-buying-across-two-sources",
+            "title": "Practise repeat buying across two sources",
+            "body": "1. Open Datasets > Sample datasets > Customers and sales. Click Add to\n   workspace for store-member-purchases.csv and web-member-purchases.csv.\n   These are separate purchases. Do not include square-customer-purchases.csv:\n   it contains both extracts together.\n2. Open Entity Matching, choose Customers and select only the two extracts\n   under Datasets. For each one select email as Identity column and date as\n   Record date column. Leave the first total blank. Click Preview matches,\n   review the proposed links, then Save linked history and Compare repeat purchases.\n3. In Business Analysis > Customer retention, under Purchase records choose\n   Customers matched across sources, choose the saved linked customers, and\n   select order_id for each source's Purchase ID. Set First recorded purchases\n   from to 2025-01-01, History through to 2026-11-29, and Time to buy again to\n   60 days. Confirm the records and click Show results. Check the number of\n   eligible buyers, repeat buyers and the store-to-online return path.",
+            "route": "/datasets",
+            "questions": [
+              "Which sample datasets can I use for linked customer retention?",
+              "How do I practise repeat buying across two sources?"
             ]
           },
           {

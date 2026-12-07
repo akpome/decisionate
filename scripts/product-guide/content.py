@@ -57,6 +57,18 @@ GUIDES = {
                 ("Read the chart", "Under Scale, select Actual to see order counts. Each line is one shop. Hover over a week to see the values for that week."),
                 ("Email a read-only link if needed", "At the top of the dashboard, click Share link. Under Recipients, enter an email address you control, then click Send email."),
             ], "Choose Indexed under Scale to compare how orders changed, not how many orders each shop had."),
+            ("Track several measures for one shop", BUSINESS_OVERVIEW, [
+                ("Set the source", f"{OPEN_OVERVIEW} Under Dataset, select square-store-daily.csv. Open Filters, select date under Date column, then click Filters to close."),
+                ("Filter one shop", "Click Edit dashboard, then Select Metrics. Under Dimension column choose branch. Under Unique values select North Shop."),
+                ("Choose the lines and target", "Check Orders and Net sales. Under Target metric leave Choose a metric to hide the gauge, or select Orders and enter a target. Click Done editing."),
+                ("Choose dates and compare", "Above the chart set Start date to 2026-01-01, End date to 2026-11-29 and Group by to Weekly. Use Indexed under Scale for relative changes; orders and dollars have different units."),
+            ], "Select Metrics compares different measures for one group. Compare Groups compares one measure across different shops."),
+            ("Verify or stop one shared dashboard link", "Dashboards", [
+                ("Find your test email", "After sending the shop comparison to yourself, open the link from that email in a private browser window."),
+                ("Check the recipient view", "Check the date range and the shop names or measures on the chart. The recipient cannot edit the dashboard setup."),
+                ("Stop that link", "In your signed-in window, open Dashboards in the sidebar. Under Shared links find the recipient and creation date. Click that row's trash icon, then Stop this link."),
+                ("Verify the change", "Reload the stopped link in the private window. It should no longer open the dashboard; other links you have not stopped stay active."),
+            ], "Use a test address you control. Forwarding an active link also forwards access."),
             ("Compare local visibility with store orders", MULTI_REPORT, [
                 ("Choose the sources", "Click Add dataset and select google-business-profile.csv. Repeat for lightspeed-x-north-orders.csv."),
                 ("Choose the metrics", "Set Date column to date on both. Select directions_clicks from Business Profile and orders from Lightspeed."),
@@ -101,8 +113,8 @@ GUIDES = {
         "sample_setup": [
             ("One-source report", "shopify-daily.csv or woocommerce-daily.csv"),
             ("Multi-source report or relationship", "search-console-daily.csv and google-analytics-daily.csv"),
-            ("Recorded return on spend", "sales-by-channel.csv"),
-            ("Platform-reported return", "google-ads-daily.csv"),
+            ("Sales: combined or separate exports", "sales-by-channel.csv OR paid-social-sales.csv and paid-search-sales.csv"),
+            ("Channel spending or platform return", "meta-ads-daily.csv and google-ads-daily.csv"),
         ],
         "slides": [
             ("Review sales from one source", SINGLE_REPORT, [
@@ -112,15 +124,21 @@ GUIDES = {
                 ("Keep the report", "Use Save report to keep your result. Use Share link only if you want to send a read-only test copy."),
             ], "Orders and money use different units. An indexed chart compares how they move, not their actual amounts."),
             ("Compare search interest and web traffic", MULTI_REPORT, [
-                ("Choose the sources", "Click Add dataset and select search-console-daily.csv. Repeat for google-analytics-daily.csv."),
+                ("Choose the sources", "Click Add dataset. In Search datasets, type search-console and click search-console-daily.csv. Click Add dataset again and select google-analytics-daily.csv."),
                 ("Map the metrics", "On the Search Console dataset, check clicks. On Google Analytics, check sessions. Set Date column to date for both."),
                 ("Enter the question and dates", "Under Business question, enter: Did search clicks and site visits move together?\nIn Analysis settings, set Start to 2026-01-01 and End to 2026-11-29."),
-                ("Run and read", "Under Group results by, select weekly, then click Preview analysis. Review both datasets' coverage. For a report without relationships, clear Enable correlation analysis and preview again."),
+                ("Run and read", "Select weekly under Group results by. Check Enable correlation analysis. Under Relationship direction, choose which metric leads, then click Preview analysis."),
             ], "Search clicks and web sessions are not the same thing and cannot be used as a matched sales funnel."),
+            ("Change direction or start a fresh report", "Business Analysis > Compare metrics", [
+                ("Open the comparison", "Select Multi-dataset report. Under Saved reports, choose your saved report, or preview the search and web traffic exercise first."),
+                ("Test the opposite timing", "In Analysis preview, find Relationship direction for the pair. Select the opposite direction and wait for processing. Compare the coefficient and observed delay."),
+                ("Compare without testing timing", "Click Build analysis. In Analysis settings clear Enable correlation analysis, then click Preview analysis. Metric totals and trends remain available."),
+                ("Start over without deleting a report", "On Multi-dataset report or Single dataset report click New report. Confirm only if you want to discard unsaved inputs. Choose the new dataset(s) in Build analysis."),
+            ], "Save a result you want to keep before starting over. New report does not delete an already saved report."),
             ("Check a relationship between two metrics", "Relationships", [
                 ("Set Dataset A", "Select search-console-daily.csv, choose date for Date column, and choose clicks for Metric."),
                 ("Set Dataset B", "Select google-analytics-daily.csv. Use date and sessions."),
-                ("Check the timing settings", "Set Group by to Weekly and leave Minimum historical observations at 30. Start with Automatic (recommended) for the direction."),
+                ("Check the timing settings", "Set Group by to Weekly and Minimum historical observations to 30. Under Relationship direction choose Automatic (recommended), or choose which metric to test first."),
                 ("Run and save", "Click Preview relationship. Check the matched periods and observed delay before choosing Save relationship."),
             ], "A coefficient describes a pattern. It does not tell you who bought or what caused the change."),
             ("Compare recorded revenue per dollar", "Business Analysis > Return on spend", [
@@ -135,6 +153,12 @@ GUIDES = {
                 ("Change the evidence type", "Under Where do your revenue figures come from?, choose Each ad platform's own sales figures. Confirm the records and click Compare results."),
                 ("Read the result carefully", "The platform gives its own estimate of revenue. Don't add its return to recorded sales or treat estimates from different platforms as separate sales."),
             ], "The Meta Ads file has spending and traffic, but not assigned sales for this exercise."),
+            ("Use two sales files and two spending files", "Business Analysis > Return on spend", [
+                ("Choose the layout", "Click New comparison if a result is open. Select Revenue and spending in different datasets. Set From to 2026-01-01, To to 2026-11-29, Currency to CAD and Comparison name to Both channels."),
+                ("Add recorded revenue", "Under Revenue dataset choose paid-social-sales.csv; under Revenue column choose net_sales. Click Add revenue source and select paid-search-sales.csv and net_sales."),
+                ("Add the matching costs", "Under Spending dataset choose meta-ads-daily.csv and spend. Click Add spending source and select google-ads-daily.csv and cost. Do not use either platform's sales estimate."),
+                ("Check dates and run", "Open Dates and filters for each source. Choose date_start for Meta, date for the other three, and Daily totals for each. Select Sales records with one channel per sale, confirm and click Compare results."),
+            ], "One comparison gives one blended return. To rank channels, use the sales-by-channel exercise instead. Never add that file to its two extracts."),
         ],
     },
     "customers": {
@@ -142,6 +166,7 @@ GUIDES = {
         "summary": "Repeat purchases, sales conversion, product matching and dataset joins.",
         "sample_setup": [
             ("Customer retention", "square-customer-purchases.csv"),
+            ("Repeat buying across two sources", "store-member-purchases.csv and web-member-purchases.csv"),
             ("Sales conversion", "hubspot-enquiry-cohorts.csv or salesforce-referral-cohorts.csv"),
             ("Product matching or dashboard join", "square-product-lines.csv and shopify-product-lines.csv"),
         ],
@@ -155,15 +180,39 @@ GUIDES = {
             ("Find where sales enquiries drop off", "Business Analysis > Sales conversion", [
                 ("Choose the sales process", "Select hubspot-enquiry-cohorts.csv. Use date for Date column and Daily counts under Records contain."),
                 ("Set the dates and group", "Set From to 2026-01-01 and To to 2026-09-30. Use lead_source under Show separate results for to compare Referral and Walk-in."),
-                ("Map the steps", "Name the steps Enquiries, Quotes and Sales. Select enquiry_leads, quoted_leads and closed_orders for those steps, respectively."),
+                ("Map the steps", "Name steps 1 and 2 Enquiries and Quotes. Select enquiry_leads and quoted_leads under Count column. Click Add step for Sales; choose closed_orders."),
                 ("Run and read", "Confirm each step counts the same people over the same follow-up window, then click Show results. Review the largest drop-off."),
             ], "Independent website visits and shop orders don't form a matched funnel."),
             ("Match shop and online products by SKU", "Entity Matching > Choose source datasets", [
-                ("Choose the sources", "Set Entity type to Products and select square-product-lines.csv and shopify-product-lines.csv."),
-                ("Map the identity fields", "For both files, choose sku as the identity and date as Record date column. Select quantity or net_sales under Metrics for analysis."),
-                ("Check the matches", "Click Preview matches. Inspect overlaps and unmatched products. Confirm only groups you know are the same entity."),
-                ("Save linked history", "Click Save linked history. Find the linked dataset in Datasets and select it as one source in a Single dataset report."),
-            ], "Matching preserves source rows. It doesn't automatically deduplicate sales."),
+                ("Choose the two product files", "Set Entity type to Products. Under Datasets, remove other selections with the X. Search for and select square-product-lines.csv, then shopify-product-lines.csv."),
+                ("Choose one identifier in each file", "For each dataset set Identity column to sku and Record date column to date. A product's SKU identifies it; its units and sales are not identifiers."),
+                ("Set the first total", "In Combine totals, enter Units sold under Total name. Select quantity under BOTH filenames. This puts the two stores' quantities into one measure."),
+                ("Add sales as a second measure", "Click Add another total, name it Net sales, then select net_sales for BOTH files. Confirm the same-unit and no-double-counting statement. Click Preview matches."),
+            ], "Use separate totals for units and dollars. Neither total changes which SKUs match."),
+            ("Save the product match and check the totals", "Entity Matching > Match preview", [
+                ("Check the preview", "Continue from Match shop and online products by SKU. Check that the selected identity column is sku for both files and that each has 32 rows."),
+                ("Resolve only uncertain identities", "An exact SKU needs no manual confirmation in Products mode. If Matches needing confirmation appears, confirm only identities you know are the same."),
+                ("Save the result", "Click Save linked history. In Saved linked history, expect 6 identities, 51 rows matched across sources and 13 unlinked source rows. Unlinked does not mean deleted."),
+                ("Inspect your measures", "In Combined totals by match, read Units sold and Net sales separately. Inspect Entity summary by source for the contributions. Click Compare product sales."),
+            ], "P-00 occurs only in Square and P-05 only in Shopify. A missing store contribution is not an observed zero."),
+            ("Rank linked products and inspect a sale", "Business Analysis > Product sales", [
+                ("Choose the saved match", "Under Linked products, select the history you saved for Square and Shopify. Under Rank products by, choose Units sold."),
+                ("Choose shared dates", "Set From to 2025-01-02 and To to 2025-02-01. Confirm the sources use the same measure and do not count any sale twice. Click Show results."),
+                ("Inspect a product", "Select a product in the ranking. Compare the two stores, select a Trend source and inspect Recent source rows to see where the total came from."),
+                ("Rank by dollars instead", "Click Edit comparison. Under Rank products by choose Net sales. Confirm the records and click Show results again. Use Save comparison to keep a result."),
+            ], "Square covers Jan 1 to Feb 1, 2025; Shopify covers Jan 2 to Feb 2. This exercise uses only their shared dates."),
+            ("Match customers who bought in store and online", "Entity Matching > Choose source datasets", [
+                ("Select the purchase extracts", "Set Entity type to Customers. Under Datasets remove unrelated files, then search for and select store-member-purchases.csv and web-member-purchases.csv."),
+                ("Set the customer identity", "For each dataset choose email under Identity column and date under Record date column. Leave Combine totals blank: this exercise counts repeat purchases, not dollars."),
+                ("Preview and save", "Click Preview matches. Review the selected fields and groups. Click Save linked history, then Compare repeat purchases."),
+                ("Identify purchases", "In Customer retention, choose Customers matched across sources under Purchase records. Select the saved history under Linked customers. For each source select its order_id under Purchase ID."),
+            ], "Use only these two extracts together. The separate square-customer-purchases sample already contains those transactions."),
+            ("Check whether buyers returned within 60 days", "Business Analysis > Customer retention", [
+                ("Open the linked purchases", "Continue with the linked customers and purchase IDs from the previous slide. A purchase ID identifies the sale, not the person."),
+                ("Enter the observation dates", "Set First recorded purchases from to 2025-01-01 and History through to 2026-11-29. Under Time to buy again choose 60 days."),
+                ("Run the comparison", "Confirm that the records cover completed purchases and no purchase is duplicated across sources. Click Show results."),
+                ("Read the return journey", "Compare eligible buyers with repeat buyers. Check the first and next purchase sources: the sample return path is from store-member-purchases to web-member-purchases."),
+            ], "Buyers without the full follow-up period are not counted as having failed to return."),
             ("Align sales on a dashboard by month", BUSINESS_OVERVIEW, [
                 ("Open the dashboard and choose the dataset", f"{OPEN_OVERVIEW} Under Dataset, select square-product-lines.csv."),
                 ("Pick the comparison", "In the toolbar, click Compare data and check shopify-product-lines.csv. For both sources, set Date column to date and check net_sales under Metrics or columns to include."),
@@ -184,7 +233,7 @@ GUIDES = {
         "slides": [
             ("Compare profitability by product", "Business Analysis > Profitability", [
                 ("Choose the source and dates", "Choose Both in the same dataset. Under Dataset, select quickbooks-product-margin.csv. Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD."),
-                ("Choose the money columns", "Set Revenue column to net_sales. Add inventory_cost and fulfillment_cost as separate costs."),
+                ("Choose the money columns", "Set Revenue column to net_sales and Cost column to inventory_cost. Click Add another cost. Under Cost column 2 select fulfillment_cost."),
                 ("Choose how to group and run", "Set Show separate results for to product. Confirm the recorded figures and click Compare results."),
                 ("Read the two measures", "Money left is the amount after selected costs. Margin is the share of revenue left. The product with the best margin may not leave the most money."),
             ], "Don't count a total and its components together. Money left after selected costs isn't automatically net profit."),
@@ -192,12 +241,18 @@ GUIDES = {
                 ("Choose the layout", "Select Both in the same dataset and choose xero-cash-schedule.csv as Payment schedule dataset."),
                 ("Map the payment fields", "Use expected_payment_date, expected_revenue for Expected money in and expected_expenses for Expected money out."),
                 ("Enter the starting values", "Set Plan starts to 2026-11-30, Plan length to 8 weeks, Cash available at the start to 2,000 and Currency to CAD."),
-                ("Try a late payment", "Open Cash buffer and what-if changes. Set Minimum cash to keep to 1,000 and Receipts arrive later (days) to 7. Confirm records and click Preview cash plan."),
+                ("Try a late payment and higher bills", "Open Cash buffer and what-if changes. Set Minimum cash to keep to 1000, money in adjustment to 0%, money out adjustment to 20%, and Receipts arrive later (days) to 7. Confirm and click Preview cash plan."),
             ], "Compare the original and adjusted balances. The plan doesn't verify cash at your bank or move money."),
+            ("Read the first week of the cash plan", "Business Analysis > Cash flow planning", [
+                ("Open the preview", "Run the one-schedule exercise first. Below Closing cash by week, locate the row starting 2026-11-30. Both scenarios begin with CAD 2,000."),
+                ("Read Original schedule", "Expected receipts are 2,600 and bills are 2,500. Closing cash is 2,000 + 2,600 - 2,500 = 2,100."),
+                ("Read With adjustments", "Receipts arrive seven days later, so none arrive this week. Bills increase to 2,500 x 1.20 = 3,000. Closing cash is -1,000: 2,000 below your 1,000 buffer."),
+                ("Change just one assumption", "Click Edit comparison. Set Receipts arrive later (days) to 0, leave bills at +20%, confirm and click Preview cash plan again. The first adjusted closing cash becomes 1,600."),
+            ], "A minus sign means the plan needs cash, not that your bank account has already been charged."),
             ("Build a cash plan from two schedules", "Business Analysis > Cash flow planning", [
                 ("Choose the layout", "Select Incoming and outgoing payments in different datasets. Under Currency, select CAD."),
                 ("Choose Money in", "Select freshbooks-expected-receipts.csv and use expected_payment_date and expected_revenue. Zoho Books can replace FreshBooks, not be added to it."),
-                ("Choose Money out", "Select sage-expected-bills.csv and use expected_payment_date and expected_expenses."),
+                ("Choose Money out", "Select sage-expected-bills.csv and expected_expenses. In each source open Dates and filters and choose expected_payment_date. Add money in/out source only for other, distinct payments."),
                 ("Set the starting values", "Set Plan starts to 2026-11-30, Plan length to 8 weeks and Cash available at the start to 2,000. Under Cash buffer and what-if changes, set Minimum cash to keep to 1,000."),
             ], "Confirm the records and click Preview cash plan. Compare the lowest closing balance with your cash buffer."),
             ("Review collected payments and fees", SINGLE_REPORT, [
@@ -220,35 +275,59 @@ GUIDES = {
         "sample_note": "The imported filenames include the week-ending date. Select the most recent copy in your analysis.",
         "slides": [
             ("Set up a four-week service budget", "Budget Planner > Set up budget", [
-                ("Enter the budget", "Choose CA$8,000 as Total budget, CAD as Currency and 4 as Planning weeks. Pick the next Monday offered for Starts on Monday."),
-                ("Choose the result", "Under Result to improve, select the newest dated service-budget-weekly dataset. Set Result metric to service_orders."),
-                ("Add two spending options", "Use the same dataset. Name them Workshops and Partnerships and choose workshop_spend and partner_spend. Use date and Complete weekly totals (Monday dates) for all."),
-                ("Confirm and preview", "Confirm the checks about comparable spending and business context. Click Preview budget."),
+                ("Start the plan", "Click New plan if another plan is open. In Set up budget, enter Workshop test under Plan name, 8000 under Total budget, CAD under Currency and 4 under Planning weeks."),
+                ("Set a future start", "Under Starts on Monday, choose the next Monday. Under Result to improve, click Outcome dataset, search for service-budget-weekly and select the newest dated copy."),
+                ("Map the result", "Under Result metric select service orders (service_orders). Under Date column choose date. Under Records contain choose Complete weekly totals (Monday dates)."),
+                ("Set option 1", "Under Option 1 name type Workshops. Under Workshops dataset choose the same file. Select workshop_spend for Spending metric, date for Date column, and Complete weekly totals (Monday dates)."),
             ], "Budget Planner needs enough recent matching history. Add a current copy of the sample if the week has changed."),
+            ("Finish the spending setup and run the plan", "Budget Planner > Set up budget", [
+                ("Set option 2", "Under Option 2 name type Partnerships. Under Partnerships dataset select the same dated file. Under Spending metric choose partner_spend and under Date column choose date."),
+                ("Identify complete weeks", "For Partnerships, set Records contain to Complete weekly totals (Monday dates). Check this setting on the result and both options. Do not add a third option."),
+                ("Confirm the example", "Leave Spending limits and Other business influences unchanged. Check the two statements confirming comparable spending and that you considered outside influences."),
+                ("Run the model", "Click Preview budget. If Results says no complete matching weeks, click Edit setup, check all three Records contain fields and the file dates, then preview again."),
+            ], "One row in this file is a whole week, not one day. Choosing Daily totals makes the six other days look missing."),
             ("Read and save a budget proposal", "Budget Planner > Results", [
                 ("Open a result", "Preview a budget first, or reopen one in Saved plans. Check that the two mixes use the same total budget."),
                 ("Read the bars and estimate", "Gray keeps the recent spending mix. Green shows the suggested test. Check estimated additional results and the model range."),
-                ("Review the limit", "The 20% rule limits movement from recent spending. It isn't a measured performance improvement."),
-                ("Save or make a decision", "Click Save plan to keep a supported proposal. Choose Create Decision only when you want to record a test."),
+                ("Review the limit", "Read Actual spend under each option: its last 8 weeks' average times 4 planning weeks. The 20% cap is based on this amount, not the gray bar. Open What this estimate is based on."),
+                ("Save or make a decision", "Click Save plan. To record a test, click Create Decision, complete Decision name, Action to take, Expected result and Review date, then click Create Decision and Open decision."),
             ], "This is a budget to test, not a guarantee. Decisionate does not change your spending."),
+            ("Why the sample moves CAD 751.33", "Budget Planner > Results", [
+                ("Start with historical spending", "Recent spending at a four-week pace is about 3,939.65 for Workshops and 4,250.74 for Partnerships, about 8,190.39 in all. Your new budget is only 8,000."),
+                ("Read the gray bars", "To keep the old proportions within 8,000, the planner assigns 3,848.07 to Workshops and 4,151.93 to Partnerships. These are not actual past payments."),
+                ("Find the lowest allowed spend", "Partnerships can fall at most 20% below its historical pace. Keeping 80% of 4,250.74 gives about 3,400.60, the minimum in spendable cents."),
+                ("Read the green bars", "The sample proposes 3,400.60 for Partnerships and the remaining 4,599.40 for Workshops. Compared with gray, 4,151.93 - 3,400.60 = 751.33 moves. Total: still 8,000."),
+            ], "These are worked sample figures for the four-week CAD 8,000 plan, not a universal recommendation to move 20%."),
             ("Preview a weekly target report", "Weekly Reports > Report setup", [
-                ("Choose the latest sample", "In Datasets and metrics, find the newest dated weekly-shop-targets file. Set Date column to date, then check orders and net_sales on that file."),
+                ("Add one dataset", "In Datasets and metrics, click Add dataset. Under Search datasets type weekly-shop-targets, then click the latest dated file. Set Date column to date and check orders and net_sales."),
                 ("Enter both targets", "Under Weekly target (optional), set orders to At least 300 and net_sales to At least 9,300 CAD."),
-                ("Run the preview", "Click Preview report. In Report preview, check Weekly targets for met, missed or not assessed."),
-                ("Check the rest of the report", "Review coverage for each day and check daily and whole-week changes. A match with the target counts as met."),
-            ], "A target can be unassessed when selected data is incomplete; missing days aren't zero."),
+                ("Run the preview", "In Weekly settings choose UTC under Reporting timezone. Check the last completed Monday-Sunday dates. Click Preview report. In Report preview, read Weekly targets."),
+                ("Check your result", "With All rows, the sample week has 380 orders and CAD 11,780 in net sales. Both targets should show as met. Review daily coverage before drawing conclusions."),
+            ], "One dataset is enough. Cross-dataset relationships need a second source; targets and coverage do not."),
             ("Test weekly report delivery", "Weekly Reports > Report setup", [
-                ("Choose two sources", "Keep the latest weekly-shop-targets selections. In Datasets and metrics, find the latest weekly-shop-operations file, set Date column to date and check staffing_cost."),
+                ("Optionally add a second source", "Return to Report setup. Keep the targets. For a second source click Add dataset, search weekly-shop-operations, click the matching dated file, choose date and check staffing_cost."),
                 ("Recalculate", "Click Preview report and confirm both sources have usable data for the completed week."),
                 ("Save only in a test workspace", "Click Save changes to replace the current weekly setup. Saving can enable automatic email to the test workspace owner."),
-                ("Open delivery settings", "Click Scheduled email to check additional recipients or review delivery history. Send a test only to an address you control."),
+                ("Check delivery separately", "Email workspace owner sends the saved report now when eligible. Scheduled email manages recipients, tests and delivery history. Skip sending in a real customer workspace."),
             ], "Saving changes does not immediately send the report. A preview does not change your saved schedule."),
+            ("Set the email schedule and check a test", "Weekly Reports > Scheduled email", [
+                ("Check the setup", "As the workspace owner or an approved agency owner, click Scheduled email. Under Report content, check the saved report name and reporting timezone."),
+                ("Choose delivery preferences", "Under Additional recipients and delivery preferences, check Send automatically each week to schedule, or clear it to pause. Select Delivery day. Leave Additional email addresses empty for owner only."),
+                ("Save and test", "After changing preferences, click Save email settings. Under Test email click Send test email only if everyone on the saved recipient list should receive it. It contains no report results."),
+                ("Check what happened", "Look under Delivery history. Click Refresh delivery history and read the latest status before sending another test. Click Weekly Reports to return."),
+            ], "The test email checks delivery. To send actual results, use Email workspace owner on an eligible saved weekly report."),
             ("Check the outcome of a test", "Decisions", [
                 ("Open the recorded test", "Select the decision saved from your budget plan or analysis. Check what you planned to change and when you chose to review it."),
                 ("Review the targets", "Track only the outcome, or track the action and outcome separately. Confirm which period and measure each target uses."),
                 ("Review what happened", "On the review date, use Decisions or Action Needed. Check the actual result and whether evidence is missing."),
                 ("Record the lesson", "Record and explain the outcome. Close when the review is complete. Archive preserves history."),
             ], "A preview or assessment doesn't close a decision."),
+            ("Check a measured decision on review day", "Action Needed", [
+                ("Find the review", "Choose Results ready or Review overdue. Open the decision from its card. If the queue is empty, open Decisions and select the original decision under Your decisions."),
+                ("Check the action first", "Under Did you make the planned change?, expand Show the evidence. Check the metric, its starting value, the dates and what actually changed."),
+                ("Check the result separately", "Under Did the result reach your target?, open Show the evidence. A change in spending can meet its target even when orders miss theirs."),
+                ("Record the next action", "For a manual decision, use the prompted outcome and learning fields. For a measured decision, review any missing evidence before closing the existing record."),
+            ], "Missing days are not zero. Hitting a target does not establish that the action caused the result."),
         ],
     },
     "source-formats": {
@@ -263,7 +342,7 @@ GUIDES = {
             ("Connect an account safely", "Connections > Connection sources", [
                 ("Choose the source", "Find the connector and click Add. A catalog example does not guarantee the connector is enabled for your workspace."),
                 ("Set up the connection", "Open Configure added connections. Authorize only an account you can use, then select the account, resource or query requested."),
-                ("Run a sync", "Use Sync now or choose a supported date range. Authorization alone does not mean data has arrived."),
+                ("Run a sync", "Click Sync now for normal sync. For specific dates, click Advanced date range, enter From and To within the displayed limits, then click Sync selected range."),
                 ("Check the result", "Open Datasets from the sidebar. Find the imported dataset and check its dates and columns."),
             ], "The practice files represent exports. They do not demonstrate permissions or a live OAuth connection."),
             ("Add and inspect a file-format sample", "Datasets > Sample datasets > Connections and source formats", [

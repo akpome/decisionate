@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "Decisionate",
   "language": "en",
-  "reviewed_on": "2026-12-05",
+  "reviewed_on": "2026-12-06",
   "verification_scope": "Current source and selected regression contracts; no production configuration or provider-account certification",
   "default_export_audience": "customer",
   "guide_groups": [
@@ -490,6 +490,10 @@
         ]
       },
       "direct_questions": {
+        "Why does the Budget Planner example move CAD 751.33?": [
+          "Why does the Budget Planner example move CAD 751.33?",
+          "Why is the 20% budget limit based on historical spend instead of the gray bars?"
+        ],
         "How to compare advertising spend and get a budget recommendation": [
           "How do I use Budget Planner?",
           "How to use Budget Planner?",
@@ -1665,6 +1669,10 @@
           "How to use weekly targets?",
           "How do I know if a metric met its weekly target?"
         ],
+        "Practise weekly targets with one dataset": [
+          "How do I test weekly targets with the sample dataset?",
+          "What should the weekly shop sample report show?"
+        ],
         "Can I monitor weekly metrics without correlation?": [
           "Can I monitor weekly metrics without correlation?",
           "Can I remove every relationship pair and still get a weekly report?",
@@ -2069,6 +2077,14 @@
           "Where can I get sample datasets to practice?",
           "Where can I download the Budget Planner sample data?"
         ],
+        "Practise product sales with the Square and Shopify samples": [
+          "How do I practise Product sales with the sample datasets?",
+          "How do I compare the Square and Shopify product samples?"
+        ],
+        "Practise repeat buying across two sources": [
+          "Which sample datasets can I use for linked customer retention?",
+          "How do I practise repeat buying across two sources?"
+        ],
         "Send a useful support request": [
           "How do I use the support form?",
           "How to use the support form?",
@@ -2076,7 +2092,9 @@
         ]
       },
       "section_routes": {
-        "Find the PowerPoint guides and add sample datasets": "/datasets"
+        "Find the PowerPoint guides and add sample datasets": "/datasets",
+        "Practise product sales with the Square and Shopify samples": "/datasets",
+        "Practise repeat buying across two sources": "/datasets"
       }
     },
     {

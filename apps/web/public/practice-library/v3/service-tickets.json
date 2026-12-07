@@ -1,0 +1,452 @@
+[
+  {
+    "date": "2024-01-01",
+    "team": "Service desk",
+    "tickets_quantity": 43
+  },
+  {
+    "date": "2024-01-02",
+    "team": "Service desk",
+    "tickets_quantity": 40
+  },
+  {
+    "date": "2024-01-03",
+    "team": "Service desk",
+    "tickets_quantity": 46
+  },
+  {
+    "date": "2024-01-04",
+    "team": "Service desk",
+    "tickets_quantity": 48
+  },
+  {
+    "date": "2024-01-05",
+    "team": "Service desk",
+    "tickets_quantity": 42
+  },
+  {
+    "date": "2024-01-06",
+    "team": "Service desk",
+    "tickets_quantity": 54
+  },
+  {
+    "date": "2024-01-07",
+    "team": "Service desk",
+    "tickets_quantity": 54
+  },
+  {
+    "date": "2024-01-08",
+    "team": "Service desk",
+    "tickets_quantity": 44
+  },
+  {
+    "date": "2024-01-09",
+    "team": "Service desk",
+    "tickets_quantity": 47
+  },
+  {
+    "date": "2024-01-10",
+    "team": "Service desk",
+    "tickets_quantity": 43
+  },
+  {
+    "date": "2024-01-11",
+    "team": "Service desk",
+    "tickets_quantity": 45
+  },
+  {
+    "date": "2024-01-12",
+    "team": "Service desk",
+    "tickets_quantity": 50
+  },
+  {
+    "date": "2024-01-13",
+    "team": "Service desk",
+    "tickets_quantity": 57
+  },
+  {
+    "date": "2024-01-14",
+    "team": "Service desk",
+    "tickets_quantity": 56
+  },
+  {
+    "date": "2024-01-15",
+    "team": "Service desk",
+    "tickets_quantity": 41
+  },
+  {
+    "date": "2024-01-16",
+    "team": "Service desk",
+    "tickets_quantity": 44
+  },
+  {
+    "date": "2024-01-17",
+    "team": "Service desk",
+    "tickets_quantity": 42
+  },
+  {
+    "date": "2024-01-18",
+    "team": "Service desk",
+    "tickets_quantity": 42
+  },
+  {
+    "date": "2024-01-19",
+    "team": "Service desk",
+    "tickets_quantity": 47
+  },
+  {
+    "date": "2024-01-20",
+    "team": "Service desk",
+    "tickets_quantity": 52
+  },
+  {
+    "date": "2024-01-21",
+    "team": "Service desk",
+    "tickets_quantity": 56
+  },
+  {
+    "date": "2024-01-22",
+    "team": "Service desk",
+    "tickets_quantity": 39
+  },
+  {
+    "date": "2024-01-23",
+    "team": "Service desk",
+    "tickets_quantity": 45
+  },
+  {
+    "date": "2024-01-24",
+    "team": "Service desk",
+    "tickets_quantity": 43
+  },
+  {
+    "date": "2024-01-25",
+    "team": "Service desk",
+    "tickets_quantity": 44
+  },
+  {
+    "date": "2024-01-26",
+    "team": "Service desk",
+    "tickets_quantity": 41
+  },
+  {
+    "date": "2024-01-27",
+    "team": "Service desk",
+    "tickets_quantity": 54
+  },
+  {
+    "date": "2024-01-28",
+    "team": "Service desk",
+    "tickets_quantity": 55
+  },
+  {
+    "date": "2024-01-29",
+    "team": "Service desk",
+    "tickets_quantity": 42
+  },
+  {
+    "date": "2024-01-30",
+    "team": "Service desk",
+    "tickets_quantity": 45
+  },
+  {
+    "date": "2024-01-31",
+    "team": "Service desk",
+    "tickets_quantity": 45
+  },
+  {
+    "date": "2024-02-01",
+    "team": "Service desk",
+    "tickets_quantity": 38
+  },
+  {
+    "date": "2024-02-02",
+    "team": "Service desk",
+    "tickets_quantity": 39
+  },
+  {
+    "date": "2024-02-03",
+    "team": "Service desk",
+    "tickets_quantity": 53
+  },
+  {
+    "date": "2024-02-04",
+    "team": "Service desk",
+    "tickets_quantity": 60
+  },
+  {
+    "date": "2024-02-05",
+    "team": "Service desk",
+    "tickets_quantity": 44
+  },
+  {
+    "date": "2024-02-06",
+    "team": "Service desk",
+    "tickets_quantity": 45
+  },
+  {
+    "date": "2024-02-07",
+    "team": "Service desk",
+    "tickets_quantity": 41
+  },
+  {
+    "date": "2024-02-08",
+    "team": "Service desk",
+    "tickets_quantity": 44
+  },
+  {
+    "date": "2024-02-09",
+    "team": "Service desk",
+    "tickets_quantity": 36
+  },
+  {
+    "date": "2024-02-10",
+    "team": "Service desk",
+    "tickets_quantity": 55
+  },
+  {
+    "date": "2024-02-11",
+    "team": "Service desk",
+    "tickets_quantity": 52
+  },
+  {
+    "date": "2024-02-12",
+    "team": "Service desk",
+    "tickets_quantity": 41
+  },
+  {
+    "date": "2024-02-13",
+    "team": "Service desk",
+    "tickets_quantity": 39
+  },
+  {
+    "date": "2024-02-14",
+    "team": "Service desk",
+    "tickets_quantity": 43
+  },
+  {
+    "date": "2024-02-15",
+    "team": "Service desk",
+    "tickets_quantity": 42
+  },
+  {
+    "date": "2024-02-16",
+    "team": "Service desk",
+    "tickets_quantity": 44
+  },
+  {
+    "date": "2024-02-17",
+    "team": "Service desk",
+    "tickets_quantity": 49
+  },
+  {
+    "date": "2024-02-18",
+    "team": "Service desk",
+    "tickets_quantity": 56
+  },
+  {
+    "date": "2024-02-19",
+    "team": "Service desk",
+    "tickets_quantity": 39
+  },
+  {
+    "date": "2024-02-20",
+    "team": "Service desk",
+    "tickets_quantity": 44
+  },
+  {
+    "date": "2024-02-21",
+    "team": "Service desk",
+    "tickets_quantity": 40
+  },
+  {
+    "date": "2024-02-22",
+    "team": "Service desk",
+    "tickets_quantity": 40
+  },
+  {
+    "date": "2024-02-23",
+    "team": "Service desk",
+    "tickets_quantity": 41
+  },
+  {
+    "date": "2024-02-24",
+    "team": "Service desk",
+    "tickets_quantity": 51
+  },
+  {
+    "date": "2024-02-25",
+    "team": "Service desk",
+    "tickets_quantity": 48
+  },
+  {
+    "date": "2024-02-26",
+    "team": "Service desk",
+    "tickets_quantity": 43
+  },
+  {
+    "date": "2024-02-27",
+    "team": "Service desk",
+    "tickets_quantity": 38
+  },
+  {
+    "date": "2024-02-28",
+    "team": "Service desk",
+    "tickets_quantity": 40
+  },
+  {
+    "date": "2024-02-29",
+    "team": "Service desk",
+    "tickets_quantity": 34
+  },
+  {
+    "date": "2024-03-01",
+    "team": "Service desk",
+    "tickets_quantity": 41
+  },
+  {
+    "date": "2024-03-02",
+    "team": "Service desk",
+    "tickets_quantity": 50
+  },
+  {
+    "date": "2024-03-03",
+    "team": "Service desk",
+    "tickets_quantity": 48
+  },
+  {
+    "date": "2024-03-04",
+    "team": "Service desk",
+    "tickets_quantity": 42
+  },
+  {
+    "date": "2024-03-05",
+    "team": "Service desk",
+    "tickets_quantity": 38
+  },
+  {
+    "date": "2024-03-06",
+    "team": "Service desk",
+    "tickets_quantity": 35
+  },
+  {
+    "date": "2024-03-07",
+    "team": "Service desk",
+    "tickets_quantity": 40
+  },
+  {
+    "date": "2024-03-08",
+    "team": "Service desk",
+    "tickets_quantity": 38
+  },
+  {
+    "date": "2024-03-09",
+    "team": "Service desk",
+    "tickets_quantity": 50
+  },
+  {
+    "date": "2024-03-10",
+    "team": "Service desk",
+    "tickets_quantity": 50
+  },
+  {
+    "date": "2024-03-11",
+    "team": "Service desk",
+    "tickets_quantity": 39
+  },
+  {
+    "date": "2024-03-12",
+    "team": "Service desk",
+    "tickets_quantity": 40
+  },
+  {
+    "date": "2024-03-13",
+    "team": "Service desk",
+    "tickets_quantity": 42
+  },
+  {
+    "date": "2024-03-14",
+    "team": "Service desk",
+    "tickets_quantity": 42
+  },
+  {
+    "date": "2024-03-15",
+    "team": "Service desk",
+    "tickets_quantity": 37
+  },
+  {
+    "date": "2024-03-16",
+    "team": "Service desk",
+    "tickets_quantity": 50
+  },
+  {
+    "date": "2024-03-17",
+    "team": "Service desk",
+    "tickets_quantity": 48
+  },
+  {
+    "date": "2024-03-18",
+    "team": "Service desk",
+    "tickets_quantity": 37
+  },
+  {
+    "date": "2024-03-19",
+    "team": "Service desk",
+    "tickets_quantity": 35
+  },
+  {
+    "date": "2024-03-20",
+    "team": "Service desk",
+    "tickets_quantity": 36
+  },
+  {
+    "date": "2024-03-21",
+    "team": "Service desk",
+    "tickets_quantity": 43
+  },
+  {
+    "date": "2024-03-22",
+    "team": "Service desk",
+    "tickets_quantity": 37
+  },
+  {
+    "date": "2024-03-23",
+    "team": "Service desk",
+    "tickets_quantity": 47
+  },
+  {
+    "date": "2024-03-24",
+    "team": "Service desk",
+    "tickets_quantity": 47
+  },
+  {
+    "date": "2024-03-25",
+    "team": "Service desk",
+    "tickets_quantity": 39
+  },
+  {
+    "date": "2024-03-26",
+    "team": "Service desk",
+    "tickets_quantity": 32
+  },
+  {
+    "date": "2024-03-27",
+    "team": "Service desk",
+    "tickets_quantity": 35
+  },
+  {
+    "date": "2024-03-28",
+    "team": "Service desk",
+    "tickets_quantity": 35
+  },
+  {
+    "date": "2024-03-29",
+    "team": "Service desk",
+    "tickets_quantity": 37
+  },
+  {
+    "date": "2024-03-30",
+    "team": "Service desk",
+    "tickets_quantity": 49
+  }
+]

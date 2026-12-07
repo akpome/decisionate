@@ -1,20 +1,20 @@
 {
-  "assetBase": "/practice-library/v2/",
+  "assetBase": "/practice-library/v3/",
   "mondayAnchor": "2026-11-30",
   "guides": [
     {
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "slides": "decisionate-start-here-r6.pptx",
-      "slideCount": 46
+      "slides": "decisionate-start-here-r7.pptx",
+      "slideCount": 59
     },
     {
       "id": "storefront",
       "title": "Physical shops",
       "summary": "Dashboards, local visibility, unusual changes, forecasts and the impact of a staffing change.",
-      "slides": "decisionate-storefront-r6.pptx",
-      "slideCount": 10,
+      "slides": "decisionate-storefront-r7.pptx",
+      "slideCount": 12,
       "samples": "decisionate-storefront-samples.zip",
       "files": [
         "square-store-daily.csv",
@@ -27,8 +27,8 @@
       "id": "commerce",
       "title": "Online and mixed sales",
       "summary": "Single- and multi-dataset reporting, timing, alerts for unusual changes and return on spend.",
-      "slides": "decisionate-commerce-r6.pptx",
-      "slideCount": 7,
+      "slides": "decisionate-commerce-r7.pptx",
+      "slideCount": 9,
       "samples": "decisionate-commerce-samples.zip",
       "files": [
         "shopify-daily.csv",
@@ -37,18 +37,22 @@
         "google-analytics-daily.csv",
         "meta-ads-daily.csv",
         "google-ads-daily.csv",
-        "sales-by-channel.csv"
+        "sales-by-channel.csv",
+        "paid-social-sales.csv",
+        "paid-search-sales.csv"
       ]
     },
     {
       "id": "customers",
       "title": "Customers and sales",
       "summary": "Repeat purchases, sales conversion, product matching and dataset joins.",
-      "slides": "decisionate-customers-r6.pptx",
-      "slideCount": 6,
+      "slides": "decisionate-customers-r7.pptx",
+      "slideCount": 10,
       "samples": "decisionate-customers-samples.zip",
       "files": [
         "square-customer-purchases.csv",
+        "store-member-purchases.csv",
+        "web-member-purchases.csv",
         "hubspot-enquiry-cohorts.csv",
         "salesforce-referral-cohorts.csv",
         "square-product-lines.csv",
@@ -59,8 +63,8 @@
       "id": "finance",
       "title": "Money and cash",
       "summary": "Product or service profitability, costs, payments and cash scenarios.",
-      "slides": "decisionate-finance-r6.pptx",
-      "slideCount": 6,
+      "slides": "decisionate-finance-r7.pptx",
+      "slideCount": 7,
       "samples": "decisionate-finance-samples.zip",
       "files": [
         "quickbooks-product-margin.csv",
@@ -75,8 +79,8 @@
       "id": "planning",
       "title": "Planning and weekly review",
       "summary": "Budget Planner, weekly KPI targets, and tracking decision outcomes.",
-      "slides": "decisionate-planning-r6.pptx",
-      "slideCount": 7,
+      "slides": "decisionate-planning-r7.pptx",
+      "slideCount": 11,
       "rolling": [
         "service-budget-weekly.csv",
         "weekly-shop-targets.csv",
@@ -87,7 +91,7 @@
       "id": "source-formats",
       "title": "Connections and source formats",
       "summary": "Every catalog source, file import formats and a safe database practice query.",
-      "slides": "decisionate-source-formats-r6.pptx",
+      "slides": "decisionate-source-formats-r7.pptx",
       "slideCount": 11,
       "samples": "decisionate-source-formats-samples.zip",
       "files": [

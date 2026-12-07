@@ -81,8 +81,8 @@ def service():
             if n % 4 and repeats <= HISTORY_END:
                 purchases.append(dict(date=repeats, customer_id=customer, order_id=f"O-{n:04}-2", orders=1, net_sales=74, currency="CAD"))
         if n < 32:
-            physical.append(dict(date=day, sku=f"P-{n % 5:02}", product_name=f"Kitchen item {n % 5}", quantity=2 + n % 4, net_sales=40 + n, currency="CAD"))
-            online.append(dict(date=day + DAY, sku=f"P-{n % 5 + 1:02}", product_name=f"Kitchen item {n % 5 + 1}", quantity=1 + n % 4, net_sales=28 + n, currency="CAD"))
+            physical.append(dict(date=day, order_id=f"POS-{n:03}", sku=f"P-{n % 5:02}", product_name=f"Kitchen item {n % 5}", quantity=2 + n % 4, net_sales=40 + n, currency="CAD"))
+            online.append(dict(date=day + DAY, order_id=f"WEB-{n:03}", sku=f"P-{n % 5 + 1:02}", product_name=f"Kitchen item {n % 5 + 1}", quantity=1 + n % 4, net_sales=28 + n, currency="CAD"))
     return funnel, sorted(purchases, key=lambda row: row["date"]), physical, online
 
 
@@ -142,6 +142,12 @@ def samples():
     funnel, purchases, physical, online = service()
     profit, receipts, bills, cash, stripe = finance()
     budget, weekly, operations = rolling()
+    # Two disjoint sales channels with a common fictional identity and distinct purchase IDs.
+    member_purchases = [
+        {"date": row["date"], "email": row["customer_id"].lower() + "@example.test",
+         "order_id": row["order_id"], "net_sales": row["net_sales"], "currency": row["currency"]}
+        for row in purchases
+    ]
     restaurant = [dict(date=row["date"], cover_quantity=row["orders"] + 12, net_sales=row["orders"] * 31, currency="CAD") for row in comparison]
     return {
         "storefront": {
@@ -158,9 +164,15 @@ def samples():
             "meta-ads-daily.csv": meta,
             "google-ads-daily.csv": google,
             "sales-by-channel.csv": assigned,
+            "paid-social-sales.csv": [{k: r[k] for k in ("date", "net_sales", "currency")}
+                                      for r in assigned if r["channel"] == "Paid social"],
+            "paid-search-sales.csv": [{k: r[k] for k in ("date", "net_sales", "currency")}
+                                       for r in assigned if r["channel"] == "Search campaign"],
         },
         "customers": {
             "square-customer-purchases.csv": purchases,
+            "store-member-purchases.csv": [r for r in member_purchases if r["order_id"].endswith("-1")],
+            "web-member-purchases.csv": [r for r in member_purchases if r["order_id"].endswith("-2")],
             "hubspot-enquiry-cohorts.csv": funnel,
             "salesforce-referral-cohorts.csv": [row for row in funnel if row["lead_source"] == "Referral"],
             "square-product-lines.csv": physical,

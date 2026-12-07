@@ -222,6 +222,22 @@ For an on-demand report or older dates, use Business Analysis.
 For routine delivery, check Scheduled email separately. A seasonal setting
 affects supported unusual-change baselines, not proof that two metrics are related.
 
+## Practise weekly targets with one dataset
+
+1. In the sidebar open Datasets, then Sample datasets. Open Planning and weekly
+   review and click Add to workspace beside weekly-shop-targets.csv. Use the
+   newly dated copy; older imports do not move forward with the calendar.
+2. Open Weekly Reports in the sidebar. In Report setup, click Add dataset,
+   search for weekly-shop-targets and select the dated file. Under Date column
+   select date; leave Dimension column on All rows.
+3. Check orders and net_sales. Under each Weekly target select At least.
+   Enter 300 for orders and 9300 for net_sales. Under Weekly settings choose
+   UTC. Confirm the displayed report week ends on the date in the filename.
+4. Click Preview report and read Weekly targets. The fictional final week has
+   380 orders and CAD 11,780 in net sales, so both targets are met. No second
+   file or relationship check is needed. Stop at preview to practise without
+   replacing a workspace's saved weekly report or changing email delivery.
+
 ## Why did saving my weekly report not send an email?
 
 Saving updates the current report and future weekly setup. By default, the

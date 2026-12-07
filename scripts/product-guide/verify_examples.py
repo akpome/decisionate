@@ -14,6 +14,8 @@ from pptx import Presentation
 from app.modules.budget_planner.schemas import BudgetDefinition
 from app.modules.budget_planner.service import build_plan
 from app.modules.correlation.catalog import metric_catalog, prepare_series
+from app.modules.datasets.services.entity_history import build_linked_entity_history
+from app.modules.datasets.services.entity_resolution import build_entity_resolution
 from app.modules.performance.growth_schemas import definition_adapter
 from app.modules.performance.growth_service import calculate_growth
 from app.modules.performance.service import calculate
@@ -134,6 +136,64 @@ class PracticeExamplesTest(unittest.TestCase):
                             today=MONDAY_ANCHOR + timedelta(days=4))
         self.assertEqual(result["status"], "ready", result["checks"])
         self.assertEqual(round(sum(item["suggested"] for item in result["allocations"]), 2), 8000)
+        self.assertEqual([(r["current"], r["suggested"]) for r in result["allocations"]],
+                         [(3848.07, 4599.40), (4151.93, 3400.60)])
+
+    def test_saved_match_can_be_used_in_both_linked_tools(self):
+        for kind, identity, files in (
+            ("product", "sku", ("square-product-lines.csv", "shopify-product-lines.csv")),
+            ("customer", "email", ("store-member-purchases.csv", "web-member-purchases.csv")),
+        ):
+            with self.subTest(kind=kind):
+                frames = [uploaded("customers", f, i) for i, f in enumerate(files, 1)]
+                keys = {str(ds.id): [identity] for ds, _ in frames}
+                resolution = build_entity_resolution(frames, kind, keys, approved_match_keys=[])
+                ids = {entity["canonical_key"]: i for i, entity in enumerate(resolution["entities"], 1)}
+                measures = {"Units sold": "quantity", "Net sales": "net_sales"} if kind == "product" else {}
+                totals = [{"name": name, "columns": {key: col for key in keys}} for name, col in measures.items()]
+                history, contract, _ = build_linked_entity_history(
+                    frames, resolution, ids, {key: list(measures.values()) for key in keys},
+                    dict.fromkeys(keys, "date"), metric_totals=totals)
+                ds = SimpleNamespace(id=3, file_name="Matched", source_type="entity_matching",
+                                     source_config=json.dumps({"entity_type": kind, "entity_history": contract}))
+                common = dict(source=dict(dataset_id=3, date_column="record_date"), amounts_confirmed=True)
+                if kind == "product":
+                    self.assertEqual((len(history), len(ids), resolution["matched_row_count"]), (64, 6, 51))
+                    for total, col in measures.items():
+                        span = dict(start="2025-01-02", end="2025-02-01")
+                        result = calculate_growth({3: (ds, history)}, definition_adapter.validate_python(
+                            dict(common, kind="product_sales", date_range=span, total_name=total)))
+                        self.assertEqual(result["status"], "ready", result["product_sales"]["warnings"])
+                        expected = sum(f.loc[f.date.between(*span.values()), col].sum() for _, f in frames)
+                        self.assertEqual(sum(r["total"] for r in result["product_sales"]["products"]), expected)
+                else:
+                    self.assertTrue(set(frames[0][1].order_id).isdisjoint(frames[1][1].order_id))
+                    result = calculate_growth({3: (ds, history)}, definition_adapter.validate_python(dict(
+                        common, kind="retention", date_range=dict(start="2025-01-01", end="2026-11-29"),
+                        return_days=60, linked_order_columns={key: f"source_{key}__order_id" for key in keys})))
+                    self.assertEqual(result["status"], "ready", result)
+                    self.assertTrue(any(p["first"] == files[0] and p["next"] == files[1] and p["count"] > 0
+                                        for p in result["retention_paths"]))
+
+    def test_multi_source_return_matches_combined_sales_export(self):
+        files = ("paid-social-sales.csv", "paid-search-sales.csv", "meta-ads-daily.csv", "google-ads-daily.csv")
+        frames = {i: uploaded("commerce", f, i) for i, f in enumerate(files, 1)}
+        setup = self.financial_setup("return", None, "net_sales", ["spend"])
+        setup["items"][0].update(additional_revenue=[dict(SOURCE, dataset_id=2, metric_key="net_sales")],
+                                 costs=[dict(dataset_id=3, date_column="date_start", metric_key="spend"),
+                                        dict(SOURCE, dataset_id=4, metric_key="cost")])
+        def run(frames, payload):
+            return calculate(frames, definition_adapter.validate_python(dict(payload, amounts_confirmed=True)))
+        separate = run(frames, setup)
+        combined = run({1: uploaded("commerce", "sales-by-channel.csv")},
+                       self.financial_setup("return", None, "net_sales", ["spend"]))
+        self.assertEqual(separate["status"], "ready", separate)
+        self.assertEqual(len(separate["rows"]), 1)
+        self.assertEqual(len(combined["rows"]), 1)
+        actual, expected = separate["rows"][0], combined["rows"][0]
+        for field in ("revenue", "costs"):
+            self.assertAlmostEqual(actual[field], expected[field], places=2)
+        self.assertEqual(actual["return_per_dollar"], expected["return_per_dollar"])
 
     def test_finance_sales_and_customer_examples(self):
         cases = [
@@ -158,6 +218,11 @@ class PracticeExamplesTest(unittest.TestCase):
                 runner = calculate if payload["kind"] in {"return", "profit"} else calculate_growth
                 result = runner({1: uploaded(pack, filename)}, definition)
                 self.assertEqual(result["status"], "ready", result.get("rows") or result.get("next_action"))
+                if payload["kind"] == "cashflow":
+                    row = result["rows"][0]
+                    self.assertEqual([row[key] for key in ("baseline_incoming", "baseline_outgoing", "baseline",
+                                                           "incoming", "outgoing", "balance")],
+                                     [2600, 2500, 2100, 0, 3000, -1000])
 
     @staticmethod
     def financial_setup(kind, group_column, revenue, costs, revenue_basis="assigned_sales"):
@@ -211,7 +276,13 @@ class PracticeExamplesTest(unittest.TestCase):
         targets = [dict(dataset_id=1, metric_key=key, direction="at_least", value=value)
                    for key, value in (("orders", 300), ("net_sales", 9300))]
         results = assess_weekly_targets(targets, report["metrics"], {})
-        self.assertTrue(all(result["status"] in {"met", "missed"} for result in results), results)
+        self.assertEqual([r["status"] for r in results], ["met", "met"])
+        self.assertEqual([float(frames[1][1][key].tail(7).sum()) for key in ("orders", "net_sales")],
+                         [380, 11780])
+        single = definition.model_copy(update={"metrics": definition.metrics[:2]}).model_dump(mode="json")
+        report = build_report({1: frames[1]}, single)
+        self.assertEqual(report["dataset_count"], 1)
+        self.assertEqual(assess_weekly_targets(targets, report["metrics"], {}), results)
 
 
 if __name__ == "__main__":

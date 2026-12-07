@@ -84,6 +84,21 @@ influences, and it is not a guaranteed sales forecast. Prefer a limited,
 measurable test with a review date. If evidence is weak, the planner explains
 what is missing and withholds allocations rather than inventing percentages.
 
+## Why does the Budget Planner example move CAD 751.33?
+
+In the four-week CAD 8,000 workshop and partnership exercise, the gray bars
+keep the recent spending proportions but scale them to your new budget:
+CAD 3,848.07 for Workshops and CAD 4,151.93 for Partnerships. These are not
+the amounts you actually spent.
+
+The 20% limit protects against testing spending levels far outside the data.
+The recent eight-week average for Partnerships, multiplied by four, is about
+CAD 4,250.74. Its lowest allowed allocation rounds inward to CAD 3,400.60.
+The model proposes testing that amount. Compared with the gray allocation,
+CAD 4,151.93 minus CAD 3,400.60 frees CAD 751.33. Workshops receives that
+same CAD 751.33, taking it to CAD 4,599.40. Both plans still total CAD 8,000.
+The 20% is a limit, not a promise to move exactly 20% of either gray bar.
+
 ## Save plans and create decisions
 
 Only a completed, supported preview can be saved. Repeated saves of the same
