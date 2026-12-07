@@ -1,4 +1,5 @@
 import json
+import signal
 import unittest
 from datetime import timedelta
 from types import SimpleNamespace
@@ -346,7 +347,7 @@ class AnalysisJobTests(unittest.TestCase):
              patch.object(worker, "process_memory", return_value=memory), patch.object(worker.os, "killpg") as kill, \
              patch.dict("os.environ", {"ANALYSIS_JOB_MEMORY_MB": "128"}), self.assertLogs(worker.logger, level="ERROR") as logs:
             worker.supervise_job(identity, MagicMock(), "worker.py")
-        kill.assert_called_once_with(child.pid, worker.signal.SIGKILL)
+        kill.assert_called_once_with(child.pid, signal.SIGKILL)
         self.assertEqual(start.call_args.kwargs["env"]["MALLOC_ARENA_MAX"], "2")
         result = self.state(identity)
         self.assertEqual(result["status"], "failed")

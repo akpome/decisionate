@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from app.infrastructure.ingestion_jobs import lock_workspace_queue
 from app.modules.correlation.catalog import reporting_timezone
 from app.modules.correlation.service import authorize_datasets, encode, snapshot
+from app.modules.reports.history import saved_history_page
 from app.modules.reports.jobs import allowed_job, cancel_job, enqueue, job_response
 from app.modules.reports.payloads import read_payload, store_payload
 from app.modules.reports.router import database, identity, require_report_writer
@@ -28,12 +29,16 @@ def performance_job(db, job_id, user, workspace, *, for_update=False):
     return job
 
 
+def check_analysis_sources(db, analysis, user, workspace):
+    sources(db, definition_adapter.validate_json(analysis.definition), user, workspace)
+
+
 def allowed_analysis(db, analysis_id, user, workspace, *, for_update=False):
     query = db.query(PerformanceAnalysis).filter_by(id=analysis_id, workspace_id=workspace)
     analysis = (query.with_for_update() if for_update else query).first()
     if not analysis:
         raise HTTPException(404, "Saved comparison not found.")
-    sources(db, definition_adapter.validate_json(analysis.definition), user, workspace)
+    check_analysis_sources(db, analysis, user, workspace)
     return analysis
 
 
@@ -110,16 +115,10 @@ def save_preview(job_id, request, db, analysis_id=None):
 @router.get("")
 def history(request: Request, kind: Literal["return", "profit", "product_sales", "retention", "conversion", "cashflow"], offset: int = Query(0, ge=0), db=Depends(database)):
     user, workspace = identity(request)
-    records = db.query(PerformanceAnalysis).filter_by(workspace_id=workspace, kind=kind).order_by(
-        PerformanceAnalysis.created_at.desc()).offset(offset).limit(26).all()
-    result = []
-    for record in records[:25]:
-        try:
-            allowed_analysis(db, record.id, user, workspace)
-        except HTTPException:
-            continue
-        result.append({"analysis_id": record.id, "name": record.name, "created_at": record.created_at.isoformat() + "Z"})
-    return {"analyses": result, "next_offset": offset + 25 if len(records) > 25 else None}
+    query = db.query(PerformanceAnalysis).filter_by(workspace_id=workspace, kind=kind).order_by(PerformanceAnalysis.created_at.desc(), PerformanceAnalysis.id.desc())
+    records, next_offset = saved_history_page(query, offset, "analysis_id",
+        lambda record: check_analysis_sources(db, record, user, workspace))
+    return {"analyses": records, "next_offset": next_offset}
 
 
 @router.get("/{analysis_id}")

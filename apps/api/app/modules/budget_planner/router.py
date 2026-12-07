@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from app.infrastructure.ingestion_jobs import lock_workspace_queue
 from app.modules.correlation.catalog import reporting_timezone
 from app.modules.correlation.service import authorize_datasets, encode, snapshot
+from app.modules.reports.history import saved_history_page
 from app.modules.reports.jobs import allowed_job, cancel_job, enqueue, job_response
 from app.modules.reports.payloads import read_payload, store_payload
 from app.modules.reports.router import database, identity, require_report_writer
@@ -27,12 +28,15 @@ def budget_job(db, job_id, user, workspace):
     return job
 
 
+def check_plan_sources(db, plan, user, workspace):
+    sources(db, BudgetDefinition.model_validate_json(plan.definition), user, workspace)
+
+
 def allowed_plan(db, plan_id, user, workspace):
     plan = db.query(BudgetPlan).filter_by(id=plan_id, workspace_id=workspace).first()
     if not plan:
         raise HTTPException(404, "Budget plan not found")
-    definition = BudgetDefinition.model_validate_json(plan.definition)
-    sources(db, definition, user, workspace)
+    check_plan_sources(db, plan, user, workspace)
     return plan
 
 
@@ -89,15 +93,10 @@ def save(job_id: str, request: Request, db=Depends(database)):
 @router.get("")
 def plans(request: Request, offset: int = Query(0, ge=0), db=Depends(database)):
     user, workspace = identity(request)
-    rows = db.query(BudgetPlan).filter_by(workspace_id=workspace).order_by(BudgetPlan.created_at.desc()).offset(offset).limit(26).all()
-    result = []
-    for row in rows[:25]:
-        try:
-            allowed_plan(db, row.id, user, workspace)
-        except HTTPException:
-            continue
-        result.append({"plan_id": row.id, "name": row.name, "created_at": row.created_at.isoformat() + "Z"})
-    return {"plans": result, "next_offset": offset + 25 if len(rows) > 25 else None}
+    query = db.query(BudgetPlan).filter_by(workspace_id=workspace).order_by(BudgetPlan.created_at.desc(), BudgetPlan.id.desc())
+    records, next_offset = saved_history_page(query, offset, "plan_id",
+        lambda record: check_plan_sources(db, record, user, workspace))
+    return {"plans": records, "next_offset": next_offset}
 
 
 @router.get("/{plan_id}")

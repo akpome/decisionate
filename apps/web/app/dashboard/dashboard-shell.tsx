@@ -74,13 +74,10 @@ import { ThemeToggle } from "@/app/theme-toggle"
 import { ClientWorkspaceOwnership } from "@/features/settings/client-workspace-ownership"
 import { isClientWorkspaceRole } from "@/features/auth/lib/auth-workspaces"
 import { isAgencyManagedWorkspace } from "@/lib/workspace-ownership"
-import { useDecisionateText } from "@/app/use-decisionate-language"
+import { useDecisionateLanguage, useDecisionateText } from "@/app/use-decisionate-language"
 import {
-  decisionateLanguageChangedEvent,
-  getCurrentDecisionateLanguage,
   getDecisionateText,
   getLandingText,
-  getServerDecisionateLanguage,
   type DecisionateLanguage,
   type DecisionateTranslationKey,
 } from "@/lib/language"
@@ -118,26 +115,6 @@ function subscribeToMobileNavigation(onChange: () => void) {
   const media = window.matchMedia(mobileNavigationQuery)
   media.addEventListener("change", onChange)
   return () => media.removeEventListener("change", onChange)
-}
-
-function subscribeToDecisionateLanguage(
-  onLanguageChange: () => void
-) {
-  if (typeof window === "undefined") {
-    return () => {}
-  }
-
-  window.addEventListener(
-    decisionateLanguageChangedEvent,
-    onLanguageChange
-  )
-
-  return () => {
-    window.removeEventListener(
-      decisionateLanguageChangedEvent,
-      onLanguageChange
-    )
-  }
 }
 
 const dashboardNavGroups: DashboardNavGroup[] = [
@@ -362,11 +339,7 @@ export function DashboardShell({
     getClientMountSnapshot,
     getServerMountSnapshot
   )
-  const language = useSyncExternalStore(
-    subscribeToDecisionateLanguage,
-    getCurrentDecisionateLanguage,
-    getServerDecisionateLanguage
-  )
+  const language = useDecisionateLanguage()
   const text = (key: DecisionateTranslationKey) =>
     getDecisionateText(language, key)
 

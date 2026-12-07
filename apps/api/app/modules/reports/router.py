@@ -63,13 +63,16 @@ def identity(request):
     return user, get_workspace_id(request, user)
 
 
+def check_report_sources(db, definition, user, workspace):
+    authorize_datasets(db, user, workspace, [item["dataset_id"] for item in definition["metrics"]])
+
+
 def allowed_report(db, report_id, user, workspace, *, for_update=False):
     report = (db.query(BusinessReport).filter_by(id=report_id, workspace_id=workspace).with_for_update().first()
               if for_update else db.get(BusinessReport, report_id))
     if report is None or report.workspace_id != workspace:
         raise HTTPException(404, "Report not found")
-    definition = json.loads(report.definition)
-    authorize_datasets(db, user, workspace, [item["dataset_id"] for item in definition["metrics"]])
+    check_report_sources(db, json.loads(report.definition), user, workspace)
     return report
 
 
@@ -420,14 +423,15 @@ def reports(request: Request, workflow: Literal["instant", "weekly"] | None = No
         kind = "weekly" if snapshot.get("weekly_report") or report.id in weekly_ids else "instant"
         if workflow and kind != workflow:
             continue
-        report_type = "impact" if json.loads(report.definition).get("impact") else "metrics"
+        definition = json.loads(report.definition)
+        report_type = "impact" if definition.get("impact") else "metrics"
         if analysis_type and report_type != analysis_type:
             continue
         history_kind = snapshot.get("weekly_history_kind")
         if workflow == "weekly" and (history_kind == "evidence" or history_kind == "delivery" and snapshot.get("delivery_status") != "sent"):
             continue
         try:
-            allowed_report(db, report.id, user, workspace)
+            check_report_sources(db, definition, user, workspace)
         except HTTPException:
             continue
         result.append({"report_id": report.id, "name": report.name, "workflow": kind, "created_at": report.created_at.isoformat() + "Z",

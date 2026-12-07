@@ -9,7 +9,7 @@ const web = fileURLToPath(new URL("../../", import.meta.url))
 async function decisionPageBundle() {
   const unexpectedCommands = [
     "archiveDecision", "deleteDecision", "getDecisionOutcomeAnalysis", "measureDecisionOutcome", "restoreDecision",
-    "updateDecisionOverview", "updateDecisionNotes", "updateDecisionOutcome", "updateDecisionLearning", "updateDecisionAssignee",
+    "updateDecisionNotes", "updateDecisionLearning", "updateDecisionAssignee",
   ]
   const stubs = {
     "@clerk/nextjs": 'export const useUser = () => ({ user: { id: "owner" } })',
@@ -41,6 +41,7 @@ async function decisionPageBundle() {
           headers: { "Content-Type": "application/json", "X-User-Id": userId, "X-Workspace-Id": workspaceId },
         })
       }
+      export const updateDecisionOverview = updateDecisionDetails, updateDecisionOutcome = updateDecisionDetails
       ${unexpectedCommands.map(name => `export const ${name} = () => { throw Error("Unexpected command: ${name}") }`).join("\n")}`,
   }
   const { outputFiles } = await build({
@@ -82,7 +83,8 @@ test("a decision can be opened, edited, saved and reopened without overwriting i
         const payload = request.postDataJSON()
         writes.push({ payload, workspace: request.headers()["x-workspace-id"] })
         record = { ...record, ...payload }
-        timeline.unshift({ id: 1, decision_id: 7, message: "Decision details updated", activity_type: "details", created_at: "2026-11-30T12:00:00Z" })
+        const overview = "priority" in payload
+        timeline.unshift({ id: writes.length, decision_id: 7, message: overview ? "Decision overview updated" : "Decision details updated", activity_type: overview ? "overview" : "details", created_at: "2026-11-30T12:00:00Z" })
       }
       return route.fulfill({ json: record })
     })
@@ -102,10 +104,23 @@ test("a decision can be opened, edited, saved and reopened without overwriting i
     await page.getByText("Decision details updated", { exact: true }).waitFor()
     assert.deepEqual(writes, [{ workspace: "workspace", payload: { action: "Open at eight on weekdays", planned_start_date: "2026-12-07" } }])
 
+    const expected = page.getByLabel("Expected outcome", { exact: true })
+    const priority = page.getByLabel("Decision priority", { exact: true })
+    await expected.fill("Ten more morning orders")
+    await priority.selectOption("high")
+    await page.getByRole("button", { name: "Save Overview", exact: true }).click()
+    await page.waitForFunction(() => [...document.querySelectorAll("button")].some(b => b.textContent.includes("Save Overview") && b.disabled))
+    assert.deepEqual(writes.at(-1).payload, { priority: "high" })
+    assert.equal(await expected.inputValue(), "Ten more morning orders")
+    assert.equal(record.expected_outcome, "More morning orders")
+
     await page.reload()
     assert.equal(await action.inputValue(), "Open at eight on weekdays")
     assert.equal(await page.getByLabel("Planned start", { exact: true }).inputValue(), "2026-12-07")
     assert.equal(await notes.inputValue(), "Keep the same prices during the test.")
+    assert.equal(await priority.inputValue(), "high")
+    assert.equal(await expected.inputValue(), "More morning orders")
+    await page.getByText("Decision overview updated", { exact: true }).waitFor()
     await page.getByText("Decision details updated", { exact: true }).waitFor()
     assert.deepEqual(errors, [])
   } finally {

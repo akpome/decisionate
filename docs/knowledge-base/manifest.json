@@ -241,7 +241,8 @@
         "apps/web/features/performance/growth-results.tsx",
         "apps/web/features/performance/linked-analysis-setup.tsx",
         "apps/web/features/performance/product-sales-results.tsx",
-        "apps/web/features/reports/analysis-tools.tsx"
+        "apps/web/features/reports/analysis-tools.tsx",
+        "apps/api/app/modules/reports/history.py"
       ],
       "related": [
         "budget-planner",
@@ -467,7 +468,8 @@
         "apps/api/app/modules/budget_planner/router.py",
         "apps/web/features/budget-planner/budget-planner.tsx",
         "apps/web/features/budget-planner/types.ts",
-        "apps/web/features/budget-planner/source-picker.tsx"
+        "apps/web/features/budget-planner/source-picker.tsx",
+        "apps/api/app/modules/reports/history.py"
       ],
       "related": [
         "metric-selection",
@@ -1168,7 +1170,9 @@
         "apps/web/app/dashboard/help/page.tsx",
         "apps/web/tests/dashboard-periods.test.mjs",
         "apps/web/tests/dashboard-analysis-removal.test.mjs",
-        "apps/web/app/dashboard/dashboards/page.tsx"
+        "apps/web/app/dashboard/dashboards/page.tsx",
+        "apps/web/features/dashboard/lib/period-rows.ts",
+        "apps/web/features/dashboard/components/target-gauge.tsx"
       ],
       "related": [
         "dimension-filters",
@@ -1867,7 +1871,9 @@
         "apps/web/features/decisions/components/decision-review-checklist.tsx",
         "apps/web/features/decisions/components/decision-timeline.tsx",
         "docs/CROSS_DATASET_REPORTS.md",
-        "apps/web/app/dashboard/action-needed/page.tsx"
+        "apps/web/app/dashboard/action-needed/page.tsx",
+        "apps/web/features/decisions/lib/decision-section-fields.ts",
+        "apps/web/features/decisions/lib/use-decision-section.ts"
       ],
       "related": [
         "reports-read-save",
@@ -2004,7 +2010,9 @@
         "apps/web/app/share/report/page.tsx",
         "apps/api/app/modules/decisions/router.py",
         "apps/web/app/dashboard/help/page.tsx",
-        "apps/api/app/modules/alerts/email_delivery.py"
+        "apps/api/app/modules/alerts/email_delivery.py",
+        "apps/api/app/modules/datasets/services/dashboard_sharing.py",
+        "apps/web/features/dashboard/lib/period-rows.ts"
       ],
       "related": [
         "dashboards",

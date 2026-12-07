@@ -2,6 +2,8 @@
 
 FastAPI backend for Decisionate.
 
+See [Maintaining shared workflows](../../docs/maintaining-workflows.md) before changing dashboard sharing or saved analysis history.
+
 ## Local Setup
 
 Copy the example environment file and adjust values if needed:

@@ -242,25 +242,21 @@ export function finalizeSummaryAggregation(
   return state.sum
 }
 
-export function aggregateSummaryAwareValues(
-  rows: SummaryAggregationRow[],
-  metric: string,
-  aggregationType: SummaryAggregationType
-) {
+/** Combine underlying counts and sums before computing an average. A group of
+ * two records must not carry the same weight as one with two hundred records. */
+export function metricSummary(rows: SummaryAggregationRow[], metric: string) {
   let state: SummaryAggregationState | undefined
-
-  rows.forEach(row => {
+  for (const row of rows) {
     const next = getSummaryAggregationState(row, metric)
+    if (next) state = mergeSummaryAggregationState(state, next)
+  }
+  return state
+}
 
-    if (next) {
-      state = mergeSummaryAggregationState(state, next)
-    }
-  })
-
-  return finalizeSummaryAggregation(
-    state,
-    aggregationType
-  )
+export function aggregateSummaryAwareValues(
+  rows: SummaryAggregationRow[], metric: string, aggregationType: SummaryAggregationType,
+) {
+  return finalizeSummaryAggregation(metricSummary(rows, metric), aggregationType)
 }
 
 export function getHistoricalDimensionWarning(

@@ -1,4 +1,5 @@
 import asyncio
+import signal
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -173,6 +174,20 @@ class RequestAndWorkerLimitsTests(unittest.IsolatedAsyncioTestCase):
             ingestion_worker, "fail_interrupted_jobs",
         ) as fail, patch.object(ingestion_worker, "cleanup_terminal_file_jobs"):
             ingestion_worker.supervise_job(1, Mock(), "worker.py")
-        kill.assert_called_once_with(123, ingestion_worker.signal.SIGKILL)
+        kill.assert_called_once_with(123, signal.SIGKILL)
         child.wait.assert_called_once()
         self.assertIn("memory limit", fail.call_args.args[1])
+
+    def test_exited_child_does_not_skip_import_cleanup(self):
+        child = Mock(pid=123, **{"poll.return_value": None})
+        with patch.object(ingestion_worker.subprocess, "Popen", return_value=child), \
+             patch.object(ingestion_worker, "ingestion_memory_budget_bytes", return_value=100), \
+             patch.object(ingestion_worker, "process_memory", return_value={"rss_bytes": 101}), \
+             patch.object(ingestion_worker.os, "killpg", side_effect=ProcessLookupError), \
+             patch.object(ingestion_worker, "record_heartbeat"), \
+             patch.object(ingestion_worker, "fail_interrupted_jobs") as fail, \
+             patch.object(ingestion_worker, "cleanup_terminal_file_jobs") as cleanup:
+            ingestion_worker.supervise_job(1, Mock(), "worker.py")
+        child.wait.assert_called_once()
+        fail.assert_called_once()
+        cleanup.assert_called_once()

@@ -88,7 +88,8 @@ def revoke_links(db, *, dataset_id=None, report_id=None, dashboard=None, dataset
 
 
 def authorize_target(db, auth, *, kind, dataset_id=None, report_id=None, dashboard=None):
-    from app.modules.datasets.router import clean_dashboard_share_key, load_dataset, verify_dataset_owner
+    from app.modules.datasets.router import load_dataset, verify_dataset_owner
+    from app.modules.datasets.services.dashboard_sharing import clean_dashboard_share_key
     from app.modules.reports.router import allowed_report
     if kind not in {"dashboard", "report"}:
         raise HTTPException(422, "Choose dashboards or reports.")

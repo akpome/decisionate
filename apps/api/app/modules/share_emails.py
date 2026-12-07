@@ -124,7 +124,8 @@ def send_share_email(db, auth, payload, key, request):
     require_workspace_active(auth.workspace_id, db)
     # Authorize again on replays; an old request key must never bypass revoked access.
     if payload.kind == "dashboard":
-        from app.modules.datasets.router import load_dataset, verify_dataset_owner, clean_dashboard_share_key
+        from app.modules.datasets.router import load_dataset, verify_dataset_owner
+        from app.modules.datasets.services.dashboard_sharing import clean_dashboard_share_key
         target = load_dataset(db, payload.dataset_id)
         verify_dataset_owner(target, auth.user_id, auth.workspace_id)
         dashboard = clean_dashboard_share_key(payload.dashboard)

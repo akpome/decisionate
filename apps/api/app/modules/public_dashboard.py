@@ -9,7 +9,7 @@ from fastapi import HTTPException
 from fastapi import Response
 from app.security.workspace_rows import workspace_rows
 from app.db.database import SessionLocal
-from app.db.models import DashboardShare
+from app.modules.datasets.services.dashboard_sharing import find_dashboard_share
 from app.db.models import DatasetJoinCache
 from app.db.models import Organization
 from app.modules.decisions.models import Decision
@@ -437,21 +437,6 @@ def clean_public_dashboard_key(
         raise_shared_dashboard_not_found()
 
     return clean_value
-
-
-def find_dashboard_share(
-    db,
-    dataset_id: int,
-    dashboard_key: str,
-):
-    return (
-        db.query(DashboardShare)
-        .filter(
-            DashboardShare.dataset_id == dataset_id,
-            DashboardShare.dashboard_key == dashboard_key,
-        )
-        .first()
-    )
 
 
 def raise_shared_dashboard_not_found():

@@ -16,7 +16,6 @@ from datetime import date
 from datetime import datetime
 from datetime import timedelta
 from pathlib import Path
-from secrets import token_urlsafe
 from typing import Literal
 from urllib.error import HTTPError
 from urllib.error import URLError
@@ -37,7 +36,6 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 
 from sqlalchemy import and_, func, or_
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, load_only
 
 from app.db.database import SessionLocal
@@ -166,9 +164,11 @@ from app.modules.datasets.services.ownership import (
     verify_dataset_owner,
 )
 from app.security.workspace_rows import workspace_rows
-from app.modules.organizations.router import (
-    DEFAULT_SELECTED_DASHBOARD,
-    VALID_SELECTED_DASHBOARDS,
+from app.modules.organizations.router import DEFAULT_SELECTED_DASHBOARD
+from app.modules.datasets.services.dashboard_sharing import (
+    build_dashboard_share_result, build_dashboard_share_status, build_dataset_share_result,
+    build_dataset_share_status, clean_dashboard_share_key, ensure_dashboard_share_token,
+    ensure_dataset_share_token, find_dashboard_share, get_workspace_share_counts,
 )
 from app.modules.datasets.services.analytics_storage import (
     build_dataset_analytics_manifest,
@@ -3501,180 +3501,6 @@ def enqueue_file_ingestion_job(
     if not durable_ingestion_enabled():
         background_tasks.add_task(run_file_ingestion_job, job_id)
     return job_id
-
-
-def generate_share_token():
-    return token_urlsafe(32)
-
-
-def build_dataset_share_result(dataset):
-    return {
-        "dataset_id": dataset.id,
-        "share_token": dataset.share_token,
-        "share_enabled": bool(dataset.share_token),
-    }
-
-
-def clean_dashboard_share_key(
-    dashboard: str | None,
-):
-    clean_value = str(
-        dashboard or DEFAULT_SELECTED_DASHBOARD
-    ).strip()
-
-    if clean_value not in VALID_SELECTED_DASHBOARDS:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid dashboard selection",
-        )
-
-    return clean_value
-
-
-def build_dashboard_share_result(
-    dataset,
-    dashboard_key: str,
-    dashboard_share: DashboardShare | None,
-):
-    return {
-        "dataset_id": dataset.id,
-        "dashboard": dashboard_key,
-        "share_token": (
-            dashboard_share.share_token
-            if dashboard_share
-            else None
-        ),
-        "share_enabled": bool(dashboard_share),
-    }
-
-
-def build_dashboard_share_status(
-    dataset,
-    dashboard_key: str,
-    dashboard_share: DashboardShare | None,
-):
-    return {
-        "dataset_id": dataset.id,
-        "dashboard": dashboard_key,
-        "share_enabled": bool(dashboard_share or dashboard_key == DEFAULT_SELECTED_DASHBOARD and dataset.share_token),
-    }
-
-
-def get_workspace_share_counts(
-    db,
-    datasets,
-):
-    dataset_ids = [
-        dataset.id
-        for dataset in datasets
-    ]
-    legacy_shares = sum(
-        1
-        for dataset in datasets
-        if dataset.share_token
-    )
-    dashboard_shares = 0
-
-    if dataset_ids:
-        dashboard_shares = (
-            db.query(DashboardShare)
-            .filter(
-                DashboardShare.dataset_id.in_(
-                    dataset_ids
-                )
-            )
-            .count()
-        )
-        from app.modules.sharing_links import active_link_count
-        dashboard_shares += active_link_count(db, dataset_ids=dataset_ids)
-
-    return {
-        "dataset_ids": dataset_ids,
-        "legacy_shares": legacy_shares,
-        "dashboard_shares": dashboard_shares,
-        "shares_active": legacy_shares + dashboard_shares,
-    }
-
-
-def find_dashboard_share(
-    db,
-    dataset_id: int,
-    dashboard_key: str,
-):
-    return (
-        db.query(DashboardShare)
-        .filter(
-            DashboardShare.dataset_id == dataset_id,
-            DashboardShare.dashboard_key == dashboard_key,
-        )
-        .first()
-    )
-
-
-def build_dataset_share_status(dataset):
-    return {
-        "dataset_id": dataset.id,
-        "share_enabled": bool(dataset.share_token),
-    }
-
-
-def ensure_dataset_share_token(
-    db,
-    dataset,
-):
-    if dataset.share_token:
-        return
-
-    for _ in range(3):
-        dataset.share_token = generate_share_token()
-
-        try:
-            db.commit()
-            db.refresh(dataset)
-            return
-        except IntegrityError:
-            db.rollback()
-            dataset.share_token = None
-
-    raise HTTPException(
-        status_code=500,
-        detail="Unable to create share link",
-    )
-
-
-def ensure_dashboard_share_token(
-    db,
-    dataset,
-    dashboard_key: str,
-):
-    dashboard_share = find_dashboard_share(
-        db,
-        dataset.id,
-        dashboard_key,
-    )
-
-    if dashboard_share:
-        return dashboard_share
-
-    for _ in range(3):
-        dashboard_share = DashboardShare(
-            dataset_id=dataset.id,
-            dashboard_key=dashboard_key,
-            share_token=generate_share_token(),
-        )
-        db.add(dashboard_share)
-
-        try:
-            db.commit()
-            db.refresh(dashboard_share)
-            return dashboard_share
-        except IntegrityError:
-            db.rollback()
-
-    raise HTTPException(
-        status_code=500,
-        detail="Unable to create share link",
-    )
 
 
 @router.post("/")

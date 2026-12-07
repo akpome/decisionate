@@ -7,7 +7,6 @@ An interrupted job is failed, not silently retried after partial writes.
 
 import logging
 import os
-import signal
 import subprocess
 import sys
 import time
@@ -18,7 +17,7 @@ from sqlalchemy import text
 
 from app.db.database import SessionLocal, engine
 from app.db.models import DataIngestionJob, DatasetAnalysis, IngestionWorkerHeartbeat, utc_now
-from app.infrastructure.analysis_resources import child_environment, process_memory
+from app.infrastructure.analysis_resources import child_environment, process_memory, stop_and_reap_child
 from app.infrastructure.ingestion_jobs import cleanup_ingestion_staging
 from app.infrastructure.ingestion_limits import MIB
 
@@ -185,9 +184,7 @@ def supervise_job(job_id, lock_connection, script):
         failure_reason = str(error)
         raise
     finally:
-        if child.poll() is None:
-            os.killpg(child.pid, signal.SIGKILL)
-        child.wait()
+        stop_and_reap_child(child)
         fail_interrupted_jobs(job_id, failure_reason)
         cleanup_terminal_file_jobs()
 

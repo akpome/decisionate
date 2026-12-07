@@ -1,6 +1,7 @@
-"""Keep native reservations separate from the analysis child's resident memory."""
+"""Process limits and lifecycle shared by the analysis and ingestion supervisors."""
 
 import os
+import signal
 from pathlib import Path
 
 
@@ -14,6 +15,22 @@ NATIVE_ENVIRONMENT = {
 def child_environment():
     # Allocator settings must be present before exec, not after libc starts.
     return {**os.environ, **NATIVE_ENVIRONMENT}
+
+
+def stop_and_reap_child(child):
+    """Reap a worker started with start_new_session=True and return its exit code.
+
+    On interruption, signal the whole process group so child tasks do not keep
+    working after the supervisor releases its queue lock. A child can finish
+    between poll and killpg; still wait for it and let the caller record the
+    outcome. Only the caller knows whether retrying a partial job is safe.
+    """
+    if child.poll() is None:
+        try:
+            os.killpg(child.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    return child.wait()
 
 
 def memory_budget_bytes():

@@ -16,6 +16,7 @@ from app.db.models import DataSourceConnection
 from app.db.models import Dataset
 from app.db.models import OAuthConnectionState
 from app.db.models import OAuthCredential
+from app.modules.datasets.services.dashboard_sharing import generate_share_token
 from app.modules.datasets.router import (
     CONNECTOR_ADDED_KEY,
     build_dataset_upload_path,
@@ -31,7 +32,6 @@ from app.modules.datasets.router import (
     create_source_connection,
     delete_source_connection,
     ensure_dataset_share_token,
-    generate_share_token,
     get_dataset_upload_dir,
     has_source_connection_config,
     get_source_connection_config_status,
@@ -2617,7 +2617,7 @@ class DatasetSharingTests(unittest.TestCase):
         )
 
         with patch(
-            "app.modules.datasets.router.generate_share_token",
+            "app.modules.datasets.services.dashboard_sharing.generate_share_token",
             side_effect=[
                 "duplicate-token",
                 "fresh-token",
@@ -2654,7 +2654,7 @@ class DatasetSharingTests(unittest.TestCase):
         )
 
         with patch(
-            "app.modules.datasets.router.generate_share_token",
+            "app.modules.datasets.services.dashboard_sharing.generate_share_token",
             side_effect=[
                 "duplicate-1",
                 "duplicate-2",

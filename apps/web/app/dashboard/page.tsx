@@ -76,13 +76,13 @@ import {
 import {
   dashboardChartPalette,
 } from "@/features/dashboard/lib/chart-palette"
+import { TargetGaugeDisplay } from "@/features/dashboard/components/target-gauge"
+import { aggregateRowsByDate, filterRowsByDateRange } from "@/features/dashboard/lib/period-rows"
 import {
   finalizeSummaryAggregation,
   getHistoricalDimensionWarning,
-  getSummaryAggregationState,
   isInternalSummaryColumn,
-  mergeSummaryAggregationState,
-  type SummaryAggregationState,
+  metricSummary,
 } from "@/features/dashboard/lib/summary-aggregation"
 
 import {
@@ -1967,11 +1967,7 @@ export default function DashboardPage() {
 
   const rows = useMemo(
     () =>
-      filterRowsByDateRange(
-        allRows,
-        xKey,
-        dateRange
-      ),
+      filterRowsByDateRange(allRows, xKey, dateRange, getRowPeriodStartDate),
     [
       allRows,
       dateRange,
@@ -4875,156 +4871,9 @@ function TargetGauge({
   actualValue: number
   targetValue: number
 }) {
-  const clampedValue =
-    Math.min(Math.max(value, 0), 100)
-
-  const angle =
-    -90 + (clampedValue / 100) * 180
-
-  const status =
-    getTargetStatus(
-      actualValue,
-      targetValue
-    )
-
-  return (
-    <div className="mx-auto w-52">
-      <div className="relative h-32 w-52">
-        <svg
-          viewBox="0 0 220 135"
-          className="h-full w-full"
-        >
-          {[
-            "#ef4444",
-            "#fb923c",
-            "#f97316",
-            "#facc15",
-            "#84cc16",
-            "var(--decisionate-brand-accent)",
-            "var(--decisionate-brand-accent-text)",
-          ].map((color, index) => {
-            const start =
-              -180 + index * (180 / 7)
-
-            const end =
-              -180 +
-              (index + 1) * (180 / 7) -
-              3
-
-            return (
-              <GaugeSegment
-                key={color}
-                startAngle={start}
-                endAngle={end}
-                color={color}
-              />
-            )
-          })}
-
-          <g
-            transform={`rotate(${angle} 110 112)`}
-          >
-            <path
-              d="M110 112 L104 48 Q110 30 116 48 Z"
-              fill="var(--decisionate-brand-primary)"
-            />
-
-            <circle
-              cx="110"
-              cy="112"
-              r="10"
-              fill="var(--decisionate-brand-primary)"
-            />
-          </g>
-        </svg>
-      </div>
-
-      <div className="-mt-2 text-center">
-        <p className="text-3xl font-bold text-gray-900">
-          {value}%
-        </p>
-
-        <p
-          className={`text-xs font-medium ${status.className}`}
-        >
-          {status.text}
-        </p>
-      </div>
-    </div>
-  )
-}
-
-function GaugeSegment({
-  startAngle,
-  endAngle,
-  color,
-}: {
-  startAngle: number
-  endAngle: number
-  color: string
-}) {
-  const centerX = 110
-  const centerY = 112
-  const radius = 82
-
-  const start =
-    polarToCartesian(
-      centerX,
-      centerY,
-      radius,
-      endAngle
-    )
-
-  const end =
-    polarToCartesian(
-      centerX,
-      centerY,
-      radius,
-      startAngle
-    )
-
-  const d = [
-    "M",
-    start.x,
-    start.y,
-    "A",
-    radius,
-    radius,
-    0,
-    0,
-    0,
-    end.x,
-    end.y,
-  ].join(" ")
-
-  return (
-    <path
-      d={d}
-      fill="none"
-      stroke={color}
-      strokeWidth="24"
-      strokeLinecap="round"
-    />
-  )
-}
-
-function polarToCartesian(
-  centerX: number,
-  centerY: number,
-  radius: number,
-  angleInDegrees: number
-) {
-  const angleInRadians =
-    (angleInDegrees * Math.PI) / 180
-
-  return {
-    x:
-      centerX +
-      radius * Math.cos(angleInRadians),
-    y:
-      centerY +
-      radius * Math.sin(angleInRadians),
-  }
+  const status = getTargetStatus(actualValue, targetValue)
+  return <TargetGaugeDisplay value={value} status={status}
+    label={`Target progress ${value} percent. ${status.text}. Current value ${formatNumber(actualValue)}; target ${formatNumber(targetValue)}.`} />
 }
 
 function CompactSelect({
@@ -5837,168 +5686,6 @@ function waitForNextFrame() {
   })
 }
 
-function filterRowsByDateRange(
-  rows: DashboardRow[],
-  xKey: string,
-  range: DashboardDateRange
-) {
-  if (rows.length === 0) return []
-
-  const normalizedRows =
-    rows.map((row, index) => ({
-      ...row,
-      __periodDate:
-        getRowPeriodStartDate(
-          row,
-          xKey,
-          index
-        ),
-    }))
-
-  const firstDate = new Date(`${range.start}T00:00:00`)
-  const periodEnd = new Date(`${range.end}T00:00:00`)
-  periodEnd.setDate(periodEnd.getDate() + 1)
-
-  return normalizedRows.filter((row) => {
-    return (
-      row.__periodDate >= firstDate &&
-      row.__periodDate < periodEnd
-    )
-  })
-}
-
-function aggregateRowsByDate(
-  rows: DashboardRow[],
-  xKey: string,
-  aggregation: MetricAggregation,
-  metricColumns: string[],
-  aggregationType: ValueAggregation
-) {
-  const buckets = new Map<
-    string,
-    {
-      date: Date
-      values: Record<string, SummaryAggregationState>
-    }
-  >()
-
-  rows.forEach((row, index) => {
-    const rowDate =
-      row.__periodDate instanceof Date
-        ? row.__periodDate
-        : getRowPeriodStartDate(
-            row,
-            xKey,
-            index
-          )
-    const bucketDate =
-      getAggregationBucketDate(
-        rowDate,
-        aggregation
-      )
-    const bucketKey = formatDateKey(bucketDate)
-    const bucket =
-      buckets.get(bucketKey) ?? {
-        date: bucketDate,
-        values: {},
-    }
-
-    metricColumns.forEach(metric => {
-      const state = getSummaryAggregationState(
-        row,
-        metric
-      )
-
-      if (state) {
-        bucket.values[metric] =
-          mergeSummaryAggregationState(
-            bucket.values[metric],
-            state
-          )
-      }
-    })
-
-    buckets.set(bucketKey, bucket)
-  })
-
-  return Array.from(buckets.values())
-    .sort((first, second) =>
-      first.date.getTime() - second.date.getTime()
-    )
-    .map(bucket => ({
-      [xKey]: formatAggregationLabel(
-        bucket.date,
-        aggregation
-      ),
-      ...Object.fromEntries(
-        metricColumns.map(metric => [
-          metric,
-          finalizeSummaryAggregation(
-            bucket.values[metric],
-            aggregationType
-          ),
-        ])
-      ),
-    }))
-}
-
-function getAggregationBucketDate(
-  value: Date,
-  aggregation: MetricAggregation
-) {
-  const date = new Date(
-    value.getFullYear(),
-    value.getMonth(),
-    value.getDate()
-  )
-
-  if (aggregation === "monthly") {
-    date.setDate(1)
-    return date
-  }
-
-  if (aggregation === "quarterly") {
-    date.setDate(1)
-    date.setMonth(
-      Math.floor(date.getMonth() / 3) * 3
-    )
-    return date
-  }
-
-  if (aggregation === "weekly") {
-    const daysFromMonday =
-      (date.getDay() + 6) % 7
-    date.setDate(
-      date.getDate() - daysFromMonday
-    )
-  }
-
-  return date
-}
-
-function formatDateKey(value: Date) {
-  return [
-    value.getFullYear(),
-    String(value.getMonth() + 1).padStart(2, "0"),
-    String(value.getDate()).padStart(2, "0"),
-  ].join("-")
-}
-
-function formatAggregationLabel(
-  value: Date,
-  aggregation: MetricAggregation
-) {
-  const dateKey = formatDateKey(value)
-
-  return aggregation === "weekly"
-    ? `Week of ${dateKey}`
-    : aggregation === "quarterly"
-      ? `${value.getFullYear()} Q${Math.floor(value.getMonth() / 3) + 1}`
-    : aggregation === "monthly"
-      ? dateKey.slice(0, 7)
-      : dateKey
-}
-
 function getRowPeriodStartDate(
   row: DashboardRow,
   xKey: string,
@@ -6098,20 +5785,7 @@ function getDashboardPeriodMetrics(
   aggregationType: ValueAggregation
 ) {
   return metrics.map(metric => {
-    let state: SummaryAggregationState | undefined
-    rows.forEach(row => {
-      const next = getSummaryAggregationState(
-        row,
-        metric.column
-      )
-
-      if (next) {
-        state = mergeSummaryAggregationState(
-          state,
-          next
-        )
-      }
-    })
+    const state = metricSummary(rows, metric.column)
     const total = state
       ? finalizeSummaryAggregation(
         state,

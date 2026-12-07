@@ -4,6 +4,7 @@ from datetime import timedelta
 import json
 import hashlib
 import hmac
+import signal
 from pathlib import Path
 import tempfile
 import threading
@@ -249,7 +250,7 @@ class ProductionQueueTests(unittest.TestCase):
         ) as fail, patch.object(ingestion_worker, "cleanup_terminal_file_jobs"):
             with self.assertRaises(TimeoutError):
                 ingestion_worker.supervise_job(1, Mock(), "worker.py")
-        kill.assert_called_once_with(123, ingestion_worker.signal.SIGKILL)
+        kill.assert_called_once_with(123, signal.SIGKILL)
         child.wait.assert_called_once()
         self.assertIn("deadline", fail.call_args.args[1])
 

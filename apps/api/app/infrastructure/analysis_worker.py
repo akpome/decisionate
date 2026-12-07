@@ -5,7 +5,6 @@ from contextlib import ExitStack
 import json
 import logging
 import os
-import signal
 import subprocess
 import sys
 import time
@@ -18,7 +17,7 @@ from app.db.models import IngestionWorkerHeartbeat, WeeklyReportPreference, utc_
 from app.modules.reports.job_constants import ACTIVE, WORKER_NAME
 from app.modules.reports.models import ReportAnalysisJob
 from app.modules.reports.payloads import store_payload
-from app.infrastructure.analysis_resources import child_environment, memory_budget_bytes, process_memory
+from app.infrastructure.analysis_resources import child_environment, memory_budget_bytes, process_memory, stop_and_reap_child
 from app.modules.applications import workspace_application_scope
 
 
@@ -335,12 +334,7 @@ def supervise_job(identity, connection, script, *, decision_review=False):
                 break
             time.sleep(1)
     finally:
-        if child.poll() is None:
-            try:
-                os.killpg(child.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-        returncode = child.wait()
+        returncode = stop_and_reap_child(child)
         if decision_review:
             if returncode != 0:
                 logger.warning("Decision review interrupted: decision_id=%s returncode=%s", identity, returncode)

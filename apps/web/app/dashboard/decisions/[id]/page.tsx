@@ -1,5 +1,7 @@
 "use client"
 import { MetricReviewSummary, readMetricReview } from "@/features/decisions/components/metric-review"
+import { useDecisionSection } from "@/features/decisions/lib/use-decision-section"
+import { overviewFields, outcomeFields } from "@/features/decisions/lib/decision-section-fields"
 import { actualCashLabel, isCombinedOutcome } from "@/features/performance/decision-outcomes"
 
 import {
@@ -67,9 +69,6 @@ import {
   decisionCategoryOptions,
   decisionConfidenceOptions,
   detailsDecisionActivity,
-  defaultDecisionCategory,
-  defaultDecisionPriority,
-  defaultDecisionStatus,
   decisionOutcomeStatusOptions,
   decisionPriorityOptions,
   decisionStatusOptions,
@@ -287,28 +286,10 @@ export default function DecisionPage() {
   const [metricLoadRetryKey, setMetricLoadRetryKey] =
     useState(0)
 
-  const [status, setStatus] =
-    useState<DecisionStatus>(defaultDecisionStatus)
-  const [originalStatus, setOriginalStatus] =
-    useState<DecisionStatus>(defaultDecisionStatus)
-
-  const [priority, setPriority] =
-    useState<DecisionPriority>(defaultDecisionPriority)
-  const [originalPriority, setOriginalPriority] =
-    useState<DecisionPriority>(defaultDecisionPriority)
-
-  const [category, setCategory] =
-    useState<DecisionCategory>(defaultDecisionCategory)
-  const [originalCategory, setOriginalCategory] =
-    useState<DecisionCategory>(defaultDecisionCategory)
-
-  const [confidenceScore, setConfidenceScore] =
-    useState<DecisionConfidenceFormValue>("")
-  const [originalConfidenceScore, setOriginalConfidenceScore] =
-    useState<DecisionConfidenceFormValue>("")
-
-  const [reviewDate, setReviewDate] = useState("")
-  const [originalReviewDate, setOriginalReviewDate] = useState("")
+  const {
+    draft: { status, priority, category, confidenceScore, reviewDate },
+    saved: savedOverview, edit: editOverview, accept: syncOverviewFormFromDecision,
+  } = useDecisionSection(overviewFields)
 
   const [overviewSaved, setOverviewSaved] = useState(false)
 
@@ -316,16 +297,10 @@ export default function DecisionPage() {
   const [originalNotes, setOriginalNotes] = useState("")
   const [noteSaved, setNoteSaved] = useState(false)
 
-  const [expectedOutcome, setExpectedOutcome] = useState("")
-  const [originalExpectedOutcome, setOriginalExpectedOutcome] = useState("")
-
-  const [actualOutcome, setActualOutcome] = useState("")
-  const [originalActualOutcome, setOriginalActualOutcome] = useState("")
-
-  const [outcomeStatus, setOutcomeStatus] =
-    useState<DecisionOutcomeStatusFormValue>("")
-  const [originalOutcomeStatus, setOriginalOutcomeStatus] =
-    useState<DecisionOutcomeStatusFormValue>("")
+  const {
+    draft: { expectedOutcome, actualOutcome, outcomeStatus },
+    saved: savedOutcome, edit: editOutcome, accept: syncOutcomeFormFromDecision,
+  } = useDecisionSection(outcomeFields)
 
   const [assignee, setAssignee] = useState("")
   const [originalAssignee, setOriginalAssignee] = useState("")
@@ -578,6 +553,8 @@ export default function DecisionPage() {
       activeTimelineDecisionId.current = null
     }
   }, [
+    syncOverviewFormFromDecision,
+    syncOutcomeFormFromDecision,
     loadRetryKey,
     metricLoadRetryKey,
     evidenceSelection,
@@ -813,31 +790,6 @@ export default function DecisionPage() {
   }
 
   /* =========================
-     Decision Overview Form Sync Helper For Save Archive And Restore Responses
-  ========================= */
-
-  function syncOverviewFormFromDecision(
-    nextDecision: DecisionRecord
-  ) {
-    setStatus(nextDecision.status ?? defaultDecisionStatus)
-    setOriginalStatus(nextDecision.status ?? defaultDecisionStatus)
-    setPriority(nextDecision.priority ?? defaultDecisionPriority)
-    setOriginalPriority(nextDecision.priority ?? defaultDecisionPriority)
-    setCategory(nextDecision.category ?? defaultDecisionCategory)
-    setOriginalCategory(nextDecision.category ?? defaultDecisionCategory)
-    setConfidenceScore(nextDecision.confidence_score ?? "")
-    setOriginalConfidenceScore(nextDecision.confidence_score ?? "")
-
-    const nextReviewDate =
-      nextDecision.review_date
-        ? nextDecision.review_date.split("T")[0]
-        : ""
-
-    setReviewDate(nextReviewDate)
-    setOriginalReviewDate(nextReviewDate)
-  }
-
-  /* =========================
      Decision Details Form Sync Helper For Load And Save Responses
   ========================= */
 
@@ -856,21 +808,6 @@ export default function DecisionPage() {
     setOriginalMetricColumn(nextDecision.metric_column ?? "")
     setOutcomeDatasetId(nextDecision.outcome_dataset_id ?? null)
     setOriginalOutcomeDatasetId(nextDecision.outcome_dataset_id ?? null)
-  }
-
-  /* =========================
-     Decision Outcome Form Sync Helper For Load And Save Responses
-  ========================= */
-
-  function syncOutcomeFormFromDecision(
-    nextDecision: DecisionRecord
-  ) {
-    setExpectedOutcome(nextDecision.expected_outcome ?? "")
-    setOriginalExpectedOutcome(nextDecision.expected_outcome ?? "")
-    setActualOutcome(nextDecision.actual_outcome ?? "")
-    setOriginalActualOutcome(nextDecision.actual_outcome ?? "")
-    setOutcomeStatus(nextDecision.outcome_status ?? "")
-    setOriginalOutcomeStatus(nextDecision.outcome_status ?? "")
   }
 
   /* =========================
@@ -896,19 +833,19 @@ export default function DecisionPage() {
   }
 
   const statusChanged =
-    status !== originalStatus
+    status !== savedOverview.status
 
   const priorityChanged =
-    priority !== originalPriority
+    priority !== savedOverview.priority
 
   const categoryChanged =
-    category !== originalCategory
+    category !== savedOverview.category
 
   const reviewDateChanged =
-    reviewDate !== originalReviewDate
+    reviewDate !== savedOverview.reviewDate
 
   const confidenceScoreChanged =
-    confidenceScore !== originalConfidenceScore
+    confidenceScore !== savedOverview.confidenceScore
 
   const detailsChanged =
     title !== originalTitle ||
@@ -929,9 +866,9 @@ export default function DecisionPage() {
     notes !== originalNotes
 
   const outcomeChanged =
-    expectedOutcome !== originalExpectedOutcome ||
-    actualOutcome !== originalActualOutcome ||
-    outcomeStatus !== originalOutcomeStatus
+    expectedOutcome !== savedOutcome.expectedOutcome ||
+    actualOutcome !== savedOutcome.actualOutcome ||
+    outcomeStatus !== savedOutcome.outcomeStatus
 
   const assigneeChanged = assignee !== originalAssignee
 
@@ -1061,24 +998,24 @@ export default function DecisionPage() {
     try {
       const overviewPayload: DecisionOverviewPayload = {}
 
-      if (status !== originalStatus) {
+      if (status !== savedOverview.status) {
         overviewPayload.status = status
       }
 
-      if (priority !== originalPriority) {
+      if (priority !== savedOverview.priority) {
         overviewPayload.priority = priority
       }
 
-      if (category !== originalCategory) {
+      if (category !== savedOverview.category) {
         overviewPayload.category = category
       }
 
-      if (confidenceScore !== originalConfidenceScore) {
+      if (confidenceScore !== savedOverview.confidenceScore) {
         overviewPayload.confidence_score =
           confidenceScore || null
       }
 
-      if (reviewDate !== originalReviewDate) {
+      if (reviewDate !== savedOverview.reviewDate) {
         overviewPayload.review_date = reviewDate
           ? `${reviewDate}T00:00:00`
           : null
@@ -1121,7 +1058,7 @@ export default function DecisionPage() {
   function handleSetReviewDateOffset(days: number) {
     clearSaveErrorForSection(overviewDecisionActivity)
     setOverviewSaved(false)
-    setReviewDate(
+    editOverview("reviewDate",
       getDateInputValueFromToday(days)
     )
   }
@@ -1187,15 +1124,15 @@ export default function DecisionPage() {
     try {
       const outcomePayload: DecisionOutcomePayload = {}
 
-      if (expectedOutcome !== originalExpectedOutcome) {
+      if (expectedOutcome !== savedOutcome.expectedOutcome) {
         outcomePayload.expected_outcome = cleanExpectedOutcome
       }
 
-      if (actualOutcome !== originalActualOutcome) {
+      if (actualOutcome !== savedOutcome.actualOutcome) {
         outcomePayload.actual_outcome = actualOutcome
       }
 
-      if (outcomeStatus !== originalOutcomeStatus) {
+      if (outcomeStatus !== savedOutcome.outcomeStatus) {
         outcomePayload.outcome_status =
           outcomeStatus || null
       }
@@ -2349,7 +2286,7 @@ export default function DecisionPage() {
                 onChange={(e) => {
                   clearSaveErrorForSection(outcomeDecisionActivity)
                   setOutcomeSaved(false)
-                  setExpectedOutcome(e.target.value)
+                  editOutcome("expectedOutcome", e.target.value)
                 }}
                 rows={4}
                 className={textareaClass}
@@ -2365,7 +2302,7 @@ export default function DecisionPage() {
                 onChange={(e) => {
                   clearSaveErrorForSection(outcomeDecisionActivity)
                   setOutcomeSaved(false)
-                  setActualOutcome(e.target.value)
+                  editOutcome("actualOutcome", e.target.value)
                 }}
                 rows={4}
                 className={textareaClass}
@@ -2385,7 +2322,7 @@ export default function DecisionPage() {
               onChange={(e) => {
                 clearSaveErrorForSection(outcomeDecisionActivity)
                 setOutcomeSaved(false)
-                setOutcomeStatus(
+                editOutcome("outcomeStatus",
                   e.target.value as DecisionOutcomeStatusFormValue
                 )
               }}
@@ -2414,7 +2351,7 @@ export default function DecisionPage() {
                   disabled={decisionIsReadOnly || isArchivedDecision}
                   onClick={() => {
                     clearSaveErrorForSection(outcomeDecisionActivity)
-                    setOutcomeStatus(option.value)
+                    editOutcome("outcomeStatus", option.value)
                   }}
                   className={`rounded-full border px-3 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-50 disabled:text-gray-400 ${
                     outcomeStatus === option.value
@@ -2498,7 +2435,7 @@ export default function DecisionPage() {
                 onChange={(e) => {
                   clearSaveErrorForSection(overviewDecisionActivity)
                   setOverviewSaved(false)
-                  setStatus(
+                  editOverview("status",
                     e.target.value as DecisionStatus
                   )
                 }}
@@ -2570,7 +2507,7 @@ export default function DecisionPage() {
                 onChange={(e) => {
                   clearSaveErrorForSection(overviewDecisionActivity)
                   setOverviewSaved(false)
-                  setPriority(
+                  editOverview("priority",
                     e.target.value as DecisionPriority
                   )
                 }}
@@ -2597,7 +2534,7 @@ export default function DecisionPage() {
                 onChange={(e) => {
                   clearSaveErrorForSection(overviewDecisionActivity)
                   setOverviewSaved(false)
-                  setCategory(
+                  editOverview("category",
                     e.target.value as DecisionCategory
                   )
                 }}
@@ -2626,7 +2563,7 @@ export default function DecisionPage() {
                 onChange={(e) => {
                   clearSaveErrorForSection(overviewDecisionActivity)
                   setOverviewSaved(false)
-                  setConfidenceScore(
+                  editOverview("confidenceScore",
                     e.target.value as DecisionConfidenceFormValue
                   )
                 }}
@@ -2657,7 +2594,7 @@ export default function DecisionPage() {
                 onChange={(e) => {
                   clearSaveErrorForSection(overviewDecisionActivity)
                   setOverviewSaved(false)
-                  setReviewDate(e.target.value)
+                  editOverview("reviewDate", e.target.value)
                 }}
                 className={inputClass}
               />
