@@ -33,6 +33,12 @@ After signing in:
 - Confirm that the active workspace is the one whose data you want to analyze.
 - Open **Datasets** and load your first dataset.
 
+To practise without connecting a real account, open **Datasets > Sample datasets**,
+expand **Physical shops** and click **Add to workspace** beside the files in
+[the shop visits and orders exercise](knowledge-base/customer/reports-build.md#how-can-i-practise-comparing-shop-visits-and-orders).
+For illustrated steps, open **Help & Support > PowerPoint guides > Browse chapter guides**
+and choose **Physical shops**. Ask Decisionate also answers “How can I practise comparing shop visits and orders?”
+
 ### 2.2 Understand the workspace
 
 A workspace is the boundary for:
@@ -64,18 +70,20 @@ The dashboard sidebar is organized by purpose.
 
 **Analysis**
 
-- **Insights**: AI-assisted analysis of a selected dataset and metric.
+- **Business Analysis**: Compare metrics, assess a decision or choose a tool for returns, margins, products, retention, conversion or cash flow.
+- **Budget Allocation**: Test a different spending mix without changing the total budget.
+- **Relationships**: Investigate how two metrics move together and whether one tends to move earlier.
 - **Forecasts**: Metric projections and model-quality information.
-- **Reports**: Structured analysis and reporting.
+- **Weekly Reports**: Monitor selected metrics for the last completed week and review targets.
 
 **Data**
 
 - **Datasets**: Upload, browse, and inspect datasets.
+- **Entity Matching**: Link customer or product records across sources.
 - **Connections**: Configure data-source connections and connector sync. This is owner-only.
 
 **Manage**
 
-- **Alerts**: Configure and operate weekly AI-assisted KPI email reports. Owner-only.
 - **Settings**: Manage organization details, members, invitations, and workspace access. Owner-only.
 - **Billing**: Manage the workspace subscription through Stripe. Owner-only.
 
@@ -179,11 +187,11 @@ Where the page supports time aggregation, choose:
 
 Aggregation controls how rows are grouped along the time axis. A quarterly view groups values into calendar quarters. Changing the aggregation should update the chart and associated summaries.
 
-On dataset-backed dashboards, the selected start date and duration define one shared analysis period. All charts, KPI cards, target snapshots, narratives, and Save PDF output use that same period.
+On dataset-backed dashboards, **Start date** and **End date** define the period. **Group by** changes the buckets within it, not the date range. A weekly bucket starts on Monday.
 
 ### 4.5 Dataset date range
 
-Where date controls are available, choose the start date and period to analyze, or use the full available dataset. The selected range should be kept consistent when comparing the product dashboard with a shared dashboard.
+The default dashboard range ends today and starts one calendar year earlier. Both endpoints are included. For a historical sample, set both dates to the exercise dates. A recipient sees the saved range and cannot change it.
 
 ## 5. Main Dashboard
 
@@ -314,33 +322,30 @@ In Decision Performance, Decisions by Category and Outcome Results use complemen
 From a selected dashboard:
 
 1. Confirm the dataset and controls.
-2. Choose **Share**.
-3. Copy the generated link.
-4. Send the link to the intended viewer.
+2. Choose **Share link**.
+3. Enter the intended email addresses under **Recipients**.
+4. Click **Send email**. For practice, send only to an address you control.
 
 The shared page:
 
 - Opens without the customer application sidebar.
 - Uses the workspace brand where configured.
-- Displays the shared dashboard and its available view controls.
+- Displays the selected dashboard as a read-only view.
 - Is available only while the share link remains active.
 
-Each dashboard has its own share state. Use that dashboard’s **Stop sharing** action to revoke it. Use the global stop-sharing control on the Dashboards page to revoke all shared dashboard links for the workspace.
+To revoke one link, open **Dashboards > Shared links**, find the recipient and creation date, click that row's trash icon, then **Stop this link**. Other active links are not affected.
 
-## 7. Insights
+## 7. Compare Metrics
 
-Open **Analysis > Insights**.
+Open **Business Analysis > Compare metrics > Build analysis**. Click **Add dataset**,
+choose your source and check the metrics to report. To compare another source,
+click **Add dataset** again and select its metrics. There are no separate one-source
+and multi-source tabs. Correlation is hidden until metrics from at least two sources
+are selected. Clear **Enable correlation analysis** to compare totals without testing relationships.
 
-Use Insights when you want an explanation of what the selected data suggests.
-
-Workflow:
-
-1. Select a dataset.
-2. Select a metric or use all available metrics where supported.
-3. Review the generated summary.
-4. Review recommendations and risks.
-5. Check the analysis source and confidence.
-6. Convert a useful recommendation into a decision.
+Set the dates and grouping in **Analysis settings**, then click **Preview analysis**.
+Review the findings and their limits before choosing **Save report**. To begin
+another analysis without clearing fields individually, choose **New report**.
 
 ### 7.1 AI provenance
 
@@ -390,7 +395,8 @@ Reliability depends on the amount and quality of historical data, validation ava
 
 ## 9. Reports
 
-Open **Analysis > Reports**.
+For a report with dates you choose, open **Business Analysis > Compare metrics**.
+For a recurring report about last week, open **Weekly Reports**.
 
 Reports combine dataset facts, analysis, recommendations, risks, and relevant decision-learning context into a structured review.
 
@@ -421,9 +427,9 @@ The Decisions page provides:
 
 ### 10.1 Create a decision
 
-Open **Decisions** and select **Create decision**. This is the single creation
-entry point; dashboards, insights, forecasts, alerts and reports do not create
-decisions directly.
+Open **Decisions** and select **Create decision**, or use **Create decision** on
+eligible analysis results to carry their evidence into the form. Previewing a
+report alone does not create a decision.
 
 Select a saved cross-dataset report to attach its business question, source
 metrics, findings and limitations, then choose an outcome metric. Alternatively,
@@ -461,7 +467,9 @@ Use its sections to maintain:
 - Confidence
 - Activity history
 
-Save each section after editing. The page displays saved-state feedback and reports section-specific errors.
+On a manual decision, **Save Overview** saves items such as priority and review date.
+**Save Outcome** saves expected and actual results. Editing both sections and saving
+only one does not save the other; save both before leaving the page.
 
 ### 10.3 Record the outcome
 
@@ -512,11 +520,11 @@ A practical routine is:
 - Add the lesson learned.
 - Create a follow-up decision when the evidence warrants it.
 
-## 12. Alerts and Weekly AI Reports
+## 12. Weekly Report and Email
 
-Open **Manage > Alerts**. This area is owner-only.
+Open **Weekly Reports** from the sidebar.
 
-Alerts can produce weekly KPI email digests containing:
+Weekly reports can contain:
 
 - Dataset-derived KPI information
 - AI-assisted summary
@@ -525,16 +533,15 @@ Alerts can produce weekly KPI email digests containing:
 - Historical decision-learning context
 - Delivery status and history
 
-### 12.1 Configure alerts
+### 12.1 Set up weekly reporting
 
 An owner should:
 
-1. Open **Alerts**.
-2. Select the workspace and relevant dataset settings.
-3. Configure recipients and the reporting schedule.
-4. Preview the digest.
-5. Send a test email.
-6. Enable the recurring schedule after the test succeeds.
+1. Open **Report setup > Add dataset**, select a dataset, and check at least one metric.
+2. Check the date column and reporting timezone. Add any filters and optional weekly targets. One dataset is enough.
+3. Click **Preview report**, check coverage and findings, then choose **Save changes** to update the workspace's weekly report.
+4. No additional recipient setup is needed for normal owner delivery when the data is sufficient. Saving is not an immediate send and does not resume an explicitly paused schedule.
+5. Open **Scheduled email** to manage the schedule, add recipients or test email delivery.
 
 ### 12.2 Verify delivery
 
@@ -547,7 +554,7 @@ Use:
 
 For reliable scheduled delivery, the API must have SMTP settings and an external scheduler must call the due-report runner.
 
-Alerts use the same AI provenance model as Insights. If OpenAI is unavailable, the digest remains explicitly labeled as rules-based fallback output.
+For coverage requirements and the difference between a test email and a report send, see [Weekly Reports](knowledge-base/customer/weekly-reports.md).
 
 ## 13. Data Connections
 
@@ -696,7 +703,7 @@ A shared dashboard:
 - Provides its own chart and aggregation presentation.
 - Can be revoked by the dashboard owner.
 
-If a share link has been stopped, the recipient must receive a newly generated link. Stopping all sharing revokes every active shared dashboard link for the workspace.
+If a share link has been stopped, the recipient must receive a newly generated link.
 
 ## 18. Configuration Reference
 
@@ -841,7 +848,7 @@ Check:
 1. Select the active workspace.
 2. Confirm the dataset and date range.
 3. Review the main dashboard.
-4. Open Insights for material changes.
+4. Open **Business Analysis > Compare metrics** to investigate material changes.
 5. Review Forecasts when planning forward.
 6. Generate a report for the management record.
 7. Create a decision for an action that requires ownership.

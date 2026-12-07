@@ -1282,7 +1282,9 @@
         "apps/web/features/reports/impact-builder-state.ts",
         "apps/web/features/reports/impact-setup.tsx",
         "apps/web/features/reports/impact-timing.tsx",
-        "apps/web/features/reports/impact-result.tsx"
+        "apps/web/features/reports/impact-result.tsx",
+        "apps/web/features/support/practice-library.generated.json",
+        "apps/web/features/datasets/components/sample-datasets.tsx"
       ],
       "related": [
         "reports-read-save",
@@ -1334,6 +1336,10 @@
         ]
       },
       "direct_questions": {
+        "How can I practise comparing shop visits and orders?": [
+          "How can I practise comparing shop visits and orders?",
+          "How do I compare shop visits and orders with the sample datasets?"
+        ],
         "Where is Business impact and how do I use it?": [
           "How do I use Business impact?",
           "How to use Business impact?",
@@ -1363,6 +1369,7 @@
         ],
         "Analyze one dataset": [
           "How do I use Single dataset report?",
+          "How do I analyze just one dataset?",
           "How to use Single dataset report?",
           "How do I create a single dataset report?",
           "How do I use the single dataset report?"

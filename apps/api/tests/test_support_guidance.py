@@ -20,6 +20,13 @@ from sqlalchemy.pool import StaticPool
 
 
 class GuidanceTests(unittest.TestCase):
+    def test_shop_visits_practice_returns_the_worked_example(self):
+        result = guidance.answer_guidance(GuidanceRequest(question="How can I practise comparing shop visits and orders?"))
+        self.assertEqual([item.route for item in result.sources], ["/business-analysis"])
+        for text in ("north-shop-door-counts.csv", "lightspeed-x-north-orders.csv",
+                     "1,200 visits and 442 orders", "not a customer conversion rate"):
+            self.assertIn(text, " ".join(result.answer.split()))
+
     def test_budget_allocation_rename_and_practice_walkthrough(self):
         def ask(question):
             return guidance.answer_guidance(GuidanceRequest(question=question))

@@ -99,6 +99,30 @@ Set the report dates and grouping to match the data. Enter an optional Business
 question to give the report context. Choose Preview analysis, review the totals,
 trends and any unusual changes, then choose Save report to keep the result.
 
+## How can I practise comparing shop visits and orders?
+
+1. Open **Datasets** in the sidebar, then **Sample datasets > Physical shops**.
+   Click **Add to workspace** beside `north-shop-door-counts.csv` and
+   `lightspeed-x-north-orders.csv`. Wait for each file to be added. Use the
+   exercise dates below, not today's date.
+2. Open **Business Analysis > Compare metrics > Build analysis**. If you have
+   another report open, save anything you want to keep before clicking **New report**.
+   Click **Add dataset**, search for the door-counts file and select it.
+   Under **Date column** select `date`; check `store_visits`.
+3. Under **Report name** enter *North Shop visits*. In **Analysis settings**
+   set **Start** to November 23, 2026, **End** to November 29, 2026 and
+   **Group results by** to **weekly**. Click **Preview analysis**. The seven
+   daily counts add up to **1,200 visits**, versus **1,000** in the previous
+   week: 200 extra visits divided by 1,000 is a 20% increase.
+4. Click **Build analysis**, then **Add dataset** again. Select the Lightspeed
+   file, set **Date column** to `date` and check `orders`. Keep `store_visits`
+   selected. With metrics from both files, **Enable correlation analysis** is
+   available. Clear it: this question needs totals, not a relationship test.
+5. Click **Preview analysis**. For the same seven days, the sample shows
+   **1,200 visits and 442 orders**. Click **Save report** to keep it. Door
+   counts include repeat entries; these files don't link people to orders.
+   The result is not a customer conversion rate.
+
 ## Where is Business impact and how do I use it?
 
 Open Business Analysis in the sidebar. Select the Business impact tab at the top

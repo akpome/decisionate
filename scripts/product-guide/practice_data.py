@@ -151,6 +151,14 @@ def samples():
     restaurant = [dict(date=row["date"], cover_quantity=row["orders"] + 12, net_sales=row["orders"] * 31, currency="CAD") for row in comparison]
     return {
         "storefront": {
+            # Two full Monday-Sunday weeks: 1,000 visits followed by 1,200.
+            # Visits count entries, not unique people or purchases.
+            "north-shop-door-counts.csv": [
+                dict(date=day, store_visits=visits)
+                for day, visits in zip(days(HISTORY_END - 13 * DAY, HISTORY_END),
+                                       (120, 130, 130, 145, 155, 180, 140,
+                                        140, 150, 150, 170, 190, 210, 190), strict=True)
+            ],
             "square-store-daily.csv": sales,
             "google-business-profile.csv": local,
             "lightspeed-r-lake-orders.csv": comparison,

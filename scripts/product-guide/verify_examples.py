@@ -251,6 +251,27 @@ class PracticeExamplesTest(unittest.TestCase):
         self.assertEqual(result["status"], "estimated", result)
         self.assertEqual(result["estimate"]["verdict"], "helped", result)
 
+    def test_shop_visits_walkthrough_from_one_source_to_two(self):
+        files = ("north-shop-door-counts.csv", "lightspeed-x-north-orders.csv")
+        frames = {i: uploaded("storefront", name, i) for i, name in enumerate(files, 1)}
+        metrics = [dict(dataset_id=i, metric_key=key, date_column="date", aggregation="sum")
+                   for i, key in enumerate(("store_visits", "orders"), 1)]
+        for count, scope in ((1, "single"), (2, "multi")):
+            with self.subTest(scope=scope):
+                definition = ReportDefinition(name="North Shop visits", business_question="How many visits were recorded?",
+                                              scope=scope, metrics=metrics[:count], grain="weekly",
+                                              date_range=dict(start="2026-11-23", end="2026-11-29"),
+                                              include_relationships=False)
+                report = build_report({i: frames[i] for i in range(1, count + 1)}, definition.model_dump(mode="json"))
+                self.assertEqual(report["status"], "ready")
+                visits = report["metrics"][0]
+                self.assertEqual((visits["previous_value"], visits["change_percent"]), (1000, 20))
+                self.assertEqual([m["value"] for m in report["metrics"]], [1200, 442][:count])
+        # Add to workspace imports the individual CSV, not the chapter ZIP.
+        with ZipFile(ASSETS / "decisionate-storefront-samples.zip") as archive:
+            for name in files:
+                self.assertEqual((ASSETS / name).read_bytes(), archive.read(name))
+
     def test_weekly_and_local_metrics_are_available(self):
         for pack, name, expected in [
             ("storefront", "google-business-profile.csv", {"directions_clicks", "call_clicks"}),

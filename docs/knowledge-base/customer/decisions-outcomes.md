@@ -110,7 +110,12 @@ For a manual review, follow the next action on the decision;
 record the outcome and capture a lesson. Extra planning details are optional.
 
 Edit an existing decision to update that record; do not create a new one merely
-to change its wording. A shared default name is not evidence that two records
+to change its wording. On a manual decision, change the priority or review date
+under **Decision Overview**, then click **Save Overview**. To record a result,
+enter **Actual Outcome** under **Outcome Tracking** and click **Save Outcome**.
+Saving one section leaves the other section's edits on screen but does not
+save them. Save both before reloading or leaving if you changed both.
+A shared default name is not evidence that two records
 are identical. Report linkage, action, selected evidence, ownership and recorded
 outcomes matter. Do not merge distinct decisions or discard outcomes because
 their titles look similar.

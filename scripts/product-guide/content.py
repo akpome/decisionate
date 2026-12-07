@@ -23,10 +23,10 @@ GUIDES = {
             ], "Practice data is fictional and is only imported when you choose Add to workspace."),
             ("Review a recorded decision", "Decisions", [
                 ("Open the decision", "Select the action you previously created. If you have none yet, use the staffing decision exercise in Physical shops."),
-                ("Check the review details", "Confirm the action, expected outcome and review date. If you can measure both the action and result, track both metrics."),
-                ("Check the actual result", "On the review date, open Decisions or Action Needed. Review the outcome and any missing or incomplete evidence."),
-                ("Record the lesson", "Record what happened, its status and what you would do differently. Close the decision only when the review is complete."),
-            ], "A preview is not a recorded decision. Start with a real or explicitly fictional practice action."),
+                ("Update a manual decision's plan", "Under Decision Overview, change the review date or priority. Click Save Overview. This does not save edits to Outcome Tracking."),
+                ("Record what happened", "Under Outcome Tracking, check Expected Outcome, enter the actual outcome and click Save Outcome before leaving."),
+                ("Check the saved record", "Open Decisions in the sidebar and reopen the decision. Check the saved review date and outcome. Record what you learned before closing it."),
+            ], "For a decision with automatic targets, review the action and result separately on or after the review date."),
             ("Review workspace settings and access", "Settings", [
                 ("Check the current workspace", "Confirm the name in the workspace selector before changing settings or inviting anyone."),
                 ("Check member access", "Under Workspace Members, invite only the people who should see the workspace's data."),
@@ -42,8 +42,21 @@ GUIDES = {
             ("Dashboard, forecast or anomaly check", "square-store-daily.csv"),
             ("Local visibility and store orders", "google-business-profile.csv and lightspeed-x-north-orders.csv"),
             ("Staffing impact", "lightspeed-x-north-orders.csv and lightspeed-r-lake-orders.csv"),
+            ("Shop visits and orders", "north-shop-door-counts.csv and lightspeed-x-north-orders.csv"),
         ],
         "slides": [
+            ("Count visits to North Shop", REPORT, [
+                ("Start with one file", "Click New report if another analysis is open. Click Add dataset, search for north-shop-door-counts.csv and select it."),
+                ("Choose the count", "Under Date column select date. Check store_visits. Enter North Shop visits under Report name."),
+                ("Set the week", "In Analysis settings set Start to 2026-11-23, End to 2026-11-29 and Group results by to weekly. Click Preview analysis."),
+                ("Check the total", "Look at the visits total: 1,200. The previous week had 1,000 visits, so visits rose by 200, or 20%. There is no correlation option with one dataset."),
+            ], "This fixed-date sample counts entries through the door, not individual people. Keep this report open for the next step."),
+            ("Add orders to the same report", REPORT, [
+                ("Keep the visits selection", "From the visits preview click Build analysis. Click Add dataset, search for lightspeed-x-north-orders.csv and select it."),
+                ("Select orders", "On the Lightspeed file set Date column to date and check orders. Keep store_visits checked in the first file."),
+                ("Compare totals only", "Leave the same week selected. In Analysis settings clear Enable correlation analysis. Click Preview analysis."),
+                ("Read and keep the result", "Check the totals: 1,200 visits and 442 orders for North Shop. Click Save report to keep the analysis."),
+            ], "The two files count different things. They cannot tell you which visitors bought, or why orders changed."),
             ("Compare orders across shop locations", BUSINESS_OVERVIEW, [
                 ("Open the dashboard and choose the dataset", f"{OPEN_OVERVIEW} Under Dataset, select square-store-daily.csv."),
                 ("Choose the date column and close Filters", "Click Filters in the dashboard toolbar. Under Date column, select date. Click Filters again to close the panel."),

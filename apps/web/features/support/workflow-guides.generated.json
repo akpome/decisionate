@@ -828,11 +828,22 @@
             "route": "/business-analysis/dataset",
             "questions": [
               "How do I use Single dataset report?",
+              "How do I analyze just one dataset?",
               "How to use Single dataset report?",
               "How do I create a single dataset report?",
               "How do I use the single dataset report?",
               "Where can I choose metrics for a single dataset report?",
               "How do I analyze just one dataset?"
+            ]
+          },
+          {
+            "id": "reports-build:how-can-i-practise-comparing-shop-visits-and-orders",
+            "title": "How can I practise comparing shop visits and orders?",
+            "body": "1. Open **Datasets** in the sidebar, then **Sample datasets > Physical shops**.\n   Click **Add to workspace** beside `north-shop-door-counts.csv` and\n   `lightspeed-x-north-orders.csv`. Wait for each file to be added. Use the\n   exercise dates below, not today's date.\n2. Open **Business Analysis > Compare metrics > Build analysis**. If you have\n   another report open, save anything you want to keep before clicking **New report**.\n   Click **Add dataset**, search for the door-counts file and select it.\n   Under **Date column** select `date`; check `store_visits`.\n3. Under **Report name** enter *North Shop visits*. In **Analysis settings**\n   set **Start** to November 23, 2026, **End** to November 29, 2026 and\n   **Group results by** to **weekly**. Click **Preview analysis**. The seven\n   daily counts add up to **1,200 visits**, versus **1,000** in the previous\n   week: 200 extra visits divided by 1,000 is a 20% increase.\n4. Click **Build analysis**, then **Add dataset** again. Select the Lightspeed\n   file, set **Date column** to `date` and check `orders`. Keep `store_visits`\n   selected. With metrics from both files, **Enable correlation analysis** is\n   available. Clear it: this question needs totals, not a relationship test.\n5. Click **Preview analysis**. For the same seven days, the sample shows\n   **1,200 visits and 442 orders**. Click **Save report** to keep it. Door\n   counts include repeat entries; these files don't link people to orders.\n   The result is not a customer conversion rate.",
+            "route": "/business-analysis",
+            "questions": [
+              "How can I practise comparing shop visits and orders?",
+              "How do I compare shop visits and orders with the sample datasets?"
             ]
           },
           {
@@ -1984,7 +1995,7 @@
           {
             "id": "decisions-outcomes:updates-and-duplicate-looking-drafts",
             "title": "Updates and duplicate-looking drafts",
-            "body": "In Decisions, start with Needs attention for pending follow-ups, or choose a\nrecord under Your decisions to see its action, expected result and review date.\nA measured decision asks Did you make the planned change? and Did the result\nreach your target? separately. Expand Show the evidence under either question\nto see the starting value, source, filter and dates. Business impact review is\na separate question: does an unaffected comparison suggest the change helped?\nFor a manual review, follow the next action on the decision;\nrecord the outcome and capture a lesson. Extra planning details are optional.\n\nEdit an existing decision to update that record; do not create a new one merely\nto change its wording. A shared default name is not evidence that two records\nare identical. Report linkage, action, selected evidence, ownership and recorded\noutcomes matter. Do not merge distinct decisions or discard outcomes because\ntheir titles look similar.\n\nLegacy Review joined evidence placeholders may be editable drafts with no actual\naction recorded. A draft is not evidence that a business action occurred.\nDecisions and outcomes is not supposed to contain a fixed number of records.",
+            "body": "In Decisions, start with Needs attention for pending follow-ups, or choose a\nrecord under Your decisions to see its action, expected result and review date.\nA measured decision asks Did you make the planned change? and Did the result\nreach your target? separately. Expand Show the evidence under either question\nto see the starting value, source, filter and dates. Business impact review is\na separate question: does an unaffected comparison suggest the change helped?\nFor a manual review, follow the next action on the decision;\nrecord the outcome and capture a lesson. Extra planning details are optional.\n\nEdit an existing decision to update that record; do not create a new one merely\nto change its wording. On a manual decision, change the priority or review date\nunder **Decision Overview**, then click **Save Overview**. To record a result,\nenter **Actual Outcome** under **Outcome Tracking** and click **Save Outcome**.\nSaving one section leaves the other section's edits on screen but does not\nsave them. Save both before reloading or leaving if you changed both.\nA shared default name is not evidence that two records\nare identical. Report linkage, action, selected evidence, ownership and recorded\noutcomes matter. Do not merge distinct decisions or discard outcomes because\ntheir titles look similar.\n\nLegacy Review joined evidence placeholders may be editable drafts with no actual\naction recorded. A draft is not evidence that a business action occurred.\nDecisions and outcomes is not supposed to contain a fixed number of records.",
             "route": "/decisions",
             "questions": []
           },

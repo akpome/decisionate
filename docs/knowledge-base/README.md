@@ -70,8 +70,8 @@ These guides explain how to use the tools; they do not inspect your workspace.
 | --- | --- |
 | [Build and save an analysis](customer/reports-build.md#build-an-analysis) | How do I use Business Analysis? |
 | [Compare metrics](customer/reports-build.md#build-an-analysis) | How do I use Compare metrics? |
-| [Build a multi-dataset report](customer/reports-build.md#build-an-analysis) | How do I use Multi-dataset report? |
-| [Build a single-dataset report](customer/reports-build.md#analyze-one-dataset) | How do I use Single dataset report? |
+| [Use Compare metrics with one source](customer/reports-build.md#analyze-one-dataset) | How do I analyze just one dataset? |
+| [Practise adding a second source](customer/reports-build.md#how-can-i-practise-comparing-shop-visits-and-orders) | How can I practise comparing shop visits and orders? |
 | [Turn report correlation on or off](customer/reports-build.md#set-up-relationship-analysis) | How do I use Relationship analysis? |
 | [Assess an implemented decision](customer/reports-build.md#where-is-business-impact-and-how-do-i-use-it) | How do I use Business impact? |
 | [Save or reopen a report](customer/reports-read-save.md#save-and-update) | How do I use Saved reports? |
