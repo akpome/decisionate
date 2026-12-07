@@ -1,17 +1,10 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-07",
-  "base_git_revision": "cf7f01da2883607c5f4c674c363438128a464abb",
+  "base_git_revision": "8f59b716581bdebcc8ed73df08aaa9f63ccc4946",
   "referenced_sources_modified_in_worktree": [
-    "apps/web/app/dashboard/help/page.tsx",
-    "apps/web/features/reports/report-metric-picker.tsx",
-    "apps/web/features/reports/report-navigation.ts",
-    "apps/web/features/reports/report-page.tsx",
-    "apps/web/features/reports/report-workflow.ts",
-    "apps/web/features/reports/report-workspace.tsx",
-    "apps/web/features/reports/types.ts",
-    "apps/web/features/reports/weekly-settings.ts",
-    "apps/web/features/support/practice-library.generated.json"
+    "apps/web/features/datasets/components/connection-resource-selector.tsx",
+    "apps/web/features/datasets/components/data-source-connections.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -180,8 +173,9 @@
     "apps/web/features/dashboard/components/dataset-selector.tsx": "a97f7c821526304760e3cff731ab56c05c586cc40f2551f3294765b565e7e90b",
     "apps/web/features/dashboard/date-window.ts": "1ce1ffd58285c1c2c749cba3c0f7a77b68e6ecc904c9fbd909bc660569501d61",
     "apps/web/features/dashboards/dashboard-definitions.ts": "26dddbfc1599c5179cc823ec6231582aa8a5c5761ec2239a7defd6d9301f95ca",
+    "apps/web/features/datasets/components/connection-resource-selector.tsx": "7d3a8ee6c4531c44866edee8b482c5d92762cc15ead1c0b9b8b827702620b939",
     "apps/web/features/datasets/components/csv-upload.tsx": "c9a72e6571d5f22e0fdf35d7755c9fde16dcda79021db349d7f7b73c9570f026",
-    "apps/web/features/datasets/components/data-source-connections.tsx": "06d530d50db1bf2c4db2c0bdbb999fb69afa7030288fc78ec0d80cf74ba3f715",
+    "apps/web/features/datasets/components/data-source-connections.tsx": "14a582825d14f325a01896c64e438997324ffb64e029973e85886a793a7321d2",
     "apps/web/features/datasets/components/data-source-panel.tsx": "58290e13fa994b526bb17d8ac88761fce9b84613b199fb36add6eecceb9c6fc5",
     "apps/web/features/datasets/components/dataset-list.tsx": "7c753c4a8eb1739964aa73cc08cea3d5ed637c8c6f7f394818399238f887397c",
     "apps/web/features/datasets/components/dimension-filter.tsx": "6602a1a04452e348ee45463e28182225d79292ac79520d39a4eb5d5e99969914",

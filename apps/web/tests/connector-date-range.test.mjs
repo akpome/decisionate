@@ -7,11 +7,14 @@ import vm from "node:vm"
 const require = createRequire(import.meta.url)
 const React = require("react")
 const ts = require("typescript")
-const { outputText } = ts.transpileModule(readFileSync(new URL(
-  "../features/datasets/components/data-source-connections.tsx", import.meta.url
-), "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 },
-})
+function compileComponent(name) {
+  const file = new URL(`../features/datasets/components/${name}.tsx`, import.meta.url)
+  return ts.transpileModule(readFileSync(file, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 },
+  }).outputText
+}
+const outputText = compileComponent("data-source-connections")
+const pickerCode = compileComponent("connection-resource-selector")
 const connectorTypes = [
   "google_analytics", "google_search_console", "google_ads", "google_business_profile",
   "hubspot", "stripe", "shopify", "square", "woocommerce", "lightspeed", "lightspeed_x",
@@ -70,6 +73,9 @@ function harness(sourceType = "meta_ads", connectionOverrides = {}, propsOverrid
     "next/link": { default: props => React.createElement("a", props) },
     "@/app/use-decisionate-language": { useDecisionateText: () => ({ t: text => text }) },
   }
+  const pickerExports = {}
+  vm.runInNewContext(pickerCode, { exports: pickerExports, require: name => dependencies[name] })
+  dependencies["./connection-resource-selector"] = pickerExports
   vm.runInNewContext(outputText, {
     module: loaded, exports: loaded.exports,
     require: name => {
@@ -111,6 +117,13 @@ function harness(sourceType = "meta_ads", connectionOverrides = {}, propsOverrid
   const fields = () => elements(render(), node => node.type === "input" && node.props.type === "date")
   return {
     calls, panel, trigger, submit, fields, connection, render,
+    resourcePicker: () => {
+      const [picker] = elements(render(), node => node.type.name === "ConnectionResourceSelector")
+      if (!picker) return null
+      hooks = []
+      cursor = 0
+      return picker.type(picker.props)
+    },
     open: () => trigger().props.onClick(),
     close: () => buttons().find(button => button.props["aria-label"] === "Close advanced date range"),
     focusCount: () => focusCount,
@@ -118,6 +131,28 @@ function harness(sourceType = "meta_ads", connectionOverrides = {}, propsOverrid
     statuses: () => elements(render(), node => node.props.role === "status").map(node => node.props.children),
   }
 }
+
+test("configured resources are edited in catalog order and the last active object cannot be cleared", () => {
+  const changes = []
+  const view = harness("xero", { configured_resource_types: ["payments", "unrecognized", "contacts"] }, {
+    sources: [{ type: "xero", connection_type: "oauth", config_keys: ["resource_types"] }],
+    onConfigureConnection: (_connection, config) => changes.push(config.resource_types),
+  })
+  const checkboxes = () => elements(view.resourcePicker(), node => node.type === "input" && node.props.type === "checkbox")
+  const [invoices, contacts, payments] = checkboxes()
+  assert.equal(invoices.props.checked, false)
+  assert.equal(contacts.props.checked, true)
+  assert.equal(payments.props.checked, true)
+  invoices.props.onChange({ target: { checked: true } })
+  assert.deepEqual(changes, ["invoices,contacts,payments"])
+
+  view.connection.configured_resource_types = []
+  const [onlyDefault] = checkboxes()
+  assert.equal(onlyDefault.props.checked, true)
+  assert.equal(onlyDefault.props.disabled, true)
+  onlyDefault.props.onChange({ target: { checked: false } })
+  assert.equal(changes.length, 1)
+})
 
 test("automatic sync stays available without expanding every saved connection by default", () => {
   const view = harness("meta_ads", { sync_enabled: true }, {

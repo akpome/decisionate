@@ -5,9 +5,10 @@ import importlib
 import json
 import logging
 import math
+import re
+from collections.abc import Callable, Collection
 from datetime import UTC, date, datetime, timedelta
 from email.utils import parsedate_to_datetime
-import re
 from time import sleep
 from urllib.error import HTTPError, URLError
 from urllib.parse import (
@@ -247,29 +248,36 @@ def normalize_lightspeed_x_resource_type(value) -> str:
     return resource_type
 
 
-def normalize_lightspeed_x_resource_types(config: dict) -> list[str]:
-    """Return selected X-Series resources in stable user order."""
-    configured = config.get("resource_types")
-    if isinstance(configured, list):
-        values = configured
-    elif isinstance(configured, str):
+def _selected_resources(
+    configured: object,
+    normalize: Callable[[object], str],
+    empty_message: str,
+    *,
+    legacy_values: tuple[object, ...] = (),
+) -> list[str]:
+    """Read both stored formats; return canonical, unique resources in selection order.
+
+    Only a missing or non-list/non-string setting uses the provider's legacy
+    fallback. An explicitly empty list or CSV must not silently start an import.
+    """
+    if isinstance(configured, str):
         values = configured.split(",")
+    elif isinstance(configured, list):
+        values = configured
     else:
-        values = []
+        values = legacy_values
 
-    resources = []
-    for value in values:
-        if not str(value or "").strip():
-            continue
-        resource_type = normalize_lightspeed_x_resource_type(value)
-        if resource_type not in resources:
-            resources.append(resource_type)
-
+    resources = dict.fromkeys(normalize(value) for value in values if str(value or "").strip())
     if not resources:
-        raise ConnectorUnavailable(
-            "Select at least one Lightspeed X-Series resource before syncing"
-        )
-    return resources
+        raise ConnectorUnavailable(empty_message)
+    return list(resources)
+
+
+def normalize_lightspeed_x_resource_types(config: dict) -> list[str]:
+    return _selected_resources(
+        config.get("resource_types"), normalize_lightspeed_x_resource_type,
+        "Select at least one Lightspeed X-Series resource before syncing",
+    )
 
 
 def _normalize_lightspeed_resource_types(
@@ -279,6 +287,8 @@ def _normalize_lightspeed_resource_types(
     label: str,
     default_resources: list[str],
 ) -> list[str]:
+    # K/O treat blank entries as invalid and have defaults when the key is absent.
+    # X-Series skips blank entries and requires an explicit selection.
     configured = config.get("resource_types")
     if isinstance(configured, list):
         values = configured
@@ -369,39 +379,13 @@ def normalize_salesforce_resource_type(value) -> str:
 
 
 def normalize_salesforce_resource_types(config: dict) -> list[str]:
-    """Return selected Salesforce objects in stable user order.
-
-    ``object_type`` remains a compatibility fallback for connections created
-    before Salesforce used the shared multi-object selector.
-    """
+    # Older CRM connections used a single object field, sometimes with an empty resource_types string.
     configured = config.get("resource_types")
     if configured is None or configured == "":
-        configured = (
-            config.get("object_type")
-            or config.get("resource_type")
-            or "opportunities"
-        )
-
-    if isinstance(configured, list):
-        values = configured
-    elif isinstance(configured, str):
-        values = configured.split(",")
-    else:
-        values = []
-
-    resources = []
-    for value in values:
-        if not str(value or "").strip():
-            continue
-        resource_type = normalize_salesforce_resource_type(value)
-        if resource_type not in resources:
-            resources.append(resource_type)
-
-    if not resources:
-        raise ConnectorUnavailable(
-            "Select at least one Salesforce object before syncing"
-        )
-    return resources
+        configured = config.get("object_type") or config.get("resource_type") or "opportunities"
+    return _selected_resources(
+        configured, normalize_salesforce_resource_type, "Select at least one Salesforce object before syncing",
+    )
 
 
 def normalize_hubspot_resource_type(value) -> str:
@@ -415,110 +399,47 @@ def normalize_hubspot_resource_type(value) -> str:
 
 
 def normalize_hubspot_resource_types(config: dict) -> list[str]:
-    """Return selected HubSpot CRM objects in stable user order.
-
-    ``object_type`` remains a compatibility fallback for connections created
-    before the object checklist was introduced.
-    """
+    # Older CRM connections used a single object field, sometimes with an empty resource_types string.
     configured = config.get("resource_types")
     if configured is None or configured == "":
         configured = config.get("object_type") or "deals"
+    return _selected_resources(
+        configured, normalize_hubspot_resource_type, "Select at least one HubSpot object before syncing",
+    )
 
-    if isinstance(configured, list):
-        values = configured
-    elif isinstance(configured, str):
-        values = configured.split(",")
-    else:
-        values = []
 
-    resources = []
-    for value in values:
-        if not str(value or "").strip():
-            continue
-        resource_type = normalize_hubspot_resource_type(value)
-        if resource_type not in resources:
-            resources.append(resource_type)
-
-    if not resources:
-        raise ConnectorUnavailable(
-            "Select at least one HubSpot object before syncing"
-        )
-    return resources
+def _freshbooks_resource_type(value) -> str:
+    resource = str(value).strip().lower()
+    if resource not in FRESHBOOKS_RESOURCE_TYPES:
+        raise ConnectorUnavailable(f"FreshBooks resource_types contains an unsupported resource: {resource}")
+    return resource
 
 
 def normalize_freshbooks_resource_types(config: dict) -> list[str]:
-    """Return the selected FreshBooks resources in stable user order."""
-    configured = config.get("resource_types")
-    if isinstance(configured, list):
-        values = configured
-    elif isinstance(configured, str):
-        values = configured.split(",")
-    else:
-        legacy_resource = config.get("resource_type")
-        values = [legacy_resource or "invoices"]
+    return _selected_resources(
+        config.get("resource_types"), _freshbooks_resource_type, "Select at least one FreshBooks object before syncing",
+        legacy_values=(config.get("resource_type") or "invoices",),
+    )
 
-    resources = []
-    for value in values:
-        resource = str(value or "").strip().lower()
-        if not resource:
-            continue
-        if resource not in FRESHBOOKS_RESOURCE_TYPES:
-            raise ConnectorUnavailable(
-                "FreshBooks resource_types contains an unsupported resource: "
-                f"{resource}"
-            )
-        if resource not in resources:
-            resources.append(resource)
 
-    if not resources:
-        raise ConnectorUnavailable(
-            "Select at least one FreshBooks object before syncing"
-        )
-    return resources
+def _accounting_resource_type(value, allowed: Collection[str], aliases: dict[str, str], provider: str) -> str:
+    # Accept both the display spelling (e.g. "Purchase Orders") and compact provider object names.
+    key = re.sub(r"[\s-]+", "_", str(value or "").strip().lower())
+    resource = aliases.get(key, aliases.get(key.replace("_", ""), key))
+    if resource not in allowed:
+        raise ConnectorUnavailable(f"{provider} resource_types contains an unsupported resource: {value}")
+    return resource
 
 
 def normalize_sage_resource_type(value) -> str:
-    normalized = re.sub(
-        r"[\s-]+",
-        "_",
-        str(value or "").strip().lower(),
-    )
-    compact = normalized.replace("_", "")
-    resource_type = SAGE_RESOURCE_ALIASES.get(
-        normalized,
-        SAGE_RESOURCE_ALIASES.get(compact, normalized),
-    )
-    if resource_type not in SAGE_RESOURCE_TYPES:
-        raise ConnectorUnavailable(
-            "Sage resource_types contains an unsupported resource: "
-            f"{value}"
-        )
-    return resource_type
+    return _accounting_resource_type(value, SAGE_RESOURCE_TYPES, SAGE_RESOURCE_ALIASES, "Sage")
 
 
 def normalize_sage_resource_types(config: dict) -> list[str]:
-    """Return selected Sage Accounting resources in stable user order."""
-    configured = config.get("resource_types")
-    if isinstance(configured, list):
-        values = configured
-    elif isinstance(configured, str):
-        values = configured.split(",")
-    else:
-        values = [config.get("resource_type") or "sales_invoices"]
-
-    resources = []
-    for value in values:
-        if not str(value or "").strip():
-            continue
-        resource_type = normalize_sage_resource_type(value)
-        if resource_type not in resources:
-            resources.append(resource_type)
-
-    if not resources:
-        raise ConnectorUnavailable(
-            "Select at least one Sage Accounting object before syncing"
-        )
-    return resources
+    return _selected_resources(
+        config.get("resource_types"), normalize_sage_resource_type, "Select at least one Sage Accounting object before syncing",
+        legacy_values=(config.get("resource_type") or "sales_invoices",),
+    )
 
 
 def format_sage_datetime(value) -> str:
@@ -711,136 +632,36 @@ XERO_RESOURCE_ALIASES = {
 
 
 def normalize_xero_resource_type(value) -> str:
-    normalized = re.sub(
-        r"[\s-]+",
-        "_",
-        str(value or "").strip().lower(),
-    )
-    compact = normalized.replace("_", "")
-    resource_type = XERO_RESOURCE_ALIASES.get(
-        normalized,
-        XERO_RESOURCE_ALIASES.get(compact, normalized),
-    )
-    if resource_type not in XERO_RESOURCE_TYPES:
-        raise ConnectorUnavailable(
-            "Xero resource_types contains an unsupported resource: "
-            f"{value}"
-        )
-    return resource_type
+    return _accounting_resource_type(value, XERO_RESOURCE_TYPES, XERO_RESOURCE_ALIASES, "Xero")
 
 
 def normalize_xero_resource_types(config: dict) -> list[str]:
-    """Return selected Xero resources in stable user order."""
-    configured = config.get("resource_types")
-    if isinstance(configured, list):
-        values = configured
-    elif isinstance(configured, str):
-        values = configured.split(",")
-    else:
-        # Existing Xero connections predate object selection and were invoice-only.
-        values = [config.get("resource_type") or "invoices"]
-
-    resources = []
-    for value in values:
-        if not str(value or "").strip():
-            continue
-        resource_type = normalize_xero_resource_type(value)
-        if resource_type not in resources:
-            resources.append(resource_type)
-
-    if not resources:
-        raise ConnectorUnavailable(
-            "Select at least one Xero object before syncing"
-        )
-    return resources
+    return _selected_resources(
+        config.get("resource_types"), normalize_xero_resource_type, "Select at least one Xero object before syncing",
+        legacy_values=(config.get("resource_type") or "invoices",),
+    )
 
 
 def normalize_quickbooks_resource_type(value) -> str:
-    normalized = re.sub(
-        r"[\s-]+",
-        "_",
-        str(value or "").strip().lower(),
-    )
-    compact = normalized.replace("_", "")
-    resource_type = QUICKBOOKS_RESOURCE_ALIASES.get(
-        normalized,
-        QUICKBOOKS_RESOURCE_ALIASES.get(compact, normalized),
-    )
-    if resource_type not in QUICKBOOKS_RESOURCE_TYPES:
-        raise ConnectorUnavailable(
-            "QuickBooks resource_types contains an unsupported resource: "
-            f"{value}"
-        )
-    return resource_type
+    return _accounting_resource_type(value, QUICKBOOKS_RESOURCE_TYPES, QUICKBOOKS_RESOURCE_ALIASES, "QuickBooks")
 
 
 def normalize_quickbooks_resource_types(config: dict) -> list[str]:
-    """Return selected QuickBooks entities in stable user order."""
-    configured = config.get("resource_types")
-    if isinstance(configured, list):
-        values = configured
-    elif isinstance(configured, str):
-        values = configured.split(",")
-    else:
-        values = [config.get("resource_type") or "invoices"]
-
-    resources = []
-    for value in values:
-        if not str(value or "").strip():
-            continue
-        resource_type = normalize_quickbooks_resource_type(value)
-        if resource_type not in resources:
-            resources.append(resource_type)
-
-    if not resources:
-        raise ConnectorUnavailable(
-            "Select at least one QuickBooks object before syncing"
-        )
-    return resources
+    return _selected_resources(
+        config.get("resource_types"), normalize_quickbooks_resource_type, "Select at least one QuickBooks object before syncing",
+        legacy_values=(config.get("resource_type") or "invoices",),
+    )
 
 
 def normalize_zoho_books_resource_type(value) -> str:
-    normalized = re.sub(
-        r"[\s-]+",
-        "_",
-        str(value or "").strip().lower(),
-    )
-    compact = normalized.replace("_", "")
-    resource_type = ZOHO_BOOKS_RESOURCE_ALIASES.get(
-        normalized,
-        ZOHO_BOOKS_RESOURCE_ALIASES.get(compact, normalized),
-    )
-    if resource_type not in ZOHO_BOOKS_RESOURCE_TYPES:
-        raise ConnectorUnavailable(
-            "Zoho Books resource_types contains an unsupported resource: "
-            f"{value}"
-        )
-    return resource_type
+    return _accounting_resource_type(value, ZOHO_BOOKS_RESOURCE_TYPES, ZOHO_BOOKS_RESOURCE_ALIASES, "Zoho Books")
 
 
 def normalize_zoho_books_resource_types(config: dict) -> list[str]:
-    """Return selected Zoho Books resources in stable user order."""
-    configured = config.get("resource_types")
-    if isinstance(configured, list):
-        values = configured
-    elif isinstance(configured, str):
-        values = configured.split(",")
-    else:
-        values = [config.get("resource_type") or "invoices"]
-
-    resources = []
-    for value in values:
-        if not str(value or "").strip():
-            continue
-        resource_type = normalize_zoho_books_resource_type(value)
-        if resource_type not in resources:
-            resources.append(resource_type)
-
-    if not resources:
-        raise ConnectorUnavailable(
-            "Select at least one Zoho Books object before syncing"
-        )
-    return resources
+    return _selected_resources(
+        config.get("resource_types"), normalize_zoho_books_resource_type, "Select at least one Zoho Books object before syncing",
+        legacy_values=(config.get("resource_type") or "invoices",),
+    )
 
 
 def require_provider_url(setting_name: str) -> str:
