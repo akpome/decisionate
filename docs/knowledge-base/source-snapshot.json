@@ -1,9 +1,10 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-06",
-  "base_git_revision": "a645e552f1803b532b02f58b276dd2a7ce890247",
+  "base_git_revision": "d0d9fccb0f1510a13cbaed1ea84322c3bebf1038",
   "referenced_sources_modified_in_worktree": [
-    "apps/web/features/support/practice-library.generated.json"
+    "apps/api/app/modules/datasets/router.py",
+    "apps/web/features/datasets/components/data-source-connections.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -36,7 +37,7 @@
     "apps/api/app/modules/correlation/defaults.py": "6f835bc95725d263bec8d1ec296529b6c3500a372e6b37d7c22651ed2feb0f08",
     "apps/api/app/modules/correlation/direction.py": "31ac71f6c0dbc03fab8054c97b02dd84b1ab265683d4b0d8aea6514289973f1b",
     "apps/api/app/modules/correlation/engine.py": "ad042891837b6b7a1e7bc54dea96ca73feef53af0fc4bef797332af0df86eecf",
-    "apps/api/app/modules/datasets/router.py": "3c7c70d4b932a0ac262b0862bb4e180947008f5aa2736ec3f9be310d9d157101",
+    "apps/api/app/modules/datasets/router.py": "23acaa48e79c1b80ca3bcbb8570cdff5560340fd0e8c9b9978e8b1190787cd23",
     "apps/api/app/modules/datasets/schemas.py": "0ffb5e0aee68bc23c2b82bc86626305091950e93701c738d7b4075f504bc3179",
     "apps/api/app/modules/datasets/services/connector_history.py": "855d0e0d7a218b5819b09965859c51a689a0ec29dfe8c12ef372bd15ba9084df",
     "apps/api/app/modules/datasets/services/connector_range_sync.py": "231bba5e0aff328e1cdfa9c93f9a1bbc7164075e9f78f1f8a75022fee6025e02",
@@ -173,7 +174,7 @@
     "apps/web/features/dashboard/date-window.ts": "1ce1ffd58285c1c2c749cba3c0f7a77b68e6ecc904c9fbd909bc660569501d61",
     "apps/web/features/dashboards/dashboard-definitions.ts": "26dddbfc1599c5179cc823ec6231582aa8a5c5761ec2239a7defd6d9301f95ca",
     "apps/web/features/datasets/components/csv-upload.tsx": "c9a72e6571d5f22e0fdf35d7755c9fde16dcda79021db349d7f7b73c9570f026",
-    "apps/web/features/datasets/components/data-source-connections.tsx": "bafba45b3f99a2fa8a6d660dea650475f6d62b1c3a7c6f786a2553167c8a1870",
+    "apps/web/features/datasets/components/data-source-connections.tsx": "06d530d50db1bf2c4db2c0bdbb999fb69afa7030288fc78ec0d80cf74ba3f715",
     "apps/web/features/datasets/components/data-source-panel.tsx": "58290e13fa994b526bb17d8ac88761fce9b84613b199fb36add6eecceb9c6fc5",
     "apps/web/features/datasets/components/dataset-list.tsx": "7c753c4a8eb1739964aa73cc08cea3d5ed637c8c6f7f394818399238f887397c",
     "apps/web/features/datasets/components/dimension-filter.tsx": "6602a1a04452e348ee45463e28182225d79292ac79520d39a4eb5d5e99969914",
@@ -283,7 +284,7 @@
     "customer/workspaces-access.md": "e7ba7679d5c87acc4d9b5768c121f059f0b402ce6f6aaf0ebbd8d1429fc0576f",
     "customer/agencies-clients.md": "27f02bf23f04f65848e4f259c96498aead312e046bb497c4eb4330dc2a6b61b0",
     "customer/uploads-datasets.md": "64fc3def28d620a71dab09429a0ef3ec603e9e5903ebf2ef97a80f5e37f4e103",
-    "customer/connectors.md": "69540a02e18054067acc802d1ca999fc559211661a1ff3f28a53a802e2a64054",
+    "customer/connectors.md": "92497c74c71e30945a2209aa5fc9d0f5365867d99d7cfa4b9db9052a86c972cc",
     "customer/sync-retention.md": "97bb75fac8a50ff7886f7aea091d2ea65f4f61fd5660736324ce06af0938d954",
     "customer/metric-selection.md": "1d7e6876a713d2cc920efa5f32309fae47e17aab36c80a1a73a348e513081f45",
     "customer/metric-semantics.md": "7c8892897d2b7de88b91789e1d6827824b6ff37147995b12b9f6e4775149f3aa",

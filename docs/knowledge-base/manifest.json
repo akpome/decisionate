@@ -892,6 +892,10 @@
         "troubleshooting-support"
       ],
       "direct_questions": {
+        "Why can't I connect a US Sage Accounting business?": [
+          "Why does Sage say Could not find country US?",
+          "Which regions can I select for Sage Accounting?"
+        ],
         "How do I connect Google Business Profile?": [
           "How do I set up Google Business Profile?"
         ],

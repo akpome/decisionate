@@ -1854,10 +1854,6 @@ const SAGE_RESOURCE_OPTIONS = [
 
 const SAGE_COUNTRY_OPTIONS = [
   { value: "CA", label: "Canada" },
-  { value: "US", label: "United States" },
-  { value: "DE", label: "Germany" },
-  { value: "ES", label: "Spain" },
-  { value: "FR", label: "France" },
   { value: "GB", label: "United Kingdom" },
   { value: "IE", label: "Ireland" },
 ]
@@ -2591,7 +2587,7 @@ function ConnectionConfigField({
       <label className="block min-w-0 text-xs font-medium uppercase tracking-wide text-gray-500">
         <span>{label}</span>
         <select
-          value={value}
+          value={countryOptions.some((option) => option.value === value) ? value : ""}
           onChange={(event) => onChange(event.target.value)}
           className={`${sharedClassName} h-9`}
         >
@@ -2603,7 +2599,8 @@ function ConnectionConfigField({
           ))}
         </select>
         <span className="mt-1 block normal-case tracking-normal text-gray-500">
-          This selects Sage&apos;s regional OAuth authorization server.
+          Choose the region of your Sage Accounting business. Sage retired the US
+          edition. To use a CSV you already exported, upload it on the Datasets page.
         </span>
       </label>
     )

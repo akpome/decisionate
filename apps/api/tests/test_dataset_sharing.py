@@ -828,7 +828,18 @@ class DatasetSharingTests(unittest.TestCase):
                 option["value"]
                 for option in source["config_options"]["country"]
             ],
-            ["CA", "US", "DE", "ES", "FR", "GB", "IE"],
+            ["CA", "GB", "IE"],
+        )
+
+    def test_sage_config_rejects_retired_regions_and_normalizes_supported_aliases(self):
+        source = get_dataset_source("sage")
+        for country in ("US", "United States", "DE", "ES", "FR", "invalid"):
+            with self.subTest(country=country), self.assertRaises(HTTPException) as caught:
+                sanitize_source_connection_config(source, {"country": country})
+            self.assertEqual(caught.exception.status_code, 400)
+        self.assertEqual(
+            json.loads(sanitize_source_connection_config(source, {"country": "UK"})),
+            {"country": "GB"},
         )
 
     def test_freshbooks_exposes_resource_selector(self):

@@ -320,6 +320,16 @@
             ]
           },
           {
+            "id": "connectors:why-can-t-i-connect-a-us-sage-accounting-business",
+            "title": "Why can't I connect a US Sage Accounting business?",
+            "body": "Sage retired the US edition of Sage Business Cloud Accounting. Retrying or\nchoosing Canada for a US business will not restore access. If you already\nexported your US records, open Datasets, choose Add data, then Upload file\nand select your CSV. A file import does not set up automatic sync.\n\nFor a Sage Accounting business registered in Canada, Ireland or the United\nKingdom, open Connections > Configure added connections, find Sage Cloud\nAccounting, select the business's own region, then connect with OAuth.\nThis connector is for Sage Accounting, not every product sold by Sage.",
+            "route": "/connections",
+            "questions": [
+              "Why does Sage say Could not find country US?",
+              "Which regions can I select for Sage Accounting?"
+            ]
+          },
+          {
             "id": "connectors:how-do-i-connect-google-business-profile",
             "title": "How do I connect Google Business Profile?",
             "body": "In Connections > Connection sources, choose Add on Google Business Profile\nwhen it is available. In Configure added connections, authorize a Google\naccount that manages the business locations you want to use. Select a location\noffered for that account and sync. The dataset contains daily profile\nperformance such as website clicks and direction requests, not Google Ads or\nSearch Console data. Google must grant the app API access. If authorization or\nlocations are unavailable, check the connected Google account and provider\naccess rather than adding another connection.",

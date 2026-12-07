@@ -373,6 +373,22 @@ class SageConnectorTests(unittest.TestCase):
         self.assertEqual(query["scope"], ["readonly"])
         self.assertEqual(token_url, "https://oauth.example/token")
 
+    def test_sage_authorization_only_uses_a_supported_selected_region(self):
+        with patch.dict(os.environ, {
+            "SAGE_CLIENT_ID": "client-id",
+            "SAGE_CLIENT_SECRET": "client-secret",
+            "SAGE_OAUTH_SCOPES": "readonly",
+            "SAGE_OAUTH_AUTHORIZATION_URL": "https://www.sageone.com/oauth2/auth/central?country=us",
+        }):
+            for region, expected in [("Canada", "ca"), ("UK", "gb"), ("Ireland", "ie")]:
+                with self.subTest(region=region):
+                    url = build_authorization_url("sage", "state", {"country": region})
+                    self.assertEqual(parse_qs(urlparse(url).query)["country"], [expected])
+            with self.assertRaisesRegex(ValueError, "retired the US edition"):
+                build_authorization_url("sage", "state", {"country": "US"})
+            url = build_authorization_url("sage", "state", {})
+            self.assertNotIn("country", parse_qs(urlparse(url).query))
+
     def test_sage_drops_unsupported_offline_access_scope(self):
         with patch.dict(
             os.environ,

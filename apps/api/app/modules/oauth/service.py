@@ -733,10 +733,6 @@ def get_zoho_books_organizations(
 
 SAGE_SUPPORTED_COUNTRIES = (
     ("CA", "Canada"),
-    ("US", "United States"),
-    ("DE", "Germany"),
-    ("ES", "Spain"),
-    ("FR", "France"),
     ("GB", "United Kingdom"),
     ("IE", "Ireland"),
 )
@@ -770,6 +766,21 @@ SAGE_COUNTRY_ALIASES = {
 def normalize_sage_country(country: str | None) -> str:
     normalized = re.sub(r"[^A-Z]", "", str(country or "").upper())
     return SAGE_COUNTRY_ALIASES.get(normalized, "")
+
+
+def sage_signin_country(country: str) -> str:
+    code = normalize_sage_country(country)
+    if code == "US":
+        raise ValueError(
+            "Sage retired the US edition of Sage Business Cloud Accounting. "
+            "If you have a CSV export, upload it on the Datasets page instead."
+        )
+    if code not in dict(SAGE_SUPPORTED_COUNTRIES):
+        raise ValueError(
+            "This region is not available for Sage Accounting sign-in. "
+            "Choose the region of your Sage business: Canada, the United Kingdom or Ireland."
+        )
+    return code
 
 
 def get_sage_token_url(country: str | None = None) -> str:
@@ -965,9 +976,9 @@ def build_authorization_url(
             )
         )
         authorization_query["filter"] = "apiv3.1"
-        normalized_country = normalize_sage_country(config.get("country"))
-        if normalized_country:
-            authorization_query["country"] = normalized_country.lower()
+        authorization_query.pop("country", None)
+        if config.get("country"):
+            authorization_query["country"] = sage_signin_country(config["country"]).lower()
         authorization_url = urlunsplit(
             (
                 parsed_authorization_url.scheme,

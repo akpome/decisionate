@@ -72,6 +72,18 @@ reviewed source needs current official vendor documentation or human review.
    run in chunks. Open the resulting dataset and verify the actual dates
    and rows before running a report or forecast.
 
+## Why can't I connect a US Sage Accounting business?
+
+Sage retired the US edition of Sage Business Cloud Accounting. Retrying or
+choosing Canada for a US business will not restore access. If you already
+exported your US records, open Datasets, choose Add data, then Upload file
+and select your CSV. A file import does not set up automatic sync.
+
+For a Sage Accounting business registered in Canada, Ireland or the United
+Kingdom, open Connections > Configure added connections, find Sage Cloud
+Accounting, select the business's own region, then connect with OAuth.
+This connector is for Sage Accounting, not every product sold by Sage.
+
 ## How do I connect Google Business Profile?
 
 In Connections > Connection sources, choose Add on Google Business Profile

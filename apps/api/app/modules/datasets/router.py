@@ -305,6 +305,7 @@ from app.modules.oauth.service import (
     encrypt_token,
     normalize_lightspeed_x_domain_prefix,
     normalize_sage_country,
+    sage_signin_country,
 )
 
 router = APIRouter()
@@ -2853,6 +2854,11 @@ def sanitize_source_connection_config(
                 ),
             )
 
+        if source.get("type") == "sage" and key == "country":
+            try:
+                value = sage_signin_country(value)
+            except ValueError as error:
+                raise HTTPException(status_code=400, detail=str(error)) from error
         sanitized_config[key] = value
 
     return (

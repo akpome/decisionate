@@ -55,6 +55,7 @@ from app.modules.oauth.service import (
     get_sage_businesses,
     normalize_lightspeed_x_domain_prefix,
     normalize_sage_country,
+    sage_signin_country,
     validate_meta_ads_token,
     validate_shopify_token_scopes,
     verify_shopify_oauth_callback,
@@ -338,6 +339,11 @@ def get_oauth_config_requirement_error(
     source_type: str,
     connection_config: dict,
 ):
+    if source_type == "sage" and connection_config.get("country"):
+        try:
+            sage_signin_country(connection_config["country"])
+        except ValueError as error:
+            return str(error)
     source = get_dataset_source(source_type)
     _, _, missing_config_keys = get_source_connection_config_status(
         source,

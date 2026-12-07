@@ -1107,6 +1107,14 @@ class OAuthAndSchedulingTests(unittest.TestCase):
             )
         )
 
+    def test_sage_checks_saved_region_before_starting_oauth(self):
+        for country in ("CA", "GB", "IE"):
+            with self.subTest(country=country):
+                self.assertIsNone(get_oauth_config_requirement_error("sage", {"country": country}))
+        self.assertIn("retired the US edition", get_oauth_config_requirement_error("sage", {"country": "USA"}))
+        self.assertIn("not available", get_oauth_config_requirement_error("sage", {"country": "FR"}))
+        self.assertIn("save the Sage region", get_oauth_config_requirement_error("sage", {}))
+
     def test_woocommerce_store_url_must_be_https_before_oauth(self):
         source = get_dataset_source("woocommerce")
         self.assertEqual(
