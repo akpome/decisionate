@@ -19,7 +19,8 @@ exercises produce supported outputs:
 PYTHONPATH=apps/api python -B scripts/product-guide/verify_examples.py
 ```
 
-For a guide-only release, update the exercise content and `GUIDE_REVISION`, then
+For a guide-only release, update the exercise content and set a new revision in
+`GUIDE_REVISIONS` for the changed chapter and the complete `start-here` guide, then
 run `python -B scripts/product-guide/build.py --guides-only`. This updates the
 guide files and manifest without rewriting the practice datasets. For a data
 release, update `VERSION` and run the full build. Old asset URLs can be kept for

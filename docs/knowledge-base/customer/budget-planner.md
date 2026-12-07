@@ -1,10 +1,10 @@
-# Budget Planner: where to spend for better results
+# Budget Allocation: where to spend for better results
 
 ## How to compare advertising spend and get a budget recommendation
 
-Use Budget Planner to see whether changing how you divide your advertising budget could improve sales or orders, without increasing the total budget.
+You choose how much to spend. Budget Allocation (formerly Budget Planner) compares two ways to use that same amount: keep your usual split, or test a different one. For example, could moving some money from partnerships to workshops bring in more service orders? The tool does not decide how much your business can afford or spend money for you.
 
-1. Open Budget Planner in the sidebar. In Set up budget, select the dataset,
+1. Open Budget Allocation in the sidebar. In Set up budget, select the dataset,
    metric and date column under Result to improve, such as store revenue or orders.
 2. Under Spending options, choose one amount per option. For example, use
    Google Ads spend and Meta Ads spend with Shopify revenue as the result.
@@ -18,7 +18,24 @@ Use Budget Planner to see whether changing how you divide your advertising budge
 
 You need at least 104 complete matching weeks of recent history, plus enough separate variation in each option's spending. The data and model checks must pass before a mix is recommended. A recommendation is a test to review, not a guarantee of more sales or proof that a channel caused them. The planner never changes an advertising platform's budget automatically.
 
-To find which channel gave more revenue per dollar in the past, use Business Analysis > Return on spend instead. That needs consistently assigned channel revenue as well as spending. Budget Planner is for deciding what to test next; Ask Decisionate explains the workflow but does not calculate your actual spending split in chat.
+To find which channel gave more revenue per dollar in the past, use Business Analysis > Return on spend instead. That needs consistently assigned channel revenue as well as spending. Budget Allocation is for deciding what to test next; Ask Decisionate explains the workflow but does not calculate your actual spending split in chat.
+
+## What happened to Budget Planner?
+
+In the Analysis section of the sidebar, choose **Budget Allocation**. This is the
+new name for Budget Planner. Your saved plans and links still work. You decide
+what you can spend. Decisionate uses your past results to compare your usual
+split with a different use of the same budget. For past revenue per dollar
+already spent, go to Business Analysis and choose Return on spend instead.
+
+## How do I try Budget Allocation with sample data?
+
+1. In the sidebar open **Datasets**, choose **Sample datasets**, then **Planning and weekly review**. Beside `service-budget-allocation-weekly.csv`, choose **Add to workspace**. The imported copy has a week-ending date in its name.
+2. Under **Analysis**, open **Budget Allocation**. Choose **New plan** to start fresh. In **Set up budget**, name it Workshop test, enter **8000** for Total budget, select **CAD**, set Planning weeks to **4** and choose the next Monday under Starts on Monday.
+3. Under **Result to improve**, select the dated sample as the Outcome dataset. Choose **service orders** (`service_orders`) for Result metric and **date** for Date column. Set **Records contain** to **Complete weekly totals (Monday dates)**.
+4. Name the two spending options **Workshops** and **Partnerships**. For each, choose the same file, the same date column and the same weekly setting. Under Spending metric select **workshop_spend** for Workshops and **partner_spend** for Partnerships.
+5. Leave the optional limits and other influences unchanged for this exercise. Check the two confirmations, then choose **Preview budget**. Gray shows your usual split scaled to CAD 8,000. Green shows the alternative to test: in this example CAD 751.33 moves from Partnerships to Workshops and the total stays CAD 8,000.
+6. **Save plan** keeps the preview. To track a real test, use **Create Decision** after saving and set a review date. Neither action moves money.
 
 ## Select the result and spending options
 
@@ -84,7 +101,7 @@ influences, and it is not a guaranteed sales forecast. Prefer a limited,
 measurable test with a review date. If evidence is weak, the planner explains
 what is missing and withholds allocations rather than inventing percentages.
 
-## Why does the Budget Planner example move CAD 751.33?
+## Why does the Budget Allocation example move CAD 751.33?
 
 In the four-week CAD 8,000 workshop and partnership exercise, the gray bars
 keep the recent spending proportions but scale them to your new budget:
@@ -119,7 +136,7 @@ for the same plan opens the existing decision. The plan's selections, filters,
 allocation, model limits and evidence are retained with the decision. A saved
 plan does not itself mean the action was taken.
 
-Budget Planner handles budget allocation scenarios. It is not inventory,
+Budget Allocation compares spending options. It is not inventory,
 product assortment or staffing optimization, and it does not calculate profit
 unless an eligible profit result is actually supplied. Help & Support explains
 the workflow but does not inspect your private datasets or determine your
@@ -127,7 +144,7 @@ actual allocation in chat.
 
 ## Can I plan spending by campaign, region or product instead of ad platform?
 
-Budget Planner is generic: the spending choices can be campaigns, regions or
+Budget Allocation is generic: the spending choices can be campaigns, regions or
 other non-overlapping groups, not only named advertising platforms. Select one
 additive result and two to six monetary spending series. Separate values in one
 dimension column can supply several options from a single dataset. Keep dates,
@@ -140,7 +157,7 @@ general product-mix, price, inventory-ordering or staffing optimizer. For past
 product performance, use Profitability; for past channel returns, use Return on
 spend. A future allocation is a scenario to test, not a historical attribution.
 
-## Why will Budget Planner not recommend a mix for my new business?
+## Why will Budget Allocation not recommend a mix for my new business?
 
 The planner needs at least 104 complete matching weeks within its three-year
 history, with the latest shared week no more than two weeks old. It also needs
@@ -157,7 +174,7 @@ zero or interpret a correlation coefficient as a budget percentage.
 
 ## Can I double the budget or automatically apply the suggested allocation?
 
-Budget Planner does not automatically change a platform's spending. A supported
+Budget Allocation does not automatically change a platform's spending. A supported
 preview can be saved and used to create a decision, with a specific action and
 review date. You carry out any approved business change separately.
 

@@ -21,7 +21,7 @@ const fixtureModules = {
     }`,
 }
 
-test("Budget Planner preserves an unfinished setup during focus refresh and isolates workspace changes", { timeout: 40_000 }, async () => {
+test("Budget Allocation preserves an unfinished setup during focus refresh and isolates workspace changes", { timeout: 40_000 }, async () => {
   const bundle = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     stdin: { resolveDir: web, loader: "tsx", contents: `
@@ -59,6 +59,8 @@ test("Budget Planner preserves an unfinished setup during focus refresh and isol
       }
     })
     await page.goto(`${base}/budget-planner`)
+    await page.getByRole("heading", { name: "Budget Allocation", exact: true }).waitFor()
+    await page.getByText("Could the same budget deliver a better result?", { exact: true }).waitFor()
     await page.getByLabel("Plan name").fill("Holiday test")
     await page.getByLabel("Total budget").fill("8792.53")
     await page.getByLabel("Currency").selectOption("USD")

@@ -75,7 +75,10 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide }: { use
   const picker = { userId, workspaceId }
   const setupIssue = budgetSetupIssue(definition)
   return <div className={styles.planner} aria-busy={busy}>
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-5"><h1>Budget Planner</h1><Link href="/help">Help &amp; Support</Link></header>
+    <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+      <div><h1>Budget Allocation</h1><p className="mt-1 text-sm text-gray-600">Could the same budget deliver a better result?</p></div>
+      <Link href="/help">Help &amp; Support</Link>
+    </header>
     <div className="flex flex-wrap items-end gap-3 py-5">
       <div className="min-w-0 flex-1 sm:max-w-lg"><SearchableSelect label="Saved plans" options={saved.plans.map(item => ({ value: item.plan_id, label: `${item.name} (${item.created_at.slice(0, 10)})` }))} value={result?.plan_id || null} placeholder="Unsaved plan" disabled={busy}
         onChange={id => void action(async () => { const data = await request<BudgetResult>(`/${id}`); if (mounted.current) { requestKey.current = null; setResult(data); setDefinition(data.definition); setJobId(null); setDecision(null); setStep(1) } })}
@@ -87,7 +90,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide }: { use
     </div>
     {plansError && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-amber-800"><span>{plansError}</span><button disabled={busy} onClick={() => void action(() => loadPlans())}><RefreshCw size={16} />Retry saved plans</button></div>}
     {error && <p role="alert" className="border-l-2 border-red-600 bg-red-50 p-3 text-red-800">{error}</p>}
-    <nav aria-label="Budget planning steps" className="flex flex-wrap gap-2 border-b py-3">{["Set up budget", "Results"].map((label, index) =>
+    <nav aria-label="Budget allocation steps" className="flex flex-wrap gap-2 border-b py-3">{["Set up budget", "Results"].map((label, index) =>
       <button key={label} disabled={busy || (index === 1 && !result)} aria-current={step === index ? "step" : undefined} onClick={() => setStep(index)}>{index + 1}. {label}</button>)}</nav>
     {step === 0 && <form onSubmit={event => { event.preventDefault(); void preview() }}>
       <fieldset disabled={busy} className="space-y-6 py-6">

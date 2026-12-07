@@ -191,4 +191,4 @@ def samples():
             "restaurant-o-format-example.csv": restaurant,
             "service-tickets.csv": [dict(date=row["date"], team="Service desk", tickets_quantity=row["orders"]) for row in comparison[:90]],
         },
-    }, {"service-budget-weekly.csv": budget, "weekly-shop-targets.csv": weekly, "weekly-shop-operations.csv": operations}
+    }, {"service-budget-allocation-weekly.csv": budget, "weekly-shop-targets.csv": weekly, "weekly-shop-operations.csv": operations}

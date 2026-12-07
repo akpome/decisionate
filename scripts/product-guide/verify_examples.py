@@ -132,7 +132,7 @@ class PracticeExamplesTest(unittest.TestCase):
             budget=8000, currency="CAD", start_date=MONDAY_ANCHOR + timedelta(days=7), weeks=4,
             comparable_spend_confirmed=True, business_context_confirmed=True,
         )
-        result = build_plan({1: uploaded(None, "service-budget-weekly.csv")}, plan,
+        result = build_plan({1: uploaded(None, "service-budget-allocation-weekly.csv")}, plan,
                             today=MONDAY_ANCHOR + timedelta(days=4))
         self.assertEqual(result["status"], "ready", result["checks"])
         self.assertEqual(round(sum(item["suggested"] for item in result["allocations"]), 2), 8000)

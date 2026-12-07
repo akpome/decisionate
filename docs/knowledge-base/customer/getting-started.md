@@ -65,7 +65,7 @@ select a year of dates or daily grouping. More historical data may be needed.
 3. Compare results. Four dollars of revenue for each dollar spent is not four
    dollars of profit. To compare money left after costs, use Profitability with
    revenue and non-overlapping total costs for the same period.
-4. For a future spending split, use Budget Planner with one result and at least
+4. For a future spending split, use Budget Allocation with one result and at least
    two spending options. Preview at the same total budget. If there is not enough
    history for a recommendation, the planner will not invent one.
 5. When you decide to test a change, choose Create decision from a supported

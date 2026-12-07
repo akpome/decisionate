@@ -1,6 +1,6 @@
-# Budget Planner
+# Budget Allocation
 
-Route: `/dashboard/budget-planner`. API: `/api/v2/budget-plans`.
+Route: `/budget-planner` (unchanged). API: `/api/v2/budget-plans`.
 This is a bounded observational budget-scenario tool, not a causal attribution
 engine, a replacement for an experiment, or automatic platform budget control.
 

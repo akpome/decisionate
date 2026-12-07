@@ -86,7 +86,7 @@ const gettingStartedItems = [
 const faqItems = [
   {
     question: "Which analysis tool should I use?",
-    answer: "Start with the decision you need to make. To compare past ad results, Return on spend needs spending and recorded sales by channel; Budget Planner instead uses matching spending and outcome history to suggest a future mix to test. To investigate falling orders, Compare metrics shows what moved together, while Business impact checks a change you already made against an unaffected comparison. To understand whether you earned money, use Profitability; to see whether you can pay bills on time, use Cash flow planning. Open Workflow guides for the data you need, results to expect and examples for each tool.",
+    answer: "Start with the decision you need to make. To compare past ad results, Return on spend needs spending and recorded sales by channel; Budget Allocation instead uses matching spending and outcome history to suggest a future mix to test. To investigate falling orders, Compare metrics shows what moved together, while Business impact checks a change you already made against an unaffected comparison. To understand whether you earned money, use Profitability; to see whether you can pay bills on time, use Cash flow planning. Open Workflow guides for the data you need, results to expect and examples for each tool.",
   },
   {
     question: "Where is Business impact now?",
@@ -118,7 +118,7 @@ const faqItems = [
   },
   {
     question: "How can I compare where to spend my budget?",
-    answer: "Open Budget Planner under Analysis. Choose a result, spending options, total budget and planning weeks. Options can come from different datasets or different dimension values in one dataset. Preview first: the planner needs at least 104 complete matching weeks and recent data, and withholds allocations when the evidence is weak. Supported previews compare the same budget using the recent mix and a suggested test. Save the plan before creating a decision. These are model-based estimates, not proven causal effects or automatic spending changes.",
+    answer: "Open Budget Allocation under Analysis. Choose a result, spending options, total budget and planning weeks. Options can come from different datasets or different dimension values in one dataset. Preview first: the planner needs at least 104 complete matching weeks and recent data, and withholds allocations when the evidence is weak. Supported previews compare the same budget using the recent mix and a suggested test. Save the plan before creating a decision. These are model-based estimates, not proven causal effects or automatic spending changes.",
   },
   {
     question: "Does Entity Matching create an analysis dataset?",
@@ -462,14 +462,14 @@ const referenceChapters: ReferenceChapter[] = [
     id: "reference-analysis",
     title: "7. Business Analysis, reports, and forecasts",
     summary:
-      "Business Analysis brings together metric comparisons, business impact, spending returns, profitability, repeat purchases, sales conversion and cash planning. Choose the tool that matches your question, preview the result, then save. Multi-dataset report opens by default under Compare metrics, alongside Single dataset report. Correlation can be turned off within Multi-dataset report. Weekly Reports, Budget Planner and Forecasts remain separate; old Insights links redirect to Business Analysis.",
+      "Business Analysis brings together metric comparisons, business impact, spending returns, profitability, repeat purchases, sales conversion and cash planning. Choose the tool that matches your question, preview the result, then save. Multi-dataset report opens by default under Compare metrics, alongside Single dataset report. Correlation can be turned off within Multi-dataset report. Weekly Reports, Budget Allocation and Forecasts remain separate; old Insights links redirect to Business Analysis.",
     howTos: [
       {
         title: "Choose the right analysis tool",
         steps: [
           "Open Business Analysis. Choose a tool along the top, or use the Analysis tool dropdown on smaller screens. Each tool keeps its own setup and saved results.",
           "Compare metrics checks trends, unusual changes and relationships. Business impact checks an existing decision. Product sales ranks linked products across sources. Return on spend, Profitability, Customer retention, Sales conversion and Cash flow planning answer the specific questions below.",
-          "Use Budget Planner for future spending choices, Weekly Reports for recurring monitoring, and Forecasts for projected metric values. These remain separate pages in the Analysis sidebar group.",
+          "Use Budget Allocation for future spending choices, Weekly Reports for recurring monitoring, and Forecasts for projected metric values. These remain separate pages in the Analysis sidebar group.",
         ],
       },
       {
@@ -515,7 +515,7 @@ const referenceChapters: ReferenceChapter[] = [
       {
         title: "Plan future spending",
         steps: [
-          "Open Budget Planner in the sidebar. Choose one result, the spending options, the total budget and the planning period. Options may come from separate datasets or dimension values in one dataset.",
+          "Open Budget Allocation in the sidebar. Choose one result, the spending options, the total budget and the planning period. Options may come from separate datasets or dimension values in one dataset.",
           "Preview budget checks whether there are at least 104 complete matching weeks and recent enough data. Weak evidence withholds an allocation instead of inventing a spending split.",
           "A supported preview compares the recent mix with a suggested test using the same budget. Review the limits, save the plan, then Create Decision to record an action. For what past spending returned, use Return on spend instead. The planner does not change real budgets.",
         ],

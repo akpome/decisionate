@@ -441,7 +441,7 @@
     },
     {
       "id": "budget-planner",
-      "title": "Budget Planner: where to spend for better results",
+      "title": "Budget Allocation: where to spend for better results",
       "path": "customer/budget-planner.md",
       "audience": "customer",
       "topics": [
@@ -481,7 +481,7 @@
           "How should I spend money on Meta Ads or Google Ads for my Shopify store?"
         ],
         "Can I plan spending by campaign, region or product instead of ad platform?": [
-          "Is Budget Planner limited to Meta Google and Shopify?",
+          "Is Budget Allocation limited to Meta Google and Shopify?",
           "Can spending options be regions or campaigns?"
         ],
         "Can I double the budget or automatically apply the suggested allocation?": [
@@ -490,19 +490,34 @@
         ]
       },
       "direct_questions": {
-        "Why does the Budget Planner example move CAD 751.33?": [
+        "Why does the Budget Allocation example move CAD 751.33?": [
+          "Why does the Budget Allocation example move CAD 751.33?",
           "Why does the Budget Planner example move CAD 751.33?",
           "Why is the 20% budget limit based on historical spend instead of the gray bars?"
         ],
+        "How do I try Budget Allocation with sample data?": [
+          "How do I try Budget Allocation with sample data?",
+          "How do I use the Budget Planner practice dataset?"
+        ],
+        "What happened to Budget Planner?": [
+          "What happened to Budget Planner?",
+          "Could the same budget deliver a better result?"
+        ],
+        "Can I plan spending by campaign, region or product instead of ad platform?": [
+          "Can the planner optimize my inventory orders or product assortment?"
+        ],
         "How to compare advertising spend and get a budget recommendation": [
+          "How do I use Budget Allocation?",
           "How do I use Budget Planner?",
           "How to use Budget Planner?",
+          "How do I use the Budget Planner?",
           "How do I create a budget plan?",
           "How do I get a recommendation on what to spend on Meta or Google for my Shopify store?",
+          "How to use Budget Allocation?",
           "How can I get a recommendation for dividing my advertising budget between channels?",
           "how can decisionate make recommedation for me on how to get the most value for my advertising spend, with Google ads and meta ads",
           "how do i get recommendation on what i should spend money on meta ads or google ads with respect to my shopify store",
-          "How do I use the Budget Planner?",
+          "How do I use the Budget Allocation?",
           "Which tool can I use to decide where to spend next month?"
         ]
       }
@@ -2079,6 +2094,7 @@
           "How do I use the practice library?",
           "How do I add a sample to my workspace?",
           "Where can I get sample datasets to practice?",
+          "Where can I download the Budget Allocation sample data?",
           "Where can I download the Budget Planner sample data?"
         ],
         "Practise product sales with the Square and Shopify samples": [

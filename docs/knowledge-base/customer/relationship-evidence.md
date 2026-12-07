@@ -92,7 +92,7 @@ This shows historical association, not revenue earned for each dollar spent.
 For better value from money already spent, use Return on spend with consistently
 assigned channel revenue and spending. Do not rank channels by correlation and
 call the result return on investment. A channel can move closely with revenue
-but cost much more. For a future spending mix, use Budget Planner; for a
+but cost much more. For a future spending mix, use Budget Allocation; for a
 recorded action's estimated effect, use Business impact with a fair unaffected
 comparison and the required earlier evidence. Chat cannot choose your winner
 without running the relevant workspace analysis.

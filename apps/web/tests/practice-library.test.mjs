@@ -49,7 +49,7 @@ test("Help carries the PowerPoints and Datasets carries the sample import contro
 
 test("the latest finished week is selectable even after archived exercise dates are stale", () => {
   for (const [filename, expectedLast] of [
-    ["service-budget-weekly.csv", "2028-03-13"],
+    ["service-budget-allocation-weekly.csv", "2028-03-13"],
     ["weekly-shop-targets.csv", "2028-03-19"],
     ["weekly-shop-operations.csv", "2028-03-19"],
   ]) {

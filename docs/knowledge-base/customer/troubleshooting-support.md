@@ -71,7 +71,7 @@ forecasting and a staffing comparison. Online and mixed sales covers reports,
 relationships and return on spend, including two sales files and two spending
 files. Customers and sales covers retention, product sales, conversion and
 matching products by SKU or buyers by email. Money and cash covers profitability and cash
-scenarios. Planning and weekly review refreshes dates for Budget Planner and
+scenarios. Planning and weekly review refreshes dates for Budget Allocation and
 Weekly Reports. Imported copies include the week-ending date in their names.
 Connections and source formats shows samples for the catalog, including
 file formats and databases. A practice sample is not a live connector.

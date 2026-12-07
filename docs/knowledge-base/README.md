@@ -87,7 +87,7 @@ These guides explain how to use the tools; they do not inspect your workspace.
 
 | Guide | Ask Decisionate |
 | --- | --- |
-| [Test a future spending mix](customer/budget-planner.md#how-to-compare-advertising-spend-and-get-a-budget-recommendation) | How do I use Budget Planner? |
+| [Test a future spending mix](customer/budget-planner.md#how-to-compare-advertising-spend-and-get-a-budget-recommendation) | How do I use Budget Allocation? |
 | [Preview and save a weekly report](customer/weekly-reports.md#configure-weekly-analysis-and-sending-separately) | How do I use Weekly Reports? |
 | [Set and check weekly targets](customer/weekly-reports.md#check-weekly-targets) | How do I use weekly targets? |
 | [Schedule, test or pause email](customer/email-branding.md#set-up-scheduled-weekly-email) | How do I use Scheduled email? |
@@ -141,7 +141,7 @@ These guides explain how to use the tools; they do not inspect your workspace.
 | Saved two-metric monitors | [Relationships page](customer/relationship-monitors.md) |
 | MAD, seasonality and unusual changes | [Anomaly detection](customer/anomalies-seasonality.md) |
 | Future estimates and validation | [Forecasts](customer/forecasts.md) |
-| Spending allocation and channel mix | [Budget Planner](customer/budget-planner.md) |
+| Spending allocation and channel mix | [Budget Allocation](customer/budget-planner.md) |
 | Weekly templates and delivery | [Weekly reports](customer/weekly-reports.md) |
 | Email contents, sender and logo | [Report email format and branding](customer/email-branding.md) |
 | Creating, updating and reviewing actions | [Decisions and outcomes](customer/decisions-outcomes.md) |

@@ -23,6 +23,7 @@ from practice_data import MONDAY_ANCHOR, samples
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v3"
 GUIDE_REVISION = 7
+GUIDE_REVISIONS = {"planning": 8, "start-here": 8}
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
 SAMPLES_URL = "https://app.decisionate.ca/datasets#sample-datasets"
@@ -239,7 +240,7 @@ def make_deck(case, guide, logo, catalog):
             exercise(deck, logo, len(deck.slides) + 1, chapter["title"], title, navigation, steps, takeaway)
     if case in {"start-here", "source-formats"}:
         source_index(deck, logo, catalog)
-    filename = f"decisionate-{case}-r{GUIDE_REVISION}.pptx"
+    filename = f"decisionate-{case}-r{GUIDE_REVISIONS.get(case, GUIDE_REVISION)}.pptx"
     deck.save(ASSETS / filename)
     return filename, len(deck.slides)
 

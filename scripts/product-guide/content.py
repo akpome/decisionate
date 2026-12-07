@@ -265,34 +265,34 @@ GUIDES = {
     },
     "planning": {
         "title": "Planning and weekly review",
-        "summary": "Budget Planner, weekly KPI targets, and tracking decision outcomes.",
-        "rolling": ["service-budget-weekly.csv", "weekly-shop-targets.csv", "weekly-shop-operations.csv"],
+        "summary": "Use Budget Allocation to test a different split at the same total spend. Check weekly targets and review the result of a decision.",
+        "rolling": ["service-budget-allocation-weekly.csv", "weekly-shop-targets.csv", "weekly-shop-operations.csv"],
         "sample_setup": [
-            ("Budget Planner", "service-budget-weekly.csv"),
+            ("Budget Allocation", "service-budget-allocation-weekly.csv"),
             ("Weekly targets", "weekly-shop-targets.csv"),
             ("Weekly delivery test", "weekly-shop-targets.csv and weekly-shop-operations.csv"),
         ],
         "sample_note": "The imported filenames include the week-ending date. Select the most recent copy in your analysis.",
         "slides": [
-            ("Set up a four-week service budget", "Budget Planner > Set up budget", [
+            ("Test two ways to spend the same CAD 8,000", "Budget Allocation > Set up budget", [
                 ("Start the plan", "Click New plan if another plan is open. In Set up budget, enter Workshop test under Plan name, 8000 under Total budget, CAD under Currency and 4 under Planning weeks."),
-                ("Set a future start", "Under Starts on Monday, choose the next Monday. Under Result to improve, click Outcome dataset, search for service-budget-weekly and select the newest dated copy."),
+                ("Set a future start", "Under Starts on Monday, choose the next Monday. Under Result to improve, click Outcome dataset, search for service-budget-allocation-weekly and select the newest dated copy."),
                 ("Map the result", "Under Result metric select service orders (service_orders). Under Date column choose date. Under Records contain choose Complete weekly totals (Monday dates)."),
                 ("Set option 1", "Under Option 1 name type Workshops. Under Workshops dataset choose the same file. Select workshop_spend for Spending metric, date for Date column, and Complete weekly totals (Monday dates)."),
-            ], "Budget Planner needs enough recent matching history. Add a current copy of the sample if the week has changed."),
-            ("Finish the spending setup and run the plan", "Budget Planner > Set up budget", [
+            ], "Budget Allocation needs enough recent matching history. Add a current copy of the sample if the week has changed."),
+            ("Finish the spending setup and run the plan", "Budget Allocation > Set up budget", [
                 ("Set option 2", "Under Option 2 name type Partnerships. Under Partnerships dataset select the same dated file. Under Spending metric choose partner_spend and under Date column choose date."),
                 ("Identify complete weeks", "For Partnerships, set Records contain to Complete weekly totals (Monday dates). Check this setting on the result and both options. Do not add a third option."),
                 ("Confirm the example", "Leave Spending limits and Other business influences unchanged. Check the two statements confirming comparable spending and that you considered outside influences."),
                 ("Run the model", "Click Preview budget. If Results says no complete matching weeks, click Edit setup, check all three Records contain fields and the file dates, then preview again."),
             ], "One row in this file is a whole week, not one day. Choosing Daily totals makes the six other days look missing."),
-            ("Read and save a budget proposal", "Budget Planner > Results", [
+            ("Read and save a budget proposal", "Budget Allocation > Results", [
                 ("Open a result", "Preview a budget first, or reopen one in Saved plans. Check that the two mixes use the same total budget."),
                 ("Read the bars and estimate", "Gray keeps the recent spending mix. Green shows the suggested test. Check estimated additional results and the model range."),
                 ("Review the limit", "Read Actual spend under each option: its last 8 weeks' average times 4 planning weeks. The 20% cap is based on this amount, not the gray bar. Open What this estimate is based on."),
                 ("Save or make a decision", "Click Save plan. To record a test, click Create Decision, complete Decision name, Action to take, Expected result and Review date, then click Create Decision and Open decision."),
             ], "This is a budget to test, not a guarantee. Decisionate does not change your spending."),
-            ("Why the sample moves CAD 751.33", "Budget Planner > Results", [
+            ("Why the sample moves CAD 751.33", "Budget Allocation > Results", [
                 ("Start with historical spending", "Recent spending at a four-week pace is about 3,939.65 for Workshops and 4,250.74 for Partnerships, about 8,190.39 in all. Your new budget is only 8,000."),
                 ("Read the gray bars", "To keep the old proportions within 8,000, the planner assigns 3,848.07 to Workshops and 4,151.93 to Partnerships. These are not actual past payments."),
                 ("Find the lowest allowed spend", "Partnerships can fall at most 20% below its historical pace. Keeping 80% of 4,250.74 gives about 3,400.60, the minimum in spendable cents."),

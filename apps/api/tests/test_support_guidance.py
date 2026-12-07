@@ -20,6 +20,19 @@ from sqlalchemy.pool import StaticPool
 
 
 class GuidanceTests(unittest.TestCase):
+    def test_budget_allocation_rename_and_practice_walkthrough(self):
+        def ask(question):
+            return guidance.answer_guidance(GuidanceRequest(question=question))
+
+        current = ask("How do I use Budget Allocation?")
+        previous = ask("How do I use Budget Planner?")
+        self.assertEqual(current.sources[0].route, "/budget-planner")
+        self.assertEqual(previous.sources[0].chunk_id, current.sources[0].chunk_id)
+        practice = ask("How do I try Budget Allocation with sample data?")
+        for instruction in ("service-budget-allocation-weekly.csv", "Add to workspace",
+                            "Complete weekly totals (Monday dates)", "Preview budget", "CAD 751.33"):
+            self.assertIn(instruction, practice.answer)
+
     def test_knowledge_links_accept_root_application_pages_but_reject_unsafe_destinations(self):
         for route in ("/connections", "/decisions/6", "/business-analysis/returns", "/weekly-reports", "/help", "/hosted-portal", "/dashboard/reports", "/privacy"):
             self.assertIsNotNone(knowledge.KNOWLEDGE_ROUTE.fullmatch(route), route)
@@ -65,7 +78,7 @@ class GuidanceTests(unittest.TestCase):
                     ("Customer retention", ("a customer ID and a purchase ID", "second purchase", "too early to judge")),
                     ("Sales conversion", ("100 enquiries, 70 quotes and 20 sales", "conversion rates", "aren't a sales funnel")),
                     ("Cash flow planning", ("expected receipts and payments", "weekly balances", "does not verify your bank balance")),
-                    ("Budget Planner", ("104 complete matching weeks", "same total budget", "does not rate past ad returns")),
+                    ("Budget Allocation", ("104 complete matching weeks", "same total budget", "does not rate past ad returns")),
                     ("Forecasts", ("usable dated history", "continues patterns", "Check the warnings")),
                     ("Weekly Reports", ("optional targets", "last week's totals", "not a forecast")),
                     ("Relationships", ("two dated metrics from different datasets", "coefficient and observed delay", "enough matching data")),
@@ -138,7 +151,7 @@ class GuidanceTests(unittest.TestCase):
             ("Customer retention", "/business-analysis/retention", "How do I use Customer retention?", "Time to buy again"),
             ("Sales conversion", "/business-analysis/conversion", "How do I use Sales conversion?", "Add step"),
             ("Cash flow planning", "/business-analysis/cash-flow", "How do I use Cash flow planning?", "Preview cash plan"),
-            ("Budget Planner", "/budget-planner", "How to compare advertising spend and get a budget recommendation", "Preview budget"),
+            ("Budget Allocation", "/budget-planner", "How to compare advertising spend and get a budget recommendation", "Preview budget"),
             ("Weekly Reports", "/weekly-reports", "Configure weekly analysis and sending separately", "Save changes"),
             ("weekly targets", "/weekly-reports", "Check weekly targets", "Weekly target (optional)"),
             ("Scheduled email", "/alerts", "Set up scheduled weekly email", "Save email settings"),
@@ -335,7 +348,7 @@ class GuidanceTests(unittest.TestCase):
         knowledge.load_knowledge.cache_clear()
         with patch.object(knowledge, "build_knowledge", wraps=knowledge.build_knowledge) as build:
             index = knowledge.load_knowledge()
-            self.assertIsNotNone(index.direct_answer("How do I use Budget Planner?"))
+            self.assertIsNotNone(index.direct_answer("How do I use Budget Allocation?"))
             question = "Please walk me through Return on spend"
             self.assertEqual(knowledge.retrieve(question), knowledge.retrieve(question))
             self.assertIs(index, knowledge.load_knowledge())
