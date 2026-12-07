@@ -2,7 +2,7 @@
 
 ## Start with the business takeaways
 
-Relationships, Combined metrics and Single dataset report previews show coverage,
+Compare metrics previews show coverage,
 then What matters and Next steps before the detailed charts. Next steps combines
 the available interpretation and calculated recommendations without repeating
 identical advice. More next steps preserves additional actions. Interpretation
@@ -46,7 +46,7 @@ first measured period is not presented as a guessed implementation date.
 
 Supporting business results contains the selected-metric charts, unusual
 changes and metric movements, not a second correlation analysis. Relationship
-findings are available under Compare metrics > Multi-dataset report with correlation enabled instead. Older impact snapshots
+findings are available under Compare metrics with correlation enabled instead. Older impact snapshots
 also omit their old relationship findings when displayed, without changing the
 stored snapshot. These results support the main answer rather than replacing
 it. A saved impact estimate can support a separate follow-up action without

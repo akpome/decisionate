@@ -20,8 +20,7 @@ function bundleReportWorkspace() {
     stdin: { resolveDir: web, loader: "tsx", contents: `
       import { createRoot } from "react-dom/client";
       import { ReportWorkspace } from "./features/reports/report-workspace";
-      createRoot(document.querySelector("#root")).render(<ReportWorkspace userId="owner" canManage canSave weekly={location.pathname === "/weekly-reports"}
-        initialScope={location.pathname.endsWith("/dataset") ? "single" : "multi"} />);
+      createRoot(document.querySelector("#root")).render(<ReportWorkspace userId="owner" canManage canSave weekly={location.pathname === "/weekly-reports"} />);
     ` },
     plugins: [{ name: "report-fixtures", setup(builder) {
       builder.onResolve({ filter: /.*/ }, args => args.path in modules ? { path: args.path, namespace: "fixture" } : null)
@@ -30,7 +29,7 @@ function bundleReportWorkspace() {
   })
 }
 
-test("New report starts a separate draft in both report tabs and leaves saved reports intact", { timeout: 40_000 }, async () => {
+test("New report starts a separate draft for either dataset count in the same builder and leaves saved reports intact", { timeout: 40_000 }, async () => {
   const bundle = await bundleReportWorkspace()
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   try {
@@ -65,7 +64,7 @@ test("New report starts a separate draft in both report tabs and leaves saved re
       await page.route(`${base}/**`, route => {
         const request = route.request(), url = new URL(request.url())
         if (request.method() !== "GET") mutations.push({ method: request.method(), path: url.pathname })
-        if (url.pathname === path) {
+        if (url.pathname === path || url.pathname === "/business-analysis") {
           documents++
           return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
         }
@@ -114,27 +113,29 @@ test("New report starts a separate draft in both report tabs and leaves saved re
       assert.deepEqual([...new URL(page.url()).searchParams.keys()], ["draft"])
       assert.equal(documents, 1)
 
-      if (scope === "single") {
-        const dataset = page.getByRole("combobox", { name: "Dataset", exact: true })
-        assert.equal(await dataset.inputValue(), "")
-        await dataset.click()
-        await page.getByRole("option", { name: /Orders\.csv/ }).click()
-      } else {
-        assert.equal(await page.getByRole("button", { name: /Remove dataset:/ }).count(), 0)
-        assert.ok(await page.getByRole("checkbox", { name: "Enable correlation analysis" }).isChecked())
-        for (const dataset of datasets) {
-          await page.getByRole("button", { name: "Add dataset", exact: true }).click()
-          await page.getByRole("dialog").getByRole("button", { name: dataset.dataset_label }).click()
-        }
-        await page.getByRole("checkbox", { name: /^Ad spend/ }).check()
+      const correlation = page.getByRole("checkbox", { name: "Enable correlation analysis" })
+      assert.equal(await page.getByRole("navigation", { name: "Analysis sources" }).count(), 0)
+      assert.equal(await correlation.count(), 0)
+      for (const dataset of datasets) {
+        await page.getByRole("button", { name: "Add dataset", exact: true }).click()
+        await page.getByRole("dialog").getByRole("button", { name: dataset.dataset_label }).click()
+        assert.equal(await correlation.count(), 0)
+        await page.getByRole("checkbox", { name: dataset.dataset_id === 1 ? /^Orders/ : /^Ad spend/ }).check()
       }
+      assert.ok(await correlation.isChecked())
+      if (scope === "single") {
+        await page.getByRole("button", { name: "Remove dataset: Ad spend.csv" }).click()
+        assert.equal(await correlation.count(), 0)
+      }
+      assert.ok(await page.getByRole("checkbox", { name: /^Orders/ }).isChecked())
       assert.equal(await page.getByLabel("Date column", { exact: true }).first().inputValue(), "date")
       assert.equal(await page.getByLabel("Dimension column").first().inputValue(), "")
-      await page.getByRole("checkbox", { name: /^Orders/ }).check()
       await preview.click()
       const result = page.getByRole("heading", { name: firstName, exact: true })
       await result.waitFor()
       assert.equal(submitted.scope, scope)
+      assert.equal(submitted.include_relationships, scope === "multi")
+      assert.equal(submitted.lag.enabled, scope === "multi")
       assert.deepEqual(submitted.dimension_filters, [])
       assert.ok(submitted.metrics.every(metric => metric.date_column === "date"))
       assert.equal(new URL(page.url()).searchParams.get("job"), "fresh-job")

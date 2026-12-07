@@ -93,7 +93,7 @@ class GuidanceTests(unittest.TestCase):
             ("decide where to spend next month", "/budget-planner", ("Result to improve", "Choose Preview budget", "104 complete matching weeks")),
             ("see if a change I made helped", "/business-analysis/impact", ("Decision to review", "unaffected", "Analyze business impact")),
             ("check if a late payment leaves me short of cash", "/business-analysis/cash-flow", ("Receipts arrive later", "Compare the adjusted plan", "not a prediction")),
-            ("compare sales and advertising over time", "/business-analysis", ("Multi-dataset report", "Enable correlation analysis", "Preview analysis")),
+            ("compare sales and advertising over time", "/business-analysis", ("Add dataset", "Enable correlation analysis", "Preview analysis")),
             ("see which products leave the most money after costs", "/business-analysis/profitability", ("Show separate results for", "revenue minus the selected costs")),
             ("see how soon customers buy again", "/business-analysis/retention", ("Purchase ID column", "30, 60 or 90 days", "Too early to tell")),
             ("see where potential sales are lost", "/business-analysis/conversion", ("Sales conversion", "step", "where to investigate")),

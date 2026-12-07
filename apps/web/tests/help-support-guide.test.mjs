@@ -52,12 +52,12 @@ test("dashboard date guidance matches the explicit one-year-to-date range", () =
 
 test("Business Analysis is the documented analysis entry and date and dimension filtering is explained for each workflow", () => {
   assert.match(chapter("orientation"), /cross-dataset decision-intelligence/)
-  assert.match(chapter("analysis"), /Multi-dataset report opens by default/)
+  assert.match(chapter("analysis"), /choose Add dataset, search by name/)
   assert.match(chapter("analysis"), /Enable correlation analysis/)
-  assert.match(chapter("analysis"), /choose one Dataset from the dropdown/)
-  assert.match(chapter("analysis"), /Changing the dataset clears the previous metrics, filters and date choices/)
+  assert.match(chapter("analysis"), /For a single source, set dates and choose Preview analysis/)
+  assert.match(chapter("analysis"), /Remove dataset clears just that source/)
   assert.match(chapter("analysis"), /old Insights links redirect to Business Analysis/)
-  assert.match(chapter("analysis"), /preselected Date column beside Dimension column/)
+  assert.match(chapter("analysis"), /choose its Dimension column and add Unique values/)
   assert.match(chapter("analysis"), /Each source's|each source's preselected Date column/)
   assert.match(chapter("relationships-alerts"), /independent Dimension column filter/)
   assert.match(chapter("joins"), /Each source has its own dimension filter/)
@@ -77,7 +77,7 @@ test("all business tools have focused setup guidance and current decision entry 
 
 test("report timing guidance matches the 30-observation daily default and pair-specific calendar lags", () => {
   const text = chapter("analysis")
-  assert.match(text, /New multi dataset reports open directly with correlation controls/)
+  assert.match(text, /Relationship analysis appears only with metrics from at least two datasets/)
   assert.match(text, /Business impact is a tool within Business Analysis/)
   assert.match(text, /Assessment setup, Assessment preview and Saved assessments/)
   assert.match(text, /Edit decision pencil beside Decision to review/)

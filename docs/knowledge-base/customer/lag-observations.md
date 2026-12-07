@@ -7,7 +7,7 @@ quarterly grouping. It is not automatically a two-day conversion delay.
 
 ## Set direction per pair
 
-Enable correlation analysis is checked by default in Multi-dataset report.
+Enable correlation analysis is checked by default when you select metrics from two or more datasets in Compare metrics.
 When enabled, Delay to check and Maximum delay appear above Metric pairs.
 Relationship direction defaults to Automatic (recommended): marketing leads,
 sales follows, and other sources need stable historical predictive timing.

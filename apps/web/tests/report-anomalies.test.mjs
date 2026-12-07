@@ -160,13 +160,13 @@ test("seasonality is opt-in, survives editing a saved definition, and is not inf
 
 test("report previews use the shared anomaly display without recomputing on the email settings page", () => {
   const workspace = readFileSync(new URL("../features/reports/report-workspace.tsx", import.meta.url), "utf8")
-  const single = readFileSync(new URL("../features/reports/single-dataset-report.tsx", import.meta.url), "utf8")
+  const single = readFileSync(new URL("../app/dashboard/reports/dataset/page.tsx", import.meta.url), "utf8")
   const weekly = readFileSync(new URL("../features/reports/weekly-intelligence.tsx", import.meta.url), "utf8")
   assert.match(workspace, /checked=\{definition.seasonal_business\}/)
   assert.match(workspace, /edit\(\{ seasonal_business: event.target.checked \}\)/)
   assert.match(workspace, /<ReportAnomalies analysis=\{report.anomaly_analysis\}/)
   assert.match(workspace, /<ReportAnomalies analysis=\{report.weekly_anomaly_analysis\} title="Whole-week assessment"/)
-  assert.match(single, /<ReportPage scope="single"/)
+  assert.match(single, /features\/reports\/report-page/)
   assert.match(weekly, /<ReportAnomalies analysis=\{report.anomaly_analysis\}/)
   assert.match(weekly, /<ReportAnomalies analysis=\{report.weekly_anomaly_analysis\} title="Whole-week anomaly detection"/)
   assert.doesNotMatch(readFileSync(new URL("../features/alerts/weekly-email-settings.tsx", import.meta.url), "utf8"), /getWeeklyReportDigest|weekly-jobs|ReportAnomalies/)

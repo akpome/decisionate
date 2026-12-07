@@ -140,11 +140,11 @@ test("sidebar navigation marks only the current workflow as active, including th
 })
 
 test("cross-workflow navigation is removed without losing source scope, delivery or explicit copy actions", () => {
-  for (const path of ["../features/reports/report-workspace.tsx", "../features/reports/single-dataset-report.tsx"]) {
+  for (const path of ["../features/reports/report-workspace.tsx", "../app/dashboard/reports/dataset/page.tsx"]) {
     const source = read(path)
     assert.doesNotMatch(source, /Advanced matrix|Saved monitors|Dataset inspection/)
   }
-  assert.match(read("../features/reports/single-dataset-report.tsx"), /<ReportPage scope="single"/)
+  assert.match(read("../app/dashboard/reports/dataset/page.tsx"), /features\/reports\/report-page/)
   for (const path of ["../app/dashboard/relationships/page.tsx", "../app/dashboard/relationships/explorer/page.tsx"]) {
     assert.doesNotMatch(read(path), /AnalysisNavigation/)
   }
@@ -152,7 +152,7 @@ test("cross-workflow navigation is removed without losing source scope, delivery
   assert.doesNotMatch(report, /AnalysisNavigation|Report navigation|Instant analysis/)
   assert.equal(existsSync(new URL("../features/reports/analysis-navigation.tsx", import.meta.url)), false)
   assert.match(report, /<h1[^>]*>\{t\(pageTitle\)\}<\/h1>/)
-  assert.match(report, /<nav aria-label="Analysis sources"/)
+  assert.doesNotMatch(report, /<nav aria-label="Analysis sources"/)
   assert.match(report, /mode === "explore" \? setupLabel : previewLabel/)
   assert.match(report, /weekly \? "Preview report" : definition.impact \? busy \? "Analyzing business impact\.\.\." : "Analyze business impact" : "Preview analysis"/)
   assert.match(report, /Copy selection to Weekly Reports/)
@@ -165,7 +165,7 @@ test("advanced comparison is removed while the basic saved relationships remain 
   assert.doesNotMatch(relationships, /CorrelationEntry|Compare multiple metrics/)
   assert.match(relationships, /id="saved-relationships"/)
   assert.match(read("../app/dashboard/relationships/explorer/page.tsx"), /redirect\(legacyRelationshipDestination\(await searchParams\)\)/)
-  assert.match(read("../features/reports/single-dataset-report.tsx"), /scope="single"/)
+  assert.match(read("../app/dashboard/reports/dataset/page.tsx"), /features\/reports\/report-page/)
 })
 
 test("report setup and results are separate and preview opens the result view", () => {

@@ -186,10 +186,11 @@ test("fresh reports open with correlation settings and do not initialize an impa
   }
   visit(ast)
   assert.ok(initialize)
-  for (const scope of ["single", "multi"]) {
+  for (const includeRelationships of [false, true]) {
     const value = vm.runInNewContext(ts.transpileModule(`(${initialize})()`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText,
-      { weekly: false, impactPage: false, includeRelationships: true, initialScope: scope, editableDefinition, newImpactStudy: () => { throw new Error("Impact must be an explicit choice") } })
-    assert.equal(value.scope, scope)
+      { weekly: false, impactPage: false, includeRelationships, editableDefinition, newImpactStudy: () => { throw new Error("Impact must be an explicit choice") } })
+    assert.equal(value.scope, "multi")
+    assert.equal(value.include_relationships, includeRelationships)
     assert.equal(value.impact, null)
     assert.equal(value.method, "spearman")
     assert.equal(value.grain, "daily")
@@ -201,7 +202,7 @@ test("fresh reports open with correlation settings and do not initialize an impa
   assert.ok(assessment.impact)
   assert.equal(assessment.impact.outcome, null)
   assert.equal(assessment.metrics.length, 0)
-  assert.match(workspace, /!single && !definition.impact/)
+  assert.match(workspace, /!definition.impact && datasetCount >= 2/)
   assert.doesNotMatch(workspace, /Create decision|createDecision\(/)
 })
 
@@ -210,7 +211,7 @@ test("business impact is a Business Analysis tool without unrelated dataset-scop
   assert.match(readFileSync(new URL("../app/dashboard/reports/impact/page.tsx", import.meta.url), "utf8"), /<ReportPage impactPage/)
   assert.match(workspace, /!weekly && <AnalysisTools active=\{impactPage \? "impact" : "metrics"\}/)
   assert.doesNotMatch(workspace, /aria-label="Analysis type"/)
-  assert.match(workspace, /!weekly && !impactPage && <nav aria-label="Analysis sources"/)
+  assert.doesNotMatch(workspace, /<nav aria-label="Analysis sources"/)
   assert.match(workspace, /!weekly && !impactPage && canManage && report.report_id && <Link/)
 })
 

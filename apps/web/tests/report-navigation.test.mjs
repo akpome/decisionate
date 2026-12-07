@@ -10,29 +10,26 @@ const loaded = { exports: {} }
 vm.runInNewContext(ts.transpileModule(read("../features/reports/report-navigation.ts"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { module: loaded, exports: loaded.exports })
-const { reportPagePath, reportHistoryQuery, reportSourceTabs } = loaded.exports
+const { reportPagePath, reportHistoryQuery } = loaded.exports
 
-test("two report tabs distinguish multiple datasets and one dataset, regardless of correlation", () => {
-  assert.deepEqual(JSON.parse(JSON.stringify(reportSourceTabs)), [
-    { href: "/business-analysis", label: "Multi-dataset report" },
-    { href: "/business-analysis/dataset", label: "Single dataset report" },
-  ])
-  assert.equal(reportPagePath(false, false, "multi", false), "/business-analysis")
-  assert.equal(reportPagePath(false, false, "single", false), "/business-analysis/dataset")
-  assert.equal(reportPagePath(true, false, "multi", false), "/weekly-reports")
-  assert.equal(reportPagePath(false, true, "multi", false), "/business-analysis/impact")
+test("Compare metrics has one builder and previous dataset links still open it", () => {
+  assert.doesNotMatch(read("../features/reports/report-workspace.tsx"), /aria-label="Analysis sources"/)
+  assert.match(read("../app/dashboard/reports/dataset/page.tsx"), /features\/reports\/report-page/)
+  assert.equal(reportPagePath(false, false), "/business-analysis")
+  assert.equal(reportPagePath(true, false), "/weekly-reports")
+  assert.equal(reportPagePath(false, true), "/business-analysis/impact")
   assert.match(read("../app/dashboard/reports/combined/page.tsx"), /<ReportPage includeRelationships=\{false\}/)
 })
 
 test("saved definitions and resumed jobs route to their own workflow, including legacy weekly assessments", () => {
   for (const [weekly, impact, scope, path] of [
-    [false, false, "multi", "/business-analysis"], [false, false, "single", "/business-analysis/dataset"],
+    [false, false, "multi", "/business-analysis"], [false, false, "single", "/business-analysis"],
     [false, true, "multi", "/business-analysis/impact"], [true, true, "multi", "/weekly-reports"],
     [true, false, "multi", "/weekly-reports"],
   ]) assert.equal(reportPagePath(weekly, impact, scope), path)
   const source = read("../features/reports/report-workspace.tsx")
-  assert.match(source, /reportPagePath\(job.kind !== "report", Boolean\(job.definition\?\.impact\), job.definition\?\.scope\)/)
-  assert.equal((source.match(/reportPagePath\(Boolean\(result.weekly_report\), Boolean\(result.definition.impact\), result.definition.scope\)/g) || []).length, 2)
+  assert.match(source, /reportPagePath\(job.kind !== "report", Boolean\(job.definition\?\.impact\)\)/)
+  assert.equal((source.match(/reportPagePath\(Boolean\(result.weekly_report\), Boolean\(result.definition.impact\)\)/g) || []).length, 2)
   assert.match(source, /controller.abort\(\)\s+router.replace\(`\$\{destination\}\?job=/)
 })
 

@@ -17,7 +17,7 @@ accepts one payment schedule or separate schedules for incoming and outgoing pay
 3. Wait for a successful import. Inspect actual columns and available dates.
 4. Review the dataset's saved metric selection and business objective. Keep the
    measures relevant to the question; date and dimension fields are separate.
-5. Open Business Analysis, choose Compare metrics, then Multi dataset report.
+5. Open Business Analysis, choose Compare metrics, then Add dataset.
 6. Select approved metrics from at least two datasets. Review each Date column
    and any Dimension column filter.
 7. Enter a useful report name and business question. Choose dates and grouping
@@ -74,8 +74,7 @@ select a year of dates or daily grouping. More historical data may be needed.
 
 ## From a change in the chart to a weekly report
 
-1. In Business Analysis, choose Compare metrics. Use Single dataset report for
-   measures from one source or Multi-dataset report for multiple original sources.
+1. In Business Analysis, choose Compare metrics. Use Add dataset for each original source you want to analyze.
    Select the date columns, metrics, optional filters, question and analysis dates.
 2. Turn on anomaly detection to look for unusual changes in each metric. Select
    seasonal activity when busy and quiet seasons are relevant. Enable relationship

@@ -1,7 +1,7 @@
 # Saved relationships versus report relationships
 
 Relationships is a separate page for a saved monitor comparing two metrics from
-different datasets. Multi dataset report is the broader review workflow with
+different datasets. Compare metrics is the broader review workflow with
 multiple metrics, period movements, anomalies and cross-source findings.
 
 ## Set up a two-metric monitor
@@ -83,7 +83,7 @@ and also removes the opened evidence if it belongs to that relationship.
 
 ## When to use Reports instead
 
-Use Multi dataset report when several sources or metrics need to be analyzed
+Use Compare metrics when several sources or metrics need to be analyzed
 together, or you need anomalies, a frozen report snapshot and related decision
 outcomes. A saved two-metric monitor is not a multivariate causal model, and a
 report's collection of pairs is not one either.

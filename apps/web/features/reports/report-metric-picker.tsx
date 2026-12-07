@@ -6,7 +6,6 @@ import { LoaderCircle, RefreshCw, Search, X } from "lucide-react"
 import { useDecisionateText } from "@/app/use-decisionate-language"
 import { metricIdentity, type CatalogDataset, type CatalogMetricIssue, type MetricRef } from "@/features/relationships/types"
 import { DatasetDimensionFilter } from "@/features/datasets/components/dimension-filter"
-import { SearchableSelect } from "@/components/searchable-select"
 import type { DatasetDimensionFilter as DimensionSelection, DimensionFilter } from "@/lib/api"
 import { isJoinedReportDataset } from "./report-catalog-loading"
 import type { WeeklyMetricTarget } from "./types"
@@ -40,7 +39,7 @@ export function filterReportDatasets(datasets: CatalogDataset[], search: string)
   })
 }
 
-export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMetric, onDateColumnChange, loading = false, error = false, onRetry, onRetryDataset, retryingDataset = null, footer, singleDataset = false, selectedDatasetId = metrics[0]?.dataset_id ?? null, onDatasetChange, onDatasetSearch, datasetAdder, onRemoveDataset, selectionDisabled = false, userId, workspaceId, dimensionFilters = [], onDimensionFilterChange, lockedMetric, weeklyTargets = [], onWeeklyTargetChange }: {
+export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMetric, onDateColumnChange, loading = false, error = false, onRetry, onRetryDataset, retryingDataset = null, footer, datasetAdder, onRemoveDataset, selectionDisabled = false, userId, workspaceId, dimensionFilters = [], onDimensionFilterChange, lockedMetric, weeklyTargets = [], onWeeklyTargetChange }: {
   datasets: CatalogDataset[]
   metrics: MetricRef[]
   dateColumns: Record<number, string>
@@ -52,10 +51,6 @@ export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMet
   onRetryDataset?: (dataset: CatalogDataset) => void
   retryingDataset?: number | null
   footer?: ReactNode
-  singleDataset?: boolean
-  selectedDatasetId?: number | null
-  onDatasetChange?: (datasetId: number | null) => void
-  onDatasetSearch?: (search: string) => void
   datasetAdder?: ReactNode
   onRemoveDataset?: (datasetId: number) => void
   selectionDisabled?: boolean
@@ -71,8 +66,7 @@ export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMet
   const [search, setSearch] = useState("")
   const deferredSearch = useDeferredValue(search)
   const eligible = useMemo(() => datasets.filter(dataset => !isJoinedReportDataset(dataset)), [datasets])
-  const scoped = useMemo(() => singleDataset ? eligible.filter(dataset => dataset.dataset_id === selectedDatasetId) : eligible, [eligible, singleDataset, selectedDatasetId])
-  const visible = useMemo(() => singleDataset ? scoped : filterReportDatasets(scoped, deferredSearch), [scoped, deferredSearch, singleDataset])
+  const visible = useMemo(() => filterReportDatasets(eligible, deferredSearch), [eligible, deferredSearch])
   const selected = useMemo(() => new Set(metrics.map(metricIdentity)), [metrics])
   const targets = new Map(weeklyTargets.map(target => [metricIdentity(target), target]))
   const counts = useMemo(() => {
@@ -81,25 +75,15 @@ export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMet
     return result
   }, [metrics])
   const issueText = (issue: CatalogMetricIssue) => t(issueLabels[issue.code] || "Metric unavailable for this analysis.")
-  const heading = <h2 className="text-base font-semibold">{t(singleDataset ? "Dataset and metrics" : "Datasets and metrics")}</h2>
+  const heading = <h2 className="text-base font-semibold">{t("Datasets and metrics")}</h2>
 
-  return <section aria-label={t(singleDataset ? "Dataset and metrics" : "Datasets and metrics")} className="report-builder-section">
+  return <section aria-label={t("Datasets and metrics")} className="report-builder-section">
     <div className="mb-4 shrink-0 space-y-4">
       {datasetAdder ? <div className="flex flex-wrap items-start justify-between gap-3">
         {heading}
         {datasetAdder}
       </div> : heading}
-      {singleDataset && <div className="w-full max-w-xl">
-        <SearchableSelect id="report-dataset" label={t("Dataset")} placeholder={t("Choose or search datasets")} value={selectedDatasetId === null ? null : String(selectedDatasetId)}
-          selectedLabel={selectedDatasetId === null ? "" : t("Selected dataset unavailable.")} disabled={selectionDisabled} loading={loading} loadingLabel={t("Loading datasets...")} emptyLabel={t("No matching datasets.")}
-          options={[{ value: "", label: t("Choose a dataset") }, ...eligible.map(dataset => ({ value: String(dataset.dataset_id), label: `${dataset.dataset_label} / ${dataset.connector}` }))]}
-          onSearchChange={onDatasetSearch} footer={error && onRetry ? <button type="button" disabled={loading} onClick={onRetry} className="inline-flex min-h-10 items-center gap-2 text-sm text-blue-700 underline"><RefreshCw size={16} aria-hidden="true" />{t("Retry")}</button> : footer} onChange={value => {
-          const identity = value ? Number(value) : null
-          if (identity !== null && !eligible.some(dataset => dataset.dataset_id === identity)) return
-          onDatasetChange?.(identity)
-        }} />
-      </div>}
-      {!singleDataset && !datasetAdder && <div className="w-full max-w-sm">
+      {!datasetAdder && <div className="w-full max-w-sm">
         <label className="block text-xs font-medium text-gray-600" htmlFor="report-metric-search">{t("Search datasets and metrics")}</label>
         <div className="relative mt-1 flex items-center">
           <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 text-gray-400" />
@@ -110,7 +94,7 @@ export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMet
     </div>
     {error && <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3 border-l-2 border-amber-500 pl-3 text-sm text-amber-900"><p role="alert">{t("Dataset list could not be loaded. Your selections are unchanged.")}</p>{onRetry && <button type="button" disabled={loading} onClick={onRetry} className="inline-flex min-h-10 items-center gap-2 font-medium text-blue-700 underline disabled:opacity-50"><RefreshCw size={16} aria-hidden="true" />{t("Retry")}</button>}</div>}
     {loading && <p role="status" className="mb-3 flex shrink-0 items-center gap-2 text-sm text-gray-600"><LoaderCircle size={16} aria-hidden="true" className="animate-spin" />{t(datasets.length ? "Loading metrics..." : "Loading datasets...")}</p>}
-    <div role="group" aria-label={t(singleDataset ? "Dataset and metrics" : "Datasets and metrics")} aria-busy={!singleDataset && search !== deferredSearch} tabIndex={0} className="report-builder-scroll space-y-1 pr-2 focus-visible:outline-2 focus-visible:outline-blue-600">
+    <div role="group" aria-label={t("Datasets and metrics")} aria-busy={search !== deferredSearch} tabIndex={0} className="report-builder-scroll space-y-1 pr-2 focus-visible:outline-2 focus-visible:outline-blue-600">
       {visible.map(dataset => {
         const count = counts.get(dataset.dataset_id) || 0
         const dateColumn = reportDateColumn(dataset, metrics, dateColumns)
@@ -150,7 +134,7 @@ export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMet
                 const targetInput = "min-h-9 w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 text-sm disabled:opacity-50"
                 return <div key={metric.metric_key} className={checked && onWeeklyTargetChange ? "min-w-0 pb-2" : "min-w-0"}>
                   <label className="flex min-h-11 min-w-0 items-start gap-3 py-2 text-sm">
-                    <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" title={lockedMetric && metricIdentity(lockedMetric) === metricId ? "Outcome metric from the decision" : undefined} disabled={Boolean(lockedMetric && metricIdentity(lockedMetric) === metricId) || !checked && (!usableDate || (singleDataset ? count : metrics.length) >= 25)} checked={checked} onChange={() => onToggleMetric(dataset, metric.metric_key)} />
+                    <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" title={lockedMetric && metricIdentity(lockedMetric) === metricId ? "Outcome metric from the decision" : undefined} disabled={Boolean(lockedMetric && metricIdentity(lockedMetric) === metricId) || !checked && (!usableDate || metrics.length >= 25)} checked={checked} onChange={() => onToggleMetric(dataset, metric.metric_key)} />
                     <span className="min-w-0 break-words">{metric.label}<span className="block text-xs text-gray-500">{metric.currency || metric.unit} / {metric.aggregation}</span></span>
                   </label>
                   {checked && onWeeklyTargetChange && <div className="max-w-sm space-y-1 pl-7">
@@ -179,8 +163,8 @@ export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMet
           {!pending && (unavailable || !dataset.metrics.length || !usableDate || metricIssues.length > 0) && <Link href={`/datasets/${dataset.dataset_id}`} className="mt-2 inline-flex min-h-10 items-center text-sm font-medium text-blue-700 underline">{t("Review dataset")}</Link>}
         </fieldset>
       })}
-      {visible.length === 0 && (datasets.length > 0 || !loading && !error) && <div className="border-y border-gray-200 py-8 text-sm text-gray-600"><p role="status">{t(datasetAdder ? "No datasets added yet." : !datasets.length ? "No datasets available." : singleDataset ? selectedDatasetId === null ? "No dataset selected." : "Selected dataset unavailable." : "No matching datasets or metrics.")}</p>{!datasetAdder && datasets.length === 0 && <Link href="/datasets" className="mt-2 inline-flex min-h-10 items-center font-medium text-blue-700 underline">{t("Open datasets")}</Link>}</div>}
+      {visible.length === 0 && (datasets.length > 0 || !loading && !error) && <div className="border-y border-gray-200 py-8 text-sm text-gray-600"><p role="status">{t(datasetAdder ? "No datasets added yet." : !datasets.length ? "No datasets available." : "No matching datasets or metrics.")}</p>{!datasetAdder && datasets.length === 0 && <Link href="/datasets" className="mt-2 inline-flex min-h-10 items-center font-medium text-blue-700 underline">{t("Open datasets")}</Link>}</div>}
     </div>
-    {!singleDataset && footer && <div className="mt-3 shrink-0">{footer}</div>}
+    {footer && <div className="mt-3 shrink-0">{footer}</div>}
   </section>
 }

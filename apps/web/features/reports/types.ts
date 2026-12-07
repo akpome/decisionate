@@ -95,6 +95,20 @@ export function editableDefinition(value: Partial<ReportDefinition>): ReportDefi
     pair_directions: relationships ? reportPairDirections(value.metrics || [], value.pair_directions, value.pair_directions == null && value.lag ? value.lag.direction === "b_leads_a" ? "b_leads_a" : "a_leads_b" : undefined) : [] }
 }
 
+// Keep the builder expandable; single-source API snapshots intentionally have no timing settings.
+export function restoreReportDraft(value: ReportDefinition): ReportDefinition {
+  return editableDefinition(value.scope === "single"
+    ? { ...value, scope: "multi", include_relationships: true, lag: undefined }
+    : value)
+}
+
+export function reportPreviewDefinition(value: ReportDefinition): ReportDefinition {
+  if (value.impact || new Set(value.metrics.map(metric => metric.dataset_id)).size !== 1) return value
+  return { ...value, scope: "single", include_relationships: false, filters: editableDefinition({}).filters,
+    lag: { enabled: false, minimum: 0, maximum: 0, direction: "a_leads_b" }, pair_directions: [], excluded_pairs: [],
+    source_run_id: null, included_findings: null }
+}
+
 export function selectedWeeklyTargets(value: Pick<Partial<ReportDefinition>, "metrics" | "weekly_targets">) {
   const selected = new Set((value.metrics || []).map(metric => `${metric.dataset_id}:${metric.metric_key}`))
   return (value.weekly_targets || []).filter(target => selected.has(`${target.dataset_id}:${target.metric_key}`))

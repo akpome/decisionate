@@ -59,17 +59,16 @@ test("Reports is the only navigation entry for both findings and saved analysis"
 })
 
 test("single and multi routes share the same workspace, access checks and anomaly engine", () => {
-  assert.match(read("../features/reports/single-dataset-report.tsx"), /<ReportPage scope="single"/)
+  assert.match(read("../app/dashboard/reports/dataset/page.tsx"), /features\/reports\/report-page/)
   const page = read("../features/reports/report-page.tsx")
-  assert.match(page, /scope = "multi"/)
-  assert.match(page, /initialScope=\{scope\}/)
+  assert.doesNotMatch(page, /initialScope/)
   assert.match(page, /canEditDecisions=\{access.canCreateDecisions\}/)
   const workspace = read("../features/reports/report-workspace.tsx")
   assert.match(workspace, /<ReportAnomalies analysis=\{report.anomaly_analysis\}/)
   assert.doesNotMatch(workspace, /analyzeMultipleDatasetMetrics|getDatasetAnomalies|generateInsights/)
 })
 
-test("single dataset selections replace another source; multi selections retain sources", () => {
+test("adding another source retains the first metric and uses the new source date", () => {
   const source = read("../features/reports/report-workspace.tsx")
   const ast = ts.createSourceFile("workspace.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   let declaration
@@ -78,15 +77,15 @@ test("single dataset selections replace another source; multi selections retain 
     ts.forEachChild(node, visit)
   }
   visit(ast)
-  for (const single of [false, true]) {
+  {
     let patch
     const toggle = vm.runInNewContext(ts.transpileModule(declaration + "\ntoggleMetric", { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, {
-      single, singleDatasetId: 2, setSelectedDatasetId() {}, datasetCount: 1, dateColumns: {}, definition: {
+      datasetCount: 1, dateColumns: {}, definition: {
         metrics: [{ dataset_id: 1, metric_key: "spend" }], date_range: { start: "", end: "" },
       }, reportDateColumn: () => "date", edit: value => { patch = value },
     })
     toggle({ dataset_id: 2, metrics: [{ metric_key: "revenue", aggregation: "sum" }], availability: { date: { start: "2026-01-01", end: "2026-03-31" } } }, "revenue")
-    assert.equal(patch.metrics.length, single ? 1 : 2)
+    assert.equal(patch.metrics.length, 2)
     assert.equal(patch.metrics.at(-1).dataset_id, 2)
     assert.equal(patch.date_range.end, "2026-03-31")
   }
@@ -101,7 +100,7 @@ test("saved relationship insights remain accessible without entering the selecte
 
 test("single dataset reports hide cross-source controls but can be copied to Weekly Reports", () => {
   const source = read("../features/reports/report-workspace.tsx")
-  assert.match(source, /const showRelationshipSettings = !single && !definition.impact/)
+  assert.match(source, /const showRelationshipSettings = !definition.impact && datasetCount >= 2/)
   assert.match(source, /\{showRelationshipSettings && <section aria-label="Relationship analysis"/)
   assert.match(source, /!weekly && !impactPage && canManage && report.report_id && <Link href=\{`\/weekly-reports\?copy=/)
   assert.doesNotMatch(source, /saveWeeklyTemplate\(/)

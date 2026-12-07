@@ -240,7 +240,7 @@ test("the builder shows timing above pairs without checkboxes and invalidates re
   assert.match(source, /const showPairDirections = definition\.pair_directions\.length > 0/)
   const settings = source.slice(source.indexOf('aria-label="Analysis settings"'), source.indexOf('id="report-report"'))
   assert.match(settings, /showPairDirections && <ReportPairDirections/)
-  assert.match(settings, /!single && relationships && showPairDirections && <button type="button" aria-controls="report-metric-pairs"/)
+  assert.match(settings, /relationships && showPairDirections && <button type="button" aria-controls="report-metric-pairs"/)
   assert.ok(settings.indexOf('aria-controls="report-metric-pairs"') < settings.indexOf("report-builder-scroll"))
   assert.match(settings, /section\.focus\(\{ preventScroll: true \}\)/)
   assert.ok(settings.indexOf("Delay to check") < settings.indexOf("Maximum delay"))

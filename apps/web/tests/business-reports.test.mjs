@@ -16,9 +16,30 @@ vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/relation
 const source = readFileSync(new URL("../features/reports/types.ts", import.meta.url), "utf8")
 vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2021 } }).outputText,
   { module: loadedModule, exports: loadedModule.exports, require: name => name === "./pair-directions" ? pairModule.exports : name === "@/features/relationships/defaults" ? defaults.exports : require(name), Intl, Number, Math })
-const { editableDefinition, formatReportValue, selectedReportDimensionFilters } = loadedModule.exports
+const { editableDefinition, restoreReportDraft, reportPreviewDefinition, formatReportValue, selectedReportDimensionFilters } = loadedModule.exports
 const metrics = [{ dataset_id: 1, metric_key: "spend", aggregation: "sum", date_column: "date" },
   { dataset_id: 2, metric_key: "orders", aggregation: "sum", date_column: "date" }]
+
+test("single-source previews disable correlation without mutating the expandable draft or dropping selected evidence", () => {
+  const draft = editableDefinition({ metrics: [metrics[0], { ...metrics[0], metric_key: "clicks" }],
+    date_range: { start: "2026-01-01", end: "2026-01-31" },
+    dimension_filters: [{ dataset_id: 1, column: "region", values: ["East"] }] })
+  const snapshot = reportPreviewDefinition(draft)
+  assert.equal(snapshot.scope, "single")
+  assert.equal(snapshot.include_relationships, false)
+  assert.equal(snapshot.lag.enabled, false)
+  assert.equal(snapshot.pair_directions.length, 0)
+  assert.equal(draft.include_relationships, true)
+  const reopened = restoreReportDraft(snapshot)
+  assert.deepEqual(reopened.metrics, draft.metrics)
+  assert.deepEqual(reopened.date_range, draft.date_range)
+  assert.deepEqual(reopened.dimension_filters, draft.dimension_filters)
+  assert.equal(reopened.scope, "multi")
+  const expanded = editableDefinition({ ...reopened, metrics })
+  assert.equal(reportPreviewDefinition(expanded).pair_directions.length, 1)
+  assert.equal(reportPreviewDefinition(expanded).include_relationships, true)
+  assert.equal(reportPreviewDefinition({ ...expanded, include_relationships: false }).include_relationships, false)
+})
 
 test("combined reports retain metrics and filters but cannot revive saved relationship settings", () => {
   const dimension_filters = [{ dataset_id: 1, column: "country", values: ["CA"] }]
@@ -53,7 +74,7 @@ test("single and combined reports never count or render hidden relationship test
   assert.ok(expressions.relationships)
   assert.ok(expressions.taskCount)
   for (const [value, expected, weekly = false] of [[{ scope: "multi", include_relationships: false }, false],
-    [{ scope: "single" }, false], [{ scope: "multi", impact: { decision_id: 1 } }, false], [{ scope: "multi" }, true],
+    [{ scope: "single" }, false], [{ scope: "multi", impact: { decision_id: 1 } }, false], [{ scope: "multi", metrics }, true],
     [{ metrics: metrics.slice(0, 1) }, false, true], [{ metrics }, true, true]]) {
     const definition = editableDefinition(value)
     const showRelationshipSettings = vm.runInNewContext(expressions.showRelationshipSettings, {
@@ -146,7 +167,7 @@ test("a fresh preview uses the custom question and keeps automatically included 
   const calculate = vm.runInNewContext(ts.transpileModule(`${declaration}\ncalculate`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText, {
-    definition: original, execute: async action => action(), editableDefinition, selectedReportDimensionFilters, reportPairDirections: pairModule.exports.reportPairDirections,
+    definition: original, execute: async action => action(), editableDefinition, restoreReportDraft, reportPreviewDefinition, selectedReportDimensionFilters, reportPairDirections: pairModule.exports.reportPairDirections,
     crypto: { randomUUID: () => "request-1" }, setAnalysisJob: () => {}, routeController: { current: null },
     analysisSubmission: { current: false }, analysisJob: null, busy: false, previewDisabled: false, weekly: false,
     defaultReportQuestion: () => "What changed in the selected metrics, and what needs attention?",
@@ -203,7 +224,7 @@ test("main Reports route opens the combined workspace while dataset inspection r
   assert.match(readFileSync(new URL("../features/reports/report-page.tsx", import.meta.url), "utf8"), /canCreateDecisions/)
   const workspace = readFileSync(new URL("../features/reports/report-workspace.tsx", import.meta.url), "utf8")
   assert.doesNotMatch(workspace, /AnalysisNavigation/)
-  assert.match(inspection, /single-dataset-report/)
+  assert.match(inspection, /features\/reports\/report-page/)
 })
 
 test("multi dataset Reports fills the available shell width during loading and after data loads", () => {

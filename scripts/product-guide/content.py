@@ -1,7 +1,6 @@
 """Reviewed customer-facing exercise instructions."""
 
-SINGLE_REPORT = "Business Analysis > Compare metrics > Single dataset report > Build analysis"
-MULTI_REPORT = "Business Analysis > Compare metrics > Multi-dataset report > Build analysis"
+REPORT = "Business Analysis > Compare metrics > Build analysis"
 BUSINESS_OVERVIEW = "Dashboards > General Business Overview"
 OPEN_OVERVIEW = "Click Use Dashboard (Open Dashboard if selected)."
 
@@ -69,7 +68,7 @@ GUIDES = {
                 ("Stop that link", "In your signed-in window, open Dashboards in the sidebar. Under Shared links find the recipient and creation date. Click that row's trash icon, then Stop this link."),
                 ("Verify the change", "Reload the stopped link in the private window. It should no longer open the dashboard; other links you have not stopped stay active."),
             ], "Use a test address you control. Forwarding an active link also forwards access."),
-            ("Compare local visibility with store orders", MULTI_REPORT, [
+            ("Compare local visibility with store orders", REPORT, [
                 ("Choose the sources", "Click Add dataset and select google-business-profile.csv. Repeat for lightspeed-x-north-orders.csv."),
                 ("Choose the metrics", "Set Date column to date on both. Select directions_clicks from Business Profile and orders from Lightspeed."),
                 ("Set the period and run it", "In Analysis settings, set Start to 2026-01-01 and End to 2026-11-29. Under Group results by, select weekly. Check Enable correlation analysis, then click Preview analysis."),
@@ -81,19 +80,19 @@ GUIDES = {
                 ("Set the history", "Below the column controls, select Up to 3 years under Period, Weekly under Group by and Sum under Aggregate. Check Business has seasonal activity."),
                 ("Read the forecast", "Results update when the setup changes. Review the model basis, validation and warnings before using it to plan staffing."),
             ], "A forecast extends historical patterns; it doesn't tell you what a deliberate change will do."),
-            ("Check for unusual shop orders", SINGLE_REPORT, [
-                ("Choose the source", "Under Dataset, select square-store-daily.csv. Set Date column to date and check orders. To check one shop, select branch under Dimension column and choose North Shop."),
+            ("Check for unusual shop orders", REPORT, [
+                ("Choose the source", "Click Add dataset and choose square-store-daily.csv. Set Date column to date and check orders. To check one shop, select branch under Dimension column and choose North Shop."),
                 ("Set the period", "In Analysis settings, set Start to 2026-01-01 and End to 2026-11-29. Under Group results by, select weekly. Keep Detect unusual changes checked."),
                 ("Run the check", "Click Preview analysis. In Analysis preview, find Anomaly detection and compare actual values with the expected range."),
                 ("Review the baseline", "Check the baseline coverage around October 2026. Not assessed does not mean the week was normal."),
             ], "An unusual change is a reason to investigate, not an explanation of what happened."),
-            ("Prepare a staffing report", MULTI_REPORT, [
+            ("Prepare a staffing report", REPORT, [
                 ("Add the two shops", "Click Add dataset for lightspeed-x-north-orders.csv and again for lightspeed-r-lake-orders.csv. On each dataset, set Date column to date and check orders."),
                 ("Name the report and set the dates", "Enter Shop staffing check under Report name. In Analysis settings, set Start to 2024-01-01, End to 2026-11-29 and Group results by to weekly."),
                 ("Run the preview", "Keep Enable correlation analysis checked and click Preview analysis. Check timing evidence and overlapping history."),
                 ("Keep the evidence", "Click Save report. The next exercise uses the saved report to create a decision."),
             ], "Saving a report doesn't record a decision or confirm that a staffing change helped."),
-            ("Create a staffing decision from the report", "Business Analysis > Compare metrics > Multi-dataset report > Saved reports", [
+            ("Create a staffing decision from the report", "Business Analysis > Compare metrics > Saved reports", [
                 ("Open the saved report", "Select Shop staffing check. In Analysis preview, go to Decisions and outcomes and click Create decision."),
                 ("Describe the action", "Use Review the result myself for this practice example. Enter Add staff at North Shop in What will you change?"),
                 ("Choose the result and date", "Enter More weekly orders, choose North Shop orders under Result to review, and set Review on to a date after the change."),
@@ -117,23 +116,23 @@ GUIDES = {
             ("Channel spending or platform return", "meta-ads-daily.csv and google-ads-daily.csv"),
         ],
         "slides": [
-            ("Review sales from one source", SINGLE_REPORT, [
-                ("Choose the source and metrics", "Under Dataset, select shopify-daily.csv or woocommerce-daily.csv. Under Date column, select date. Check orders and net_sales."),
+            ("Review sales from one source", REPORT, [
+                ("Choose the source and metrics", "Click Add dataset and choose shopify-daily.csv or woocommerce-daily.csv. Under Date column, select date. Check orders and net_sales."),
                 ("Set the report dates", "In Analysis settings, set Start to 2026-01-01 and End to 2026-11-29. Under Group results by, select weekly."),
                 ("Run the report", "Click Preview analysis and compare the order and sales trends in Analysis preview."),
                 ("Keep the report", "Use Save report to keep your result. Use Share link only if you want to send a read-only test copy."),
             ], "Orders and money use different units. An indexed chart compares how they move, not their actual amounts."),
-            ("Compare search interest and web traffic", MULTI_REPORT, [
+            ("Compare search interest and web traffic", REPORT, [
                 ("Choose the sources", "Click Add dataset. In Search datasets, type search-console and click search-console-daily.csv. Click Add dataset again and select google-analytics-daily.csv."),
                 ("Map the metrics", "On the Search Console dataset, check clicks. On Google Analytics, check sessions. Set Date column to date for both."),
                 ("Enter the question and dates", "Under Business question, enter: Did search clicks and site visits move together?\nIn Analysis settings, set Start to 2026-01-01 and End to 2026-11-29."),
                 ("Run and read", "Select weekly under Group results by. Check Enable correlation analysis. Under Relationship direction, choose which metric leads, then click Preview analysis."),
             ], "Search clicks and web sessions are not the same thing and cannot be used as a matched sales funnel."),
             ("Change direction or start a fresh report", "Business Analysis > Compare metrics", [
-                ("Open the comparison", "Select Multi-dataset report. Under Saved reports, choose your saved report, or preview the search and web traffic exercise first."),
+                ("Open the comparison", "Under Saved reports, choose your saved report, or preview the search and web traffic exercise first."),
                 ("Test the opposite timing", "In Analysis preview, find Relationship direction for the pair. Select the opposite direction and wait for processing. Compare the coefficient and observed delay."),
                 ("Compare without testing timing", "Click Build analysis. In Analysis settings clear Enable correlation analysis, then click Preview analysis. Metric totals and trends remain available."),
-                ("Start over without deleting a report", "On Multi-dataset report or Single dataset report click New report. Confirm only if you want to discard unsaved inputs. Choose the new dataset(s) in Build analysis."),
+                ("Start over without deleting a report", "Click New report. Confirm only if you want to discard unsaved inputs. Choose the new dataset(s) in Build analysis."),
             ], "Save a result you want to keep before starting over. New report does not delete an already saved report."),
             ("Check a relationship between two metrics", "Relationships", [
                 ("Set Dataset A", "Select search-console-daily.csv, choose date for Date column, and choose clicks for Metric."),
@@ -255,8 +254,8 @@ GUIDES = {
                 ("Choose Money out", "Select sage-expected-bills.csv and expected_expenses. In each source open Dates and filters and choose expected_payment_date. Add money in/out source only for other, distinct payments."),
                 ("Set the starting values", "Set Plan starts to 2026-11-30, Plan length to 8 weeks and Cash available at the start to 2,000. Under Cash buffer and what-if changes, set Minimum cash to keep to 1,000."),
             ], "Confirm the records and click Preview cash plan. Compare the lowest closing balance with your cash buffer."),
-            ("Review collected payments and fees", SINGLE_REPORT, [
-                ("Choose the payment source", "Under Dataset, select stripe-payments.csv. Under Date column, select date. Check amount_paid and processing_cost."),
+            ("Review collected payments and fees", REPORT, [
+                ("Choose the payment source", "Click Add dataset and choose stripe-payments.csv. Under Date column, select date. Check amount_paid and processing_cost."),
                 ("Set the period", "In Analysis settings, set Start to 2026-01-01 and End to 2026-11-29. Under Group results by, select monthly."),
                 ("Run the report", "Click Preview analysis. Compare payments and fees for the same month."),
                 ("Check currency and overlap", "Amounts in this file are in CAD, not cents. A Stripe payment may cover a sale already in a commerce export."),
@@ -348,7 +347,7 @@ GUIDES = {
             ("Add and inspect a file-format sample", "Datasets > Sample datasets > Connections and source formats", [
                 ("Pick one format", "Find service-tickets.csv, service-tickets.xlsx, service-tickets.json or service-tickets.parquet. They contain the same rows."),
                 ("Add the file", "Click Add to workspace next to the format you want. Wait for Added, then select the file in the dataset list below."),
-                ("Choose the file and metric", "From the sidebar, open Business Analysis > Compare metrics > Single dataset report > Build analysis. Under Dataset, select the file. Use Date column date and check tickets_quantity."),
+                ("Choose the file and metric", "From the sidebar, open Business Analysis > Compare metrics > Build analysis. Click Add dataset and choose the file. Use Date column date and check tickets_quantity."),
                 ("Compare a week", "In Analysis settings, set Start to 2024-01-01 and End to 2024-01-07. Set Group results by to daily, then click Preview analysis to see the daily counts."),
             ], "You only need one file for the exercise. A different format doesn't mean a different set of tickets."),
             ("Practise with a read-only database query", "Connections > Connection sources", [

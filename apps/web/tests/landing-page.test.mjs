@@ -246,7 +246,7 @@ test("landing explains cross-dataset Reports and selected evidence rather than a
   const multi = faqs.find(item => item.question === "Can I combine data from more than one dataset?").answer
   assert.match(about, /Business Analysis to compare metrics, check ad returns and profitability/)
   assert.match(about, /Dashboards help you monitor performance/)
-  for (const pattern of [/Compare metrics, then Multi-dataset report/, /two or more datasets/, /date column and dimension filters/, /shared baseline of 100/, /individual metric pairs/, /not proof of causation/, /does not automatically record a business action/]) {
+  for (const pattern of [/Compare metrics and use Add dataset/, /two or more datasets/, /date column and dimension filters/, /shared baseline of 100/, /individual metric pairs/, /not proof of causation/, /does not automatically record a business action/]) {
     assert.match(multi, pattern)
   }
   const html = renderSections()

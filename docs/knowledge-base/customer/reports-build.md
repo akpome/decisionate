@@ -1,7 +1,6 @@
 # Build single and multi dataset reports
 
-Business Analysis is the on-demand analysis workspace. Multi-dataset report opens by
-default; Single dataset report is available alongside it. Weekly Reports
+Business Analysis is the on-demand analysis workspace. Compare metrics uses the same builder for one or more original datasets. Weekly Reports
 has its own page and settings, automatic dates, whole-week and daily checks,
 and earlier relationship history grouped weekly.
 Use the sidebar to move between these separate workflows; neither page has tabs
@@ -14,25 +13,20 @@ dataset metrics, date policies, anomaly detection and report snapshots.
 ## Which report should I choose?
 
 Open Business Analysis in the sidebar. In the Compare metrics tab (or Analysis
-tool dropdown on a smaller screen), choose one of two report tabs:
+tool dropdown on a smaller screen), choose Add dataset, search by name, and click
+the original dataset. Select metrics and review its date column. Use the optional
+dimension filter to narrow the rows. For a one-source report, stop adding sources.
+To compare more sources, repeat Add dataset and select their metrics.
 
-- Multi-dataset report: choose Add dataset, search by name, and select each
-  original dataset you want to use. Only added datasets are shown, and their
-  metrics and dates load as you add them. Select metrics from at least two
-  datasets to review totals, trends and unusual changes. Remove dataset clears
-  that dataset's choices from the report without deleting the source. Saved
-  reports reopen with the datasets used in the calculation. Enable correlation analysis is checked by default
-  under Relationship analysis. Clear it to skip correlation and timing calculations
-  and hide their controls and findings, while keeping summaries, charts and anomaly checks.
-- Single dataset report: choose exactly one dataset, then its metrics, date column
-  and optional dimension filter. It does not calculate cross-dataset relationships.
-
-Both use the selected report dates and grouping, support dimension filters,
-and require a preview before saving. Anomaly detection has Detect unusual changes
-checked by default in both tabs; clear it to skip the detection calculations.
+Set the report dates and grouping, then preview before saving. With metrics
+from only one dataset, correlation is hidden and no relationship tests run.
+With metrics from at least two datasets, Enable correlation analysis is checked
+by default. Clear it to compare totals and trends without testing relationships.
+Remove dataset clears that source's choices without deleting the dataset. Anomaly detection has Detect unusual changes
+checked by default; clear it to skip the detection calculations.
 The seasonal-business choice is under a separate Business context section and
 remains selectable while detection is off.
-In both tabs, the editable Report name and optional Business question are at the
+The editable Report name and optional Business question are at the
 top of Build analysis, above the dataset and metric selection. Leaving the
 question blank uses a default suited to the report: metric movements or
 relationships. A custom question is kept and shown in the preview.
@@ -40,13 +34,12 @@ Missing metrics, dates, dimension values or invalid relationship settings are
 explained beside Preview; those inputs must be resolved before running analysis.
 The report name still has a unique default for one-off analysis and can be edited.
 A saved report keeps its correlation and detection choices. Older relationship and
-combined-metric reports both open under Multi-dataset report. This does not join
+combined-metric reports both open in Compare metrics. This does not join
 source rows or infer which metric caused another to change.
 Copying a report with correlation disabled to Weekly Reports preserves its metric-only
 setting; automatic weekly dates and weekly history still apply.
 
-Joined datasets are excluded from both tabs: Multi-dataset report and
-Single dataset report. Choose original datasets instead.
+Joined datasets are excluded from Compare metrics. Choose original datasets instead.
 This rule applies to new single- and multi-dataset report
 calculations and weekly setups, not to reading existing saved snapshots. If an
 older setup contains joined sources, Remove joined datasets clears only those
@@ -54,14 +47,14 @@ sources and their dimension filters; the remaining selections are kept. Preview
 again before saving a replacement. Dataset names are not used to decide whether
 a source is joined.
 
-To start over in either report tab, click New report beside the report actions.
+To start over in Compare metrics, click New report beside the report actions.
 This opens Build analysis with a fresh name, no selected datasets or metrics, and
 the default settings. Save a preview first if you want to keep it. Reports already
 saved are still available under Saved reports.
 
 ## Set up relationship analysis
 
-1. Open Business Analysis > Compare metrics > Multi-dataset report. Use
+1. Open Business Analysis > Compare metrics. Use
    Add dataset to add at least two original datasets, then choose dated metrics,
    the date range and grouping. Both sources need usable data in matching periods.
 2. In Relationship analysis, leave Enable correlation analysis checked to
@@ -81,7 +74,7 @@ unusual-change checks. Single dataset report has no cross-dataset relationships.
 
 ## Where did correlation settings go? Is Reports a decision review?
 
-New Multi-dataset reports open with Enable correlation analysis checked. The correlation
+When you select metrics from two or more datasets, Enable correlation analysis appears, checked by default. The correlation
 method, minimum matching periods, timing and metric-pair settings
 are available under the expanded Relationship analysis section. Clear the checkbox
 to review metrics without correlation. Choose **Business
@@ -92,24 +85,15 @@ decision creation or decision review on the Decisions page.
 
 ## Analyze one dataset
 
-Open Business Analysis > Compare metrics > Single dataset report. Under Dataset and
-metrics, use the searchable Dataset dropdown to choose one source. Type its name
-or connector to filter choices, including sources on later catalog pages. Search
-does not select a dataset or load its data files. Before choosing, no source's
-metrics or dimension controls are displayed. Afterward, select the metrics from
-that dataset and review its preselected Date column. Choose Dimension column and
-Unique values to restrict the rows included in the analysis. All rows keeps the
-dataset unfiltered. A chosen dimension with no values blocks preview until values
-are selected or the filter is cleared.
+Open Business Analysis > Compare metrics. In Datasets and metrics, choose Add
+dataset, search for the source by name, and select it. Check the metrics you
+want and review the preselected Date column. To filter rows, select a Dimension
+column and one or more Unique values. Leave All rows to keep the dataset unfiltered.
+Correlation controls are hidden for a single dataset.
 
-Changing Dataset clears the previous source's metrics, dimension filters, date
-choices and calculated preview. Select the new source's metrics before previewing.
-Removing all metrics leaves the chosen dataset visible. A saved single-dataset
-analysis restores its dataset, selected metrics and dimension filter rather than
-showing every workspace source. Unavailable sources remain explicit and retryable;
-they are not replaced with another dataset. Dataset names load first, and only
-the selected source's metric catalog is read in this workflow. More names can be
-loaded with Load more datasets when the catalog is paginated.
+To replace the source, use Remove dataset and add a different one. Removing
+one source leaves the other selections intact. Saved reports reopen with the
+sources, metrics and filters used for that report.
 
 Set the report dates and grouping to match the data. Enter an optional Business
 question to give the report context. Choose Preview analysis, review the totals,
@@ -365,13 +349,11 @@ business change. Existing saved reports keep their original workflow.
 
 ## Build an analysis
 
-1. Open Business Analysis from the sidebar. Under Compare metrics, choose Multi-dataset report
-   or Single dataset report. Enter a Business question if you want the report
+1. Open Business Analysis from the sidebar. Choose Compare metrics, then Build analysis. Enter a Business question if you want the report
    to focus on a specific question.
 2. Replace the generated report name with a useful description. Its unique
    starting label prevents name collisions; it is not a business conclusion.
-3. In Datasets and metrics, select only relevant approved measures. Multi dataset
-   reports require at least two sources. Single dataset reports use exactly one.
+3. In Datasets and metrics, choose Add dataset for each source, then select its measures.
 4. Review each preselected Date column. Apply a dataset-local Dimension column
    filter and Unique values if you want a segment rather than all eligible rows.
 5. Set Start, End and Group results by. Under Anomaly detection, Detect unusual
@@ -379,7 +361,7 @@ business change. Existing saved reports keep their original workflow.
    seasonal activity is under the separate Business context section, above
    Anomaly detection, and remains selectable when detection is off. It affects
    anomaly checks when they run; it does not adjust correlations or prove matching seasonality.
-6. For Multi-dataset report, leave Enable correlation analysis checked to configure Relationship analysis. Remove unwanted
+6. With metrics from two or more datasets, leave Enable correlation analysis checked to configure Relationship analysis. Remove unwanted
    pairs and set each remaining pair's Relationship direction. Delay to check is always
    available above the pairs; Maximum delay names the selected unit (days, weeks,
    months or quarters). Both pages offer Automatic (recommended), or either

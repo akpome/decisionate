@@ -1,1 +1,1 @@
-export { default } from "@/features/reports/single-dataset-report"
+export { default } from "@/features/reports/report-page"

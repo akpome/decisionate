@@ -79,7 +79,7 @@ export const faqs = [
   {
     question: "Can I combine data from more than one dataset?",
     answer:
-      "Yes. In Business Analysis, choose Compare metrics, then Multi-dataset report. Select metrics from two or more datasets, choose each source's date column and dimension filters, and align their time periods. Indexed trends use a shared baseline of 100. Turn on relationship analysis to check timing for individual metric pairs. Relationships show associations, not proof of causation. Creating a report does not automatically record a business action."
+      "Yes. In Business Analysis, open Compare metrics and use Add dataset for each source. Select metrics from two or more datasets, choose each source's date column and dimension filters, and align their time periods. Indexed trends use a shared baseline of 100. Turn on relationship analysis to check timing for individual metric pairs. Relationships show associations, not proof of causation. Creating a report does not automatically record a business action."
   },
   {
     question: "Can I compare products, locations or channels side by side?",

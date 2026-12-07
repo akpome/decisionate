@@ -19,7 +19,6 @@ export function reportSetupIssue(definition: ReportDefinition, weekly: boolean, 
   if (definition.impact) return ""
   if (!definition.metrics.length) return "Choose at least one metric to report on."
   const datasets = new Set(definition.metrics.map(metric => metric.dataset_id))
-  if (!weekly && definition.scope !== "single" && datasets.size < 2) return "Choose metrics from at least two datasets."
   if (definition.metrics.length > 25) return "Keep up to 25 metrics in this report."
   if (definition.metrics.some(metric => !metric.date_column)) return "Choose a date column for each selected dataset."
   if (definition.dimension_filters?.some(filter => datasets.has(filter.dataset_id) && !filter.values.length)) return "Choose a value for each selected dimension column."

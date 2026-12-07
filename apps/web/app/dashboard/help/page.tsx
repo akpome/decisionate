@@ -151,7 +151,7 @@ const faqItems = [
   {
     question: "Where have Insights and dashboard Analysis moved?",
     answer:
-      "Business Analysis is the on-demand workspace. Under Compare metrics, Multi-dataset report opens by default; Enable correlation analysis is checked and can be cleared to review metrics without correlation. Single dataset report uses one source. Weekly Reports has a separate page with independent settings. Use the sidebar to move between Business Analysis and Weekly Reports. Old Insights links redirect to Business Analysis. Dashboard Analysis controls and their panels have been removed; use dashboards for charts and KPIs and Forecasts for forward-looking estimates.",
+      "Business Analysis is the on-demand workspace. In Compare metrics, use Add dataset for one or more sources. Correlation is available when you select metrics from at least two datasets. Weekly Reports has a separate page with independent settings. Use the sidebar to move between Business Analysis and Weekly Reports. Old Insights links redirect to Business Analysis. Dashboard Analysis controls and their panels have been removed; use dashboards for charts and KPIs and Forecasts for forward-looking estimates.",
   },
   {
     question: "Why can a year-long report have insufficient relationship evidence?",
@@ -462,7 +462,7 @@ const referenceChapters: ReferenceChapter[] = [
     id: "reference-analysis",
     title: "7. Business Analysis, reports, and forecasts",
     summary:
-      "Business Analysis brings together metric comparisons, business impact, spending returns, profitability, repeat purchases, sales conversion and cash planning. Choose the tool that matches your question, preview the result, then save. Multi-dataset report opens by default under Compare metrics, alongside Single dataset report. Correlation can be turned off within Multi-dataset report. Weekly Reports, Budget Allocation and Forecasts remain separate; old Insights links redirect to Business Analysis.",
+      "Business Analysis brings together metric comparisons, business impact, spending returns, profitability, repeat purchases, sales conversion and cash planning. Choose the tool that matches your question, preview the result, then save. Compare metrics works with one or more datasets. Weekly Reports, Budget Allocation and Forecasts remain separate; old Insights links redirect to Business Analysis.",
     howTos: [
       {
         title: "Choose the right analysis tool",
@@ -523,13 +523,13 @@ const referenceChapters: ReferenceChapter[] = [
       {
         title: "Analyze metrics and findings",
         steps: [
-          "Open Business Analysis in the sidebar. Under Compare metrics, choose Multi-dataset report for metrics from multiple sources or Single dataset report for one source. Multi-dataset report opens by default with Enable correlation analysis checked under Relationship analysis. Clear it to skip correlation and hide its controls, keeping totals, charts and anomaly checks. Use Build analysis and Analysis preview to move between setup and results.",
-          "For Single dataset report, choose one Dataset from the dropdown in Dataset and metrics. Only its metrics, Date column and Dimension column are shown. Choose Unique values to filter that source. Changing the dataset clears the previous metrics, filters and date choices; removing every metric does not clear the chosen dataset.",
-          "In Multi-dataset report, choose Add dataset and select each source by name. Select approved metrics from at least two datasets. Use Remove dataset to clear one source from the draft without deleting it.",
-          "Joined datasets are excluded from both report tabs: Multi-dataset report and Single dataset report. Choose original datasets instead. Existing snapshots remain readable. If an older setup contains joined sources, Remove joined datasets removes only those sources and their dimension filters before you preview again.",
-          "With correlation disabled, Multi-dataset report keeps totals, trends, previous-period changes and unusual-change checks, but does not calculate correlation or test delays. Saved reports retain that choice. Older combined reports open in the merged tab with correlation off. Copying one to Weekly Reports keeps correlation off.",
+          "Open Business Analysis > Compare metrics. In Build analysis, choose Add dataset, search by name and click the dataset. Check the metrics you want, review the Date column, and optionally choose a Dimension column and Unique values.",
+          "For a single source, set dates and choose Preview analysis. To compare sources, choose Add dataset again and check a metric from the second source. Remove dataset clears just that source from the draft.",
+          "Relationship analysis appears only with metrics from at least two datasets. Enable correlation analysis is checked by default; clear it to keep totals and trends without checking metric pairs.",
+          "Joined datasets are excluded from Compare metrics. Choose original datasets instead. Existing snapshots remain readable. If an older setup contains joined sources, Remove joined datasets removes only those sources and their dimension filters before you preview again.",
+          "With correlation disabled, Compare metrics keeps totals, trends, previous-period changes and unusual-change checks, but does not calculate correlation or test delays. Saved reports retain that choice. Older combined reports open in the merged tab with correlation off. Copying one to Weekly Reports keeps correlation off.",
           "Under Datasets and metrics, review each source's preselected Date column. If needed, choose its Dimension column and add Unique values from the dropdown; Search values narrows the available choices.",
-          "New multi dataset reports open directly with correlation controls. Relationship analysis is expanded, with the correlation method, Minimum historical observations, delay and metric-pair controls. Business impact is a tool within Business Analysis, alongside Compare metrics and the other analysis tools. Saved reports retain their original type; old links open the appropriate page.",
+          "Select metrics from two datasets to see correlation controls. Relationship analysis is expanded, with the correlation method, Minimum historical observations, delay and metric-pair controls. Business impact is a tool within Business Analysis, alongside Compare metrics and the other analysis tools. Saved reports retain their original type; old links open the appropriate page.",
           "Set Start, End and Group results by. Business has seasonal activity is a separate preference under Business context, above Anomaly detection, and remains selectable when detection is off. Under Anomaly detection, Detect unusual changes is checked by default. Clear it to skip detection without changing metric totals or correlation. The seasonal preference affects anomaly checks when they run; it does not adjust correlations. Missing history cannot be replaced by a wider date selection.",
           "Choose Preview analysis and wait for the queued analysis to finish. Review metric movements, anomaly findings, relationship evidence, coverage, and limitations together in Analysis preview.",
           "Exploratory report interpretation is requested automatically for each new preview. If the AI provider is unavailable or AI credits are exhausted, the report shows clearly labeled deterministic baseline rules instead. Business-change answers are calculated directly and do not need an external AI response. Opening a saved snapshot does not rerun AI.",
@@ -575,7 +575,7 @@ const referenceChapters: ReferenceChapter[] = [
       {
         title: "Review anomaly findings",
         steps: [
-          "Open Business Analysis in the sidebar and select metrics and dates. Multi-dataset report and Single dataset report each have Anomaly detection with Detect unusual changes checked by default. This checks whether each selected metric is unusually high or low compared with its expected range, not just whether it changed from the previous period.",
+          "Open Business Analysis in the sidebar and select metrics and dates. Compare metrics has Anomaly detection with Detect unusual changes checked by default. This checks whether each selected metric is unusually high or low compared with its expected range, not just whether it changed from the previous period.",
           "Leave Detect unusual changes checked to assess every selected metric, or clear it to skip those checks. Enable Business has seasonal activity under the separate Business context section when appropriate; it remains selectable when detection is off, and its preference is retained. It affects anomaly checks when detection runs, not correlation. Preview again after a change, then save. Saved reports and weekly copies keep both choices; an off report does not mean that no anomalies occurred.",
           "When anomaly detection is enabled, Weekly Reports checks the completed week as a whole and each day separately, with its own settings.",
           "Review any anomaly finding alongside the underlying chart and time periods. Confirm that the finding is not caused by an incomplete connector sync, a date change, a join, or a source-schema change.",
@@ -665,7 +665,7 @@ const referenceChapters: ReferenceChapter[] = [
     ],
     notes: [
       "A relationship reports association, not proven causation.",
-      "Relationships saves a two-metric monitor. For multiple metrics across multiple datasets, use Multi-dataset report in Business Analysis. Enable correlation analysis can be cleared to review the same selected metrics without correlation. The retired advanced relationship explorer has been removed.",
+      "Relationships saves a two-metric monitor. For multiple metrics across multiple datasets, use Compare metrics in Business Analysis. Enable correlation analysis can be cleared to review the same selected metrics without correlation. The retired advanced relationship explorer has been removed.",
     ],
   },
   {

@@ -81,9 +81,7 @@ In Business Analysis, select one of these tabs. On smaller screens, choose it
 from the Analysis tool dropdown.
 
 - [Compare metrics](/business-analysis): "What changed, and did other numbers
-  move with it?" Use dates and metrics such as ad spend and orders. Choose
-  Multi-dataset report for two or more sources, or [Single dataset report](/business-analysis/dataset)
-  for one. Preview analysis shows totals, trends and unusual changes where
+  move with it?" Use dates and metrics such as ad spend and orders. Click Add dataset once for each source, then select its metrics. Preview analysis shows totals, trends and unusual changes where
   supported. Optional correlation shows whether metrics moved together and
   whether one tended to move first. It doesn't show which ad earned a sale.
 - [Business impact](/business-analysis/impact): "Did the change I made help?"

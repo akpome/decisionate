@@ -1,4 +1,4 @@
-import { editableDefinition, type BusinessReport, type ReportDefinition } from "./types"
+import { editableDefinition, reportPreviewDefinition, type BusinessReport, type ReportDefinition } from "./types"
 import { weeklyReportName } from "./default-report-name"
 
 export type WeeklySettings = {
@@ -16,10 +16,7 @@ export function weeklyDefinition(value: Partial<ReportDefinition>, history?: Wee
 }
 
 export function weeklyPreviewDefinition(value: ReportDefinition, history?: WeeklySettings["history_window"]): ReportDefinition {
-  const settings = weeklyDefinition(value, history)
-  if (settings.impact || new Set(settings.metrics.map(metric => metric.dataset_id)).size !== 1) return settings
-  return { ...settings, scope: "single", include_relationships: false, filters: editableDefinition({}).filters,
-    lag: { enabled: false, minimum: 0, maximum: 0, direction: "a_leads_b" }, pair_directions: [], excluded_pairs: [] }
+  return reportPreviewDefinition(weeklyDefinition(value, history))
 }
 
 export function weeklyDeliveryIssue(report: BusinessReport | null, window?: WeeklySettings["window"]) {

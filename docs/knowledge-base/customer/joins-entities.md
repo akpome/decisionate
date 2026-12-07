@@ -32,9 +32,8 @@ For example, to compare Online and Store sales in a month, choose the original
 sales dataset's Channel, not the Channel labeled "joined months". Use the
 latter only to group whole monthly totals by their saved labels.
 
-Joined datasets are excluded from both Compare metrics report tabs in
-Business Analysis and from Weekly Reports. Use original datasets for Multi-dataset
-report and Single dataset report.
+Joined datasets are excluded from Compare metrics in
+Business Analysis and from Weekly Reports. Use original datasets instead.
 Existing saved report snapshots remain readable. An older report setup
 with joined sources must remove them before running again.
 
@@ -66,7 +65,7 @@ If you only want to compare ad spend with orders by date, use Business Analysis
    Entity summary by source appears automatically when there are measures to
    summarize. The summary is part of the results, not another dataset.
 5. Find the linked dataset in Datasets. For a report, open Business Analysis
-   > Compare metrics > Single dataset report and choose it. Use its shared
+   > Compare metrics > Add dataset and choose it. Use its shared
    record date and approved metrics. Saving linked history makes a snapshot;
    rerun matching to include new source records.
 
@@ -92,7 +91,7 @@ never automatically added together: a sale and an accounting invoice may be
 the same transaction. Matching is not transaction deduplication.
 
 The linked dataset is available for analysis when it has usable dates and
-approved metrics. Select it as one dataset, including in Single dataset report;
+approved metrics. Select it as one dataset, in Compare metrics;
 it does not count as two datasets in Multi dataset report. Filter by identity or
 source dimensions as needed. Missing
 dates, unapproved metrics and gaps remain unavailable; matching does not create
@@ -181,7 +180,7 @@ columns from either source, the stacked table can have more columns.
    counting the same sale twice.
 2. For a file, use Datasets > Add data > Upload file. For a database query, set
    it up through Connections. Check the imported dates and sales column.
-3. In Business Analysis > Compare metrics > Single dataset report, select the
+3. In Business Analysis > Compare metrics > Add dataset, select the
    combined dataset and Net sales with Sum aggregation. To show totals separately
    by channel in the dashboard, use Edit dashboard > Compare Groups with Net sales
    as the metric and Channel as the dimension.

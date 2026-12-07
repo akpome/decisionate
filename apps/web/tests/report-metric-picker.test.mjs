@@ -10,15 +10,10 @@ const ts = require("typescript")
 const { renderToStaticMarkup } = require("react-dom/server")
 const source = readFileSync(new URL("../features/reports/report-metric-picker.tsx", import.meta.url), "utf8")
 const dimensionProps = []
-const datasetSelectProps = []
 const catalogModule = { exports: {} }
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/reports/report-catalog-loading.ts", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2021 },
 }).outputText, { module: catalogModule, exports: catalogModule.exports })
-const searchableModule = { exports: {} }
-vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../components/searchable-select.tsx", import.meta.url), "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2021 },
-}).outputText, { module: searchableModule, exports: searchableModule.exports, require })
 const loadedModule = { exports: {} }
 vm.runInNewContext(ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2021 },
@@ -29,10 +24,6 @@ vm.runInNewContext(ts.transpileModule(source, {
     if (name === "@/app/use-decisionate-language") return { useDecisionateText: () => ({ t: value => value }) }
     if (name === "@/features/relationships/types") return { metricIdentity: metric => `${metric.dataset_id}:${metric.metric_key}` }
     if (name === "./report-catalog-loading") return catalogModule.exports
-    if (name === "@/components/searchable-select") return { SearchableSelect: props => {
-      datasetSelectProps.push(props)
-      return React.createElement(searchableModule.exports.SearchableSelect, props)
-    } }
     if (name === "@/features/datasets/components/dimension-filter") return { DatasetDimensionFilter: props => {
       dimensionProps.push(props)
       return React.createElement("label", null, "Dimension column", React.createElement("select", { "data-dataset-id": props.datasetId }))
@@ -55,15 +46,6 @@ test("all report selectors exclude joined sources, including single dataset choi
   const html = render({ datasets: [original, joined] })
   assert.doesNotMatch(html, /Combined source.parquet|>orders</)
   assert.match(html, /joined-looking-name.csv/)
-  const calls = []
-  for (const selectedDatasetId of [1, 2]) {
-    datasetSelectProps.length = 0
-    const single = render({ datasets: [original, joined], singleDataset: true, selectedDatasetId, onDatasetChange: value => calls.push(value) })
-    assert.doesNotMatch(single, /Combined source.parquet|>orders</)
-    assert.ok(datasetSelectProps[0].options.every(option => option.value !== "2"))
-    datasetSelectProps[0].onChange("2")
-  }
-  assert.deepEqual(calls, [])
 })
 
 test("legacy joined selections can be removed before recalculation without changing other sources", () => {
@@ -91,10 +73,9 @@ test("legacy joined selections can be removed before recalculation without chang
   assert.match(source, /const joinedDatasetIds = new Set\(datasets.filter\(isJoinedReportDataset\)/)
 })
 
-test("a single report at the metric limit can switch sources without widening a multi report's limit", () => {
+test("an added dataset cannot exceed the shared metric limit", () => {
   const metrics = Array.from({ length: 25 }, (_, index) => reference(`metric_${index}`))
   const datasets = [dataset({ dataset_id: 2, metrics: [metric("sales", 2)] })]
-  assert.doesNotMatch(render({ metrics, datasets, singleDataset: true, selectedDatasetId: 2 }), /disabled=""/)
   assert.match(render({ metrics, datasets }), /disabled=""/)
 })
 
@@ -127,7 +108,7 @@ test("single reports expose only the chosen source's dimension selector while mu
   for (const singleDataset of [true, false]) {
     dimensionProps.length = 0
     const calls = []
-    const html = render({ singleDataset, selectedDatasetId: singleDataset ? 2 : null, userId: "owner", workspaceId: "workspace", datasets: [dataset(), dataset({ dataset_id: 2, metrics: [metric("orders", 2)] })],
+    const html = render({ userId: "owner", workspaceId: "workspace", datasets: [...(singleDataset ? [] : [dataset()]), dataset({ dataset_id: 2, metrics: [metric("orders", 2)] })],
       onDimensionFilterChange: (identity, value) => calls.push({ identity, value }) })
     assert.equal((html.match(/Dimension column/g) || []).length, singleDataset ? 1 : 2)
     assert.ok(html.indexOf("Dimension column") < html.indexOf('type="checkbox"'))
@@ -141,7 +122,7 @@ test("single reports expose only the chosen source's dimension selector while mu
 
 test("date and dimension columns share a top-aligned responsive row in single and multi reports", () => {
   for (const singleDataset of [true, false]) {
-    const html = render({ singleDataset, selectedDatasetId: singleDataset ? 1 : null, userId: "owner", workspaceId: "workspace", onDimensionFilterChange() {} })
+    const html = render({ datasets: singleDataset ? [dataset()] : [dataset(), dataset({ dataset_id: 2 })], userId: "owner", workspaceId: "workspace", onDimensionFilterChange() {} })
     assert.match(html, /@min-\[28rem\]:grid-cols-\[minmax\(0,1fr\)_minmax\(0,3fr\)\]/)
     assert.match(html, /grid min-w-0 items-start gap-3/)
     assert.ok(html.indexOf("Date column") < html.indexOf("Dimension column"))
@@ -345,58 +326,16 @@ test("date defaults prefer usable values and restored report selections over old
   assert.equal(reportDateColumn(dataset({ date_columns: [], availability: {} }), [], {}), "")
 })
 
-test("single dataset analysis starts with one dataset dropdown and no unrelated metric or dimension controls", () => {
+test("the added source retains its own date selector, selected metric and dimension filter", () => {
   dimensionProps.length = 0
-  const html = render({ singleDataset: true, datasets: [dataset(), dataset({ dataset_id: 2, dataset_label: "Orders.csv" })],
-    userId: "owner", onDimensionFilterChange() {} })
-  assert.match(html, /Dataset and metrics/)
-  assert.match(html, /for="report-dataset"[^>]*>Dataset<\/label>/)
-  assert.match(html, /Choose or search datasets/)
-  assert.deepEqual(Array.from(datasetSelectProps.at(-1).options, option => option.label), ["Choose a dataset", "Advertising.csv / csv", "Orders.csv / csv"])
-  assert.match(html, /No dataset selected/)
-  assert.equal((html.match(/role="combobox"/g) || []).length, 1)
-  assert.equal((html.match(/<select/g) || []).length, 0)
-  assert.doesNotMatch(html, /multiple=""|type="checkbox"|Dimension column|Date column|Search metrics/)
-  assert.equal(dimensionProps.length, 0)
-})
-
-test("choosing one dataset shows only its metrics, dates and dimension filter before metrics are selected", () => {
-  dimensionProps.length = 0
-  const html = render({ singleDataset: true, selectedDatasetId: 2, userId: "owner", workspaceId: "workspace", onDimensionFilterChange() {},
-    datasets: [dataset(), dataset({ dataset_id: 2, dataset_label: "Orders.csv", metrics: [metric("orders", 2)] })],
-    dimensionFilters: [{ dataset_id: 2, column: "region", values: ["East"] }] })
-  assert.match(html, /id="report-dataset"[^>]*value="Orders\.csv \/ csv"/)
-  assert.equal((html.match(/<legend/g) || []).length, 1)
-  assert.equal((html.match(/type="checkbox"/g) || []).length, 1)
-  assert.doesNotMatch(html, /report-metric-search|Search metrics|placeholder="Metric name"/)
+  const html = render({ userId: "owner", workspaceId: "workspace", onDimensionFilterChange() {},
+    datasets: [dataset({ dataset_id: 2, dataset_label: "Orders.csv", metrics: [metric("orders", 2)] })],
+    metrics: [{ ...reference("orders"), dataset_id: 2 }], dimensionFilters: [{ dataset_id: 2, column: "region", values: ["East"] }] })
   assert.match(html, /report-date-column-2/)
+  assert.match(html, /type="checkbox"[^>]*checked=""/)
   assert.doesNotMatch(html, /report-date-column-1|>spend<|>revenue</)
   assert.deepEqual(dimensionProps.map(item => item.datasetId), [2])
   assert.deepEqual(dimensionProps[0].value, { dataset_id: 2, column: "region", values: ["East"] })
-})
-
-test("saved single-dataset metrics restore the dataset selector without choosing another source", () => {
-  const html = render({ singleDataset: true, metrics: [{ ...reference("orders"), dataset_id: 2 }],
-    datasets: [dataset(), dataset({ dataset_id: 2, dataset_label: "Orders.csv", metrics: [metric("orders", 2)] })] })
-  assert.match(html, /id="report-dataset"[^>]*value="Orders\.csv \/ csv"/)
-  assert.match(html, /type="checkbox"[^>]*checked=""/)
-  assert.doesNotMatch(html, /report-metric-search|Search metrics/)
-  assert.doesNotMatch(html, /report-date-column-1|>spend<|>revenue</)
-})
-
-test("an unavailable saved dataset does not expose or automatically select another dataset", () => {
-  const html = render({ singleDataset: true, selectedDatasetId: 99, metrics: [{ ...reference(), dataset_id: 99 }] })
-  assert.match(html, /id="report-dataset"[^>]*value="Selected dataset unavailable\./)
-  assert.doesNotMatch(html, /type="checkbox"|report-date-column-1/)
-})
-
-test("pending and failed single datasets stay selected and have source-local retry controls", () => {
-  const pending = render({ singleDataset: true, selectedDatasetId: 1, datasets: [dataset({ catalog_status: "pending" }), dataset({ dataset_id: 2 })] })
-  assert.match(pending, /Loading metrics/)
-  assert.doesNotMatch(pending, /type="checkbox"|No dataset selected/)
-  const failed = render({ singleDataset: true, selectedDatasetId: 1, datasets: [dataset({ error_code: "dataset_unavailable" }), dataset({ dataset_id: 2 })], onRetryDataset() {} })
-  assert.match(failed, /Retry: Advertising\.csv/)
-  assert.doesNotMatch(failed, /type="checkbox"|report-date-column-2/)
 })
 
 test("report builder uses the picker and still clears calculated results on edits", () => {
@@ -417,15 +356,4 @@ test("the explicit multi-dataset picker starts empty and offers a remove control
   assert.match(added, /aria-label="Remove dataset: Advertising\.csv"/)
   assert.match(added, /type="checkbox"[^>]*checked=""/)
   assert.doesNotMatch(added, /report-metric-search|No datasets added yet/)
-})
-
-test("dataset search forwards the query without choosing, and only approved choices change the selected source", () => {
-  const searches = [], changes = []
-  render({ singleDataset: true, onDatasetSearch: value => searches.push(value), onDatasetChange: value => changes.push(value) })
-  const control = datasetSelectProps.at(-1)
-  control.onSearchChange("advertising")
-  assert.deepEqual(searches, ["advertising"])
-  assert.deepEqual(changes, [])
-  control.onChange("1"); control.onChange("999"); control.onChange("")
-  assert.deepEqual(changes, [1, null])
 })
