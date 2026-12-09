@@ -79,6 +79,8 @@ test("Forecast interventions and decisions stay on the page; Budget Allocation p
           const definition = route.request().postDataJSON()
           spendingPreview = { status: "ready", definition, outcome: { label: "revenue" }, checks: [], limitations: [],
             allocations: [{name: "Option 1", current: 50, suggested: 60}], estimate: { additional_result: 20, lower: 10, upper: 30, usual_result: 100, suggested_result: 120 } }
+          if (definition.mode === "extra_spending") Object.assign(spendingPreview, { allocations: [], usual_result: 100, recommended_option: "Workshops",
+            scenarios: [{ name: "Workshops", current: 50, extra: 8, suggested: 58, suggested_result: 120, additional_result: 20, lower: 16, upper: 24, reason: null, contribution_after_cost: null }] })
           return route.fulfill({ json: { job_id: "budget-job" } })
         }
         case "/fixture/budget-plans/jobs/budget-job":
@@ -163,6 +165,24 @@ test("Forecast interventions and decisions stay on the page; Budget Allocation p
     await budget.getByRole("link", { name: "Open decision" }).waitFor()
     assert.match(spendingDecision.expected_outcome, /120/)
     assert.equal(page.url(), `${base}/forecasts?dataset=1`)
+    await page.getByRole("button", { name: "Close spending test" }).click()
+    await page.getByRole("button", { name: "Test extra spending" }).click()
+    await budget.getByLabel("Maximum extra spend for this test").fill("15")
+    await budget.getByLabel("Option 1 name").fill("Workshops")
+    await budget.getByRole("combobox", { name: "Workshops dataset" }).click()
+    await budget.getByRole("option", { name: "Shop sales" }).click()
+    await budget.getByLabel("Spending metric").selectOption("spend")
+    await budget.getByRole("checkbox", { name: /spending options do not overlap/ }).check()
+    await budget.getByRole("checkbox", { name: /considered other influences/ }).check()
+    await budget.getByRole("button", { name: "Preview budget" }).click()
+    await budget.getByText(/Test an extra .*8.00 on Workshops/).waitFor()
+    assert.equal(spendingPreview.definition.options.length, 1)
+    assert.equal(spendingPreview.definition.budget, 15)
+    await budget.getByRole("button", { name: "Create Decision" }).click()
+    await budget.getByRole("form", { name: "Spending test decision" }).getByRole("button", { name: "Create Decision" }).click()
+    await budget.getByRole("link", { name: "Open decision" }).waitFor()
+    assert.match(spendingDecision.action, /Increase Workshops by .*8.00 to .*58.00/)
+    assert.match(spendingDecision.expected_outcome, /120/)
     await page.goto(`${base}/forecasts?readonly`)
     await page.getByRole("button", { name: "Test a cash scenario" }).waitFor()
     assert.equal(await page.getByRole("button", { name: /create a decision|test a spending split/i }).count(), 0)

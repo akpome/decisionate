@@ -52,7 +52,7 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
   return <section aria-label="Plan your next move" className="min-w-0 space-y-5 border-t py-5">
     <h2 className="text-lg font-semibold">Plan your next move</h2>
     {supportsSpendingTest && <div className="space-y-3">
-      <h3 className="font-semibold">Test a spending split</h3>
+      <h3 className="font-semibold">Could spending help you reach a goal?</h3>
       {!weekly ? <button type="button" className={command} onClick={useWeeklyTotals}>Use weekly totals to test a goal</button> : point && <>
         {!budgetGoal && <div className="flex flex-wrap items-end gap-3">
           <label className="grid gap-1 text-sm">Week starting<select className="h-10 rounded-md border px-2" value={point.date}
@@ -63,10 +63,10 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
         </div>}
         <p aria-live="polite" className="break-words text-sm">Forecast for the week starting {point.date}: <strong>{amount(point.value)}</strong>{validGoal && (goal > point.value
           ? `. You need ${amount(goal - point.value)} more to reach your goal.` : ". The forecast already meets your goal.")}</p>
-        {!budgetGoal && (canTest ? <button type="button" className={command} disabled={!validGoal} onClick={() => {
+        {!budgetGoal && (canTest ? <div className="flex flex-wrap gap-3">{(["extra_spending", "fixed_split"] as const).map(mode => <button key={mode} type="button" className={command} disabled={!validGoal} onClick={() => {
           setBudgetGoal({ outcome: { dataset_id: data.dataset_id, metric_key: series.value_column, date_column: series.date_column,
-            dimension_filter: data.dimension_filter ?? undefined, data_grain: "daily" }, outcome_goal: goal, start_date: point.date, weeks: 1 })
-        }}><Wallet size={16} />Test a spending split</button> : <p className="text-sm">Spending tests start on a Monday within the next four weeks. Choose an upcoming forecast week or update your dataset.</p>)}
+            dimension_filter: data.dimension_filter ?? undefined, data_grain: "daily" }, outcome_goal: goal, start_date: point.date, weeks: 1, mode })
+        }}><Wallet size={16} />{mode === "extra_spending" ? "Test extra spending" : "Test a spending split"}</button>)}</div> : <p className="text-sm">Spending tests start on a Monday within the next four weeks. Choose an upcoming forecast week or update your dataset.</p>)}
       </>}
     </div>}
 
@@ -85,6 +85,7 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
 
     {budgetGoal && <section aria-label="Spending test" className="border-t pt-5">
       <BudgetPlanner forecastGoal={budgetGoal} userId={userId} workspaceId={workspaceId} canSave={canSave} canDecide={canDecide} />
+      <button type="button" className={command} onClick={() => setBudgetGoal(undefined)}>Close spending test</button>
     </section>}
     {cashOpen && <section aria-label="Cash scenario" className="border-t pt-5">
       <PerformanceWorkspace embedded kind="cashflow" userId={userId} workspaceId={workspaceId} canSave={canSave} canManage={canManage} canDecide={canDecide} />

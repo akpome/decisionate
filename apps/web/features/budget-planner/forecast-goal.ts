@@ -1,6 +1,6 @@
 import type { Selection } from "./types"
 
-export type ForecastGoal = { outcome: Selection; outcome_goal: number; start_date: string; weeks: 1 }
+export type ForecastGoal = { outcome: Selection; outcome_goal: number; start_date: string; weeks: 1; mode?: "extra_spending" | "fixed_split" }
 
 export function canPlanWeek(start: string, now = new Date()) {
   const day = Date.parse(start + "T00:00:00Z")

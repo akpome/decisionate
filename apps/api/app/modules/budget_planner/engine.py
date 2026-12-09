@@ -6,6 +6,7 @@ block resampling and sensitivity checks can withhold an allocation entirely.
 import numpy as np
 from scipy.optimize import lsq_linear, minimize
 from scipy.signal import lfilter
+from .extra_spending import extra_spending_scenarios
 
 VERSION = "budget-scenarios-v1"
 DECAYS = (0.0, 0.3, 0.6)
@@ -25,10 +26,13 @@ def design(base, spend, scale, decay):
     return np.column_stack([base, np.log1p(exposure(spend, decay) / scale)])
 
 
-def fit(x, y, count):
-    # Regularize slopes, but not the intercept; media slopes cannot be negative.
+def fit(x, y, count, *, signed=False):
+    # Leave spending slopes unrestricted when testing an increase: an expense
+    # with no benefit or a negative relationship must not qualify by construction.
     penalty = np.eye(x.shape[1]) * 0.01
     penalty[0, 0] = 0
+    if signed:
+        return np.linalg.lstsq(np.vstack([x, penalty]), np.r_[y, np.zeros(x.shape[1])], rcond=None)[0]
     fitted = lsq_linear(np.vstack([x, penalty]), np.r_[y, np.zeros(x.shape[1])],
                         bounds=(np.r_[np.full(x.shape[1] - count, -np.inf), np.zeros(count)], np.inf))
     if not fitted.success:
@@ -61,6 +65,7 @@ def allocate_cents(values, lower, upper, total):
 
 def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
     count, n = spend.shape[1], len(outcome)
+    extra = definition.mode == "extra_spending"
     result = {"status": "needs_evidence", "checks": [], "allocations": [], "estimate": None,
               "engine_version": VERSION, "observations": n}
     def stop(message):
@@ -72,7 +77,7 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
         return stop("Use non-negative spending and a positive additive result such as sales or orders.")
     if np.any(np.mean(spend, axis=0) <= 0) or np.any(np.std(spend, axis=0) / np.maximum(np.mean(spend, axis=0), 1e-9) < .1):
         return stop("Each option needs a meaningful history of changing spend. Constant spending cannot reveal a spending response.")
-    if np.any(np.abs(np.corrcoef(spend.T) - np.eye(count)) > .9):
+    if count > 1 and np.any(np.abs(np.corrcoef(spend.T) - np.eye(count)) > .9):
         return stop("Some options move together too closely to separate their effects. Run a controlled test with independent changes.")
 
     if not all(np.isfinite(values).all() for values in (spend, outcome, controls)):
@@ -82,6 +87,8 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
     base = baseline(periods, (controls - control_mean) / control_scale)
     scale = np.maximum(np.mean(spend, axis=0), 1e-9)
     yscale = np.mean(outcome[:n - 32])
+    if yscale <= 0:
+        return stop("The earlier records need positive results to estimate a spending response.")
     y = outcome / yscale
     candidates = []
     for decay in DECAYS:
@@ -90,7 +97,7 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
         for split in (n - 32, n - 16):
             fold_base = baseline(periods, (controls - controls[:split].mean(axis=0)) / np.maximum(controls[:split].std(axis=0), 1e-9))
             fold_x = design(fold_base, spend, np.maximum(spend[:split].mean(axis=0), 1e-9), decay)
-            coefficient = fit(fold_x[4:split], y[4:split], count)
+            coefficient = fit(fold_x[4:split], y[4:split], count, signed=extra)
             ordinary = np.linalg.lstsq(fold_base[4:split], y[4:split], rcond=None)[0]
             errors.extend((y[split:split + 16] - fold_x[split:split + 16] @ coefficient) ** 2)
             baseline_errors.extend((y[split:split + 16] - fold_base[split:split + 16] @ ordinary) ** 2)
@@ -103,14 +110,9 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
         return stop("Spending does not explain later results reliably enough beyond normal trends and seasons. Collect better evidence or test a change.")
     if np.linalg.cond(x[4:]) > 1000:
         return stop("The spending and business-context data are too similar to separate reliably.")
-    coef = fit(x[4:], y[4:], count)
+    coef = fit(x[4:], y[4:], count, signed=extra)
     weeks, total = definition.weeks, definition.budget
     recent = np.mean(spend[-8:], axis=0) * weeks
-    current = total * recent / recent.sum()
-    lower = np.maximum(.8 * recent, [item.minimum or 0 for item in definition.options])
-    upper = np.minimum(1.2 * recent, [item.maximum if item.maximum is not None else np.inf for item in definition.options])
-    if np.any(lower > upper) or lower.sum() > total or upper.sum() < total:
-        return stop("This budget or its limits fall outside the supported range. Keep spending within 20% of each option's recent weekly level, or collect evidence at the new level.")
     future_base = baseline(np.arange(periods[-1] + 1 + gap_weeks, periods[-1] + 1 + gap_weeks + weeks),
                            np.tile((controls[-8:].mean(axis=0) - control_mean) / control_scale, (weeks, 1)))
     def prediction(allocation, coefficient=coef, carryover=decay):
@@ -118,6 +120,15 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
         bridge = np.tile(spend[-8:].mean(axis=0), (gap_weeks, 1))
         transformed = np.log1p(exposure(np.vstack([spend, bridge, future]), carryover)[-weeks:] / scale)
         return float(np.sum(np.column_stack([future_base, transformed]) @ coefficient) * yscale)
+    if extra:
+        if not definition.comparable_spend_confirmed or not definition.business_context_confirmed:
+            return stop("Confirm the currency, non-overlapping spending and other business influences before testing extra spending.")
+        return extra_spending_scenarios(result, definition, recent, spend, prediction, x, y, coef, candidates, fit)
+    current = total * recent / recent.sum()
+    lower = np.maximum(.8 * recent, [item.minimum or 0 for item in definition.options])
+    upper = np.minimum(1.2 * recent, [item.maximum if item.maximum is not None else np.inf for item in definition.options])
+    if np.any(lower > upper) or lower.sum() > total or upper.sum() < total:
+        return stop("This budget or its limits fall outside the supported range. Keep spending within 20% of each option's recent weekly level, or collect evidence at the new level.")
     solution = minimize(lambda fractions: -prediction(fractions * total) / yscale, np.clip(current, lower, upper) / total,
                         method="SLSQP", bounds=list(zip(lower / total, upper / total)),
                         constraints=[{"type": "eq", "fun": lambda fractions: fractions.sum() - 1}],

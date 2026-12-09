@@ -69,6 +69,7 @@ function render(result, step = 0, canSave = true, canDecide = true) {
   const { BudgetPlanner } = module("budget-planner.tsx", {
     react: hooks, "next/link": { default: ({ children, ...props }) => React.createElement("a", props, children) },
     "./types": helpers, "./forecast-goal": handoff, "./source-picker": { SourcePicker: () => React.createElement("div", null, "Source picker") },
+    "./extra-spending-results": module("extra-spending-results.tsx", { "./types": helpers }),
     "./planner.module.css": { default: {} }, "@/lib/api": { correlationRequest: async () => ({ plans: [] }) },
     "@/components/searchable-select": { SearchableSelect: () => null },
     "@/features/reports/analysis-jobs": { waitForAnalysis: async () => {}, analysisPhaseLabel: value => value },

@@ -139,6 +139,22 @@ class PracticeExamplesTest(unittest.TestCase):
         self.assertEqual([(r["current"], r["suggested"]) for r in result["allocations"]],
                          [(3848.07, 4599.40), (4151.93, 3400.60)])
 
+    def test_forecast_extra_spend_example_tests_one_change_at_a_time(self):
+        reference = dict(SOURCE, data_grain="weekly")
+        plan = BudgetDefinition(
+            mode="extra_spending", outcome=dict(reference, metric_key="service_orders"),
+            options=[dict(reference, metric_key="workshop_spend", name="Workshops"),
+                     dict(reference, metric_key="partner_spend", name="Partnerships")],
+            budget=200, currency="CAD", start_date=MONDAY_ANCHOR + timedelta(days=7),
+            weeks=1, outcome_goal=1119, comparable_spend_confirmed=True, business_context_confirmed=True,
+        )
+        result = build_plan({1: uploaded(None, "service-budget-allocation-weekly.csv")}, plan,
+                            today=MONDAY_ANCHOR + timedelta(days=4))
+        self.assertEqual(result["status"], "ready", result["checks"])
+        self.assertEqual(result["recommended_option"], "Workshops")
+        self.assertEqual([(row["extra"], row["suggested_result"]) for row in result["scenarios"]],
+                         [(44.11, 1119.0), (190.50, 1119.0)])
+
     def test_saved_match_can_be_used_in_both_linked_tools(self):
         for kind, identity, files in (
             ("product", "sku", ("square-product-lines.csv", "shopify-product-lines.csv")),

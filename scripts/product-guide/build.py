@@ -23,7 +23,7 @@ from practice_data import MONDAY_ANCHOR, samples
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v4"
 GUIDE_REVISION = 7
-GUIDE_REVISIONS = {"planning": 10, "start-here": 12, "commerce": 8, "storefront": 9, "finance": 8, "source-formats": 8}
+GUIDE_REVISIONS = {"planning": 11, "start-here": 13, "commerce": 8, "storefront": 9, "finance": 8, "source-formats": 8}
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
 SAMPLES_URL = "https://app.decisionate.ca/datasets#sample-datasets"

@@ -136,7 +136,12 @@ async def create_plan_decision(plan_id: str, payload: BudgetDecision, request: R
                 "file_name": datasets[item.dataset_id].file_name, "metric_column": item.metric_key, "label": item.metric_key}
                 for item in selections(definition)}
     result = read_payload(plan.snapshot)
-    recommendation = "Suggested allocation: " + "; ".join(f"{item['name']}: {definition.currency} {item['suggested']:,.2f}" for item in result["allocations"])
+    if definition.mode == "extra_spending":
+        chosen = next(row for row in result["scenarios"] if row["name"] == result["recommended_option"])
+        recommendation = (f"Test an extra {definition.currency} {chosen['extra']:,.2f} on {chosen['name']}; "
+                          f"keep other spending unchanged. Result goal: {definition.outcome_goal:g}")
+    else:
+        recommendation = "Suggested allocation: " + "; ".join(f"{item['name']}: {definition.currency} {item['suggested']:,.2f}" for item in result["allocations"])
     recommendation += ". Model-based estimate, not proof of causation. Validate with a measured test."
     decision = await create_decision(DecisionCreate(
         dataset_id=definition.outcome.dataset_id, outcome_dataset_id=definition.outcome.dataset_id,

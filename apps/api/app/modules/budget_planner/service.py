@@ -50,6 +50,11 @@ def build_plan(frames, definition, *, today=None):
               "engine_version": VERSION, "definition": definition.model_dump(mode="json"),
               "generated_at": pd.Timestamp.now(tz="UTC").isoformat(), "limitations": LIMITATIONS,
               "history": None, "outcome": None}
+    if definition.mode == "extra_spending":
+        result["limitations"] = [LIMITATIONS[0],
+            "Each test raises one expense, spread evenly over the plan, and holds the others at their last eight weeks' average. The spending model estimates both results; do not add its gain to a separate forecast.",
+            LIMITATIONS[2], LIMITATIONS[3],
+            "Increases cannot exceed your extra-spend limit, 20% above recent spending, or the highest observed weekly spend. No money is moved automatically."]
     def stop(message):
         result["checks"].append(message)
         return result
@@ -76,6 +81,10 @@ def build_plan(frames, definition, *, today=None):
                 return stop(f"{metric['label']} uses {metric['currency']}, not {definition.currency}. Convert sources consistently before planning.")
         if index == 0:
             result["outcome"] = {**metric, "dataset_label": dataset.file_name}
+            if definition.contribution_margin_pct is not None and (
+                metric["unit"] != "currency" or metric.get("currency") != definition.currency
+            ):
+                return stop("To check contribution after cost, use revenue recorded in the same identified currency as spending, or leave the margin blank.")
         if forecast_dates_need_year(frame[selection.date_column]):
             return stop(f"{dataset.file_name} needs dates containing a year. Month names alone cannot establish historical evidence.")
         parsed = _parse_dates(normalize_dates(frame[selection.date_column], reporting_timezone()))

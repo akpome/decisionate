@@ -316,6 +316,12 @@ GUIDES = {
                 ("Test one week", "In Budget Allocation on the same page, keep the week and goal. Enter CAD 2,000. Set Records contain to Complete weekly totals for the outcome and both spending options. Map Workshops and Partnerships, confirm the assumptions and click Preview budget."),
                 ("Create the decision", "Compare both spending estimates with Your goal. On a supported preview, click Create Decision, review the proposed action, expected result and review date, then click Create Decision. The plan and decision are linked."),
             ], "Do not add the estimated gain to the Forecasts number. A target is not a promised result."),
+            ("Could spending more on one expense help?", "Forecasts > Plan your next move", [
+                ("Choose your goal", "Use the weekly service_orders forecast. Select Week starting, enter a positive Weekly goal and click Test extra spending. Enter the maximum extra CAD you would spend, not your total budget."),
+                ("Choose an expense", "For the outcome and each expense choose Complete weekly totals (Monday dates). Name Option 1 Workshops. Select the same service-budget-allocation-weekly dataset, workshop_spend and date. To compare Partnerships, click Add spending option and use partner_spend."),
+                ("Check the result", "Confirm the two statements and click Preview budget. Each row tests one expense while the others stay unchanged. Compare usual spend, extra spend, expected orders and the gain range. Do not add the rows."),
+                ("Decide what to test", "If there is a supported increase, click Create Decision. Review the expense, amount, goal and review date, then confirm. If no increase is suggested, read the reason; do not treat missing evidence as a reason to spend."),
+            ], "This compares the cost of reaching a goal, not how to divide an existing budget."),
             ("Try a cash scenario or record a change", "Forecasts > Plan your next move", [
                 ("Test a late receipt", "Click Test a cash scenario. Choose the payment schedule and columns for expected money in and out. Enter the starting cash. In Cash buffer and what-if changes, set Receipts arrive later (days), then click Preview cash plan."),
                 ("Record a change you will try", "To act on the forecast without running a spending test, click Create a decision from this forecast. Enter what you will change, what result you want and a review date."),

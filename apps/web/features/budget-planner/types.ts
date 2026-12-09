@@ -2,9 +2,10 @@ import type { DimensionFilter } from "@/lib/api"
 
 export type Selection = { dataset_id: number; metric_key: string; date_column: string; dimension_filter?: DimensionFilter; data_grain: "daily" | "weekly" }
 export type SpendingOption = Selection & { name: string; minimum?: number; maximum?: number }
-export type BudgetDefinition = { name: string; outcome: Selection; outcome_goal?: number | null; options: SpendingOption[]; controls: Selection[]; budget: number; currency: string; start_date: string; weeks: number; comparable_spend_confirmed: boolean; business_context_confirmed: boolean }
+export type BudgetDefinition = { name: string; mode?: "fixed_split" | "extra_spending"; contribution_margin_pct?: number | null; outcome: Selection; outcome_goal?: number | null; options: SpendingOption[]; controls: Selection[]; budget: number; currency: string; start_date: string; weeks: number; comparable_spend_confirmed: boolean; business_context_confirmed: boolean }
+export type SpendingTest = { name: string; current: number; extra: number; suggested: number; suggested_result: number; additional_result: number; lower: number; upper: number; contribution_after_cost: number | null; reason: string | null }
 export type BudgetResult = { status: "ready" | "needs_evidence"; checks: string[]; limitations: string[]; definition: BudgetDefinition; generated_at: string; engine_version: string;
-  plan_id?: string; decision_id?: number; history: { start: string; end: string; weeks: number } | null;
+  plan_id?: string; decision_id?: number; scenarios?: SpendingTest[]; recommended_option?: string; usual_result?: number; history: { start: string; end: string; weeks: number } | null;
   outcome: { label: string; dataset_label: string; currency: string | null } | null;
   allocations: { name: string; current: number; suggested: number; minimum: number; maximum: number; recent_spend?: number; reason?: string }[];
   estimate: { usual_result?: number; suggested_result?: number; additional_result: number; lower: number; upper: number } | null }
@@ -19,9 +20,12 @@ export function newBudgetDefinition(): BudgetDefinition {
 }
 
 export function budgetSetupIssue(definition: BudgetDefinition): string {
+  const extra = definition.mode === "extra_spending"
+  if (extra && definition.outcome_goal == null) return "Enter the result you want to reach."
+  if (definition.contribution_margin_pct != null && (!Number.isFinite(definition.contribution_margin_pct) || definition.contribution_margin_pct < 0 || definition.contribution_margin_pct > 100)) return "Enter a contribution margin from 0 to 100%."
   if (definition.outcome_goal != null && (!Number.isFinite(definition.outcome_goal) || definition.outcome_goal <= 0 || definition.outcome_goal > 1e12)) return "Enter a positive result goal up to 1 trillion, or leave it blank."
   if (!definition.name.trim()) return "Name this budget plan."
-  if (!Number.isFinite(definition.budget) || definition.budget <= 0 || definition.budget > 1e12) return "Enter a total budget greater than zero, up to 1 trillion."
+  if (!Number.isFinite(definition.budget) || definition.budget <= 0 || definition.budget > 1e12) return extra ? "Enter the most extra money you would spend on this test, up to 1 trillion." : "Enter a total budget greater than zero, up to 1 trillion."
   if (Math.abs(Math.round(definition.budget * 100) / 100 - definition.budget) > 1e-6) return "Use no more than two decimal places for the budget."
   if (!/^[A-Z]{3}$/.test(definition.currency)) return "Choose the currency used by all spending options."
   const start = new Date(`${definition.start_date}T00:00:00Z`)
@@ -32,7 +36,7 @@ export function budgetSetupIssue(definition: BudgetDefinition): string {
     : item.dimension_filter && !item.dimension_filter.values.length ? `Choose at least one dimension value for ${label}.` : ""
   const outcomeIssue = selectionIssue(definition.outcome, "the result to improve")
   if (outcomeIssue) return outcomeIssue
-  if (definition.options.length < 2 || definition.options.length > 6) return "Include between 2 and 6 spending options."
+  if (definition.options.length < (extra ? 1 : 2) || definition.options.length > 6) return extra ? "Include between 1 and 6 expenses." : "Include between 2 and 6 spending options."
   const names = new Set<string>()
   for (const [index, option] of definition.options.entries()) {
     const label = option.name.trim() || `spending option ${index + 1}`

@@ -6,8 +6,8 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "slides": "decisionate-start-here-r12.pptx",
-      "slideCount": 63
+      "slides": "decisionate-start-here-r13.pptx",
+      "slideCount": 64
     },
     {
       "id": "storefront",
@@ -80,8 +80,8 @@
       "id": "planning",
       "title": "Planning and weekly review",
       "summary": "Use Budget Allocation to test a different split at the same total spend. Check weekly targets and review the result of a decision.",
-      "slides": "decisionate-planning-r10.pptx",
-      "slideCount": 13,
+      "slides": "decisionate-planning-r11.pptx",
+      "slideCount": 14,
       "rolling": [
         "service-budget-allocation-weekly.csv",
         "weekly-shop-targets.csv",

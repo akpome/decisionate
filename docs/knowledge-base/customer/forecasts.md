@@ -42,6 +42,36 @@ not add the estimated improvement to the forecast: they are different models.
 If the preview supports a spending test, **Create Decision** saves the plan and
 links the decision to it.
 
+## How can I tell which expense to increase and by how much?
+
+1. Open **Forecasts**. Choose the sales, revenue or orders dataset and metric,
+   select **Weekly** and **Sum**, then go below the chart to **Plan your next move**.
+2. Choose an upcoming **Week starting**, enter your **Weekly goal** and select
+   **Test extra spending**. This tests adding money without cutting another expense.
+3. Enter **Maximum extra spend for this test** and check the currency. The
+   limit is what you can add over the entire plan, not what you currently spend.
+   Check the outcome, dates, goal and **Records contain**. For revenue in the
+   spending currency, you can enter the share left after variable costs, before
+   the expense being tested.
+4. Name the expense and select its dataset, spending metric, date column and
+   daily or weekly record type. Test one expense on its own or use **Add spending
+   option** to compare up to six. Include other relevant business influences,
+   confirm the assumptions, then choose **Preview budget**. The model needs
+   at least 104 complete matching weeks for the outcome and spending records.
+5. Read **Each row is a separate test**. Both estimates use the same spending
+   model: compare usual spending with raising just one expense. Usual spending
+   is the last eight complete weeks' average, scaled to the plan length.
+   The model searches for the least extra money estimated to reach the goal,
+   within your limit, 20% above usual spending and the highest observed weekly
+   amount. If a row cannot reach the goal, it shows the estimate at its limit.
+   A model range is for the gain, not a promise about next week's sales.
+6. If a test is suggested, choose **Create Decision**, review the extra amount,
+   expected result and review date, then confirm. No spending changes automatically.
+   If the usual estimate already meets the goal, history is weak, or no option
+   qualifies, no increase is recommended. Use **Create a decision from this
+   forecast** for a manual test instead. Never add the gain to the separate
+   forecast above the chart.
+
 ## How do I create a decision from a forecast?
 
 Open **Forecasts**, select the dataset and metric, and wait for the forecast.

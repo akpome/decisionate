@@ -81,6 +81,56 @@ class BudgetEngineTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             definition(outcome_goal=-1)
 
+    def test_extra_spend_can_test_a_single_expense_and_find_the_minimum_cent(self):
+        s, _ = observations()
+        s = s[:, :1]
+        y = 100 + 1500 * np.log1p(exposure(s, .3)[:, 0] / 1000)
+        options = definition().options[:1]
+        with self.assertRaises(ValidationError):
+            definition(options=options)
+        def run(goal, **kwargs):
+            return self.calculate(s, y, mode="extra_spending", options=options, outcome_goal=goal, **kwargs)
+        baseline = run(1)
+        self.assertFalse(baseline["scenarios"])
+        self.assertIn("already estimates", baseline["checks"][0])
+        goal = baseline["usual_result"] + 20
+        result = run(goal)
+        self.assertEqual(result["status"], "ready", result)
+        row, = result["scenarios"]
+        self.assertGreaterEqual(row["suggested_result"], goal - 1e-6)
+        self.assertGreater(row["lower"], 0)
+        self.assertAlmostEqual(row["current"] + row["extra"], row["suggested"])
+        self.assertEqual(run(goal, budget=round(row["extra"] - .01, 2))["status"], "needs_evidence")
+        self.assertEqual(run(goal, contribution_margin_pct=0)["status"], "needs_evidence")
+
+    def test_extra_spend_compares_independent_tests_and_does_not_force_positive_effects(self):
+        s, y = observations()
+        def run(goal, **kwargs):
+            return self.calculate(s, y, mode="extra_spending", outcome_goal=goal, **kwargs)
+        baseline = run(1)["usual_result"]
+        result = run(baseline + 1)
+        self.assertEqual(result["status"], "ready", result)
+        first, second = result["scenarios"]
+        self.assertEqual(result["recommended_option"], first["name"])
+        self.assertLess(first["extra"], second["extra"])
+        capped = run(baseline + 1000, budget=5)
+        self.assertEqual(capped["status"], "needs_evidence")
+        self.assertTrue(all(row["extra"] == 5 for row in capped["scenarios"]))
+        y = 6000 + np.log1p(exposure(s, .3) / 1000) @ [-800, 200]
+        result = run(run(1)["usual_result"] + 1)
+        self.assertLess(result["scenarios"][0]["additional_result"], 0)
+        self.assertEqual(result["recommended_option"], second["name"])
+
+    def test_extra_spending_cannot_bypass_shared_checks(self):
+        with self.assertRaises(ValidationError):
+            definition(mode="extra_spending")
+        with self.assertRaises(ValidationError):
+            definition(contribution_margin_pct=10)
+        for changes in (dict(comparable_spend_confirmed=False), dict(business_context_confirmed=False)):
+            result = self.calculate(mode="extra_spending", outcome_goal=1000, **changes)
+            self.assertEqual(result["status"], "needs_evidence")
+            self.assertNotIn("recommended_option", result)
+
     def test_weak_data_does_not_create_allocations(self):
         s, y = observations()
         cases = [dict(spend=s[:80], outcome=y[:80]), dict(spend=np.ones_like(s)), dict(spend=np.c_[s[:, 0], s[:, 0]]),
