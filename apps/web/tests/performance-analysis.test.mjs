@@ -182,7 +182,7 @@ test("creating from a preview saves its evidence once and reuses that snapshot o
   const save = component.body.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === "saveComparison")
   const saved = { analysis_id: "snapshot", rows: [{ ready: true }] }, calls = []
   const state = { canSave: true, mounted: { current: true }, jobId: "preview", kind: "profit", savedComparison: null,
-    result: { rows: [{ ready: false }] }, setComparisonLocation() {}, loadHistory() {},
+    result: { rows: [{ ready: false }] }, updateLocation() {}, loadHistory() {},
     request: async (path, { method }) => { calls.push([method, path]); return saved },
     showSaved: value => { state.result = value },
   }
@@ -210,7 +210,7 @@ test("optional grouping edits keep a confirmed comparison ready but changing dat
   }).outputText, {
     active: { current: null }, requestKey: { current: "previous-key" }, kind: "return", savedComparison: { id: "saved-return" },
     setDefinition: value => { definition = value }, setResult: value => { result = value }, setJobId: value => { jobId = value },
-    setDecision() {}, setError() {}, setComparisonLocation: (kind, id) => paths.push([kind, id]),
+    setDecision() {}, setError() {}, updateLocation: id => paths.push(id),
   })
   const ready = newPerformance("return")
   ready.date_range = { start: "2025-01-01", end: "2025-01-03" }
@@ -229,7 +229,7 @@ test("optional grouping edits keep a confirmed comparison ready but changing dat
   change({ ...ready, date_range: { ...ready.date_range, end: "2025-01-04" } })
   assert.equal(definition.amounts_confirmed, false)
   assert.match(missingSetup(definition), /Confirm/)
-  assert.deepEqual(paths, Array(3).fill(["return", "saved-return"]))
+  assert.deepEqual(paths, Array(3).fill("saved-return"))
 })
 
 test("result labels distinguish selected costs from net profit and preserve negatives", () => {

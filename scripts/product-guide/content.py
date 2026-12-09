@@ -312,10 +312,15 @@ GUIDES = {
             ], "These are worked sample figures for the four-week CAD 8,000 plan, not a universal recommendation to move 20%."),
             ("Start a one-week spending test from a forecast", "Forecasts > Forecast setup", [
                 ("Project weekly orders", "In Forecasts choose the newest service-budget-allocation-weekly sample, the service_orders metric and date column. Choose Weekly and Sum."),
-                ("Set a goal", "Under Week starting choose an upcoming Monday. Enter your Weekly goal for service orders. Compare it with the forecast for that same week. Click Test a spending split."),
-                ("Test one week", "In Budget Allocation keep the carried week and goal. Use CAD 2,000 for one week. Set Records contain to Complete weekly totals on the outcome and both spending options; map Workshops and Partnerships as before. Confirm the assumptions and click Preview budget."),
-                ("Check the gap", "Compare Keep the recent split and Test the suggested split with Your goal. Both estimates use the spending model. Save a supported plan and choose Create Decision to review the test after that week."),
+                ("Set a goal", "Below the chart under Plan your next move, choose an upcoming Monday under Week starting. Enter your Weekly goal for service orders. Check the gap, then click Test a spending split."),
+                ("Test one week", "In Budget Allocation on the same page, keep the week and goal. Enter CAD 2,000. Set Records contain to Complete weekly totals for the outcome and both spending options. Map Workshops and Partnerships, confirm the assumptions and click Preview budget."),
+                ("Create the decision", "Compare both spending estimates with Your goal. On a supported preview, click Create Decision, review the proposed action, expected result and review date, then click Create Decision. The plan and decision are linked."),
             ], "Do not add the estimated gain to the Forecasts number. A target is not a promised result."),
+            ("Try a cash scenario or record a change", "Forecasts > Plan your next move", [
+                ("Test a late receipt", "Click Test a cash scenario. Choose the payment schedule and columns for expected money in and out. Enter the starting cash. In Cash buffer and what-if changes, set Receipts arrive later (days), then click Preview cash plan."),
+                ("Record a change you will try", "To act on the forecast without running a spending test, click Create a decision from this forecast. Enter what you will change, what result you want and a review date."),
+                ("Save and follow up", "Click Create decision. You stay on Forecasts. Use Open decision to review the recorded action later."),
+            ], "Cash planning needs payment dates. Forecast sales are not copied in as cash receipts."),
             ("Preview a weekly target report", "Weekly Reports > Report setup", [
                 ("Add one dataset", "In Datasets and metrics, click Add dataset. Under Search datasets type weekly-shop-targets, then click the latest dated file. Set Date column to date and check orders and net_sales."),
                 ("Enter both targets", "Under Weekly target (optional), set orders to At least 300 and net_sales to At least 9,300 CAD."),

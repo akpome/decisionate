@@ -1627,7 +1627,7 @@
           {
             "id": "budget-planner:save-plans-and-create-decisions",
             "title": "Save plans and create decisions",
-            "body": "Only a completed, supported preview can be saved. Repeated saves of the same\npreview return the same plan; a new preview can be saved as a separate plan.\nChanging selections invalidates the unsaved preview. Saved plans are historical\nsnapshots, not live recommendations; preview again after data or dates change.\nDelete a saved plan from its delete button. Its linked decision is preserved.\n\nNew plan starts with empty selections, an empty budget and unconfirmed business\nassumptions. It does not copy the previously opened plan. Missing or conflicting\nsetup choices are shown beside Preview budget, including overlapping spending\noptions, duplicate names and invalid spending limits. A failed saved-plan list\ncan be retried without clearing the current setup or a successful preview.\n\nCreate Decision becomes available after saving. Record the specific action,\nexpected result and a review date after the planning period. Repeated creation\nfor the same plan opens the existing decision. The plan's selections, filters,\nallocation, model limits and evidence are retained with the decision. A saved\nplan does not itself mean the action was taken.\n\nBudget Allocation compares spending options. It is not inventory,\nproduct assortment or staffing optimization, and it does not calculate profit\nunless an eligible profit result is actually supplied. Help & Support explains\nthe workflow but does not inspect your private datasets or determine your\nactual allocation in chat.",
+            "body": "Only a completed, supported preview can be saved. Repeated saves of the same\npreview return the same plan; a new preview can be saved as a separate plan.\nChanging selections invalidates the unsaved preview. Saved plans are historical\nsnapshots, not live recommendations; preview again after data or dates change.\nDelete a saved plan from its delete button. Its linked decision is preserved.\n\nNew plan starts with empty selections, an empty budget and unconfirmed business\nassumptions. It does not copy the previously opened plan. Missing or conflicting\nsetup choices are shown beside Preview budget, including overlapping spending\noptions, duplicate names and invalid spending limits. A failed saved-plan list\ncan be retried without clearing the current setup or a successful preview.\n\nOn the standalone Budget Allocation page, Create Decision becomes available\nafter saving. In Forecasts, Create Decision is available on a supported\nspending-test preview and saves the plan with the decision. Record the specific action,\nexpected result and a review date after the planning period. Repeated creation\nfor the same plan opens the existing decision. The plan's selections, filters,\nallocation, model limits and evidence are retained with the decision. A saved\nplan does not itself mean the action was taken.\n\nBudget Allocation compares spending options. It is not inventory,\nproduct assortment or staffing optimization, and it does not calculate profit\nunless an eligible profit result is actually supplied. Help & Support explains\nthe workflow but does not inspect your private datasets or determine your\nactual allocation in chat.",
             "route": "/budget-planner",
             "questions": []
           },
@@ -1894,12 +1894,32 @@
           {
             "id": "forecasts:how-do-i-test-whether-my-spending-split-could-close-a-forecast-gap",
             "title": "How do I test whether my spending split could close a forecast gap?",
-            "body": "For a supported sales, revenue or orders forecast, select **Use weekly totals to test a\ngoal** if you are not already viewing Weekly and Sum. Choose **Week starting**\nand enter your **Weekly goal**. For example, if 100 orders are forecast and you\nwant 120, the gap is 20 orders. It is not a prediction that extra spending will\ndeliver those orders.\n\nChoose **Test a spending split** for a Monday within the next four weeks.\nBudget Allocation opens with the outcome dataset, metric, date column, segment,\nweek and goal already selected. Check **Records contain** against the source\nfile, enter a total budget and at least two spending options, confirm the\nassumptions, then choose **Preview budget**. Compare both spending estimates\nwith the goal. Do not add the estimated improvement to the standalone forecast:\nthey are different models. For a cash balance forecast, choose **Open Cash flow\nplanning** to test payment dates and bills instead.",
+            "body": "For a supported sales, revenue or orders forecast, select **Use weekly totals to test a\ngoal** if you are not already viewing Weekly and Sum. Choose **Week starting**\nand enter your **Weekly goal**. For example, if 100 orders are forecast and you\nwant 120, the gap is 20 orders. It is not a prediction that extra spending will\ndeliver those orders.\n\nBelow the chart, in **Plan your next move**, choose **Test a spending split**\nfor a Monday within the next four weeks. The Budget Allocation form opens on\nForecasts with the outcome dataset, metric, date column, segment, week and goal\nalready selected. Check **Records contain** against the source file, enter a\ntotal budget and at least two spending options, confirm the assumptions, then\nchoose **Preview budget**. Compare both spending estimates with the goal. Do\nnot add the estimated improvement to the forecast: they are different models.\nIf the preview supports a spending test, **Create Decision** saves the plan and\nlinks the decision to it.",
             "route": "/forecasts",
             "questions": [
               "How do I test whether my spending split could close a forecast gap?",
               "How do I use a forecast in Budget Allocation?",
               "What can I do if my sales forecast is below target?"
+            ]
+          },
+          {
+            "id": "forecasts:how-do-i-create-a-decision-from-a-forecast",
+            "title": "How do I create a decision from a forecast?",
+            "body": "Open **Forecasts**, select the dataset and metric, and wait for the forecast.\nBelow the chart, under **Plan your next move**, choose **Create a decision from\nthis forecast**. Enter what you will change, the result you want, and when to\nreview it. If you entered a goal for an upcoming spending-test week, the form\nsuggests the target and dates; you can edit them. Choose **Create decision**.\nYou stay on Forecasts and get an **Open decision** link.\n\nThe decision keeps the forecasted metric and baseline as evidence. This\nworkflow is a manual review, useful for changes like staffing or pricing\nwhere the forecast doesn't estimate the effect of that change.",
+            "route": "/forecasts",
+            "questions": [
+              "How do I create a decision from a forecast?",
+              "How do I create a decision on the Forecasts page?"
+            ]
+          },
+          {
+            "id": "forecasts:how-can-i-test-a-cash-scenario-alongside-my-forecast",
+            "title": "How can I test a cash scenario alongside my forecast?",
+            "body": "Under **Plan your next move**, choose **Test a cash scenario**. The **Cash\nflow planning** form opens on the same page. Select records with expected\nreceipts, bills and their payment dates. Enter your actual opening cash and\nuse **Cash buffer and what-if changes** to test a late payment or a different\namount. Choose **Preview cash plan** and check whether the balance falls below\nyour minimum. If the result supports an action, choose **Create decision**.\nForecasted sales alone are not cash receipts; they aren't copied into the plan.",
+            "route": "/forecasts",
+            "questions": [
+              "How can I test a cash scenario alongside my forecast?",
+              "How do I test cash flow on the Forecasts page?"
             ]
           },
           {

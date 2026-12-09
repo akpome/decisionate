@@ -38,8 +38,8 @@ const decisionExamples: Record<ToolKind, readonly [string, string]> = {
   cashflow: ["For example, collect overdue invoices this week.", "Keep the cash balance above our reserve."],
 }
 
-export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canManage, canDecide }: {
-  kind: ToolKind; userId: string; workspaceId?: string; canSave: boolean; canManage: boolean; canDecide: boolean
+export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canManage, canDecide, embedded = false }: {
+  kind: ToolKind; userId: string; workspaceId?: string; canSave: boolean; canManage: boolean; canDecide: boolean; embedded?: boolean
 }) {
   const [definition, setDefinition] = useState(() => newPerformance(kind))
   const [layout, setLayout] = useState<"one" | "separate">("one")
@@ -56,6 +56,9 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
   const [outcomeSelection, setOutcomeSelection] = useState("")
   const [cashConfirmed, setCashConfirmed] = useState(false)
   const active = useRef<AbortController | null>(null), mounted = useRef(true), pending = useRef(false), requestKey = useRef<string | null>(null)
+  const updateLocation = useCallback((comparison?: string, job?: string) => {
+    if (!embedded) setComparisonLocation(kind, comparison, job)
+  }, [embedded, kind])
   const request = useCallback(<T,>(path: string, init?: RequestInit) => correlationRequest<T>(userId, `/performance-analyses${path}`, init, workspaceId, {
     notifyAvailability: false,
     refreshSessionBeforeRequest: path.startsWith("/jobs"),
@@ -78,6 +81,8 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     const controller = new AbortController(); active.current = controller
     const timer = setTimeout(() => {
       void loadHistory()
+      // The host owns the URL. Its query parameters are not cash plan IDs.
+      if (embedded) return
       const params = new URLSearchParams(window.location.search), savedId = params.get("comparison"), resumeId = params.get("job")
       if (!savedId && !resumeId) {
         const dataset_id = Number(params.get("linked_dataset"))
@@ -122,19 +127,19 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
             (isTemporaryAnalysisError(failure) || (failure instanceof ApiError && failure.status === 401))) {
           setView("setup")
         } else {
-          setJobId(null); setComparisonLocation(kind, savedId || undefined)
+          setJobId(null); updateLocation(savedId || undefined)
         }
       }).finally(() => { if (!controller.signal.aborted) { setBusy(false); pending.current = false } })
     }, 0)
     return () => { clearTimeout(timer); mounted.current = false; controller.abort(); active.current?.abort() }
-  }, [kind, request, loadHistory, showSaved])
+  }, [embedded, kind, request, loadHistory, showSaved, updateLocation])
 
   function change(value: ToolDefinition, { preserveConfirmation = false, startNew = false } = {}) {
     active.current?.abort(); requestKey.current = null
     setDefinition(preserveConfirmation ? value : { ...value, amounts_confirmed: false })
     setResult(null); setJobId(null); setDecision(false); setError("")
     if (startNew) setSavedComparison(null)
-    setComparisonLocation(kind, startNew ? undefined : savedComparison?.id)
+    updateLocation(startNew ? undefined : savedComparison?.id)
   }
   async function preview() {
     if (pending.current || (!jobId && missingSetup(definition))) return
@@ -149,7 +154,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
         })
         id = job.job_id
         if (controller.signal.aborted) return
-        setJobId(id); setComparisonLocation(kind, savedComparison?.id, id)
+        setJobId(id); updateLocation(savedComparison?.id, id)
       }
       const data = await waitForAnalysis<PerformanceResult>(request, id, { signal: controller.signal, onRetry: () => setPhase("reconnecting"), onUpdate: job => {
         if (!controller.signal.aborted) {
@@ -163,7 +168,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
       }
     } catch (failure) { if (!controller.signal.aborted) {
       if (failure instanceof AnalysisFailedError || failure instanceof AnalysisUnavailableError) {
-        setJobId(null); requestKey.current = null; setComparisonLocation(kind, savedComparison?.id)
+        setJobId(null); requestKey.current = null; updateLocation(savedComparison?.id)
       }
       setError(failure instanceof Error ? failure.message : "The comparison could not be completed.")
     } } finally { if (!controller.signal.aborted) { pending.current = false; setBusy(false) } }
@@ -187,7 +192,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
       : await request<PerformanceResult>(savePath, { method: "POST" })
     if (!mounted.current) throw new Error("Comparison closed.")
     showSaved(data, false)
-    setComparisonLocation(kind, data.analysis_id)
+    updateLocation(data.analysis_id)
     void loadHistory()
     return data
   }
@@ -204,9 +209,10 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     historyOptions.unshift({ value: savedComparison.id, label: savedComparison.name })
   }
   return <div className="min-w-0 space-y-5" aria-busy={busy}>
-    <header className="border-b border-gray-200 pb-4"><h1 className="text-2xl font-semibold">Business Analysis</h1></header>
-    <AnalysisTools active={kind} />
-    <div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><h2 className="text-lg font-semibold">{toolLabels[kind]}</h2>
+    {!embedded && <><header className="border-b border-gray-200 pb-4"><h1 className="text-2xl font-semibold">Business Analysis</h1></header>
+    <AnalysisTools active={kind} /></>}
+    <div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0">
+      {embedded ? <h3 className="font-semibold">{toolLabels[kind]}</h3> : <h2 className="text-lg font-semibold">{toolLabels[kind]}</h2>}
       {savedComparison && <p className="break-words text-sm text-gray-600">{savedComparison.name}</p>}
     </div>
       {(result || savedComparison) && <button className={command} disabled={busy} onClick={reset}><Plus size={16} />New comparison</button>}
@@ -217,7 +223,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
           const data = await request<PerformanceResult>(`/${encodeURIComponent(id)}`)
           if (!mounted.current) return
           showSaved(data)
-          setComparisonLocation(kind, data.analysis_id)
+          updateLocation(data.analysis_id)
         })} footer={history.next_offset !== null && <button type="button" disabled={busy} className={command} onClick={() => void loadHistory(history.next_offset!)}>Load more</button>} /></div>
       {result?.analysis_id && canManage && <button className={command} disabled={busy} title="Delete saved comparison" aria-label="Delete saved comparison" onClick={() => {
         if (window.confirm("Delete this saved comparison? Linked decisions will be kept.")) void action(async () => {
@@ -230,7 +236,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
       {jobId && <button className={command} onClick={() => {
         active.current?.abort(); pending.current = false; setBusy(false); setPhase(""); requestKey.current = null
         void request(`/jobs/${encodeURIComponent(jobId)}`, { method: "DELETE" }).catch(failure => { if (mounted.current) setError(failure.message) })
-        setJobId(null); setComparisonLocation(kind, savedComparison?.id)
+        setJobId(null); updateLocation(savedComparison?.id)
       }}><X size={16} />Cancel</button>}
     </div>}
     {view === "setup" && <form onSubmit={event => { event.preventDefault(); void preview() }}>

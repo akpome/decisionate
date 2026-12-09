@@ -130,7 +130,9 @@ setup choices are shown beside Preview budget, including overlapping spending
 options, duplicate names and invalid spending limits. A failed saved-plan list
 can be retried without clearing the current setup or a successful preview.
 
-Create Decision becomes available after saving. Record the specific action,
+On the standalone Budget Allocation page, Create Decision becomes available
+after saving. In Forecasts, Create Decision is available on a supported
+spending-test preview and saves the plan with the decision. Record the specific action,
 expected result and a review date after the planning period. Repeated creation
 for the same plan opens the existing decision. The plan's selections, filters,
 allocation, model limits and evidence are retained with the decision. A saved

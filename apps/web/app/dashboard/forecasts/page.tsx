@@ -259,7 +259,6 @@ function getForecastModelQualityStatus(
 
 export default function ForecastsPage() {
   const { t } = useDecisionateText()
-  // Auth and navigation: user identity sets ownership; router opens created decisions.
   const { user } = useUser()
   const {
     activeWorkspaceId,
@@ -268,8 +267,9 @@ export default function ForecastsPage() {
     useActiveWorkspace(user?.id)
   const {
     canManageWorkspaceData,
+    canCreateDecisions,
     loadingWorkspaceAccess,
-  } = useWorkspaceAccess(user?.id)
+  } = useWorkspaceAccess(user?.id, { backgroundRefresh: true })
 
   // Dataset and forecast state: controls which dataset metric is being forecasted.
   const [selectedDatasetId, setSelectedDatasetId] =
@@ -292,6 +292,7 @@ export default function ForecastsPage() {
 
   const [forecast, setForecast] =
     useState<ForecastResponse | null>(null)
+  const [forecastOwner, setForecastOwner] = useState("")
 
   const [selectedMetric, setSelectedMetric] =
     useState<string>()
@@ -660,6 +661,7 @@ export default function ForecastsPage() {
           return
         }
 
+        setForecastOwner(JSON.stringify([userId, activeWorkspaceId]))
         setForecast(data)
 
         if (!selectedMetric) {
@@ -1453,10 +1455,6 @@ export default function ForecastsPage() {
           )}
 
           <ForecastBasis basis={forecast.forecast.seasonality} />
-          {!loading && user && forecast.dataset_id === selectedDatasetId && <ForecastNextStep
-            key={JSON.stringify([user.id, activeWorkspaceId, forecast.dataset_id, forecast.forecast.value_column, forecast.forecast.date_column, forecast.dimension_filter, aggregation, aggregationType])}
-            data={forecast} userId={user.id} workspaceId={activeWorkspaceId} grouping={aggregation} aggregation={aggregationType}
-            useWeeklyTotals={() => { setAggregation("weekly"); setAggregationType("sum") }} />}
           {forecast.dimension_filter && <p className="break-words text-sm text-gray-600">{t("Filter")}: {dimensionFilterLabel(forecast.dimension_filter)}</p>}
 
           {forecast?.forecast?.recommendation && (
@@ -1534,6 +1532,12 @@ export default function ForecastsPage() {
           <ForecastChart data={chartData} />
         </div>
       )}
+      {!loading && !loadingWorkspaceAccess && user && forecast && forecast.dataset_id === selectedDatasetId &&
+        forecastOwner === JSON.stringify([user.id, activeWorkspaceId]) && <ForecastNextStep
+          key={JSON.stringify([forecastOwner, forecast.dataset_id, forecast.forecast.value_column, forecast.forecast.date_column, forecast.dimension_filter, aggregation, aggregationType])}
+          data={forecast} userId={user.id} workspaceId={activeWorkspaceId} grouping={aggregation} aggregation={aggregationType}
+          canManage={canManageWorkspaceData} canDecide={canCreateDecisions}
+          useWeeklyTotals={() => { setAggregation("weekly"); setAggregationType("sum") }} />}
     </div>
   )
 }

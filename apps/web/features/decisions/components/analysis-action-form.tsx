@@ -6,13 +6,15 @@ import { LoaderCircle, Target, X } from "lucide-react"
 const field = "mt-1 block w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950"
 export type AnalysisAction = { title: string; action: string; expected_outcome: string; review_date: string; planned_start_date?: string }
 
-export function AnalysisActionForm({ evidence, children, examples, onSave, onCancel, disabled = false, requireStart = false }: {
+export function AnalysisActionForm({ evidence, children, examples, onSave, onCancel, initial, disabled = false, requireStart = false }: {
   evidence: string; children?: ReactNode; examples?: readonly [string, string]; disabled?: boolean; requireStart?: boolean
+  initial?: Partial<Pick<AnalysisAction, "expected_outcome" | "planned_start_date" | "review_date">>
   onSave: (draft: AnalysisAction) => Promise<void>; onCancel: () => void
 }) {
-  const [action, setAction] = useState(""), [expected, setExpected] = useState("")
-  const [start, setStart] = useState("")
+  const [action, setAction] = useState(""), [expected, setExpected] = useState(initial?.expected_outcome ?? "")
+  const [start, setStart] = useState(initial?.planned_start_date ?? "")
   const [review, setReview] = useState(() => {
+    if (initial?.review_date) return initial.review_date
     const date = new Date(); date.setDate(date.getDate() + 14)
     return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-")
   })

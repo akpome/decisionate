@@ -15,24 +15,9 @@ function module(name, imports = {}, globals = {}) {
 }
 const helpers = module("types.ts")
 const handoff = module("forecast-goal.ts")
-test("a forecast draft carries only its own workspace's goal on an explicit launch", () => {
-  const entries = new Map(), location = { search: "?from=forecast" }
-  const flow = module("forecast-goal.ts", {}, { window: { location, sessionStorage: {
-    setItem: (k,v) => entries.set(k,v), getItem: k => entries.get(k), removeItem: k => entries.delete(k),
-  } } })
-  const goal = { weeks: 1, start_date: helpers.nextMonday(), outcome_goal: 120,
-    outcome: { dataset_id: 1, metric_key: "orders", date_column: "sale_date", data_grain: "daily", dimension_filter: { column: "store", values: ["North","South"] } } }
-  flow.storeForecastGoal(goal, "user", "store")
-  assert.deepEqual(JSON.parse(JSON.stringify(flow.readForecastGoal("user", "store"))), goal)
-  assert.equal(flow.readForecastGoal("user", "other"), undefined)
-  assert.equal(flow.readForecastGoal("other", "store"), undefined)
-  location.search = ""
-  assert.equal(flow.readForecastGoal("user", "store"), undefined)
-  location.search = "?from=forecast"
-  flow.clearForecastGoal("user","store")
-  assert.equal(flow.readForecastGoal("user","store"), undefined)
-  for (const start of ["2027-01-03", "2026-12-07", "2027-01-11"]) assert.equal(flow.canPlanWeek(start, new Date(2026,11,9)), false)
-  assert.equal(flow.canPlanWeek("2026-12-14", new Date(2026,11,9)), true)
+test("forecast spending tests start on a Monday within the planning window", () => {
+  for (const start of ["2027-01-03", "2026-12-07", "2027-01-11"]) assert.equal(handoff.canPlanWeek(start, new Date(2026,11,9)), false)
+  assert.equal(handoff.canPlanWeek("2026-12-14", new Date(2026,11,9)), true)
 })
 test("default planning dates always use the next eligible Monday without timezone conversion", () => {
   assert.equal(helpers.nextMonday(new Date(2026, 9, 31, 23)), "2026-11-02")

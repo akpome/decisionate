@@ -7,13 +7,15 @@ import { correlationRequest } from "@/lib/api"
 import { SearchableSelect } from "@/components/searchable-select"
 import { AnalysisUnavailableError, analysisPhaseLabel, waitForAnalysis, type AnalysisJob } from "@/features/reports/analysis-jobs"
 import { SourcePicker } from "./source-picker"
-import { clearForecastGoal, readForecastGoal } from "./forecast-goal"
+import type { ForecastGoal } from "./forecast-goal"
 import { amount, blankSelection, budgetSetupIssue, newBudgetDefinition, type BudgetDefinition, type BudgetResult } from "./types"
 import styles from "./planner.module.css"
 
 type SavedPlans = { plans: { plan_id: string; name: string; created_at: string }[]; next_offset: number | null }
-export function BudgetPlanner({ userId, workspaceId, canSave, canDecide }: { userId: string; workspaceId?: string; canSave: boolean; canDecide: boolean }) {
-  const [definition, setDefinition] = useState<BudgetDefinition>(() => ({ ...newBudgetDefinition(), ...readForecastGoal(userId, workspaceId) }))
+export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecastGoal }: {
+  userId: string; workspaceId?: string; canSave: boolean; canDecide: boolean; forecastGoal?: ForecastGoal
+}) {
+  const [definition, setDefinition] = useState<BudgetDefinition>(() => ({ ...newBudgetDefinition(), ...forecastGoal }))
   const [result, setResult] = useState<BudgetResult | null>(null)
   const [step, setStep] = useState(0)
   const [error, setError] = useState("")
@@ -27,7 +29,6 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide }: { use
   const pending = useRef(false)
   const requestKey = useRef<string | null>(null)
   const mounted = useRef(true)
-  useEffect(() => { clearForecastGoal(userId, workspaceId) }, [userId, workspaceId])
   const request = useCallback(<T,>(path: string, init?: RequestInit) => correlationRequest<T>(userId, `/budget-plans${path}`, init, workspaceId), [userId, workspaceId])
   const loadPlans = useCallback(async (offset = 0) => {
     try {
@@ -38,9 +39,9 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide }: { use
   useEffect(() => {
     mounted.current = true
     let current = true
-    queueMicrotask(() => { if (current) void loadPlans() })
+    if (!forecastGoal) queueMicrotask(() => { if (current) void loadPlans() })
     return () => { current = false; mounted.current = false; active.current?.abort() }
-  }, [loadPlans])
+  }, [forecastGoal, loadPlans])
   function change(next: BudgetDefinition) {
     active.current?.abort(); pending.current = false; requestKey.current = null; setBusy(false); setDefinition(next); setResult(null); setJobId(null); setDecision(null); setError("")
   }
@@ -74,9 +75,20 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide }: { use
     try { await work() } catch (failure) { if (mounted.current) setError(failure instanceof Error ? failure.message : "The request could not be completed.") }
     finally { pending.current = false; if (mounted.current) setBusy(false) }
   }
+  async function savePlan() {
+    if (result?.plan_id) return result
+    if (!canSave || !jobId || result?.status !== "ready") throw new Error("Preview a supported spending split first.")
+    const savedPlan = await request<BudgetResult>(`/jobs/${jobId}/save`, { method: "POST" })
+    if (mounted.current) {
+      setResult(savedPlan)
+      if (!forecastGoal) void loadPlans()
+    }
+    return savedPlan
+  }
   const picker = { userId, workspaceId }
   const setupIssue = budgetSetupIssue(definition)
   return <div className={styles.planner} aria-busy={busy}>
+    {forecastGoal ? <h3 className="font-semibold">Budget Allocation</h3> : <>
     <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-5">
       <div><h1>Budget Allocation</h1><p className="mt-1 text-sm text-gray-600">Could the same budget deliver a better result?</p></div>
       <Link href="/help">Help &amp; Support</Link>
@@ -90,6 +102,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide }: { use
         if (window.confirm("Delete this saved plan? Its linked decision will remain.")) void action(async () => { await request(`/${result.plan_id}`, { method: "DELETE" }); if (mounted.current) { setResult(null); setStep(0) }; await loadPlans() })
       }}><Trash2 size={16} /></button>}
     </div>
+    </>}
     {plansError && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-amber-800"><span>{plansError}</span><button disabled={busy} onClick={() => void action(() => loadPlans())}><RefreshCw size={16} />Retry saved plans</button></div>}
     {error && <p role="alert" className="border-l-2 border-red-600 bg-red-50 p-3 text-red-800">{error}</p>}
     <nav aria-label="Budget allocation steps" className="flex flex-wrap gap-2 border-b py-3">{["Set up budget", "Results"].map((label, index) =>
@@ -169,17 +182,22 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide }: { use
       <details className="border-t pt-5"><summary>What this estimate is based on</summary>{result.history && <p className="my-2">{result.history.weeks} shared weeks: {result.history.start} to {result.history.end}.</p>}<ul className="list-disc space-y-2 pl-5">{[...result.checks, ...result.limitations].map(text => <li key={text}>{text}</li>)}</ul></details>
       <div className="flex flex-wrap gap-3 border-t pt-5">
         <button disabled={busy} onClick={() => setStep(0)}><ArrowLeft size={16} />Edit setup</button>
-        {canSave && !result.plan_id && <button className={styles.primary} disabled={busy || !jobId} onClick={() => void action(async () => { const data = await request<BudgetResult>(`/jobs/${jobId}/save`, { method: "POST" }); if (mounted.current) setResult(data); await loadPlans() })}><Save size={16} />Save plan</button>}
+        {canSave && !result.plan_id && <button className={styles.primary} disabled={busy || !jobId} onClick={() => void action(async () => { await savePlan() })}><Save size={16} />Save plan</button>}
         {result.plan_id && <span className="flex items-center gap-2 text-emerald-800"><Check size={16} />Saved</span>}
-        {result.decision_id ? <Link href={`/decisions/${result.decision_id}`}>Open decision</Link> : canDecide && result.plan_id && !decision && <button disabled={busy} onClick={() => {
+        {result.decision_id ? <Link href={`/decisions/${result.decision_id}`}>Open decision</Link> : canDecide && (result.plan_id || (forecastGoal && canSave && jobId)) && !decision && <button disabled={busy} onClick={() => {
           const { definition: plan } = result
           const end = new Date(plan.start_date + "T00:00:00Z")
           end.setUTCDate(end.getUTCDate() + plan.weeks * 7)
-          setDecision({ title: `${plan.name}: allocation test`, action: `Test this spending split: ${result.allocations.map(item => item.name + ": " + amount(item.suggested, plan.currency)).join("; ")}.`,
+          setDecision({ title: `${plan.name.slice(0, 120)}: allocation test`, action: `Test this spending split: ${result.allocations.map(item => item.name + ": " + amount(item.suggested, plan.currency)).join("; ")}.`,
             expected_outcome: plan.outcome_goal == null ? "" : `Reach ${amount(plan.outcome_goal, result.outcome?.currency)} in ${result.outcome?.label || plan.outcome.metric_key} over the plan period.`, review_date: end.toISOString().slice(0, 10) })
         }}><Target size={16} />Create Decision</button>}
       </div>
-      {decision && <form className="space-y-4 border-t pt-5" onSubmit={event => { event.preventDefault(); void action(async () => { const data = await request<{ decision_id: number }>(`/${result.plan_id}/decision`, { method: "POST", body: JSON.stringify(decision) }); if (mounted.current) { setResult({ ...result, decision_id: data.decision_id }); setDecision(null) } }) }}><h3>Create Decision</h3>
+      {decision && canDecide && <form aria-label="Spending test decision" className="space-y-4 border-t pt-5" onSubmit={event => { event.preventDefault(); void action(async () => {
+        const plan = await savePlan()
+        if (!mounted.current) return
+        const data = plan.decision_id ? plan : await request<{ decision_id: number }>(`/${plan.plan_id}/decision`, { method: "POST", body: JSON.stringify(decision) })
+        if (mounted.current) { setResult({ ...plan, decision_id: data.decision_id }); setDecision(null) }
+      }) }}><h3>Create Decision</h3>
         <fieldset disabled={busy} className="space-y-4"><label>Decision name<input required maxLength={200} value={decision.title} onChange={event => setDecision({ ...decision, title: event.target.value })} /></label>
           <label>Action to take<textarea required minLength={8} maxLength={5000} value={decision.action} onChange={event => setDecision({ ...decision, action: event.target.value })} /></label>
           <label>Expected result<textarea required minLength={8} maxLength={3000} value={decision.expected_outcome} onChange={event => setDecision({ ...decision, expected_outcome: event.target.value })} /></label>

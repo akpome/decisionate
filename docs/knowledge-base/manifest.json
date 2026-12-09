@@ -1643,6 +1643,14 @@
           "How do I use a forecast in Budget Allocation?",
           "What can I do if my sales forecast is below target?"
         ],
+        "How do I create a decision from a forecast?": [
+          "How do I create a decision from a forecast?",
+          "How do I create a decision on the Forecasts page?"
+        ],
+        "How can I test a cash scenario alongside my forecast?": [
+          "How can I test a cash scenario alongside my forecast?",
+          "How do I test cash flow on the Forecasts page?"
+        ],
         "How can I estimate future sales for one store or product?": [
           "How can I estimate future sales for one store or product?",
           "How do I forecast a segment?",
@@ -1672,6 +1680,7 @@
         "apps/api/app/modules/forecasting/router.py",
         "apps/web/app/dashboard/forecasts/page.tsx",
         "apps/web/features/dashboard/components/forecast-next-step.tsx",
+        "apps/web/features/decisions/lib/forecast-decision.ts",
         "apps/web/features/budget-planner/forecast-goal.ts",
         "apps/api/app/modules/datasets/services/seasonal_baseline.py",
         "docs/railway-scheduling.md",

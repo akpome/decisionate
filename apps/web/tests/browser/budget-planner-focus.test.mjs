@@ -12,17 +12,27 @@ const fixtureModules = {
   "next/link": "export default function Link(props) { return <a {...props} /> }",
   "next/navigation": "export const useRouter = () => ({push: url => window.location.assign(url)})",
   "./planner.module.css": "export default {}",
-  "@/features/datasets/components/dimension-filter": "export const DatasetDimensionFilter = () => null",
+  "@/features/datasets/components/dimension-filter": `
+    export const DatasetDimensionFilter = () => null
+    export const dimensionFilterLabel = d => d.column + ": " + d.values.join(", ")`,
+  "@/features/reports/analysis-tools": "export const AnalysisTools = () => null",
   "@/lib/api": `
+    export class ApiError extends Error {}
+    export const getDatasetJoinMetadata = async () => ({ datasets: [] })
+    export const getDatasetDimensions = async () => ({ columns: [] })
+    export const getDatasets = async () => []
+    export async function createDecision(body, user, workspace, key) {
+      return (await fetch("/fixture/decisions", { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": key } })).json()
+    }
     export async function getOrganizationWorkspaces() { return (await fetch("/fixture/workspaces")).json() }
     export async function correlationRequest(user, path, init) {
-      if (path.startsWith("/budget-plans")) return (await fetch("/fixture/plans", init)).json()
+      if (path.startsWith("/budget-plans") || path.startsWith("/performance-analyses")) return (await fetch("/fixture" + path, init)).json()
       return { datasets: [{ dataset_id: 1, dataset_label: "Shop sales", date_columns: ["date"],
-        metrics: [{ metric_key: "revenue", label: "Revenue", unit: "currency", aggregation: "sum" }] }], next_offset: null }
+        metrics: ["revenue", "spend", "other_spend"].map(key => ({ metric_key: key, label: key, unit: "currency", aggregation: "sum" })) }], next_offset: null }
     }`,
 }
 
-test("Budget Allocation preserves an unfinished setup during focus refresh and isolates workspace changes", { timeout: 40_000 }, async () => {
+test("Forecast interventions and decisions stay on the page; Budget Allocation preserves setup on focus and isolates workspaces", { timeout: 40_000 }, async () => {
   const bundle = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     stdin: { resolveDir: web, loader: "tsx", contents: `
@@ -32,9 +42,12 @@ test("Budget Allocation preserves an unfinished setup during focus refresh and i
       import { nextMonday } from "./features/budget-planner/types";
       import { setActiveWorkspaceId } from "./lib/workspace-context";
       window.switchWorkspace = () => setActiveWorkspaceId("owner", "other-workspace");
-      const forecast = { dataset_id: 1, forecast: { value_column: "revenue", date_column: "date", forecast_periods: [nextMonday()], forecast: [100] } };
+      const forecast = { dataset_id: 1, file_name: "Shop sales", dimension_filter: {column: "store", values: ["North", "South"]},
+        forecast: { value_column: "revenue", date_column: "date", forecast_periods: [nextMonday()], forecast: [100] } };
+      const readOnly = new URLSearchParams(location.search).has("readonly");
+      if (readOnly) forecast.forecast.value_column = "inventory";
       createRoot(document.querySelector("#root")).render(location.pathname === "/forecasts"
-        ? <ForecastNextStep data={forecast} grouping="weekly" aggregation="sum" userId="owner" workspaceId="owner" useWeeklyTotals={()=>{}} />
+        ? <ForecastNextStep data={forecast} grouping="weekly" aggregation="sum" userId="owner" workspaceId="owner" canDecide={!readOnly} canManage={!readOnly} useWeeklyTotals={()=>{}} />
         : <BudgetPlannerPage />);
     ` },
     plugins: [{ name: "budget-fixtures", setup(builder) {
@@ -50,6 +63,7 @@ test("Budget Allocation preserves an unfinished setup during focus refresh and i
     const errors = []
     page.on("pageerror", error => errors.push(error.message))
     let accessGate, planLoads = 0
+    let decision, spendingPreview, spendingDecision, cashPreview
     const base = "https://decisionate.test"
     const holdAccess = () => { accessGate = new Promise(resolve => { releaseAccess = resolve }) }
     await page.route(`${base}/**`, async route => {
@@ -58,23 +72,102 @@ test("Budget Allocation preserves an unfinished setup during focus refresh and i
         case "/fixture/workspaces":
           await accessGate
           return route.fulfill({ json: [{ owner_user_id: "owner", role: "owner" }, { owner_user_id: "other-workspace", role: "member" }] })
-        case "/fixture/plans":
+        case "/fixture/budget-plans":
           planLoads++
           return route.fulfill({ json: { plans: [], next_offset: null } })
+        case "/fixture/budget-plans/jobs": {
+          const definition = route.request().postDataJSON()
+          spendingPreview = { status: "ready", definition, outcome: { label: "revenue" }, checks: [], limitations: [],
+            allocations: [{name: "Option 1", current: 50, suggested: 60}], estimate: { additional_result: 20, lower: 10, upper: 30, usual_result: 100, suggested_result: 120 } }
+          return route.fulfill({ json: { job_id: "budget-job" } })
+        }
+        case "/fixture/budget-plans/jobs/budget-job":
+          return route.fulfill({ json: { status: "succeeded", result: spendingPreview } })
+        case "/fixture/budget-plans/jobs/budget-job/save":
+          return route.fulfill({ json: { ...spendingPreview, plan_id: "budget-plan" } })
+        case "/fixture/budget-plans/budget-plan/decision":
+          spendingDecision = route.request().postDataJSON()
+          return route.fulfill({ json: { decision_id: 43 } })
+        case "/fixture/performance-analyses":
+          return route.fulfill({ json: { analyses: [], next_offset: null } })
+        case "/fixture/performance-analyses/jobs": {
+          const definition = route.request().postDataJSON()
+          cashPreview = { definition, headline: "Cash plan estimate", name: "Cash test", generated_at: definition.start_date,
+            period: { start: definition.start_date, end: definition.start_date }, highlights: [], limitations: [],
+            rows: [{ name: definition.start_date, ready: true, issues: [], baseline_incoming: 100, baseline_outgoing: 80 }] }
+          return route.fulfill({ json: { job_id: "cash-job" } })
+        }
+        case "/fixture/performance-analyses/jobs/cash-job":
+          return route.fulfill({ json: { status: "succeeded", result: cashPreview } })
+        case "/fixture/decisions":
+          decision = route.request().postDataJSON()
+          assert.ok(route.request().headers()["idempotency-key"])
+          return route.fulfill({ json: { id: 42 } })
         default: return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
       }
     })
-    await page.goto(`${base}/forecasts`)
+    await page.goto(`${base}/forecasts?dataset=1`)
     await page.getByLabel("Weekly goal for revenue").fill("120")
     await page.getByText(/You need 20 more to reach your goal/).waitFor()
+    await page.getByRole("button", { name: "Create a decision from this forecast" }).click()
+    const action = page.getByRole("form", { name: "Decision action" })
+    assert.match(await action.getByLabel("What result do you want?").inputValue(), /120/)
+    await action.getByLabel("What will you change?").fill("Offer Saturday pickup.")
+    await action.getByRole("button", { name: "Create decision" }).click()
+    await page.getByRole("link", { name: "Open decision" }).waitFor()
+    assert.equal(await page.getByRole("link", { name: "Open decision" }).getAttribute("href"), "/decisions/42")
+    assert.equal(decision.dataset_id, 1)
+    assert.equal(decision.metric_column, "revenue")
+    assert.match(decision.recommendation_text, /store: North, South/)
+    assert.ok(decision.review_date > decision.planned_start_date)
     await page.getByRole("button", { name: "Test a spending split" }).click()
-    await page.getByRole("heading", { name: "Budget Allocation", exact: true }).waitFor()
-    await page.getByText("Could the same budget deliver a better result?", { exact: true }).waitFor()
+    const budget = page.getByRole("region", { name: "Spending test" })
+    await budget.getByRole("heading", { name: "Budget Allocation", exact: true }).waitFor()
     assert.equal(await page.getByLabel("Result goal for the whole plan (optional)").inputValue(), "120")
     assert.equal(await page.getByLabel("Planning weeks").inputValue(), "1")
     await page.waitForFunction(() => document.querySelector('select option:checked[value="revenue"]'))
     assert.equal(await page.getByLabel("Result metric").inputValue(), "revenue")
     assert.equal(await page.getByLabel("Total budget").inputValue(), "")
+    await page.getByLabel("Total budget").fill("100")
+    await page.getByRole("button", { name: "Test a cash scenario" }).click()
+    const cash = page.getByRole("region", { name: "Cash scenario" })
+    await cash.getByRole("heading", { name: "Cash flow planning" }).waitFor()
+    await cash.getByLabel("Plan starts").fill(new Date().toISOString().slice(0, 10))
+    await cash.getByLabel("Cash available at the start").fill("500")
+    await cash.getByRole("combobox", { name: "Payment schedule dataset" }).click()
+    await cash.getByRole("option", { name: "Shop sales" }).click()
+    await cash.getByLabel("Expected money in").selectOption("revenue")
+    await cash.getByLabel("Expected money out").selectOption("spend")
+    await cash.getByRole("checkbox", { name: /include all expected incoming/ }).check()
+    await cash.getByRole("button", { name: "Preview cash plan" }).click()
+    await cash.getByText("Cash plan estimate").waitFor().catch(async error => {
+      throw new Error(`${error.message}\n${await cash.innerText()}\n${errors.join("\n")}`)
+    })
+    await cash.getByRole("button", { name: "Create decision" }).waitFor()
+    assert.equal(cashPreview.definition.opening_balance, 500)
+    assert.equal(await budget.getByLabel("Total budget").inputValue(), "100")
+    assert.equal(page.url(), `${base}/forecasts?dataset=1`)
+    for (const option of ["Option 1", "Option 2"]) {
+      await budget.getByRole("combobox", { name: `${option} dataset` }).click()
+      await budget.getByRole("option", { name: "Shop sales" }).click()
+    }
+    await budget.getByLabel("Spending metric").nth(0).selectOption("spend")
+    await budget.getByLabel("Spending metric").nth(1).selectOption("other_spend")
+    await budget.getByRole("checkbox", { name: /spending options do not overlap/ }).check()
+    await budget.getByRole("checkbox", { name: /considered other influences/ }).check()
+    await budget.getByRole("button", { name: "Preview budget" }).click()
+    await budget.getByText("The suggested split is estimated to reach your goal.", { exact: false }).waitFor()
+    assert.deepEqual(spendingPreview.definition.outcome.dimension_filter.values, ["North", "South"])
+    await budget.getByRole("button", { name: "Create Decision" }).click()
+    await budget.getByRole("form", { name: "Spending test decision" }).getByRole("button", { name: "Create Decision" }).click()
+    await budget.getByRole("link", { name: "Open decision" }).waitFor()
+    assert.match(spendingDecision.expected_outcome, /120/)
+    assert.equal(page.url(), `${base}/forecasts?dataset=1`)
+    await page.goto(`${base}/forecasts?readonly`)
+    await page.getByRole("button", { name: "Test a cash scenario" }).waitFor()
+    assert.equal(await page.getByRole("button", { name: /create a decision|test a spending split/i }).count(), 0)
+
+    await page.goto(`${base}/budget-planner`)
     await page.getByLabel("Plan name").fill("Holiday test")
     await page.getByLabel("Total budget").fill("8792.53")
     await page.getByLabel("Currency").selectOption("USD")

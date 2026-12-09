@@ -32,14 +32,38 @@ and enter your **Weekly goal**. For example, if 100 orders are forecast and you
 want 120, the gap is 20 orders. It is not a prediction that extra spending will
 deliver those orders.
 
-Choose **Test a spending split** for a Monday within the next four weeks.
-Budget Allocation opens with the outcome dataset, metric, date column, segment,
-week and goal already selected. Check **Records contain** against the source
-file, enter a total budget and at least two spending options, confirm the
-assumptions, then choose **Preview budget**. Compare both spending estimates
-with the goal. Do not add the estimated improvement to the standalone forecast:
-they are different models. For a cash balance forecast, choose **Open Cash flow
-planning** to test payment dates and bills instead.
+Below the chart, in **Plan your next move**, choose **Test a spending split**
+for a Monday within the next four weeks. The Budget Allocation form opens on
+Forecasts with the outcome dataset, metric, date column, segment, week and goal
+already selected. Check **Records contain** against the source file, enter a
+total budget and at least two spending options, confirm the assumptions, then
+choose **Preview budget**. Compare both spending estimates with the goal. Do
+not add the estimated improvement to the forecast: they are different models.
+If the preview supports a spending test, **Create Decision** saves the plan and
+links the decision to it.
+
+## How do I create a decision from a forecast?
+
+Open **Forecasts**, select the dataset and metric, and wait for the forecast.
+Below the chart, under **Plan your next move**, choose **Create a decision from
+this forecast**. Enter what you will change, the result you want, and when to
+review it. If you entered a goal for an upcoming spending-test week, the form
+suggests the target and dates; you can edit them. Choose **Create decision**.
+You stay on Forecasts and get an **Open decision** link.
+
+The decision keeps the forecasted metric and baseline as evidence. This
+workflow is a manual review, useful for changes like staffing or pricing
+where the forecast doesn't estimate the effect of that change.
+
+## How can I test a cash scenario alongside my forecast?
+
+Under **Plan your next move**, choose **Test a cash scenario**. The **Cash
+flow planning** form opens on the same page. Select records with expected
+receipts, bills and their payment dates. Enter your actual opening cash and
+use **Cash buffer and what-if changes** to test a late payment or a different
+amount. Choose **Preview cash plan** and check whether the balance falls below
+your minimum. If the result supports an action, choose **Create decision**.
+Forecasted sales alone are not cash receipts; they aren't copied into the plan.
 
 ## Seasonal support and fallback
 
