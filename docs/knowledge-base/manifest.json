@@ -1648,6 +1648,12 @@
           "How do I test extra spending on Forecasts?",
           "Can I test increasing just one expense?"
         ],
+        "How do I try the repair shop overtime sample in Forecasts?": [
+          "How do I try the repair shop overtime sample in Forecasts?",
+          "Which sample dataset should I use to test extra spending?",
+          "How do I use the overtime spending example?",
+          "Why does the repair shop example suggest extra overtime for 108 orders but not 111?"
+        ],
         "How do I create a decision from a forecast?": [
           "How do I create a decision from a forecast?",
           "How do I create a decision on the Forecasts page?"

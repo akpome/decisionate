@@ -72,6 +72,42 @@ links the decision to it.
    forecast** for a manual test instead. Never add the gain to the separate
    forecast above the chart.
 
+## How do I try the repair shop overtime sample in Forecasts?
+
+Use this example to answer: "Could a little more overtime help us finish 108
+repair orders next week?" It uses one expense, not a transfer between budgets.
+
+1. In the sidebar, open **Datasets**. Click **Sample datasets**, open **Planning
+   and weekly review**, then click **Add to workspace** beside
+   **repair-shop-overtime-weekly.csv**. Use the newly dated copy. Each of its
+   144 rows represents one complete week: the Monday date, orders finished and
+   the overtime bill in Canadian dollars.
+2. Open **Forecasts** in the sidebar. Under **Dataset** select the repair shop
+   file. Under **Metric** select **service orders**. Select **date** as the
+   date column, leave all rows selected and use **Weekly** and **Sum**.
+   Under **Plan your next move**, choose next week's Monday, enter **108** as
+   the weekly goal and click **Test extra spending**.
+3. Name the plan **Repair shop overtime**. Enter **100** as the maximum extra
+   spend, select **CAD** and keep **1** planning week. For the outcome, keep
+   **service orders** and **date**. Under **Records contain**, choose
+   **Complete weekly totals (Monday dates)**.
+4. Name the first spending option **Overtime**. Select the same repair shop
+   dataset, **overtime spend**, **date** and **Complete weekly totals (Monday
+   dates)**. Leave all rows selected; do not add a second expense. Check the
+   two spending and business-context confirmations and click **Preview budget**.
+5. Usual overtime is **CA$401.25** for the week. At that amount the spending
+   model estimates **99.59 orders**. It suggests testing **CA$70.26 more**
+   (CA$471.51 total) for about **8.41 more orders**, reaching 108. This is
+   a model estimate, not a guarantee. Do not add 8.41 to the separate chart
+   forecast. Click **Create Decision** in the results, review the proposed
+   action, expected result and review date, then confirm to track the test.
+
+To see the limit, click **Edit setup**, change **Result goal for the whole
+plan** to **111**, and preview again. Even at CA$80.25 extra (20% above usual
+spending), the estimate is only about 109 orders. The tool does not recommend
+an increase. The CA$100 you entered was a ceiling, not an instruction to
+spend it. Both examples use synthetic data, not your shop's performance.
+
 ## How do I create a decision from a forecast?
 
 Open **Forecasts**, select the dataset and metric, and wait for the forecast.

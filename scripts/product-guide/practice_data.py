@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from datetime import date, timedelta
-from math import cos, pi, sin
+from math import cos, log1p, pi, sin
 from random import Random
 
 
@@ -136,6 +136,18 @@ def rolling():
     return budget, weekly, operations
 
 
+def repair_shop_overtime():
+    """One weekly expense, with changing spend and a diminishing return in completed jobs."""
+    rng = Random(715)
+    records = []
+    for week in range(144):
+        spend = rng.randrange(200, 601, 10)
+        orders = 34 + 100 * log1p(spend / 400) + 4 * sin(2 * pi * week / 52.18) + rng.gauss(0, 1.5)
+        records.append(dict(date=MONDAY_ANCHOR - (144 - week) * WEEK, service_orders=round(orders),
+                            overtime_spend=spend, currency="CAD"))
+    return records
+
+
 def samples():
     sales, local, staffed, comparison = store()
     shopify, woo, search, traffic, meta, google, assigned = commerce()
@@ -199,4 +211,5 @@ def samples():
             "restaurant-o-format-example.csv": restaurant,
             "service-tickets.csv": [dict(date=row["date"], team="Service desk", tickets_quantity=row["orders"]) for row in comparison[:90]],
         },
-    }, {"service-budget-allocation-weekly.csv": budget, "weekly-shop-targets.csv": weekly, "weekly-shop-operations.csv": operations}
+    }, {"service-budget-allocation-weekly.csv": budget, "repair-shop-overtime-weekly.csv": repair_shop_overtime(),
+        "weekly-shop-targets.csv": weekly, "weekly-shop-operations.csv": operations}

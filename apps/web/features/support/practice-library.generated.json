@@ -6,8 +6,8 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "slides": "decisionate-start-here-r13.pptx",
-      "slideCount": 64
+      "slides": "decisionate-start-here-r14.pptx",
+      "slideCount": 67
     },
     {
       "id": "storefront",
@@ -79,11 +79,12 @@
     {
       "id": "planning",
       "title": "Planning and weekly review",
-      "summary": "Use Budget Allocation to test a different split at the same total spend. Check weekly targets and review the result of a decision.",
-      "slides": "decisionate-planning-r11.pptx",
-      "slideCount": 14,
+      "summary": "Test extra overtime for a repair shop, compare a fixed budget split, and review weekly targets and decisions.",
+      "slides": "decisionate-planning-r12.pptx",
+      "slideCount": 17,
       "rolling": [
         "service-budget-allocation-weekly.csv",
+        "repair-shop-overtime-weekly.csv",
         "weekly-shop-targets.csv",
         "weekly-shop-operations.csv"
       ]
