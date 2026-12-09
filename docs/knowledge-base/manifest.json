@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "Decisionate",
   "language": "en",
-  "reviewed_on": "2026-12-07",
+  "reviewed_on": "2026-12-09",
   "verification_scope": "Current source and selected regression contracts; no production configuration or provider-account certification",
   "default_export_audience": "customer",
   "guide_groups": [
@@ -1638,6 +1638,11 @@
           "How to use Forecasts?",
           "How do I create a forecast?"
         ],
+        "How do I test whether my spending split could close a forecast gap?": [
+          "How do I test whether my spending split could close a forecast gap?",
+          "How do I use a forecast in Budget Allocation?",
+          "What can I do if my sales forecast is below target?"
+        ],
         "How can I estimate future sales for one store or product?": [
           "How can I estimate future sales for one store or product?",
           "How do I forecast a segment?",
@@ -1666,6 +1671,8 @@
         "apps/api/app/modules/forecasting/services.py",
         "apps/api/app/modules/forecasting/router.py",
         "apps/web/app/dashboard/forecasts/page.tsx",
+        "apps/web/features/dashboard/components/forecast-next-step.tsx",
+        "apps/web/features/budget-planner/forecast-goal.ts",
         "apps/api/app/modules/datasets/services/seasonal_baseline.py",
         "docs/railway-scheduling.md",
         "apps/web/app/dashboard/help/page.tsx"

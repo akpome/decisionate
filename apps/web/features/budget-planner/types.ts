@@ -2,12 +2,12 @@ import type { DimensionFilter } from "@/lib/api"
 
 export type Selection = { dataset_id: number; metric_key: string; date_column: string; dimension_filter?: DimensionFilter; data_grain: "daily" | "weekly" }
 export type SpendingOption = Selection & { name: string; minimum?: number; maximum?: number }
-export type BudgetDefinition = { name: string; outcome: Selection; options: SpendingOption[]; controls: Selection[]; budget: number; currency: string; start_date: string; weeks: number; comparable_spend_confirmed: boolean; business_context_confirmed: boolean }
+export type BudgetDefinition = { name: string; outcome: Selection; outcome_goal?: number | null; options: SpendingOption[]; controls: Selection[]; budget: number; currency: string; start_date: string; weeks: number; comparable_spend_confirmed: boolean; business_context_confirmed: boolean }
 export type BudgetResult = { status: "ready" | "needs_evidence"; checks: string[]; limitations: string[]; definition: BudgetDefinition; generated_at: string; engine_version: string;
   plan_id?: string; decision_id?: number; history: { start: string; end: string; weeks: number } | null;
   outcome: { label: string; dataset_label: string; currency: string | null } | null;
   allocations: { name: string; current: number; suggested: number; minimum: number; maximum: number; recent_spend?: number; reason?: string }[];
-  estimate: { additional_result: number; lower: number; upper: number } | null }
+  estimate: { usual_result?: number; suggested_result?: number; additional_result: number; lower: number; upper: number } | null }
 export const blankSelection = (): Selection => ({ dataset_id: 0, metric_key: "", date_column: "", data_grain: "daily" })
 export function nextMonday(now = new Date()) {
   const date = new Date(now.getFullYear(), now.getMonth(), now.getDate())
@@ -19,6 +19,7 @@ export function newBudgetDefinition(): BudgetDefinition {
 }
 
 export function budgetSetupIssue(definition: BudgetDefinition): string {
+  if (definition.outcome_goal != null && (!Number.isFinite(definition.outcome_goal) || definition.outcome_goal <= 0 || definition.outcome_goal > 1e12)) return "Enter a positive result goal up to 1 trillion, or leave it blank."
   if (!definition.name.trim()) return "Name this budget plan."
   if (!Number.isFinite(definition.budget) || definition.budget <= 0 || definition.budget > 1e12) return "Enter a total budget greater than zero, up to 1 trillion."
   if (Math.abs(Math.round(definition.budget * 100) / 100 - definition.budget) > 1e-6) return "Use no more than two decimal places for the budget."

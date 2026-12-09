@@ -7,13 +7,33 @@ import test from "node:test"
 const require = createRequire(import.meta.url), ts = require("typescript"), React = require("react")
 const { renderToStaticMarkup } = require("react-dom/server")
 const root = new URL("../features/budget-planner/", import.meta.url)
-function module(name, imports = {}) {
+function module(name, imports = {}, globals = {}) {
   const loaded = { exports: {} }
   const code = ts.transpileModule(readFileSync(new URL(name, root), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText
-  vm.runInNewContext(code, { module: loaded, exports: loaded.exports, Date, Intl, require: name => name in imports ? imports[name] : require(name) })
+  vm.runInNewContext(code, { module: loaded, exports: loaded.exports, Date, Intl, URLSearchParams, ...globals, require: name => name in imports ? imports[name] : require(name) })
   return loaded.exports
 }
 const helpers = module("types.ts")
+const handoff = module("forecast-goal.ts")
+test("a forecast draft carries only its own workspace's goal on an explicit launch", () => {
+  const entries = new Map(), location = { search: "?from=forecast" }
+  const flow = module("forecast-goal.ts", {}, { window: { location, sessionStorage: {
+    setItem: (k,v) => entries.set(k,v), getItem: k => entries.get(k), removeItem: k => entries.delete(k),
+  } } })
+  const goal = { weeks: 1, start_date: helpers.nextMonday(), outcome_goal: 120,
+    outcome: { dataset_id: 1, metric_key: "orders", date_column: "sale_date", data_grain: "daily", dimension_filter: { column: "store", values: ["North","South"] } } }
+  flow.storeForecastGoal(goal, "user", "store")
+  assert.deepEqual(JSON.parse(JSON.stringify(flow.readForecastGoal("user", "store"))), goal)
+  assert.equal(flow.readForecastGoal("user", "other"), undefined)
+  assert.equal(flow.readForecastGoal("other", "store"), undefined)
+  location.search = ""
+  assert.equal(flow.readForecastGoal("user", "store"), undefined)
+  location.search = "?from=forecast"
+  flow.clearForecastGoal("user","store")
+  assert.equal(flow.readForecastGoal("user","store"), undefined)
+  for (const start of ["2027-01-03", "2026-12-07", "2027-01-11"]) assert.equal(flow.canPlanWeek(start, new Date(2026,11,9)), false)
+  assert.equal(flow.canPlanWeek("2026-12-14", new Date(2026,11,9)), true)
+})
 test("default planning dates always use the next eligible Monday without timezone conversion", () => {
   assert.equal(helpers.nextMonday(new Date(2026, 9, 31, 23)), "2026-11-02")
   assert.equal(helpers.nextMonday(new Date(2026, 10, 2, 0)), "2026-11-02")
@@ -63,7 +83,7 @@ function render(result, step = 0, canSave = true, canDecide = true) {
   const hooks = { ...React, useState(initial) { const at = index++; const state = at === 1 ? result : at === 2 ? step : typeof initial === "function" ? initial() : initial; return [state, () => {}] } }
   const { BudgetPlanner } = module("budget-planner.tsx", {
     react: hooks, "next/link": { default: ({ children, ...props }) => React.createElement("a", props, children) },
-    "./types": helpers, "./source-picker": { SourcePicker: () => React.createElement("div", null, "Source picker") },
+    "./types": helpers, "./forecast-goal": handoff, "./source-picker": { SourcePicker: () => React.createElement("div", null, "Source picker") },
     "./planner.module.css": { default: {} }, "@/lib/api": { correlationRequest: async () => ({ plans: [] }) },
     "@/components/searchable-select": { SearchableSelect: () => null },
     "@/features/reports/analysis-jobs": { waitForAnalysis: async () => {}, analysisPhaseLabel: value => value },
@@ -88,6 +108,14 @@ test("supported preview can save but cannot create a decision before saving", ()
   assert.match(html, /Save plan/)
   assert.match(html, /Not proof of causation/)
   assert.doesNotMatch(html, /Create Decision/)
+})
+test("goal comparisons use the two allocation estimates, and withhold both without evidence", () => {
+  const plan = { ...ready, definition: { ...ready.definition, outcome_goal: 120 },
+    estimate: { additional_result: 9, lower: 6, upper: 12, usual_result: 100, suggested_result: 109 } }
+  assert.match(render(plan, 1), /Test the suggested split<\/dt><dd>109<\/dd>/)
+  assert.match(render(plan, 1), /11 short of your goal/)
+  assert.match(render({ ...plan, definition: { ...plan.definition, outcome_goal: 109 } }, 1), /estimated to reach your goal/)
+  assert.doesNotMatch(render({ ...plan, status: "needs_evidence", estimate: null }, 1), /Keep the recent split|estimated to reach/)
 })
 test("results show the 20% spending reference and allowed range separately from the budget-scaled mix", () => {
   const html = render({ ...ready, allocations: [{ name: "Channel A", current: 5000, suggested: 6000, recent_spend: 5200, minimum: 4160, maximum: 6240 }] }, 1)

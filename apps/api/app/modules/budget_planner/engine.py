@@ -129,7 +129,10 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
     except ValueError as error:
         return stop(str(error))
     current = allocate_cents(current, np.zeros(count), np.full(count, total), total)
-    gain = prediction(proposed) - prediction(current)
+    # Compare two full-period predictions from the same fit. A goal is a
+    # benchmark, not an input to the fit or a reason to relax spending limits.
+    usual_result, suggested_result = prediction(current), prediction(proposed)
+    gain = suggested_result - usual_result
     fitted = x @ coef
     residuals = y - fitted
     rng = np.random.default_rng(20261031)
@@ -159,7 +162,8 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
                              if proposed[i] > current[i] else "The model favors moving some of this budget to other options."
                              if proposed[i] < current[i] else "Keep this option at its current share of the budget.")}
                   for i, option in enumerate(definition.options)],
-                  estimate={"additional_result": round(gain, 2), "lower": round(float(low), 2), "upper": round(float(high), 2)},
+                  estimate={"usual_result": round(usual_result, 2), "suggested_result": round(suggested_result, 2),
+                            "additional_result": round(gain, 2), "lower": round(float(low), 2), "upper": round(float(high), 2)},
                   carryover=decay)
     result["checks"].append("The suggested mix improved the model estimate and passed the history, held-out accuracy and uncertainty checks.")
     return result

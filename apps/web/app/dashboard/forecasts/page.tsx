@@ -13,6 +13,7 @@ import { RecommendationCard }
 import { ForecastSummaryCard }
   from "@/features/dashboard/components/forecast-summary-card"
 import { ForecastBasis } from "@/features/dashboard/components/forecast-basis"
+import { ForecastNextStep } from "@/features/dashboard/components/forecast-next-step"
 import { DatasetDimensionFilter, dimensionFilterLabel } from "@/features/datasets/components/dimension-filter"
 import type { DimensionFilter } from "@/lib/api"
 
@@ -1452,6 +1453,10 @@ export default function ForecastsPage() {
           )}
 
           <ForecastBasis basis={forecast.forecast.seasonality} />
+          {!loading && user && forecast.dataset_id === selectedDatasetId && <ForecastNextStep
+            key={JSON.stringify([user.id, activeWorkspaceId, forecast.dataset_id, forecast.forecast.value_column, forecast.forecast.date_column, forecast.dimension_filter, aggregation, aggregationType])}
+            data={forecast} userId={user.id} workspaceId={activeWorkspaceId} grouping={aggregation} aggregation={aggregationType}
+            useWeeklyTotals={() => { setAggregation("weekly"); setAggregationType("sum") }} />}
           {forecast.dimension_filter && <p className="break-words text-sm text-gray-600">{t("Filter")}: {dimensionFilterLabel(forecast.dimension_filter)}</p>}
 
           {forecast?.forecast?.recommendation && (

@@ -10,6 +10,7 @@ const fixtureModules = {
     const user = { id: "owner", primaryEmailAddress: { emailAddress: "owner@example.test" } }
     export const useUser = () => ({ user, isLoaded: true })`,
   "next/link": "export default function Link(props) { return <a {...props} /> }",
+  "next/navigation": "export const useRouter = () => ({push: url => window.location.assign(url)})",
   "./planner.module.css": "export default {}",
   "@/features/datasets/components/dimension-filter": "export const DatasetDimensionFilter = () => null",
   "@/lib/api": `
@@ -27,9 +28,14 @@ test("Budget Allocation preserves an unfinished setup during focus refresh and i
     stdin: { resolveDir: web, loader: "tsx", contents: `
       import { createRoot } from "react-dom/client";
       import BudgetPlannerPage from "./app/dashboard/budget-planner/page";
+      import { ForecastNextStep } from "./features/dashboard/components/forecast-next-step";
+      import { nextMonday } from "./features/budget-planner/types";
       import { setActiveWorkspaceId } from "./lib/workspace-context";
       window.switchWorkspace = () => setActiveWorkspaceId("owner", "other-workspace");
-      createRoot(document.querySelector("#root")).render(<BudgetPlannerPage />);
+      const forecast = { dataset_id: 1, forecast: { value_column: "revenue", date_column: "date", forecast_periods: [nextMonday()], forecast: [100] } };
+      createRoot(document.querySelector("#root")).render(location.pathname === "/forecasts"
+        ? <ForecastNextStep data={forecast} grouping="weekly" aggregation="sum" userId="owner" workspaceId="owner" useWeeklyTotals={()=>{}} />
+        : <BudgetPlannerPage />);
     ` },
     plugins: [{ name: "budget-fixtures", setup(builder) {
       builder.onResolve({ filter: /.*/ }, args => args.path in fixtureModules ? { path: args.path, namespace: "fixture" } : null)
@@ -58,9 +64,17 @@ test("Budget Allocation preserves an unfinished setup during focus refresh and i
         default: return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
       }
     })
-    await page.goto(`${base}/budget-planner`)
+    await page.goto(`${base}/forecasts`)
+    await page.getByLabel("Weekly goal for revenue").fill("120")
+    await page.getByText(/You need 20 more to reach your goal/).waitFor()
+    await page.getByRole("button", { name: "Test a spending split" }).click()
     await page.getByRole("heading", { name: "Budget Allocation", exact: true }).waitFor()
     await page.getByText("Could the same budget deliver a better result?", { exact: true }).waitFor()
+    assert.equal(await page.getByLabel("Result goal for the whole plan (optional)").inputValue(), "120")
+    assert.equal(await page.getByLabel("Planning weeks").inputValue(), "1")
+    await page.waitForFunction(() => document.querySelector('select option:checked[value="revenue"]'))
+    assert.equal(await page.getByLabel("Result metric").inputValue(), "revenue")
+    assert.equal(await page.getByLabel("Total budget").inputValue(), "")
     await page.getByLabel("Plan name").fill("Holiday test")
     await page.getByLabel("Total budget").fill("8792.53")
     await page.getByLabel("Currency").selectOption("USD")

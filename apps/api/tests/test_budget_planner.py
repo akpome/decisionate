@@ -72,6 +72,15 @@ class BudgetEngineTests(unittest.TestCase):
             self.assertGreaterEqual(row["suggested"], row["minimum"])
             self.assertLessEqual(row["suggested"], row["maximum"])
 
+    def test_goal_is_a_benchmark_not_an_optimizer_input(self):
+        ordinary, ambitious = self.calculate(), self.calculate(outcome_goal=1000000)
+        self.assertEqual(ordinary["allocations"], ambitious["allocations"])
+        estimate = ambitious["estimate"]
+        self.assertEqual(ordinary["estimate"], estimate)
+        self.assertAlmostEqual(estimate["suggested_result"] - estimate["usual_result"], estimate["additional_result"], delta=.011)
+        with self.assertRaises(ValidationError):
+            definition(outcome_goal=-1)
+
     def test_weak_data_does_not_create_allocations(self):
         s, y = observations()
         cases = [dict(spend=s[:80], outcome=y[:80]), dict(spend=np.ones_like(s)), dict(spend=np.c_[s[:, 0], s[:, 0]]),
@@ -82,6 +91,7 @@ class BudgetEngineTests(unittest.TestCase):
                 result = self.calculate(**case)
                 self.assertEqual(result["status"], "needs_evidence")
                 self.assertEqual(result["allocations"], [])
+                self.assertIsNone(result["estimate"])
 
     def test_cent_rounding_keeps_limits_and_total(self):
         actual = allocate_cents(np.array([33.333, 33.333, 33.334]), np.array([0., 0., 0.]), np.array([34., 34., 34.]), 100)

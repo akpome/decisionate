@@ -24,6 +24,23 @@ The forecast uses the selected date field and dimension filter. Dashboard period
 defaults do not silently define a forecast's history. A filter can leave too
 little history even when the unfiltered dataset looks large.
 
+## How do I test whether my spending split could close a forecast gap?
+
+For a supported sales, revenue or orders forecast, select **Use weekly totals to test a
+goal** if you are not already viewing Weekly and Sum. Choose **Week starting**
+and enter your **Weekly goal**. For example, if 100 orders are forecast and you
+want 120, the gap is 20 orders. It is not a prediction that extra spending will
+deliver those orders.
+
+Choose **Test a spending split** for a Monday within the next four weeks.
+Budget Allocation opens with the outcome dataset, metric, date column, segment,
+week and goal already selected. Check **Records contain** against the source
+file, enter a total budget and at least two spending options, confirm the
+assumptions, then choose **Preview budget**. Compare both spending estimates
+with the goal. Do not add the estimated improvement to the standalone forecast:
+they are different models. For a cash balance forecast, choose **Open Cash flow
+planning** to test payment dates and bills instead.
+
 ## Seasonal support and fallback
 
 Seasonal candidates use a bounded history of up to three years and past-only
@@ -65,7 +82,7 @@ leave less usable history than the full dataset.
 
 The forecast extends the selected metric's historical pattern. It does not
 predict the effect of a proposed price, staffing or advertising change. Budget
-Planner handles supported future spending scenarios; Cash flow planning uses
+Allocation handles supported future spending scenarios; Cash flow planning uses
 expected receipts and payment dates. A sales projection alone is neither a
 complete cash plan nor an inventory purchase recommendation. Ask Decisionate
 can explain the setup but does not read your sales or produce an account-specific

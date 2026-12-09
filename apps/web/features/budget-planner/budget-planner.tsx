@@ -7,12 +7,13 @@ import { correlationRequest } from "@/lib/api"
 import { SearchableSelect } from "@/components/searchable-select"
 import { AnalysisUnavailableError, analysisPhaseLabel, waitForAnalysis, type AnalysisJob } from "@/features/reports/analysis-jobs"
 import { SourcePicker } from "./source-picker"
+import { clearForecastGoal, readForecastGoal } from "./forecast-goal"
 import { amount, blankSelection, budgetSetupIssue, newBudgetDefinition, type BudgetDefinition, type BudgetResult } from "./types"
 import styles from "./planner.module.css"
 
 type SavedPlans = { plans: { plan_id: string; name: string; created_at: string }[]; next_offset: number | null }
 export function BudgetPlanner({ userId, workspaceId, canSave, canDecide }: { userId: string; workspaceId?: string; canSave: boolean; canDecide: boolean }) {
-  const [definition, setDefinition] = useState<BudgetDefinition>(newBudgetDefinition)
+  const [definition, setDefinition] = useState<BudgetDefinition>(() => ({ ...newBudgetDefinition(), ...readForecastGoal(userId, workspaceId) }))
   const [result, setResult] = useState<BudgetResult | null>(null)
   const [step, setStep] = useState(0)
   const [error, setError] = useState("")
@@ -26,6 +27,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide }: { use
   const pending = useRef(false)
   const requestKey = useRef<string | null>(null)
   const mounted = useRef(true)
+  useEffect(() => { clearForecastGoal(userId, workspaceId) }, [userId, workspaceId])
   const request = useCallback(<T,>(path: string, init?: RequestInit) => correlationRequest<T>(userId, `/budget-plans${path}`, init, workspaceId), [userId, workspaceId])
   const loadPlans = useCallback(async (offset = 0) => {
     try {
@@ -101,7 +103,10 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide }: { use
           <label>Starts on Monday<input type="date" required value={definition.start_date} onChange={event => change({ ...definition, start_date: event.target.value })} /></label>
           <label>Planning weeks<input type="number" required min={1} max={13} value={definition.weeks} onChange={event => change({ ...definition, weeks: Number(event.target.value) })} /></label>
         </div>
-        <section className="border-t pt-5"><h2>Result to improve</h2><SourcePicker {...picker} label="Outcome" value={definition.outcome} onChange={outcome => change({ ...definition, outcome })} /></section>
+        <section className="space-y-4 border-t pt-5"><h2>Result to improve</h2><SourcePicker {...picker} label="Outcome" value={definition.outcome} onChange={outcome => change({ ...definition, outcome,
+          outcome_goal: outcome.metric_key === definition.outcome.metric_key && outcome.dataset_id === definition.outcome.dataset_id ? definition.outcome_goal : undefined })} />
+          <label className="sm:max-w-sm">Result goal for the whole plan (optional)<input type="number" min="0" max="1000000000000" step="any" value={definition.outcome_goal ?? ""} onChange={event => change({ ...definition, outcome_goal: event.target.value ? Number(event.target.value) : undefined })} /></label>
+        </section>
         <section className="border-t pt-5"><h2>Spending options</h2>
           {definition.options.map((option, index) => <div key={index} className="space-y-4 border-b py-5">
             <div className="flex items-end gap-3"><label className="min-w-0 flex-1">Option {index + 1} name<input required maxLength={80} value={option.name} onChange={event => change({ ...definition, options: definition.options.map((item, at) => at === index ? { ...item, name: event.target.value } : item) })} /></label>
@@ -128,6 +133,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide }: { use
     {step === 1 && result && result.status !== "ready" && <section className="space-y-5 py-6"><h2>More evidence needed</h2>
       {result.history && <p>{result.history.weeks} shared weeks: {result.history.start} to {result.history.end}.</p>}
       <ul className="list-disc space-y-3 pl-5">{[...result.checks, ...result.limitations].map(check => <li key={check}>{check}</li>)}</ul>
+      {result.definition.outcome_goal != null && <p>There is not enough evidence to say whether this budget could reach your goal.</p>}
       <p>No budget changes have been made.</p>
       <button onClick={() => setStep(0)}><ArrowLeft size={16} />Edit setup</button>
     </section>}
@@ -135,6 +141,17 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide }: { use
       <div><h2>{result.definition.name}</h2><p>{result.definition.weeks} weeks from {result.definition.start_date} / {amount(result.definition.budget, result.definition.currency)} total</p>
         <p className="mt-2 text-sm text-gray-600">{result.plan_id ? "Saved estimate" : "Preview calculated"}: {result.generated_at?.slice(0, 10)}{result.outcome?.dataset_label ? ` / Result: ${result.outcome.dataset_label} / ${result.outcome.label}` : ""}</p></div>
       <div className="grid gap-6 border-y py-5 lg:grid-cols-2"><div><h3>Estimated additional {result.outcome?.label || "result"}</h3><p className="text-2xl font-semibold text-emerald-700">{amount(result.estimate!.additional_result, result.outcome?.currency)}</p><p>Model range: {amount(result.estimate!.lower, result.outcome?.currency)} to {amount(result.estimate!.upper, result.outcome?.currency)}</p></div><p>Compared with keeping the recent spending mix at the same total budget. This is a candidate for a measured test, not a guaranteed improvement.</p></div>
+      {result.estimate?.usual_result != null && result.estimate.suggested_result != null && <div>
+        <h3>Expected {result.outcome?.label || "result"} for the whole plan</h3>
+        <dl className="mt-3 flex flex-wrap gap-x-10 gap-y-2">
+          <div><dt>Keep the recent split</dt><dd>{amount(result.estimate.usual_result, result.outcome?.currency)}</dd></div>
+          <div><dt>Test the suggested split</dt><dd>{amount(result.estimate.suggested_result, result.outcome?.currency)}</dd></div>
+          {result.definition.outcome_goal != null && <div><dt>Your goal</dt><dd>{amount(result.definition.outcome_goal, result.outcome?.currency)}</dd></div>}
+        </dl>
+        {result.definition.outcome_goal != null && <p className="mt-3">{result.estimate.suggested_result < result.definition.outcome_goal
+          ? `Even with the suggested split, the estimate is ${amount(result.definition.outcome_goal - result.estimate.suggested_result, result.outcome?.currency)} short of your goal.`
+          : "The suggested split is estimated to reach your goal. Check the actual result after the test."}</p>}
+      </div>}
       <div className="flex flex-wrap gap-5 text-sm"><span><i className="mr-2 inline-block h-3 w-3 bg-gray-400" />Recent mix at this budget</span><span><i className="mr-2 inline-block h-3 w-3 bg-emerald-600" />Suggested test</span></div>
       {result.allocations.map(item => <div key={item.name} className="space-y-2">
         <h3>{item.name}</h3>
@@ -154,7 +171,13 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide }: { use
         <button disabled={busy} onClick={() => setStep(0)}><ArrowLeft size={16} />Edit setup</button>
         {canSave && !result.plan_id && <button className={styles.primary} disabled={busy || !jobId} onClick={() => void action(async () => { const data = await request<BudgetResult>(`/jobs/${jobId}/save`, { method: "POST" }); if (mounted.current) setResult(data); await loadPlans() })}><Save size={16} />Save plan</button>}
         {result.plan_id && <span className="flex items-center gap-2 text-emerald-800"><Check size={16} />Saved</span>}
-        {result.decision_id ? <Link href={`/decisions/${result.decision_id}`}>Open decision</Link> : canDecide && result.plan_id && !decision && <button disabled={busy} onClick={() => setDecision({ title: `${result.definition.name}: allocation test`, action: "", expected_outcome: "", review_date: "" })}><Target size={16} />Create Decision</button>}
+        {result.decision_id ? <Link href={`/decisions/${result.decision_id}`}>Open decision</Link> : canDecide && result.plan_id && !decision && <button disabled={busy} onClick={() => {
+          const { definition: plan } = result
+          const end = new Date(plan.start_date + "T00:00:00Z")
+          end.setUTCDate(end.getUTCDate() + plan.weeks * 7)
+          setDecision({ title: `${plan.name}: allocation test`, action: `Test this spending split: ${result.allocations.map(item => item.name + ": " + amount(item.suggested, plan.currency)).join("; ")}.`,
+            expected_outcome: plan.outcome_goal == null ? "" : `Reach ${amount(plan.outcome_goal, result.outcome?.currency)} in ${result.outcome?.label || plan.outcome.metric_key} over the plan period.`, review_date: end.toISOString().slice(0, 10) })
+        }}><Target size={16} />Create Decision</button>}
       </div>
       {decision && <form className="space-y-4 border-t pt-5" onSubmit={event => { event.preventDefault(); void action(async () => { const data = await request<{ decision_id: number }>(`/${result.plan_id}/decision`, { method: "POST", body: JSON.stringify(decision) }); if (mounted.current) { setResult({ ...result, decision_id: data.decision_id }); setDecision(null) } }) }}><h3>Create Decision</h3>
         <fieldset disabled={busy} className="space-y-4"><label>Decision name<input required maxLength={200} value={decision.title} onChange={event => setDecision({ ...decision, title: event.target.value })} /></label>

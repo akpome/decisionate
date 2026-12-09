@@ -30,6 +30,7 @@ class SpendingOption(SeriesSelection):
 class BudgetDefinition(StrictModel):
     name: str = Field(default="Budget plan", min_length=1, max_length=120)
     outcome: SeriesSelection
+    outcome_goal: float | None = Field(default=None, gt=0, le=1e12, allow_inf_nan=False)
     options: list[SpendingOption] = Field(min_length=2, max_length=6)
     controls: list[SeriesSelection] = Field(default_factory=list, max_length=3)
     budget: float = Field(gt=0, le=1e12, allow_inf_nan=False)

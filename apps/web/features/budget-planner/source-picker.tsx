@@ -64,7 +64,7 @@ export function SourcePicker({ label, value, onChange, userId, workspaceId, spen
           <option value="daily">Daily totals</option><option value="weekly">Complete weekly totals (Monday dates)</option>
         </select></label>
       </div>
-      <DatasetDimensionFilter embedded singleValue datasetId={value.dataset_id} userId={userId} workspaceId={workspaceId} value={value.dimension_filter} onChange={dimension_filter => onChange({ ...value, dimension_filter })} />
+      <DatasetDimensionFilter embedded singleValue={spending} datasetId={value.dataset_id} userId={userId} workspaceId={workspaceId} value={value.dimension_filter} onChange={dimension_filter => onChange({ ...value, dimension_filter })} />
     </div>}
     {current && !metrics.length && <p role="status">No eligible {spending ? "spending" : "additive"} metrics in this dataset.</p>}
     {error && <p role="alert" className="text-red-700">{error} <button type="button" onClick={() => { setError(""); setRevision(value => value + 1) }}>Retry</button></p>}

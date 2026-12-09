@@ -13,7 +13,7 @@ You choose how much to spend. Budget Allocation (formerly Budget Planner) compar
 3. Enter the total budget, Currency, Starts on Monday and Planning weeks.
    Confirm the spending does not overlap and consider Other business influences.
    Choose Preview budget to open Results.
-4. Review the recent spending mix beside the suggested test at the same total budget. If the data supports a recommendation, the preview shows suggested amounts and an estimated additional result with a range. If it does not, the planner explains what is missing instead of inventing a split.
+4. To check a target, enter **Result goal for the whole plan** before previewing. A weekly goal brought over from Forecasts starts as a one-week plan. Review the expected result for the recent split and the suggested split at the same total budget. Both come from Budget Allocation. The model range describes the *difference* between splits, not the chance of reaching your goal. If the evidence is insufficient, no split or goal estimate is offered.
 5. If the checks fail, choose Edit setup and read which records or assumptions need attention. Otherwise save the supported plan, then use Create Decision to record what you will change, the expected result and a review date. You apply any spending changes yourself.
 
 You need at least 104 complete matching weeks of recent history, plus enough separate variation in each option's spending. The data and model checks must pass before a mix is recommended. A recommendation is a test to review, not a guarantee of more sales or proof that a channel caused them. The planner never changes an advertising platform's budget automatically.

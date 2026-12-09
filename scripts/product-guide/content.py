@@ -310,6 +310,12 @@ GUIDES = {
                 ("Find the lowest allowed spend", "Partnerships can fall at most 20% below its historical pace. Keeping 80% of 4,250.74 gives about 3,400.60, the minimum in spendable cents."),
                 ("Read the green bars", "The sample proposes 3,400.60 for Partnerships and the remaining 4,599.40 for Workshops. Compared with gray, 4,151.93 - 3,400.60 = 751.33 moves. Total: still 8,000."),
             ], "These are worked sample figures for the four-week CAD 8,000 plan, not a universal recommendation to move 20%."),
+            ("Start a one-week spending test from a forecast", "Forecasts > Forecast setup", [
+                ("Project weekly orders", "In Forecasts choose the newest service-budget-allocation-weekly sample, the service_orders metric and date column. Choose Weekly and Sum."),
+                ("Set a goal", "Under Week starting choose an upcoming Monday. Enter your Weekly goal for service orders. Compare it with the forecast for that same week. Click Test a spending split."),
+                ("Test one week", "In Budget Allocation keep the carried week and goal. Use CAD 2,000 for one week. Set Records contain to Complete weekly totals on the outcome and both spending options; map Workshops and Partnerships as before. Confirm the assumptions and click Preview budget."),
+                ("Check the gap", "Compare Keep the recent split and Test the suggested split with Your goal. Both estimates use the spending model. Save a supported plan and choose Create Decision to review the test after that week."),
+            ], "Do not add the estimated gain to the Forecasts number. A target is not a promised result."),
             ("Preview a weekly target report", "Weekly Reports > Report setup", [
                 ("Add one dataset", "In Datasets and metrics, click Add dataset. Under Search datasets type weekly-shop-targets, then click the latest dated file. Set Date column to date and check orders and net_sales."),
                 ("Enter both targets", "Under Weekly target (optional), set orders to At least 300 and net_sales to At least 9,300 CAD."),
