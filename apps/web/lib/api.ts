@@ -2566,6 +2566,10 @@ export class ApiError extends Error {
   }
 }
 
+export function isDatasetNotFound(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404 && error.message === "Dataset not found"
+}
+
 function getWorkspaceCacheIdentity(
   userId: string,
   workspaceId?: string
@@ -5668,11 +5672,9 @@ export async function getDatasetDetails(
     : ""
 
   const dimensionBody = options?.dimensionFilter ? JSON.stringify(options.dimensionFilter) : ""
-  const cacheKey =
-    `dataset-details:${getWorkspaceCacheIdentity(
-      userId,
-      workspaceId
-    )}:${cleanDatasetId}:${queryString}:${dimensionBody}`
+  const workspaceKey = getWorkspaceCacheIdentity(userId, workspaceId)
+  const datasetKey = `dataset-details:${workspaceKey}:${cleanDatasetId}:`
+  const cacheKey = `${datasetKey}${queryString}:${dimensionBody}`
 
   if (options?.forceRefresh) {
     invalidateApiReadCache([cacheKey])
@@ -5693,10 +5695,12 @@ export async function getDatasetDetails(
         )
 
       if (!response.ok) {
-        await throwApiError(
-          response,
-          "Failed to load dataset"
-        )
+        const error = new ApiError(await readApiErrorMessage(response, "Failed to load dataset"), response.status)
+        if (isDatasetNotFound(error)) {
+          // The workspace's cached list may still link to a dataset that has been removed.
+          invalidateApiReadCache([`datasets:${workspaceKey}:`, datasetKey])
+        }
+        throw error
       }
 
       const result = await response.json()

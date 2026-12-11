@@ -34,7 +34,7 @@ import {
 import {
   AnalysisStatus,
 } from "@/features/ai/components/analysis-status"
-import { getDatasetAIAnalysis, getDatasetDetails, type AIAnalysis, type DatasetMetricRecommendations, type LinkedEntityTotals as EntityTotals } from "@/lib/api";
+import { ApiError, getDatasetAIAnalysis, getDatasetDetails, isDatasetNotFound, type AIAnalysis, type DatasetMetricRecommendations, type LinkedEntityTotals as EntityTotals } from "@/lib/api"
 import { CuratedMetricPicker, getRecommendedMetricKeys } from "@/features/datasets/components/curated-metric-picker"
 import { LinkedEntityTotals } from "@/features/datasets/components/linked-entity-totals"
 import { refreshDatasetMetrics, saveMetricSelectionWithRecovery } from "@/features/datasets/lib/metric-selection-save"
@@ -58,6 +58,11 @@ type DatasetCellValue =
 
 type DatasetRow =
   Record<string, DatasetCellValue>
+
+const unavailableDataset = {
+  message: "This dataset isn't available in your current workspace.",
+  retryable: false,
+}
 
 type PreviewColumn = {
   key: string
@@ -336,8 +341,8 @@ export default function DatasetDetailsPage() {
     useState(false)
   const [metricAnalysisRetryKey, setMetricAnalysisRetryKey] =
     useState(0)
-  const [errorMessage, setErrorMessage] =
-    useState("")
+  const [loadError, setLoadError] =
+    useState<{ message: string; retryable: boolean } | null>(null)
   const [datasetLoadRetryKey, setDatasetLoadRetryKey] =
     useState(0)
   const [previewTableWidth, setPreviewTableWidth] =
@@ -370,9 +375,7 @@ export default function DatasetDetailsPage() {
     if (!isSignedIn || !userId) {
       queueMicrotask(() => {
         setLoading(false)
-        setErrorMessage(
-          "Sign in to view this dataset."
-        )
+        setLoadError({ message: "Sign in to view this dataset.", retryable: false })
       })
       return
     }
@@ -394,7 +397,7 @@ export default function DatasetDetailsPage() {
       setMetricSelectionError("")
       setMetricSelectionNotice("")
       setMetricSelectionRetry(null)
-      setErrorMessage("")
+      setLoadError(null)
       setLoading(true)
 
       if (datasetId === null) {
@@ -402,8 +405,7 @@ export default function DatasetDetailsPage() {
           return
         }
 
-        setDataset(null)
-        setErrorMessage("Dataset not found.")
+        setLoadError(unavailableDataset)
         setLoading(false)
         return
       }
@@ -429,17 +431,15 @@ export default function DatasetDetailsPage() {
           data.metric_profile?.objective ??
           "general_business"
         )
-        setErrorMessage("")
       } catch (error) {
         if (!ignoreResult) {
-          console.error(error)
-          setDataset(null)
-          setErrorMessage(
-            getErrorMessage(
-              error,
-              "Could not load dataset."
-            )
-          )
+          // A stale link after sign-in is expected; a missing backing file is a separate error.
+          if (isDatasetNotFound(error) || (error instanceof ApiError && error.status === 403 && error.message === "Access denied")) {
+            setLoadError(unavailableDataset)
+          } else {
+            console.error(error)
+            setLoadError({ message: getErrorMessage(error, "Could not load dataset."), retryable: true })
+          }
         }
       } finally {
         if (!ignoreResult) {
@@ -671,24 +671,25 @@ export default function DatasetDetailsPage() {
         role="alert"
         className="flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"
       >
-        <span>
-          {errorMessage ||
-            "Dataset not found."}
-        </span>
-
-        {getDatasetRouteId(params.id) !== null && (
-          <button
-            type="button"
-            onClick={() =>
-              setDatasetLoadRetryKey(
-                currentKey => currentKey + 1
-              )
-            }
-            className="w-fit rounded-md border border-red-200 bg-white px-3 py-1 text-xs font-medium text-red-700 transition hover:bg-red-50"
+        <span>{loadError?.message ?? unavailableDataset.message}</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/datasets"
+            className="inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-white px-3 py-1 text-xs font-medium hover:bg-red-50"
           >
-            Retry dataset load
-          </button>
-        )}
+            <ArrowLeft size={14} aria-hidden="true" />
+            Back to Datasets
+          </Link>
+          {loadError?.retryable && (
+            <button
+              type="button"
+              onClick={() => setDatasetLoadRetryKey(currentKey => currentKey + 1)}
+              className="rounded-md border border-red-200 bg-white px-3 py-1 text-xs font-medium hover:bg-red-50"
+            >
+              Retry dataset load
+            </button>
+          )}
+        </div>
       </div>
     )
   }
@@ -717,7 +718,6 @@ export default function DatasetDetailsPage() {
     metric: string | undefined
   ) {
     setSelectedMetric(metric)
-    setErrorMessage("")
   }
 
   function handleMetricColumnToggle(
@@ -768,7 +768,6 @@ export default function DatasetDetailsPage() {
       setMetricSelectionError("")
       setMetricSelectionNotice("")
       setMetricSelectionRetry(null)
-      setErrorMessage("")
 
       const result = await saveMetricSelectionWithRecovery({
         datasetId, columns, objective,
