@@ -36,13 +36,17 @@ test("product analytics is opt-in, private by construction, and limited to the p
       window.events = [];
       function Fixture() {
         const [path, setPath] = useState(location.pathname);
+        const [drawerOpen, setDrawerOpen] = useState(false);
         function go(url) { history.pushState(null, "", url); setPath(location.pathname); }
         return <PathnameContext.Provider value={path}>
           <ProductUsage>
+            <button className="mobile-menu" onClick={() => setDrawerOpen(true)}>Open navigation</button>
+            <nav aria-label="Workspace navigation" className="fixture-drawer" data-open={drawerOpen}>
+              <ProductUsagePreferences onOpen={() => setDrawerOpen(false)} />
+            </nav>
             <button onClick={() => go("/decisions/413?name=private")}>Decision details</button>
             <button onClick={() => go("/share/report?token=private")}>Private share</button>
             <button onClick={() => trackProductAction("dataset_imported")}>Fake completed import</button>
-            <ProductUsagePreferences />
           </ProductUsage>
         </PathnameContext.Provider>;
       }
@@ -62,14 +66,38 @@ test("product analytics is opt-in, private by construction, and limited to the p
       }
       return url.pathname === "/fixture.js"
         ? route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
-        : route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
+        : route.fulfill({ contentType: "text/html", body: `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+            <style>
+              @media (max-width: 1279px) {
+                .fixture-drawer { position: fixed; inset: 0 auto 0 0; width: 16rem; z-index: 40; background: white; }
+                .fixture-drawer[data-open="false"] { display: none; }
+              }
+              @media (min-width: 1280px) { .mobile-menu { display: none; } }
+            </style><main id="root"></main><script src="/fixture.js"></script>` })
     })
     await page.goto(`${app}/datasets?workspace_id=private`)
-    const choice = page.getByRole("complementary", { name: "Usage analytics" })
-    await choice.getByRole("button", { name: "Decline analytics" }).click()
+    const prompt = page.getByRole("complementary", { name: "Usage analytics" })
+    const choice = page.getByRole("dialog", { name: "Usage analytics" })
+    const trigger = page.getByRole("button", { name: "Usage analytics", exact: true })
+    await prompt.waitFor()
+    await page.getByRole("button", { name: "Open navigation" }).click()
+    await trigger.click()
+    await choice.waitFor()
+    assert.equal(await choice.evaluate(element => element.matches(":modal")), true)
+    assert.equal(await page.locator(".fixture-drawer").getAttribute("data-open"), "false")
+    assert.equal(await prompt.count(), 0)
+    await page.keyboard.press("Escape")
+    await choice.waitFor({ state: "hidden" })
+    await prompt.getByRole("button", { name: "Decline analytics" }).click()
+    await page.setViewportSize({ width: 1440, height: 900 })
     await page.getByRole("button", { name: "Fake completed import" }).click()
     assert.deepEqual(await page.evaluate(() => window.events), [])
-    await page.getByRole("button", { name: "Usage analytics" }).click()
+    await trigger.press("Enter")
+    await choice.waitFor()
+    await choice.getByRole("button", { name: "Close", exact: true }).click()
+    await choice.waitFor({ state: "hidden" })
+    assert.equal(await trigger.evaluate(element => element === document.activeElement), true)
+    await trigger.click()
     await choice.getByRole("button", { name: "Allow analytics" }).click()
     await page.waitForFunction(() => window.events.length === 1)
     await page.getByRole("button", { name: "Fake completed import" }).click()
@@ -81,17 +109,17 @@ test("product analytics is opt-in, private by construction, and limited to the p
     ])
     assert.ok(events.every(event => event.browser_id === events[0].browser_id && event.session_id === events[0].session_id))
     for (const event of events) assert.deepEqual(Object.keys(event).sort(), ["browser_id", "engagement_ms", "event", "screen", "session_id"])
-    await page.getByRole("button", { name: "Usage analytics" }).click()
+    await trigger.click()
     await choice.getByRole("button", { name: "Decline analytics" }).click()
     await page.getByRole("button", { name: "Fake completed import" }).click()
     assert.equal(await page.evaluate(() => localStorage.getItem("decisionate.product-analytics.browser")), null)
     assert.equal(await page.evaluate(() => window.events.length), 3)
     await page.getByRole("button", { name: "Private share" }).click()
-    assert.equal(await page.getByRole("button", { name: "Usage analytics" }).count(), 0)
+    assert.equal(await trigger.count(), 0)
 
     await page.addInitScript(() => { window.usageAvailability = "disabled" })
     await page.goto(`${app}/datasets`)
-    await page.getByRole("button", { name: "Usage analytics" }).click()
+    await trigger.click()
     await choice.getByText("Usage analytics is not configured for this app.").waitFor()
     assert.equal(await choice.getByRole("button", { name: "Allow analytics" }).count(), 0)
     assert.deepEqual(await page.evaluate(() => window.events), [])

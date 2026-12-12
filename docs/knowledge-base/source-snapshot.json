@@ -1,8 +1,9 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-09",
-  "base_git_revision": "333abcfd2f3c3ea53cc35b6cb63f5fa4b59fd356",
+  "base_git_revision": "999e645c9b55fce7e6f15d6213f73101bf24fa8e",
   "referenced_sources_modified_in_worktree": [
+    "apps/web/app/dashboard/dashboard-shell.tsx",
     "apps/web/features/product-usage/product-usage.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
@@ -137,7 +138,7 @@
     "apps/web/app/dashboard/billing/page.tsx": "5ff4653e57b141fa0fbf090a539961efa8e02b1b5395ef60ad4929b40223d549",
     "apps/web/app/dashboard/business-impact/page.tsx": "657b0306e9fd9af1381e2ba2481f45aa3e54a68030affcd7f243c694e20a104e",
     "apps/web/app/dashboard/connections/page.tsx": "d8ace6686797c825b4e60b092dc8796c9bdc81c804c015d91f919f3c4ca11732",
-    "apps/web/app/dashboard/dashboard-shell.tsx": "1592714017f16c25ef618d064689698b62b6bbcf2a3200a37eb11cde4bb7bb55",
+    "apps/web/app/dashboard/dashboard-shell.tsx": "1b921fcf534f66c06d7cee9d0ab524db73b2cad60320f556403b6d5ecbe56644",
     "apps/web/app/dashboard/dashboards/page.tsx": "b41dec4acbb4048fc1a3a4a269d282ad2df2f0a7c42e9fc84db02dd247141fb2",
     "apps/web/app/dashboard/decisions/[id]/page.tsx": "40b837caffc34122fd8cc8c54048d2e17babce8775c86c581ed6fcc83456dce3",
     "apps/web/app/dashboard/decisions/new/page.tsx": "08736f0f9fb598a79ce848f6a67c6750c62f6e4305ced1979304c7bcbd34ac76",
@@ -220,7 +221,7 @@
     "apps/web/features/performance/types.ts": "b5d492e239c69721b5ea35644a710486bf753a108de6cb5f66d7a07fb9da92dc",
     "apps/web/features/platform-admin/user-email-mapping.tsx": "5a4257b670781dea9fab30e91c94980a9d56acee0501f0e8b81e98e8991ea0b3",
     "apps/web/features/platform-admin/user-email-repair.tsx": "0a4d3e0a76f511eccd9e2807d14f1b41a00489c646a0704ac6cfe820c93fc530",
-    "apps/web/features/product-usage/product-usage.tsx": "b6b803ac5b37bcf39951ff38a45c74af6cf83a931be843c939d254f75d197d19",
+    "apps/web/features/product-usage/product-usage.tsx": "228cf71c77297233d3b841aa0dce8046d0c1e6765f17dd1f4eff1128d0bd0fae",
     "apps/web/features/relationships/defaults.ts": "0b16071ab117aa0263a2f980ac7b0c5506b00f7b9e942a13971314067517a626",
     "apps/web/features/relationships/direction-options.ts": "6786125a035dc7bdb951c61c9c767fb76d71feb687f0078f2ea1169fd0fc1ef3",
     "apps/web/features/reports/analysis-jobs.ts": "2e5feeb8a65773aa5ff39314c946368fb261fa319b263ff8615b3e2a716ede72",

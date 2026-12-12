@@ -1140,7 +1140,7 @@ export function DashboardShell({
               )}
             </div>
           </div>
-          <ProductUsagePreferences />
+          <ProductUsagePreferences onOpen={() => setMobileNavOpen(false)} />
         </div>
       </aside>
 

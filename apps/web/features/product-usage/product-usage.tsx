@@ -1,8 +1,9 @@
 "use client"
 
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { usePathname } from "next/navigation"
 import { useUser } from "@clerk/nextjs"
+import { X } from "lucide-react"
 import { useDecisionateText } from "@/app/use-decisionate-language"
 import { useHostedPortal } from "@/features/hosted-subdomains/provider"
 import { correlationRequest } from "@/lib/api"
@@ -53,10 +54,10 @@ function analyticsBrowserId() {
   } catch { return null }
 }
 
-export function ProductUsagePreferences() {
+export function ProductUsagePreferences({ onOpen }: { onOpen?: () => void }) {
   const open = useContext(Preferences)
   const { t } = useDecisionateText()
-  return open && <button type="button" onClick={open} className="mt-3 block text-xs text-gray-600 underline underline-offset-4 hover:text-gray-900">
+  return open && <button type="button" aria-haspopup="dialog" onClick={() => { onOpen?.(); open() }} className="mt-3 block text-xs text-gray-600 underline underline-offset-4 hover:text-gray-900">
     {t("Usage analytics")}
   </button>
 }
@@ -71,6 +72,8 @@ export function ProductUsage({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<{ user: string; attempt: number; availability: Availability }>()
   const [attempt, setAttempt] = useState(0)
   const [editing, setEditing] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const dialogTitle = useId()
   const { t } = useDecisionateText()
   const currentView = useRef<string | null>(null)
   const session = useRef({ browserId: "", id: 0, lastEvent: 0 })
@@ -78,6 +81,12 @@ export function ProductUsage({ children }: { children: ReactNode }) {
   const primaryUser = primaryOrigin && !process.env.NEXT_PUBLIC_PORTAL_ID && !portal && !authPortal ? userId : undefined
   const availability = status?.user === primaryUser && status?.attempt === attempt ? status.availability : "checking"
   const enabled = Boolean(primaryUser && availability === "enabled")
+  const canOpen = Boolean(primaryUser && screen)
+  const showDialog = canOpen && editing
+
+  useEffect(() => {
+    if (showDialog && dialog.current && !dialog.current.open) dialog.current.showModal()
+  }, [showDialog])
 
   useEffect(() => {
     if (!primaryUser) return
@@ -144,20 +153,16 @@ export function ProductUsage({ children }: { children: ReactNode }) {
       if (next === "denied") localStorage.removeItem(browserKey)
       window.dispatchEvent(new Event(preferenceChanged))
     } catch { /* Storage is unavailable, so no events can be sent. */ }
-    setEditing(false)
+    dialog.current?.close()
   }
 
-  const canOpen = Boolean(primaryUser && screen)
-  const showPrompt = canOpen && (editing || (enabled && !choice))
+  const showPrompt = canOpen && !editing && enabled && !choice
   const availabilityMessage = availability === "checking" ? "Checking usage analytics..."
     : availability === "not_configured" ? "Usage analytics is not configured for this app."
       : "Could not check usage analytics. Please try again."
   const choiceButton = "min-h-10 rounded-md border border-gray-300 px-3 text-sm font-semibold hover:bg-gray-50"
 
-  return <Preferences.Provider value={canOpen ? () => setEditing(true) : null}>
-    {children}
-    {showPrompt && <aside aria-label={t("Usage analytics")} className="dashboard-print-hidden fixed inset-x-3 bottom-3 z-50 max-w-sm rounded-lg border border-gray-200 bg-white p-4 text-gray-900 shadow-lg sm:left-auto sm:right-5 sm:bottom-5">
-      <h2 className="text-sm font-semibold">{t("Usage analytics")}</h2>
+  const controls = <>
       {enabled ? <p className="mt-1 text-sm text-gray-700">{t("Allow Decisionate to share which tools you use with Google Analytics? We do not share your business records or account details.")}{" "}
         <a href={`${DECISIONATE_MARKETING_ORIGIN}/privacy`} className="text-blue-700 underline">{t("Privacy")}</a>
       </p> : <p role="status" className="mt-1 text-sm text-gray-700">{t(availabilityMessage)}</p>}
@@ -165,8 +170,25 @@ export function ProductUsage({ children }: { children: ReactNode }) {
         {(enabled || choice === "allowed") && <button type="button" className={choiceButton} onClick={() => choose("denied")}>{t("Decline analytics")}</button>}
         {enabled ? <button type="button" className={choiceButton} onClick={() => choose("allowed")}>{t("Allow analytics")}</button>
           : availability !== "checking" && <button type="button" className={choiceButton} onClick={() => setAttempt(current => current + 1)}>{t("Check again")}</button>}
-        {editing && (!enabled || choice) && <button type="button" className="min-h-10 px-2 text-sm underline" onClick={() => setEditing(false)}>{t(enabled ? "Cancel" : "Close")}</button>}
       </div>
+  </>
+
+  return <Preferences.Provider value={canOpen ? () => setEditing(true) : null}>
+    {children}
+    {showPrompt && <aside aria-label={t("Usage analytics")} className="dashboard-print-hidden fixed inset-x-3 bottom-3 z-20 max-w-sm rounded-lg border border-gray-200 bg-white p-4 text-gray-900 shadow-lg sm:left-auto sm:right-5 sm:bottom-5">
+      <h2 className="text-sm font-semibold">{t("Usage analytics")}</h2>
+      {controls}
     </aside>}
+    {showDialog && <dialog ref={dialog} aria-labelledby={dialogTitle} onClose={() => setEditing(false)}
+      className="dashboard-print-hidden fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border border-gray-200 bg-white p-5 text-gray-900 shadow-xl backdrop:bg-black/40">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 id={dialogTitle} className="text-base font-semibold">{t("Usage analytics")}</h2>
+        <button type="button" aria-label={t("Close")} title={t("Close")} onClick={() => dialog.current?.close()}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-gray-200 hover:bg-gray-50">
+          <X aria-hidden="true" size={16} />
+        </button>
+      </div>
+      {controls}
+    </dialog>}
   </Preferences.Provider>
 }
