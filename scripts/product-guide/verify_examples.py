@@ -6,10 +6,12 @@ import unittest
 from datetime import timedelta
 from io import BytesIO
 from types import SimpleNamespace
+from unittest.mock import Mock, patch
 from zipfile import ZipFile
 
 import pandas as pd
 from pptx import Presentation
+from pptx.enum.shapes import MSO_SHAPE_TYPE
 
 from app.modules.budget_planner.schemas import BudgetDefinition
 from app.modules.budget_planner.service import build_plan
@@ -21,12 +23,13 @@ from app.modules.performance.growth_schemas import definition_adapter
 from app.modules.performance.growth_service import calculate_growth
 from app.modules.performance.service import calculate
 from app.modules.reports.impact import evaluate_impact
+from app.modules.reports.impact_timing import decision_timing
 from app.modules.reports.schemas import ReportDefinition
 from app.modules.reports.service import build_report
 from app.modules.reports.weekly_targets import assess_weekly_targets
 
-from build import ASSETS, MANIFEST, ROOT, SAMPLES_URL
-from content import GUIDES
+from build import ASSETS, MANIFEST, ROOT, SAMPLES_URL, SCREENS
+from content import GUIDES, WORKFLOW_SCREENS
 from practice_data import CHANGE_DATE, HISTORY_END, HISTORY_START, MONDAY_ANCHOR
 
 
@@ -48,6 +51,30 @@ SOURCE = {"dataset_id": 1, "date_column": "date"}
 
 
 class PracticeExamplesTest(unittest.TestCase):
+    def test_all_seven_decks_embed_the_captured_workflows(self):
+        guides = json.loads(MANIFEST.read_text())["guides"]
+        self.assertEqual(len(guides), len(GUIDES))
+        all_exercises = {title for guide in GUIDES.values() for title, *_ in guide["slides"]}
+        self.assertTrue(set(WORKFLOW_SCREENS) <= all_exercises)
+        for guide in guides:
+            with self.subTest(guide=guide["id"]):
+                chapters = GUIDES.values() if guide["id"] == "start-here" else (GUIDES[guide["id"]],)
+                expected = {
+                    caption: (SCREENS / f"{filename}.png").read_bytes()
+                    for chapter in chapters for title, *_ in chapter["slides"]
+                    for filename, caption in WORKFLOW_SCREENS.get(title, [])
+                }
+                self.assertTrue(expected)
+                deck = Presentation(ASSETS / guide["slides"])
+                self.assertEqual(len(deck.slides), guide["slideCount"])
+                for slide in deck.slides:
+                    texts = {shape.text for shape in slide.shapes if shape.has_text_frame}
+                    for caption in texts & expected.keys():
+                        self.assertIn("App screen capture from a local practice workspace. Sample data only.", texts)
+                        self.assertIn(expected.pop(caption), [shape.image.blob for shape in slide.shapes
+                                                              if shape.shape_type == MSO_SHAPE_TYPE.PICTURE])
+                self.assertFalse(expected, expected.keys())
+
     def test_guide_setup_slides_match_the_sample_catalog(self):
         guides = json.loads(MANIFEST.read_text())["guides"]
 
@@ -106,7 +133,7 @@ class PracticeExamplesTest(unittest.TestCase):
                 "Start date to 2026-01-01", "End date to 2026-11-29",
             )),
             ("storefront", "Read and share the shop comparison", (
-                "In the controls above the chart", "under Group by select Weekly", "under Aggregate select Sum",
+                "In the controls above the chart", "under Group by select Weekly", "Aggregate shows sum",
                 "Under Scale, select Actual", "click Share link", "Under Recipients", "click Send email",
             )),
             ("customers", "Align sales on a dashboard by month", (
@@ -314,6 +341,43 @@ class PracticeExamplesTest(unittest.TestCase):
         with ZipFile(ASSETS / "decisionate-storefront-samples.zip") as archive:
             for name in files:
                 self.assertEqual((ASSETS / name).read_bytes(), archive.read(name))
+
+    def test_staffing_guide_has_saved_pre_change_timing_and_a_distinct_control(self):
+        files = ("north-shop-staff-hours.csv", "north-shop-staffing-orders.csv", "lightspeed-r-lake-orders.csv")
+        keys = [
+            dict(dataset_id=i, metric_key=metric)
+            for i, metric in enumerate(("staff_hours_quantity", "orders", "orders"), 1)
+        ]
+        refs = [dict(key, date_column="date", aggregation="sum") for key in keys]
+        frames = {i: uploaded("storefront", name, i) for i, name in enumerate(files, 1)}
+        defaults = dict(name="Shop staffing check", business_question="Do more staff hours come before more orders?",
+                        grain="weekly", include_ai_analysis=False)
+        definition = ReportDefinition(
+            **defaults, metrics=refs[:2], date_range=dict(start=HISTORY_START, end=CHANGE_DATE - timedelta(days=1)),
+            lag=dict(enabled=True, maximum=4),
+            pair_directions=[dict(metric_a=keys[0], metric_b=keys[1], direction="a_leads_b")],
+        ).model_dump(mode="json")
+        report = build_report({i: frames[i] for i in (1, 2)}, definition)
+        finding, = report["findings"]
+        self.assertEqual(finding["timing_validation"]["status"], "supported", finding)
+        self.assertEqual(finding["lag"], 1)
+
+        # Resolve timing from the saved report, as a decision created from its preview would.
+        decision = SimpleNamespace(recommendation_context=json.dumps(dict(evidence_kind="business_report", report_id="practice")))
+        db = Mock()
+        db.get.return_value = SimpleNamespace(id="practice", workspace_id="practice", snapshot=json.dumps(report))
+        with patch("app.modules.reports.impact_timing.authorize_datasets"):
+            timing = decision_timing(db, decision, keys[1], "owner", "practice")
+        self.assertEqual(timing["status"], "supported", timing)
+        assessment = ReportDefinition(
+            **defaults, metrics=refs[1:], date_range=dict(start=HISTORY_START, end=HISTORY_END), include_relationships=False,
+            impact=dict(decision_id=1, change="Add staff at North Shop", change_date=CHANGE_DATE,
+                        outcome=keys[1], comparison=keys[2], comparison_reason="Lake Shop kept the same staffing policy.",
+                        comparison_unaffected=True, other_changes="none_known", timing_evidence=timing),
+        ).model_dump(mode="json")
+        result = build_report({i: frames[i] for i in (2, 3)}, assessment)["impact_analysis"]
+        self.assertEqual(result["status"], "estimated", result)
+        self.assertEqual(result["estimate"]["verdict"], "helped", result)
 
     def test_weekly_and_local_metrics_are_available(self):
         for pack, name, expected in [

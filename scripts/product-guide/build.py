@@ -17,13 +17,13 @@ from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.util import Inches, Pt
 
-from content import GUIDES, SOURCE_FILES
+from content import GUIDES, SOURCE_FILES, WORKFLOW_SCREENS
 from practice_data import MONDAY_ANCHOR, samples
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v4"
-GUIDE_REVISION = 7
-GUIDE_REVISIONS = {"planning": 12, "start-here": 14, "commerce": 8, "storefront": 9, "finance": 8, "source-formats": 8}
+GUIDE_REVISION = 15
+SCREENS = Path(__file__).with_name("screens")
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
 SAMPLES_URL = "https://app.decisionate.ca/datasets#sample-datasets"
@@ -199,10 +199,23 @@ def exercise(deck, logo, page, section, title, navigation, steps, takeaway):
         rectangle(slide, .66, y + .015, .39, .32, CHIP)
         label(slide, f"{i + 1:02}", .72, y + .07, .30, .23, size=11, tone=BLUE_TEXT, bold=True)
         label(slide, heading, 1.2, y, 11.46, .30, size=17, bold=True)
-        label(slide, desc, 1.2, y + .32, 11.36, .52, size=15, tone=BLUE_TEXT if i == 0 else MUTED)
+        label(slide, desc, 1.2, y + .30, 11.36, .59, size=14, tone=BLUE_TEXT if i == 0 else MUTED)
     rectangle(slide, .66, 6.28, 12.0, .55, WASH)
     rectangle(slide, .66, 6.28, .045, .55, "14B8A6")
     label(slide, takeaway, .83, 6.37, 11.58, .42, size=14, tone=TEAL, bold=True)
+
+
+def workflow_screen(deck, logo, section, name, title):
+    slide = slide_base(deck, logo, len(deck.slides) + 1, section)
+    label(slide, title, .66, 1.04, 12, .46, size=26, bold=True)
+    path = SCREENS / f"{name}.png"
+    with Image.open(path) as screenshot:
+        width, height = screenshot.size
+    scale = min(12 / width, 5.10 / height)
+    slide.shapes.add_picture(str(path), Inches((13.333 - width * scale) / 2),
+                             Inches(1.63), width=Inches(width * scale))
+    label(slide, "App screen capture from a local practice workspace. Sample data only.",
+          .66, 6.78, 12, .23, size=11, tone=MUTED)
 
 
 def source_index(deck, logo, catalog):
@@ -236,11 +249,15 @@ def make_deck(case, guide, logo, catalog):
     for chapter in chapters:
         if "sample_setup" in chapter:
             sample_setup(deck, logo, chapter)
+            if case != "start-here":
+                workflow_screen(deck, logo, chapter["title"], f"sample-{case}", "Add the files for your exercise")
         for title, navigation, steps, takeaway in chapter["slides"]:
             exercise(deck, logo, len(deck.slides) + 1, chapter["title"], title, navigation, steps, takeaway)
+            for filename, caption in WORKFLOW_SCREENS.get(title, []):
+                workflow_screen(deck, logo, chapter["title"], filename, caption)
     if case in {"start-here", "source-formats"}:
         source_index(deck, logo, catalog)
-    filename = f"decisionate-{case}-r{GUIDE_REVISIONS.get(case, GUIDE_REVISION)}.pptx"
+    filename = f"decisionate-{case}-r{GUIDE_REVISION}.pptx"
     deck.save(ASSETS / filename)
     return filename, len(deck.slides)
 

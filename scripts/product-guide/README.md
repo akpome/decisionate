@@ -19,13 +19,28 @@ exercises produce supported outputs:
 PYTHONPATH=apps/api python -B scripts/product-guide/verify_examples.py
 ```
 
-For a guide-only release, update the exercise content and set a new revision in
-`GUIDE_REVISIONS` for the changed chapter and the complete `start-here` guide, then
-run `python -B scripts/product-guide/build.py --guides-only`. This updates the
-guide files and manifest without rewriting the practice datasets. For a data
-release, update `VERSION` and run the full build. Old asset URLs can be kept for
-previously shared references. The workbook, deck and Parquet container metadata
-may vary between builds.
+For a guide release, update `content.py` against the current app. The screenshot
+runner mounts the current React screens and production styles in Chromium.
+It intercepts all requests, uses fictional workspace fixtures, and runs the
+real analysis services on the sample files for the results it captures.
+It does not sign in to a live account, authorize a connector or send email.
+
+```sh
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome \
+  node scripts/product-guide/capture.mjs
+```
+
+Install web dependencies and the API and guide Python dependencies first.
+Set `GUIDE_PYTHON` if the interpreter is not at `apps/api/.venv/bin/python`.
+Pass group names (for example `weekly forecast`) to recapture just those
+workflows. Review each image, especially scrolled sections, before embedding it.
+Screens show the practice date; rolling sample names change when imported.
+
+Set a new `GUIDE_REVISION` and run
+`python -B scripts/product-guide/build.py --guides-only` to publish the reviewed
+decks and manifest without rewriting the datasets. For changes to sample files,
+run the full build. Preserve old asset URLs for previously shared references.
+Workbook, deck and Parquet container metadata can vary between builds.
 
 The rolling examples move only their date fields by whole UTC weeks on
 import. The imported name includes the week-ending date so a fresh

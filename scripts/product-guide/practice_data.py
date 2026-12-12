@@ -66,6 +66,21 @@ def commerce():
     return shopify, woo, search, traffic, meta, google, assigned
 
 
+def staffing_study(comparison):
+    """A known one-week response, with Lake Shop unaffected by the change."""
+    rng = Random(967)
+    staffing, north = [], []
+    prior_hours = hours = 18
+    for row in comparison:
+        day = row["date"]
+        if day.weekday() == 0:
+            prior_hours, hours = hours, rng.randint(12, 24) + 12 * (day >= CHANGE_DATE)
+        staffing.append(dict(date=day, staff_hours_quantity=hours))
+        orders = round(10 + .90 * row["orders"] + .82 * (prior_hours - 18) + rng.gauss(0, .8))
+        north.append(dict(date=day, orders=orders))
+    return staffing, north
+
+
 def service():
     rng = Random(109)
     funnel, purchases, physical, online = [], [], [], []
@@ -150,6 +165,7 @@ def repair_shop_overtime():
 
 def samples():
     sales, local, staffed, comparison = store()
+    hours, staffing_orders = staffing_study(comparison)
     shopify, woo, search, traffic, meta, google, assigned = commerce()
     funnel, purchases, physical, online = service()
     profit, receipts, bills, cash, stripe = finance()
@@ -175,6 +191,8 @@ def samples():
             "google-business-profile.csv": local,
             "lightspeed-r-lake-orders.csv": comparison,
             "lightspeed-x-north-orders.csv": staffed,
+            "north-shop-staff-hours.csv": hours,
+            "north-shop-staffing-orders.csv": staffing_orders,
         },
         "commerce": {
             "shopify-daily.csv": shopify,

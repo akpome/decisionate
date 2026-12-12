@@ -1,0 +1,608 @@
+// Capture real workspace components with isolated practice fixtures. No network
+// traffic leaves the browser: no Clerk accounts, connector calls or email sends.
+import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
+import { mkdir, readFile } from "node:fs/promises"
+import { createRequire } from "node:module"
+import { resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+
+const web = fileURLToPath(new URL("../../apps/web/", import.meta.url))
+const require = createRequire(web + "package.json")
+const { build } = require("esbuild")
+const { chromium } = require("playwright-core")
+const postcss = require("postcss")
+const tailwind = require("@tailwindcss/postcss")
+const { parse } = require("papaparse")
+const origin = "https://practice.test"
+const output = fileURLToPath(new URL("./screens/", import.meta.url))
+const apiRoot = fileURLToPath(new URL("../../apps/api/", import.meta.url))
+const python = process.env.GUIDE_PYTHON || apiRoot + ".venv/bin/python"
+const library = require(web + "features/support/practice-library.generated.json")
+const registry = require("../../docs/knowledge-base/connector-catalog.json")
+const owner = { owner_user_id: "practice-owner", organization_name: "Decisionate Practice", role: "owner" }
+const windowDates = { start: "2026-11-23", end: "2026-11-29" }
+const dates = { start: "2024-01-01", end: windowDates.end }
+const files = [
+  ["square-store-daily.csv", "date", ["orders", "net_sales"], ["branch"]],
+  ["search-console-daily.csv", "date", ["clicks"], []],
+  ["google-analytics-daily.csv", "date", ["sessions"], []],
+  ["sales-by-channel.csv", "date", ["net_sales", "spend"], ["channel"]],
+  ["quickbooks-product-margin.csv", "date", ["net_sales", "inventory_cost", "fulfillment_cost"], ["product"]],
+  ["square-customer-purchases.csv", "date", ["net_sales"], ["customer_id", "order_id"]],
+  ["hubspot-enquiry-cohorts.csv", "date", ["enquiry_leads", "quoted_leads", "closed_orders"], ["lead_source"]],
+  ["xero-cash-schedule.csv", "expected_payment_date", ["expected_revenue", "expected_expenses"], []],
+  ["square-product-lines.csv", "date", ["quantity", "net_sales"], ["sku", "product_name", "currency"]],
+  ["shopify-product-lines.csv", "date", ["quantity", "net_sales"], ["sku", "product_name", "currency"]],
+  ["weekly-shop-targets-2026-11-29.csv", "date", ["orders", "net_sales"], []],
+  ["service-budget-allocation-weekly-2026-11-29.csv", "date", ["service_orders", "workshop_spend", "partner_spend"], []],
+  ["repair-shop-overtime-weekly-2026-11-29.csv", "date", ["service_orders", "overtime_spend"], []],
+  ["service-tickets.csv", "date", ["tickets_quantity"], ["team"]],
+  ["north-shop-door-counts.csv", "date", ["store_visits"], []],
+  ["lightspeed-x-north-orders.csv", "date", ["orders"], []],
+  ["north-shop-staff-hours.csv", "date", ["staff_hours_quantity"], []],
+  ["north-shop-staffing-orders.csv", "date", ["orders"], []],
+  ["lightspeed-r-lake-orders.csv", "date", ["orders"], []],
+  ["shopify-daily.csv", "date", ["orders", "net_sales"], []],
+]
+const packs = new Map(library.guides.flatMap(guide => (guide.files ?? []).map(file => [file, guide.id])))
+const sampleFilename = filename => filename.replace(/-2026-11-29(?=\.csv$)/, "")
+const records = new Map(await Promise.all(files.map(async ([filename, date], index) => {
+  const raw = await readFile(web + "public" + library.assetBase + sampleFilename(filename), "utf8")
+  const { data, meta } = parse(raw, { header: true, skipEmptyLines: true })
+  const observed = data.map(row => row[date]).sort()
+  assert.ok(observed[0] && observed.at(-1), filename)
+  return [index + 1, { data, columns: meta.fields, range: { start: observed[0], end: observed.at(-1) } }]
+})))
+const metric = (metric_key, dataset_id) => ({
+  dataset_id, metric_key, label: metric_key.replaceAll("_", " "), aggregation: "sum",
+  unit: /sales|spend|cost|revenue|expenses/.test(metric_key) ? "currency" : "count",
+  currency: /sales|spend|cost|revenue|expenses/.test(metric_key) ? "CAD" : null,
+})
+const catalog = files.map(([dataset_label, date, columns, dimensions], index) => ({
+  dataset_id: index + 1, dataset_label, connector: "csv",
+  date_columns: [date], default_date_column: date, availability: { [date]: records.get(index + 1).range },
+  numeric_columns: columns, dimension_columns: dimensions, columns: records.get(index + 1).columns,
+  metrics: columns.map(column => metric(column, index + 1)),
+}))
+const datasets = catalog.map(item => ({
+  id: item.dataset_id, file_name: item.dataset_label, source_type: "csv", row_count: records.get(item.dataset_id).data.length,
+  column_count: item.columns.length, columns: item.columns, numeric_columns: item.numeric_columns,
+  created_at: "2026-11-29T00:00:00Z",
+}))
+const squareRows = records.get(1).data.map(row => ({ ...row, orders: Number(row.orders), net_sales: Number(row.net_sales) }))
+function calculate(kind, definition, datasetsForRun) {
+  return JSON.parse(execFileSync(python, ["-B", fileURLToPath(new URL("capture_result.py", import.meta.url))], {
+    input: JSON.stringify({ definition, kind, datasets: datasetsForRun }), env: { ...process.env, PYTHONPATH: apiRoot },
+    maxBuffer: 12 * 1024 * 1024, timeout: 60_000,
+  }))
+}
+const forecast = process.argv.length === 2 || process.argv.includes("forecast")
+  ? calculate("forecast", {}, [{ id: 13, file: "repair-shop-overtime-weekly.csv", pack: null }])
+  : null
+const stubs = {
+  "@clerk/nextjs": `
+    const user = { id: "practice-owner", fullName: "Practice Owner", primaryEmailAddress: { emailAddress: "practice@example.test" } }
+    export const useAuth = () => ({ isLoaded: true, isSignedIn: true, userId: user.id })
+    export const useUser = () => ({ isLoaded: true, isSignedIn: true, user })
+    export const useClerk = () => ({})
+    export const UserButton = () => null
+  `,
+  "next/dynamic": `
+    import { lazy, Suspense } from "react"
+    export default function dynamic(load) {
+      const View = lazy(async () => {
+        const module = await load()
+        return { default: module.default ?? module }
+      })
+      return function DynamicView(props) { return <Suspense fallback={null}><View {...props} /></Suspense> }
+    }
+  `,
+  "next/link": "export default function Link(props) { return <a {...props} /> }",
+  "next/image": "export default function Image(props) { return <img {...props} /> }",
+  "next/navigation": `
+    const router = { push: path => location.assign(path), replace: path => history.replaceState(null, "", path) }
+    export const useRouter = () => router
+    export const usePathname = () => location.pathname
+    export const useSearchParams = () => new URLSearchParams(location.search)
+    export const useParams = () => ({ id: location.pathname.split("/").at(-1) })
+  `,
+}
+const bundle = await build({
+  bundle: true, write: false, outdir: output, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
+  define: { "process.env": JSON.stringify({ NEXT_PUBLIC_API_URL: origin + "/fixture-api" }) },
+  stdin: { resolveDir: web, loader: "tsx", contents: `
+    import { createRoot } from "react-dom/client"
+    import { ReportWorkspace } from "./features/reports/report-workspace"
+    import { PerformanceWorkspace } from "./features/performance/performance-workspace"
+    import { ForecastNextStep } from "./features/dashboard/components/forecast-next-step"
+    import { BudgetPlanner } from "./features/budget-planner/budget-planner"
+    import { WeeklyEmailSettings } from "./features/alerts/weekly-email-settings"
+    import { SampleDatasets } from "./features/datasets/components/sample-datasets"
+    import Relationships from "./app/dashboard/relationships/page"
+    import EntityMatching from "./app/dashboard/entity-matching/page"
+    import Connections from "./app/dashboard/connections/page"
+    import Dashboards from "./app/dashboard/dashboards/page"
+    import Dashboard from "./app/dashboard/page"
+    import Forecasts from "./app/dashboard/forecasts/page"
+    import Decisions from "./app/dashboard/decisions/page"
+    import Help from "./app/dashboard/help/page"
+    const props = { userId: "practice-owner", canManage: true, canSave: true, canDecide: true, canEditDecisions: true }
+    const path = location.pathname
+    const forecast = ${JSON.stringify(forecast)}
+    const standalone = {
+      "/datasets": <SampleDatasets datasets={[]} canAdd onAdd={() => {}} />,
+      "/dashboards": <Dashboards />,
+      "/dashboard": <Dashboard />,
+      "/relationships": <Relationships />,
+      "/entity-matching": <EntityMatching />,
+      "/connections": <Connections />,
+      "/decisions": <Decisions />,
+      "/help": <Help />,
+      "/forecasts": <Forecasts />,
+      "/forecast-next-step": forecast && <ForecastNextStep {...props} data={forecast} grouping="weekly" aggregation="sum" useWeeklyTotals={()=>{}} />,
+      "/budget-planner": <BudgetPlanner {...props} />,
+      "/weekly-reports": <ReportWorkspace {...props} weekly />,
+      "/alerts": <WeeklyEmailSettings {...props} />,
+      "/business-analysis": <ReportWorkspace {...props} />,
+      "/business-analysis/impact": <ReportWorkspace {...props} impactPage />,
+    }
+    const kinds = { returns: "return", profitability: "profit", "cash-flow": "cashflow", "product-sales": "product_sales", retention: "retention", conversion: "conversion" }
+    createRoot(document.querySelector("#root")).render(standalone[path] ??
+      <PerformanceWorkspace {...props} kind={kinds[path.split("/").at(-1)]} />)
+  ` },
+  plugins: [{ name: "guide-fixtures", setup(builder) {
+    builder.onResolve({ filter: /.*/ }, args => Object.hasOwn(stubs, args.path) ? { path: args.path, namespace: "fixture" } : null)
+    builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ contents: stubs[args.path], loader: "tsx", resolveDir: web }))
+  } }],
+})
+const script = bundle.outputFiles.find(file => file.path.endsWith(".js"))
+const bundleCss = bundle.outputFiles.find(file => file.path.endsWith(".css"))
+const cssFile = web + "app/globals.css"
+const css = (await postcss([tailwind({ base: web })]).process(await readFile(cssFile, "utf8"), { from: cssFile })).css
+const chrome = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
+await mkdir(output, { recursive: true })
+const page = await chrome.newPage({ viewport: { width: 1200, height: 680 }, colorScheme: "light" })
+const pageErrors = []
+const jobResults = new Map()
+const reference = (dataset_id, metric_key) => ({ dataset_id, metric_key, date_column: "date", aggregation: "sum" })
+const reviewDecision = { id: 7, title: "Add staff at North Shop", action: "Add staff at North Shop", status: "planned", recommendation_context: "{}" }
+const outcome = reference(18, "orders")
+const readiness = { status: "ready", reason: "Review the date, comparison and matching records before assessing impact." }
+page.on("pageerror", error => pageErrors.push(error.message))
+page.setDefaultTimeout(5500)
+await page.clock.setFixedTime(new Date("2026-11-30T12:00:00Z"))
+await page.route("**/*", async route => {
+  const url = new URL(route.request().url())
+  if (url.origin !== origin) return route.abort()
+  const path = url.pathname
+  if (path === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: script.text })
+  if (path === "/fixture.css") return route.fulfill({ contentType: "text/css", body: css + (bundleCss?.text ?? "") })
+  if (!path.startsWith("/fixture-api/")) {
+    if (/\.(?:png|svg|webp)$/.test(path)) return route.fulfill({ path: resolve(web + "public", "." + path) }).catch(() => route.fulfill({ status: 404 }))
+    return route.fulfill({ contentType: "text/html", body: '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/fixture.css"><main id="root" class="p-6"></main><script src="/fixture.js"></script>' })
+  }
+  const api = path.slice("/fixture-api".length)
+  const json = value => route.fulfill({ json: value })
+  if (api === "/organizations/workspaces") return json([owner])
+  if (api === "/organizations/me") return json(owner)
+  if (api === "/organizations/preferences/dashboard") return json({ selected_dashboard: "general-business" })
+  if (api === "/organizations/preferences/dataset") return json({
+    selected_dataset_id: 1, dashboard_preferences: { 1: { startDate: dates.start, endDate: dates.end } },
+  })
+  if (api === "/datasets/join/cache") return json(null)
+  if (api === "/datasets/1/share/status") return json({ enabled: false })
+  if (api.endsWith("/share-emails/links")) return json({ items: [], next_offset: null })
+  if (api === "/datasets/1/anomalies") return json({ metrics: [] })
+  if (api === "/datasets/1/details") return json({
+    ...datasets[0], row_count: squareRows.length, preview: squareRows.slice(0, 8), all_rows: squareRows, date_columns: ["date"],
+    metrics: ["orders", "net_sales"].map(column => ({ column, total: squareRows.reduce((sum, row) => sum + row[column], 0) })),
+  })
+  if (api === "/datasets/1/dashboard-groups") {
+    const query = route.request().postDataJSON()
+    const series = query.filter.values.map(value => {
+      const totals = new Map()
+      for (const row of squareRows) {
+        if (row.branch !== value || row.date < query.start_date || row.date > query.end_date) continue
+        const date = new Date(row.date)
+        date.setUTCDate(date.getUTCDate() - (date.getUTCDay() + 6) % 7)
+        const period = query.aggregation === "weekly" ? date.toISOString().slice(0, 10) : row.date
+        totals.set(period, (totals.get(period) ?? 0) + row[query.metric])
+      }
+      return { value, points: [...totals].map(([period, amount]) => ({ period, amount })) }
+    })
+    return json({ series, has_summarized_data: false, metric_aggregation: "sum", dimension_label: "Branch" })
+  }
+  if (api === "/datasets/") return json(datasets)
+  if (api === "/datasets/sources") return json({ sources: registry.sources.map(source => ({
+    ...source, status: source.declared_status, environment_configured: true,
+  })) })
+  if (api === "/datasets/join/metadata") return json({
+    datasets: url.searchParams.getAll("dataset_ids").map(Number).map(id => ({ ...catalog[id - 1], file_name: catalog[id - 1].dataset_label })),
+  })
+  if (api === "/datasets/entity-matching/metadata") return json({
+    datasets: url.searchParams.getAll("dataset_ids").map(Number).map(id => ({
+      ...catalog[id - 1], default_key_columns: catalog[id - 1].columns.includes("sku") ? ["sku"] : [],
+      default_metric_columns: catalog[id - 1].numeric_columns,
+    })),
+  })
+  if (api.startsWith("/alerts/weekly-report")) {
+    if (api.endsWith("delivery-config")) return json({ email_delivery_configured: true, scheduler_configured: true })
+    if (api.endsWith("delivery-history")) return json([])
+    return json({ enabled: true, delivery_day: "monday", recipient_emails: [], weekly_settings_configured: true,
+      metric_focus: ["orders", "net_sales"], relationship_focus: [] })
+  }
+  if (api === "/billing/access") return json({ access_allowed: true, plan: "professional" })
+  if (api.endsWith("/business-reports/weekly-settings")) return json({
+    enabled: false, reporting_timezone: "UTC", window: windowDates, history_window: dates,
+  })
+  if (api.endsWith("/business-reports/review-decisions")) return json({ decisions: [{ ...reviewDecision, readiness }], next_offset: null })
+  if (api.endsWith("/business-reports/review-decisions/7")) {
+    return json({
+      decision: reviewDecision, decision_revision: "practice", outcome, readiness, available_through: windowDates.end,
+      decision_period: { start: dates.start, end: "2026-03-01" }, outcome_date_column: "date", decision_grain: "weekly",
+      timing_evidence: {
+        status: "supported", message: "The same timing stood out in changes across two separate historical periods.",
+        lag: 1, grain: "weekly", driver_label: "north-shop-staff-hours.csv / staff hours quantity",
+        driver: { dataset_id: 17, metric_key: "staff_hours_quantity" }, outcome, history_window: { start: dates.start, end: "2026-03-01" },
+        outcome_date_column: "date", outcome_aggregation: "sum", reporting_timezone: "UTC", choices: [],
+      },
+    })
+  }
+  if (api.endsWith("/catalog")) {
+    const id = Number(url.searchParams.get("dataset_id"))
+    const search = url.searchParams.get("search")?.toLowerCase() || ""
+    return json({ datasets: catalog.filter(item => id ? item.dataset_id === id : item.dataset_label.toLowerCase().includes(search)), next_offset: null })
+  }
+  const [, datasetId, subresource] = api.match(/^\/datasets\/(\d+)\/(dimensions|metrics)$/) ?? []
+  if (datasetId) {
+    const item = catalog[Number(datasetId) - 1]
+    const column = url.searchParams.get("column")
+    const values = item.dimension_columns.includes(column)
+      ? [...new Set(records.get(Number(datasetId)).data.map(row => row[column]))].slice(0, 100)
+      : []
+    return json(subresource === "dimensions" ? {
+      columns: item.dimension_columns.map(column => ({ column })),
+      values, next_offset: null,
+    } : { columns: item.columns, date_columns: item.date_columns, metrics: item.metrics.map(row => ({ ...row, column: row.metric_key })), numeric_columns: item.numeric_columns })
+  }
+  if (api.endsWith("/performance-analyses")) return json({ analyses: [], next_offset: null })
+  if (api.endsWith("/budget-plans")) return json({ plans: [], next_offset: null })
+  const match = api.match(/\/(business-reports|performance-analyses|budget-plans)\/(jobs|weekly-preview-jobs)(?:\/([^/]+))?$/)
+  if (match) {
+    const [, service, operation, id] = match
+    if (id) return json(jobResults.get(id))
+    const definition = route.request().postDataJSON()
+    if (operation === "weekly-preview-jobs") definition.date_range = windowDates
+    const kind = { "business-reports": operation === "weekly-preview-jobs" ? "weekly" : "report",
+      "performance-analyses": "performance", "budget-plans": "budget" }[service]
+    const selected = new Set()
+    const findDatasets = value => {
+      if (typeof value !== "object" || !value) return
+      if ("dataset_id" in value && value.metric_key && value.date_column) selected.add(value.dataset_id)
+      Object.values(value).forEach(findDatasets)
+    }
+    findDatasets(definition)
+    // Cash schedules and retention store the metric selection outside source.
+    if (definition.source?.dataset_id) selected.add(definition.source.dataset_id)
+    const inputs = [...selected].map(id => {
+      const file = sampleFilename(catalog[id - 1].dataset_label)
+      return { file, id, pack: packs.get(file) ?? null }
+    })
+    const job_id = crypto.randomUUID()
+    try {
+      const result = calculate(kind, definition, inputs)
+      if (service === "business-reports") result.analysis_job_id = job_id
+      jobResults.set(job_id, { job_id, status: "succeeded", kind: kind === "weekly" ? "weekly_preview" : kind, phase: "completed", result })
+      return json({ job_id, status: "queued", kind })
+    } catch (error) {
+      pageErrors.push(String(error.stderr || error.message))
+      return route.fulfill({ status: 500, json: { detail: "Local practice calculation failed" } })
+    }
+  }
+  return json([])
+})
+
+const role = (type, name) => page.getByRole(type, { name, exact: typeof name === "string" })
+const field = name => page.getByLabel(name, { exact: typeof name === "string" })
+const labelPrefix = name => new RegExp("^" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+const select = async (name, value) => page.getByLabel(labelPrefix(name)).selectOption(value)
+const fill = async (name, value) => field(name).fill(value)
+const goto = async path => {
+  pageErrors.length = 0
+  await page.goto(origin + path)
+}
+async function choose(name, dataset) {
+  await role("combobox", name).click()
+  await role("option", dataset).click()
+}
+async function shot(name, anchor) {
+  try {
+    if (anchor) {
+      await anchor.waitFor()
+      await anchor.evaluate(node => node.scrollIntoView({ block: "center", inline: "nearest" }))
+    }
+    assert.deepEqual(pageErrors, [], name)
+    const alerts = await page.getByRole("alert").allTextContents()
+    assert.ok(!alerts.some(alert => /cannot read properties|failed to load|could not be loaded|unavailable\. please retry/i.test(alert)), alerts.join("; "))
+    await page.evaluate(() => document.fonts.ready)
+    await page.mouse.move(1, 1)
+    await page.screenshot({ path: resolve(output, name + ".png"), animations: "disabled" })
+    process.stdout.write(name + "\n")
+  } catch (error) {
+    throw new Error(name + ": " + pageErrors.join("; ") + "\n" + (await page.locator("body").innerText()).slice(0, 2100), { cause: error })
+  }
+}
+async function addDataset(name) {
+  await role("button", "Add dataset").click()
+  await page.getByRole("dialog").getByRole("button", { name }).click()
+}
+
+const failures = []
+async function capture(group, work) {
+  if (process.argv.length > 2 && !process.argv.slice(2).includes(group)) return
+  try { await work() } catch (error) {
+    console.error(group, error.message, error.cause?.message ?? "", pageErrors, (await page.locator("body").innerText()).slice(0, 1500))
+    failures.push(group)
+  }
+}
+
+try {
+  await capture("library", async () => {
+    for (const chapter of library.guides.filter(guide => guide.id !== "start-here")) {
+      await goto("/datasets")
+      await page.getByText("Sample datasets", { exact: true }).click()
+      await page.getByText(chapter.title, { exact: true }).click()
+      await shot("sample-" + chapter.id, role("button", "Add to workspace " + (chapter.files ?? chapter.rolling)[0]))
+    }
+  })
+  await capture("dashboard", async () => {
+  await goto("/dashboards")
+  await shot("dashboard-library", page.getByText("General Business Overview", { exact: true }).first())
+  await goto("/dashboard")
+  await role("button", "Filters").click()
+  await select("Date column", "date")
+  await shot("dashboard-filters", field("Date column"))
+  await role("button", "Filters").click()
+  await role("button", "Edit dashboard").click()
+  await role("tab", "Compare Groups").click()
+  const groups = role("tabpanel", "Compare Groups")
+  await groups.getByLabel("Metric to compare").selectOption("orders")
+  await groups.getByLabel("Dimension column").selectOption("branch")
+  await groups.getByText("North Shop", { exact: true }).click()
+  await groups.getByText("Lake Shop", { exact: true }).click()
+  await shot("dashboard-groups", groups.getByText("North Shop", { exact: true }).first())
+  await role("button", "Done editing").click()
+  await select("Group by", "weekly")
+  await fill("Start date", "2026-01-01")
+  await fill("End date", "2026-11-29")
+  await page.waitForFunction(() => {
+    const paths = [...document.querySelectorAll('[aria-label="Group comparison"] path.recharts-line-curve')]
+    return paths.length === 2 && paths.every(path => {
+      const length = path.getTotalLength()
+      const stroke = path.getAttribute("stroke-dasharray")
+      return length > 100 && (!stroke || parseFloat(stroke) >= length * .98)
+    })
+  })
+  await shot("dashboard-chart", page.getByText("North Shop", { exact: true }).last())
+  await role("button", "Email group comparison link").click()
+  await field("Recipients").fill("practice@example.test")
+  const send = role("button", "Send email")
+  await send.waitFor()
+  await shot("dashboard-share", send)
+  await role("button", "Cancel").click()
+  })
+  await capture("reports", async () => {
+  await goto("/business-analysis")
+  await role("button", "Add dataset").click()
+  await shot("report-picker", page.getByRole("dialog").getByRole("button", { name: "search-console-daily.csv" }))
+  await page.getByRole("dialog").getByRole("button", { name: "search-console-daily.csv" }).click()
+  await page.getByRole("checkbox", { name: /^clicks/ }).check()
+  await addDataset("google-analytics-daily.csv")
+  await page.getByRole("checkbox", { name: /^sessions/ }).check()
+  await fill("Start", "2026-01-01")
+  await fill("End", "2026-11-29")
+  await select("Group results by", "weekly")
+  await role("button", "Relationship direction").click()
+  await shot("report-pair", field(/^Relationship direction:/).first())
+  for (const [file, metricLabel, first, last, group, name] of [
+    ["service-tickets.csv", "tickets quantity", "2024-01-01", "2024-01-07", "daily", "file-format-report"],
+    ["shopify-daily.csv", "orders", "2026-01-01", "2026-11-29", "weekly", "sales-report"],
+  ]) {
+    await goto("/business-analysis")
+    await addDataset(file)
+    await page.getByRole("checkbox", { name: new RegExp("^" + metricLabel) }).check()
+    if (name === "sales-report") await page.getByRole("checkbox", { name: /^net sales/ }).check()
+    await fill("Start", first)
+    await fill("End", last)
+    await select("Group results by", group)
+    await shot(name, field("Start"))
+  }
+  })
+  await capture("report-result", async () => {
+    await goto("/business-analysis")
+    await addDataset("north-shop-door-counts.csv")
+    await page.getByRole("checkbox", { name: /^store visits/ }).check()
+    await fill("Report name", "North Shop visits")
+    await fill("Start", "2026-11-23")
+    await fill("End", "2026-11-29")
+    await select("Group results by", "weekly")
+    await shot("report-visits-setup", field("Start"))
+    await role("button", "Preview analysis").click()
+    await shot("report-visits", page.getByText("1,200", { exact: true }).first())
+  })
+  await capture("impact", async () => {
+  await goto("/business-analysis/impact")
+  await role("combobox", "Decision to review").click()
+  await shot("impact", role("option", /Add staff at North Shop/))
+  await role("option", /Add staff at North Shop/).click()
+  await fill("When did you implement the change?", "2026-03-02")
+  await select("Comparison dataset", "19")
+  await select("Comparison metric", "orders")
+  await fill("Why was this comparison not affected?", "Lake Shop kept the same staffing policy.")
+  await select("Did anything else major change at the same time?", "none_known")
+  await page.getByRole("checkbox", { name: /comparison was unaffected/ }).check()
+  await shot("impact-comparison", page.getByLabel(/^Why was this comparison not affected/))
+  })
+  await capture("relationships", async () => {
+  await goto("/relationships")
+  await role("group", "Dataset A").getByLabel("Dataset", { exact: true }).selectOption("2")
+  await role("group", "Dataset B").getByLabel("Dataset", { exact: true }).selectOption("3")
+  await select("Group by", "weekly")
+  await shot("relationships", field("Relationship direction").first())
+  })
+  await capture("weekly", async () => {
+  await goto("/weekly-reports")
+  await addDataset("weekly-shop-targets-2026-11-29.csv")
+  await page.getByRole("checkbox", { name: /^orders/ }).check()
+  await page.getByRole("checkbox", { name: /^net sales/ }).check()
+  await field(/weekly target.*orders/i).fill("300")
+  await field(/weekly target.*net sales/i).fill("9300")
+  await shot("weekly", page.getByText("Weekly target (optional)", { exact: true }).first())
+  await role("button", "Preview report").click()
+  await shot("weekly-preview", role("heading", "Weekly targets"))
+  await goto("/alerts")
+  await shot("weekly-email", field("Delivery day"))
+  })
+
+  for (const [path, label, dataset, name] of [
+    ["returns", "Dataset", "sales-by-channel.csv", "returns"],
+    ["profitability", "Dataset", "quickbooks-product-margin.csv", "profit"],
+    ["retention", "Purchase dataset", "square-customer-purchases.csv", "retention"],
+    ["conversion", "Sales process dataset", "hubspot-enquiry-cohorts.csv", "conversion"],
+    ["cash-flow", "Payment schedule dataset", "xero-cash-schedule.csv", "cash"],
+    ["product-sales", null, null, "product-sales"],
+  ]) {
+    await capture(name, async () => {
+      await goto("/business-analysis/" + path)
+      if (label) await choose(label, dataset)
+      if (name === "returns" || name === "profit") {
+        await fill("From", "2026-01-01")
+        await fill("To", "2026-11-29")
+        await select("Revenue column", "net_sales")
+        await select(name === "returns" ? "Spending column" : "Cost column", name === "returns" ? "spend" : "inventory_cost")
+        await select("Show separate results for", name === "returns" ? "channel" : "product")
+        if (name === "profit") {
+          await role("button", "Add another cost").click()
+          await select("Cost column 2", "fulfillment_cost")
+        }
+      }
+      if (name === "retention") {
+        await fill("First recorded purchases from", "2025-01-01")
+        await fill("History through", "2026-11-29")
+        await select("Time to buy again", "60")
+        await select("Customer ID column", "customer_id")
+        await select("Purchase ID column", "order_id")
+      }
+      if (name === "conversion") {
+        await fill("From", "2026-01-01")
+        await fill("To", "2026-09-30")
+        await select("Records contain", "daily")
+        await select("Show separate results for", "lead_source")
+        await fill("Step 1", "Enquiries")
+        await select("Count for step 1", "enquiry_leads")
+        await fill("Step 2", "Quotes")
+        await select("Count for step 2", "quoted_leads")
+        await role("button", "Add step").click()
+        await fill("Step 3", "Sales")
+        await select("Count for step 3", "closed_orders")
+      }
+      if (name === "cash") {
+        await fill("Plan starts", "2026-11-30")
+        await select("Plan length", "8")
+        await fill("Cash available at the start", "2000")
+        await select("Expected money in", "expected_revenue")
+        await select("Expected money out", "expected_expenses")
+        await page.getByText("Cash buffer and what-if changes", { exact: true }).click()
+        await fill("Minimum cash to keep", "1000")
+        await fill("Money out adjustment (%)", "20")
+        await fill("Receipts arrive later (days)", "7")
+      }
+      const anchor = name === "cash" ? field("Minimum cash to keep") : name === "conversion" ? field("Step 2")
+        : label ? role("combobox", label) : page.getByText("Product sales", { exact: true }).last()
+      await shot(name, anchor)
+      if (["returns", "profit", "retention", "conversion", "cash"].includes(name)) {
+        await page.getByRole("checkbox").last().check()
+        await role("button", name === "cash" ? "Preview cash plan" : (name === "returns" || name === "profit") ? "Compare results" : "Show results").click()
+        await shot(name + "-results", role("button", "Edit comparison"))
+      }
+    })
+  }
+
+  await capture("matching", async () => {
+  await goto("/entity-matching")
+  await select("Entity type", "product")
+  await role("button", "Remove dataset: square-store-daily.csv").click()
+  await role("button", "Remove dataset: search-console-daily.csv").click()
+  await choose("Datasets", "square-product-lines.csv")
+  await choose("Datasets", "shopify-product-lines.csv")
+  await shot("entity-matching", page.getByText("Identity columns by dataset", { exact: true }))
+  const firstTotal = page.getByRole("group", { name: "Combined total 1" })
+  await firstTotal.getByLabel("Total name").fill("Units sold")
+  for (const name of ["square-product-lines.csv", "shopify-product-lines.csv"]) await firstTotal.getByLabel(labelPrefix(name)).selectOption("quantity")
+  await role("button", "Add another total").click()
+  const secondTotal = page.getByRole("group", { name: "Combined total 2" })
+  await secondTotal.getByLabel("Total name").fill("Net sales")
+  for (const name of ["square-product-lines.csv", "shopify-product-lines.csv"]) await secondTotal.getByLabel(labelPrefix(name)).selectOption("net_sales")
+  await shot("entity-totals", secondTotal.getByLabel("Total name"))
+  })
+  await capture("forecast", async () => {
+  await goto("/forecasts")
+  await shot("forecast-setup", page.getByText("Forecast setup", { exact: true }).first())
+  await goto("/forecast-next-step")
+  await select("Week starting", "2026-12-07")
+  await fill("Weekly goal for service orders", "108")
+  await shot("forecast-actions", role("button", "Test extra spending"))
+  await role("button", "Test extra spending").click()
+  await fill("Plan name", "Repair shop overtime")
+  await fill("Maximum extra spend for this test", "100")
+  await page.getByLabel(/^Records contain/).first().selectOption("weekly")
+  await fill("Option 1 name", "Overtime")
+  await choose("Overtime dataset", "repair-shop-overtime-weekly-2026-11-29.csv")
+  await select("Spending metric", "overtime_spend")
+  await page.getByLabel(/^Records contain/).last().selectOption("weekly")
+  await shot("forecast-expense", page.getByLabel(/^Spending metric/))
+  await page.getByRole("checkbox", { name: /^These spending options/ }).check()
+  await page.getByRole("checkbox", { name: /^I have considered/ }).check()
+  await role("button", "Preview budget").click()
+  await shot("overtime-results", page.getByText("Usual spend", { exact: true }))
+  })
+  await capture("budget", async () => {
+  await goto("/budget-planner")
+  const budgetFile = "service-budget-allocation-weekly-2026-11-29.csv"
+  await fill("Plan name", "Workshop test")
+  await fill("Total budget", "8000")
+  await fill("Starts on Monday", "2026-12-07")
+  await fill("Planning weeks", "4")
+  await choose("Outcome dataset", budgetFile)
+  await select("Result metric", "service_orders")
+  await page.getByLabel(/^Records contain/).first().selectOption("weekly")
+  await shot("budget", field("Starts on Monday"))
+  for (const [index, name, key] of [[1, "Workshops", "workshop_spend"], [2, "Partnerships", "partner_spend"]]) {
+    await fill("Option " + index + " name", name)
+    await choose(name + " dataset", budgetFile)
+    await page.getByLabel(/^Spending metric/).nth(index - 1).selectOption(key)
+    await page.getByLabel(/^Records contain/).nth(index).selectOption("weekly")
+  }
+  await page.getByRole("checkbox", { name: /^These spending options/ }).check()
+  await page.getByRole("checkbox", { name: /^I have considered/ }).check()
+  await role("button", "Preview budget").click()
+  await shot("budget-results", page.getByText("Workshops", { exact: true }).first())
+  })
+  await capture("decisions", async () => {
+  await goto("/decisions")
+  await shot("decisions", page.getByText("Your decisions", { exact: true }).first())
+  })
+  await capture("connections", async () => {
+  await goto("/connections")
+  await shot("connections", role("button", /Add/).first())
+  })
+  await capture("help", async () => {
+  await goto("/help")
+  await page.getByText("Browse chapter guides", { exact: true }).click()
+  await shot("help", page.getByText("PowerPoint guides", { exact: true }).first())
+  })
+} finally {
+  await chrome.close()
+}
+assert.deepEqual(failures, [], "Guide capture groups that failed")
