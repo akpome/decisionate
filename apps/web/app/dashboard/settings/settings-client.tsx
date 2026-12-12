@@ -110,7 +110,7 @@ export function SettingsClient({
     workspaceAccessError,
     retryWorkspaceAccess,
     workspaceRole,
-  } = useWorkspaceAccess(userId)
+  } = useWorkspaceAccess(userId, { backgroundRefresh: true })
   const clientSettingsOnly = isClientWorkspace || isAgencyManagedWorkspace(activeWorkspace) || Boolean(
     activeWorkspace?.agency_removed && activeWorkspace.is_paused !== false
   )
@@ -733,12 +733,10 @@ export function SettingsClient({
     event: ChangeEvent<HTMLInputElement>
   ) {
     if (!canEditWorkspaceBranding || loadingOrganization) return
-    const file =
-      event.currentTarget.files?.[0]
-
-    if (!file) {
-      return
-    }
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) return
+    input.value = ""
 
     setSaveError("")
     setLogoUploadError("")
@@ -752,7 +750,6 @@ export function SettingsClient({
       setLogoUploadError(
         "Upload a PNG, JPG, WebP, GIF, or SVG logo."
       )
-      event.currentTarget.value = ""
       return
     }
 
@@ -760,7 +757,6 @@ export function SettingsClient({
       setLogoUploadError(
         `Logo upload must be ${formatFileSize(maxBrandLogoUploadBytes)} or smaller.`
       )
-      event.currentTarget.value = ""
       return
     }
 
@@ -768,21 +764,20 @@ export function SettingsClient({
       const dataUrl =
         await readFileAsDataUrl(file)
 
+      if (!input.isConnected) return
       if (!isValidBrandLogoUrl(dataUrl)) {
         setLogoUploadError(
           "That logo image could not be saved. Try a smaller image or paste an HTTPS logo link."
         )
-        event.currentTarget.value = ""
         return
       }
 
       setLogoUrl(dataUrl)
     } catch {
+      if (!input.isConnected) return
       setLogoUploadError(
         "That logo image could not be read. Try another file or paste an HTTPS logo link."
       )
-    } finally {
-      event.currentTarget.value = ""
     }
   }
 

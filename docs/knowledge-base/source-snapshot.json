@@ -1,10 +1,9 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-12",
-  "base_git_revision": "8f324d180c454b574024b1234e2454ed89005073",
+  "base_git_revision": "94d5850381372d48ab9da26c9e0e49bcf77003e1",
   "referenced_sources_modified_in_worktree": [
-    "apps/web/features/support/practice-library.generated.json",
-    "apps/web/features/support/practice-library.tsx"
+    "apps/web/app/dashboard/settings/settings-client.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -150,7 +149,7 @@
     "apps/web/app/dashboard/reports/combined/page.tsx": "3ef973956705f169c5d3b7d137bead3794cbe92859bfb798fbcee7cf3d2ae8b1",
     "apps/web/app/dashboard/reports/impact/page.tsx": "49cba3eb75f76ca7089029164210f50a5290cdbddf37ede2eaa65f73c2b5385b",
     "apps/web/app/dashboard/reports/weekly/page.tsx": "29306c58787eeb07e3df8ab242db4a8c5dec1313778cdfbb738e59c23ebf0017",
-    "apps/web/app/dashboard/settings/settings-client.tsx": "401c0f006895bfd8135a8c79f99760ccf40c1ee4151beb2a16a3eae1ad0405b5",
+    "apps/web/app/dashboard/settings/settings-client.tsx": "4d28f510ec009dd9e756cc43c43090c0a57bc5da0ae031b731dbc731d38214f0",
     "apps/web/app/layout.tsx": "6c94a0f78a673a804cc7bbc15fc6bf80044686bb786cba95c9459a04e98f211c",
     "apps/web/app/platform-admin/page.tsx": "7f563eed83eb4395c8362a8b780807678d5681c7862756cb9b606e6194075013",
     "apps/web/app/privacy/page.tsx": "8ffd1e1c69d0d2914f04629724bcf944938f50d9ff549ded5fca11705b7ec6d5",
