@@ -29,10 +29,13 @@ const client = { id: 2, owner_user_id: "agency:client:shop", role: "managed_clie
 function harness(overrides = {}) {
   const calls = [], context = {
     user: { id: "agency" }, activeWorkspaceId: client.owner_user_id, workspaceAccessUserId: "", organization: null,
+    pathname: "/dashboard", deniedWorkspaceSignIn: "",
     ignoreResult: false, workspaces: [], workspaceAccessRevision: 0, hostedPortalId: undefined, workspaceAccessError: "",
     getMyOrganization: async (...args) => { calls.push(["profile", ...args]); assert.equal(args[1], "agency"); return own },
     getOrganizationWorkspaces: async () => [own, client],
     setWorkspaceAccessError: error => { context.error = context.workspaceAccessError = error },
+    setDeniedWorkspaceSignIn: url => { context.deniedWorkspaceSignIn = url },
+    getWorkspaceAccountSwitchUrl: path => `/sign-in?redirect_url=${encodeURIComponent(path)}&switch_account=1`,
     setOrganization: value => { context.organization = value },
     setWorkspaces: value => { context.workspaces = value },
     setWorkspaceAccessUserId: value => { context.workspaceAccessUserId = value },
@@ -57,6 +60,21 @@ test("saved denied client selections are validated before the dashboard becomes 
   assert.equal(h.context.activeWorkspaceId, "agency")
   assert.equal(h.ready(), true)
   assert.equal(h.context.workspaces.length, 1)
+})
+
+test("a client link does not silently open the agency workspace for an uninvited account", async () => {
+  const search = `?workspace_id=${encodeURIComponent(client.owner_user_id)}`
+  const h = harness({ activeWorkspaceId: own.owner_user_id, window: { location: { search } } })
+  await h.load("agency")
+  assert.equal(h.ready(), false)
+  assert.match(h.context.deniedWorkspaceSignIn, /switch_account=1/)
+  assert.equal(h.calls.some(call => call[0] === "select"), false)
+
+  h.context.getOrganizationWorkspaces = async () => [{ ...client, role: "client_owner" }]
+  await h.load("agency")
+  assert.equal(h.context.deniedWorkspaceSignIn, "")
+  assert.equal(h.context.activeWorkspaceId, client.owner_user_id)
+  assert.equal(h.ready(), true)
 })
 
 test("a removed client owner keeps their existing independent workspace", async () => {

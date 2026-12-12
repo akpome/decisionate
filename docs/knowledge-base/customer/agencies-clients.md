@@ -44,7 +44,9 @@ already have a login, or Create your login otherwise. If asked to continue,
 that action signs out the previous session and opens the chosen form. On the
 standard sign-in page, choose Use invited account if shown. Use the email that
 received the invitation. Merely opening the invitation does not sign anyone
-out or grant access to the current account.
+out or grant access to the current account. If the account cannot open a client
+workspace link, Decisionate asks you to use the invited account instead of
+silently opening a different workspace.
 
 Link an existing workspace is a separate, collapsed option for a client who
 already owns a workspace. Invite to agency asks that owner to approve linking
@@ -59,6 +61,10 @@ Settings > Client Workspaces and choose Resend invitation, or Send invitation
 when its email was not confirmed. Check the recipient's
 inbox and spam folder before sending again. There is a one-minute wait between
 send attempts. Revoking an invitation removes that pending access.
+The agency can manage the pending owner invitation, but cannot add other users
+to the client workspace. Only the client owner can invite a collaborator after
+accepting ownership. The agency's own portal sign-in does not grant access to
+the client's workspace.
 
 An email problem does not undo client workspace creation. If the screen says the
 invitation email was not confirmed, keep the existing workspace and use Send

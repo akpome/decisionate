@@ -73,6 +73,7 @@ import {
 import { ThemeToggle } from "@/app/theme-toggle"
 import { ClientWorkspaceOwnership } from "@/features/settings/client-workspace-ownership"
 import { isClientWorkspaceRole } from "@/features/auth/lib/auth-workspaces"
+import { getWorkspaceAccountSwitchUrl } from "@/features/auth/lib/auth-redirects"
 import { isAgencyManagedWorkspace } from "@/lib/workspace-ownership"
 import { useDecisionateLanguage, useDecisionateText } from "@/app/use-decisionate-language"
 import {
@@ -295,6 +296,7 @@ export function DashboardShell({
   const [workspaceSetupUserId, setWorkspaceSetupUserId] =
     useState("")
   const [workspaceAccessError, setWorkspaceAccessError] = useState("")
+  const [deniedWorkspaceSignIn, setDeniedWorkspaceSignIn] = useState("")
   const [workspaceAccessRevision, setWorkspaceAccessRevision] = useState(0)
   const [expandedNavGroups, setExpandedNavGroups] =
     useState<Record<string, boolean>>({})
@@ -328,7 +330,7 @@ export function DashboardShell({
   const { activeWorkspaceId } =
     useActiveWorkspace(user?.id)
   const workspaceSelectionReady = Boolean(
-    user?.id && workspaceAccessUserId === user.id && (
+    !deniedWorkspaceSignIn && user?.id && workspaceAccessUserId === user.id && (
       workspaces.some(workspace => workspace.owner_user_id === activeWorkspaceId) ||
       (activeWorkspaceId === user.id && organization)
     )
@@ -478,6 +480,9 @@ export function DashboardShell({
               workspace.agency_owner_access_enabled === true
           )
 
+        const requestedWorkspaceId = new URLSearchParams(window.location.search).get("workspace_id")
+        if (requestedWorkspaceId && workspaceResult.status === "rejected") throw workspaceResult.reason
+
         if (!ignoreResult) {
           setWorkspaceAccessError("")
           setOrganization(organizationData)
@@ -525,8 +530,13 @@ export function DashboardShell({
               (workspace) =>
                 workspace.owner_user_id === storedWorkspaceId
             )
-          const requestedWorkspaceId = new URLSearchParams(window.location.search).get("workspace_id")
           const linkedWorkspaceId = selectableWorkspaces.find(workspace => workspace.owner_user_id === requestedWorkspaceId)?.owner_user_id
+          if (requestedWorkspaceId && !linkedWorkspaceId) {
+            // Do not silently open the agency workspace for an inaccessible client link.
+            setDeniedWorkspaceSignIn(getWorkspaceAccountSwitchUrl(pathname + window.location.search))
+            return
+          }
+          setDeniedWorkspaceSignIn("")
           const nextWorkspaceId = linkedWorkspaceId ?? (
             clientWorkspaces.length > 0 &&
             storedWorkspaceId === userId
@@ -627,6 +637,7 @@ export function DashboardShell({
   useEffect(() => {
     if (
       hostedPortalId ||
+      deniedWorkspaceSignIn ||
       !user?.id ||
       pathname === "/onboarding" ||
       workspaceSetupUserId !== user.id ||
@@ -640,6 +651,7 @@ export function DashboardShell({
     router.replace("/onboarding")
   }, [
     hostedPortalId,
+    deniedWorkspaceSignIn,
     organization,
     pathname,
     router,
@@ -1187,7 +1199,14 @@ export function DashboardShell({
         )}
 
         {!workspaceSelectionReady ? (
-          noHostedWorkspace ? <section className="py-6">
+          deniedWorkspaceSignIn ? <section role="alert" className="py-6">
+            <h1 className="text-lg font-semibold">This account cannot open the requested workspace</h1>
+            <p className="mt-2 text-sm text-gray-600">Sign in with the email address invited to this workspace, or return to a workspace you can access.</p>
+            <div className="mt-4 flex flex-wrap gap-3 text-sm font-medium">
+              <Link href={deniedWorkspaceSignIn} className="text-[var(--decisionate-brand-primary-text)] underline">Use invited account</Link>
+              <Link href="/auth/redirect" className="text-gray-700 underline">Open my workspace</Link>
+            </div>
+          </section> : noHostedWorkspace ? <section className="py-6">
             <h1 className="text-lg font-semibold">No workspace on this portal</h1>
             <p className="mt-2 text-sm text-gray-600">If your workspace was unlinked, your data is still there. Open your workspace to review any agency invitations.</p>
             <a href={hostedWorkspaceRecoveryUrl} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 text-sm font-medium">Open my workspace</a>

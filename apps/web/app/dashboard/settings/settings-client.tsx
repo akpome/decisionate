@@ -56,6 +56,7 @@ import {
   WorkspaceBrandMark,
 } from "@/app/dashboard/workspace-brand-mark"
 import { DashboardPageHeader } from "@/features/dashboard/components/dashboard-page-header"
+import { getSignInUrl } from "@/features/auth/lib/auth-redirects"
 import { EmailPreferences } from "@/features/marketing/email-preferences"
 import { ClientWorkspaceOwnership, ExistingClientInvitation } from "@/features/settings/client-workspace-ownership"
 import { ClientWorkspaceSharing } from "@/features/settings/client-workspace-sharing"
@@ -85,10 +86,6 @@ function getSettingsErrorMessage(
 
 function isClientOwnerRole(role: string) {
   return role === "client" || role === "client_owner"
-}
-
-function isClientUserRole(role: string) {
-  return role === "member" || role === "client_user"
 }
 
 /* =========================
@@ -142,12 +139,8 @@ export function SettingsClient({
   const clientCreationPending = useRef(false)
   const [selectedClientWorkspaceId, setSelectedClientWorkspaceId] =
     useState("")
-  const [clientWorkspaceMembers, setClientWorkspaceMembers] =
-    useState<OrganizationMemberRecord[]>([])
   const [clientWorkspaceInvites, setClientWorkspaceInvites] =
     useState<OrganizationInviteRecord[]>([])
-  const [clientMemberInviteEmail, setClientMemberInviteEmail] =
-    useState("")
   const [pendingMemberInvites, setPendingMemberInvites] =
     useState<OrganizationInviteRecord[]>([])
   const [loadedOrganizationKey, setLoadedOrganizationKey] =
@@ -194,10 +187,8 @@ export function SettingsClient({
     useState("")
   const [clientWorkspaceAccessRetryKey, setClientWorkspaceAccessRetryKey] =
     useState(0)
-  const [clientMemberActionId, setClientMemberActionId] =
-    useState<number | null>(null)
   const [clientAccessAction, setClientAccessAction] =
-    useState<"member-invite" | "invite" | null>(null)
+    useState<"invite" | null>(null)
   const [handoffStatus, setHandoffStatus] =
     useState("")
   const [saved, setSaved] =
@@ -308,22 +299,9 @@ export function SettingsClient({
     ) ?? managedClientWorkspaces[0] ?? null
   const selectedClientWorkspaceOwnerId =
     selectedClientWorkspace?.owner_user_id ?? ""
-  const selectedClientWorkspaceOwnerMembers =
-    clientWorkspaceMembers.filter(
-      member => isClientOwnerRole(member.role)
-    )
   const selectedClientWorkspaceOwnerInvite =
     clientWorkspaceInvites.find(
       invite => isClientOwnerRole(invite.role)
-    )
-  const selectedClientWorkspaceMemberInvites =
-    clientWorkspaceInvites.filter(
-      invite => !isClientOwnerRole(invite.role)
-    )
-  const selectedClientWorkspaceMembers =
-    clientWorkspaceMembers.filter(
-      member =>
-        isClientUserRole(member.role)
     )
   const canManageClientWorkspaces =
     billingStatus?.billing_model === "agency" &&
@@ -509,7 +487,6 @@ export function SettingsClient({
         selectedClientWorkspace?.client_owner_accepted ||
         selectedClientWorkspace?.is_paused
       ) {
-        setClientWorkspaceMembers([])
         setClientWorkspaceInvites([])
         setLoadingClientWorkspaceAccess(false)
         setClientWorkspaceAccessError("")
@@ -519,43 +496,14 @@ export function SettingsClient({
       setLoadingClientWorkspaceAccess(true)
       setClientWorkspaceAccessError("")
 
-      const [memberResult, inviteResult] =
-        await Promise.allSettled([
-          getOrganizationMembers(
-            userId,
-            selectedClientWorkspaceOwnerId
-          ),
-          getOrganizationInvites(
-            userId,
-            selectedClientWorkspaceOwnerId
-          ),
-        ])
-
-      if (ignoreResult) return
-
-      if (memberResult.status === "fulfilled") {
-        setClientWorkspaceMembers(memberResult.value)
-      } else {
-        setClientWorkspaceAccessError(
-          getSettingsErrorMessage(
-            memberResult.reason,
-            "Unable to load client workspace members."
-          )
-        )
+      try {
+        const invites = await getOrganizationInvites(userId, selectedClientWorkspaceOwnerId)
+        if (!ignoreResult) setClientWorkspaceInvites(invites.filter(invite => isClientOwnerRole(invite.role)))
+      } catch (error) {
+        if (!ignoreResult) setClientWorkspaceAccessError(getSettingsErrorMessage(error, "Unable to load the client owner invitation."))
+      } finally {
+        if (!ignoreResult) setLoadingClientWorkspaceAccess(false)
       }
-
-      if (inviteResult.status === "fulfilled") {
-        setClientWorkspaceInvites(inviteResult.value)
-      } else {
-        setClientWorkspaceAccessError(
-          getSettingsErrorMessage(
-            inviteResult.reason,
-            "Unable to load client workspace invites."
-          )
-        )
-      }
-
-      setLoadingClientWorkspaceAccess(false)
     }
 
     void loadClientWorkspaceAccess()
@@ -889,16 +837,14 @@ export function SettingsClient({
   }
 
   async function handleCopyClientHandoffNote() {
-    if (!organization) return
+    if (!organization || !selectedClientWorkspaceOwnerId) return
 
-    const portalUrl =
-      typeof window === "undefined"
-        ? "/dashboard"
-        : `${window.location.origin}/dashboard`
+    const destination = `/dashboard?${new URLSearchParams({ workspace_id: selectedClientWorkspaceOwnerId })}`
+    const portalUrl = new URL(getSignInUrl(destination), window.location.origin).href
     const message =
       `Hi — ${workspaceDisplayName} has shared a client workspace with you.\n\n` +
       `Sign in here: ${portalUrl}\n\n` +
-      "Once you sign in, your shared client workspace will open in the sidebar. You can review dashboards, datasets, reports, forecasts, and decisions from that workspace."
+      "Sign in with the email address that received the invitation. Only an authorized account can open this workspace."
 
     if (
       typeof navigator === "undefined" ||
@@ -1056,7 +1002,6 @@ export function SettingsClient({
       setSelectedClientWorkspaceId(
         remainingManagedWorkspaces[0]?.owner_user_id ?? ""
       )
-      setClientWorkspaceMembers([])
       setClientWorkspaceInvites([])
       setClientWorkspaceAccessError("")
       setClientWorkspaceNotice(
@@ -1077,53 +1022,6 @@ export function SettingsClient({
     }
   }
 
-  async function handleInviteClientWorkspaceCollaborator() {
-    if (
-      !canManageClientWorkspaces ||
-      !selectedClientWorkspaceOwnerId ||
-      !cleanPendingClientInviteEmail(clientMemberInviteEmail) ||
-      clientAccessAction
-    ) {
-      return
-    }
-
-    const cleanEmail =
-      cleanPendingClientInviteEmail(
-        clientMemberInviteEmail
-      )
-
-    if (!cleanEmail) return
-
-    setClientAccessAction("member-invite")
-    setClientWorkspaceAccessError("")
-
-    try {
-      const invite = await addOrganizationInvite(
-        {
-          email: cleanEmail,
-          role: "client_user",
-        },
-        userId,
-        selectedClientWorkspaceOwnerId
-      )
-      setClientMemberInviteEmail("")
-      setClientWorkspaceAccessRetryKey(
-        currentKey => currentKey + 1
-      )
-      if (invite.email_status !== "sent") setClientWorkspaceAccessError(invite.email_error || "Invitation email was not confirmed. Check the recipient's inbox before resending.")
-    } catch (error) {
-      console.error(error)
-      setClientWorkspaceAccessError(
-        getSettingsErrorMessage(
-          error,
-          "Client member invite could not be created."
-        )
-      )
-    } finally {
-      setClientAccessAction(null)
-    }
-  }
-
   async function handleSendClientInvitation(invite: OrganizationInviteRecord) {
     if (!canManageClientWorkspaces || !selectedClientWorkspaceOwnerId || clientAccessAction) return
     setClientAccessAction("invite")
@@ -1139,89 +1037,6 @@ export function SettingsClient({
       setClientWorkspaceAccessError(getSettingsErrorMessage(error, "Invitation email could not be sent."))
     } finally {
       setClientAccessAction(null)
-    }
-  }
-
-  async function handleRemoveClientMember(
-    member: OrganizationMemberRecord
-  ) {
-    if (
-      !canManageClientWorkspaces ||
-      !selectedClientWorkspaceOwnerId ||
-      member.role === "owner" ||
-      clientMemberActionId
-    ) {
-      return
-    }
-
-    setClientMemberActionId(member.id)
-    setClientWorkspaceAccessError("")
-
-    try {
-      await removeOrganizationMember(
-        member.id,
-        userId,
-        selectedClientWorkspaceOwnerId
-      )
-      setClientWorkspaceAccessRetryKey(
-        currentKey => currentKey + 1
-      )
-    } catch (error) {
-      console.error(error)
-      setClientWorkspaceAccessError(
-        getSettingsErrorMessage(
-          error,
-          "Client workspace member could not be removed."
-        )
-      )
-    } finally {
-      setClientMemberActionId(null)
-    }
-  }
-
-  async function handleUpdateClientMemberRole(
-    member: OrganizationMemberRecord,
-    nextRole: "client_owner" | "client_user"
-  ) {
-    if (
-      !canManageClientWorkspaces ||
-      !selectedClientWorkspaceOwnerId ||
-      member.role === nextRole ||
-      clientMemberActionId
-    ) {
-      return
-    }
-
-    setClientMemberActionId(member.id)
-    setClientWorkspaceAccessError("")
-
-    try {
-      const updatedMember =
-        await updateOrganizationMemberRole(
-          member.id,
-          nextRole,
-          userId,
-          selectedClientWorkspaceOwnerId
-        )
-      setClientWorkspaceMembers(
-        currentMembers =>
-          currentMembers.map(
-            currentMember =>
-              currentMember.id === updatedMember.id
-                ? updatedMember
-                : currentMember
-          )
-      )
-    } catch (error) {
-      console.error(error)
-      setClientWorkspaceAccessError(
-        getSettingsErrorMessage(
-          error,
-          "Client member role could not be updated."
-        )
-      )
-    } finally {
-      setClientMemberActionId(null)
     }
   }
 
@@ -2021,22 +1836,6 @@ export function SettingsClient({
                     <p className="text-sm text-gray-500">
                       Loading client owner...
                     </p>
-                  ) : selectedClientWorkspaceOwnerMembers.length > 0 ? (
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="text-xs font-medium text-gray-600">
-                        Workspace owner
-                      </span>
-                      <div className="flex min-w-0 flex-wrap gap-2">
-                        {selectedClientWorkspaceOwnerMembers.map(member => (
-                          <span
-                            key={member.id}
-                            className="truncate text-sm font-medium text-gray-900"
-                          >
-                            {member.email || "Email unavailable"}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
                   ) : selectedClientWorkspaceOwnerInvite ? (
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
                       <span className="text-xs font-medium text-gray-600">
@@ -2074,156 +1873,13 @@ export function SettingsClient({
                     </p>
                   )}
               </div>
-
-                <div className="rounded-xl border border-gray-100 bg-white p-4">
-                <h4 className="text-sm font-semibold text-gray-900">
-                  Client workspace user
-                </h4>
-                <p className="mt-1 text-xs text-gray-500">
-                  Each client workspace supports one client owner and one client user.
-                </p>
-
-              <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
-                <input
-                  aria-label="Client user email"
-                  type="email"
-                  value={clientMemberInviteEmail}
-                  onChange={(event) =>
-                    setClientMemberInviteEmail(event.target.value)
-                  }
-                  placeholder="client-user@example.com"
-                  disabled={Boolean(clientAccessAction)}
-                  className="h-10 rounded-xl border bg-white px-3 text-sm disabled:cursor-not-allowed disabled:bg-gray-100"
-                />
-                <button
-                  type="button"
-                  onClick={handleInviteClientWorkspaceCollaborator}
-                  disabled={
-                    !cleanPendingClientInviteEmail(clientMemberInviteEmail) ||
-                    Boolean(clientAccessAction)
-                  }
-                  className="h-10 rounded-xl border border-[var(--decisionate-brand-primary-ring)] bg-white px-4 text-sm font-medium text-[var(--decisionate-brand-primary-text)] disabled:cursor-not-allowed disabled:text-gray-400"
-                >
-                  {clientAccessAction === "member-invite"
-                    ? "Inviting..."
-                    : "Invite Client User"}
-                </button>
-              </div>
-
               {clientWorkspaceAccessError && (
-                <div className="mt-3 flex flex-col gap-2 text-sm text-red-600 sm:flex-row sm:items-center sm:justify-between">
-                  <span role="alert">
-                    {clientWorkspaceAccessError}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setClientWorkspaceAccessRetryKey(
-                        currentKey => currentKey + 1
-                      )
-                    }
-                    className="w-fit font-medium underline underline-offset-2"
-                  >
-                    Retry
-                  </button>
+                <div className="flex flex-wrap items-center gap-3 text-sm text-red-700">
+                  <span role="alert">{clientWorkspaceAccessError}</span>
+                  <button type="button" className="underline" onClick={() => setClientWorkspaceAccessRetryKey(key => key + 1)}>Retry</button>
                 </div>
               )}
-
-              {loadingClientWorkspaceAccess ? (
-                <p className="mt-4 text-sm text-gray-500">
-                  Loading workspace access...
-                </p>
-              ) : (
-                <>
-                  <div className="mt-4 divide-y divide-gray-100 rounded-xl border border-gray-100 bg-white">
-                    {selectedClientWorkspaceMembers.length > 0 ? (
-                      selectedClientWorkspaceMembers.map(member => (
-                        <div
-                          key={member.id}
-                          className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
-                        >
-                          <div className="min-w-0">
-                            <p className="break-all text-sm font-medium text-gray-900">
-                              {member.email || "Email unavailable"}
-                            </p>
-                            <p className="text-xs capitalize text-gray-500">
-                              {isClientOwnerRole(member.role)
-                                ? "Client owner access"
-                                : "Client user access"}
-                            </p>
-                          </div>
-
-                          <div className="flex flex-wrap gap-2 sm:shrink-0">
-                            <select
-                              aria-label={`Role for ${member.email || "client user"}`}
-                              value={isClientOwnerRole(member.role) ? "client_owner" : "client_user"}
-                              onChange={event =>
-                                handleUpdateClientMemberRole(
-                                  member,
-                                  event.target.value as "client_owner" | "client_user"
-                                )
-                              }
-                              disabled={clientMemberActionId === member.id}
-                              className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-xs disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400"
-                            >
-                              <option value="client_user">Client user</option>
-                              <option value="client_owner">Client owner</option>
-                            </select>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleRemoveClientMember(member)
-                              }
-                              disabled={clientMemberActionId === member.id}
-                              className="h-8 rounded-lg border border-red-200 px-2.5 text-xs font-medium text-red-600 disabled:cursor-not-allowed disabled:text-gray-400"
-                            >
-                              Remove
-                            </button>
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <p className="px-3 py-3 text-sm text-gray-500">
-                      No client user has been added yet.
-                      </p>
-                    )}
-                  </div>
-
-                  {selectedClientWorkspaceMemberInvites.length > 0 && (
-                    <div className="mt-3 space-y-2">
-                      <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                      Pending access invites
-                      </p>
-                      {selectedClientWorkspaceMemberInvites.map(invite => (
-                        <div
-                          key={invite.id}
-                          className="flex flex-col gap-2 rounded-lg border border-gray-100 bg-white px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
-                        >
-                          <span className="break-all text-sm text-gray-700">
-                            {invite.email}
-                          </span>
-                          <button type="button" onClick={() => void handleSendClientInvitation(invite)}
-                            disabled={Boolean(clientAccessAction)} title="Send client invitation email"
-                            className="inline-flex h-8 min-w-36 shrink-0 items-center justify-center gap-2 rounded-md border border-gray-200 px-3 text-xs font-medium text-gray-700 disabled:opacity-50">
-                            <Mail size={14} />Send invitation
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleRemoveClientInvite(invite)
-                            }
-                            disabled={Boolean(clientAccessAction)}
-                            className="w-fit text-xs font-medium text-red-600 underline underline-offset-2 disabled:text-gray-400"
-                          >
-                            Revoke invitation
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-              </div>
+              <p className="text-sm text-gray-600">Only the client owner can invite other users after accepting ownership.</p>
 
               <div className="rounded-xl border border-[var(--decisionate-brand-primary-ring)] bg-[var(--decisionate-brand-primary-soft)] p-4">
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">

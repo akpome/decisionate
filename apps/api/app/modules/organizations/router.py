@@ -1167,11 +1167,32 @@ def claim_pending_invites(
             organization,
             invite.role,
         )
+        managed = is_client_workspace(organization)
+        if managed:
+            owner_accepted = has_accepted_owner(db, organization)
+            if invite_role == "client_owner":
+                if owner_accepted:
+                    continue
+                # Only the new owner may decide who else can access this workspace.
+                organization.agency_owner_access_enabled = False
+                db.query(OrganizationInvite).filter(
+                    OrganizationInvite.organization_id == organization.id,
+                    OrganizationInvite.id != invite.id,
+                    OrganizationInvite.status == "pending",
+                ).update({"status": "revoked"}, synchronize_session="fetch")
+                db.query(OrganizationMember).filter(
+                    OrganizationMember.organization_id == organization.id,
+                    OrganizationMember.clerk_user_id != user_id,
+                ).delete()
+            elif invite_role != "client_user" or not owner_accepted:
+                continue
+            elif client_invite_predates_owner(organization, invite):
+                continue
         existing_member = existing_members_by_organization.get(
             invite.organization_id
         )
         if not existing_member:
-            if invite_role == "client_user" and is_client_workspace(organization) and db.query(OrganizationMember.id).filter(
+            if invite_role == "client_user" and managed and db.query(OrganizationMember.id).filter(
                 OrganizationMember.organization_id == organization.id,
                 OrganizationMember.role.in_({"member", "client_user"}),
             ).first():
@@ -1186,6 +1207,8 @@ def claim_pending_invites(
             db.add(
                 existing_members_by_organization[invite.organization_id]
             )
+        elif managed and invite_role == "client_owner":
+            existing_member.role = invite_role
 
         invite.status = "accepted"
         if organization and invite_role in {"client", "client_owner"}:
@@ -1197,6 +1220,11 @@ def claim_pending_invites(
 
 def is_client_workspace(organization: Organization) -> bool:
     return bool(managing_agency_workspace_id(organization))
+
+
+def client_invite_predates_owner(organization: Organization, invite: OrganizationInvite) -> bool:
+    accepted_at = organization.client_owner_accepted_at
+    return bool(accepted_at and (not invite.created_at or invite.created_at < accepted_at))
 
 
 def canonical_client_workspace_role(
@@ -1216,7 +1244,6 @@ def validate_client_workspace_role_capacity(
     organization: Organization,
     role: str,
     *,
-    exclude_member_id: int | None = None,
     exclude_invite_id: int | None = None,
 ):
     if not is_client_workspace(organization):
@@ -1232,11 +1259,6 @@ def validate_client_workspace_role_capacity(
     member_query = db.query(OrganizationMember).filter(
         OrganizationMember.organization_id == organization.id,
     )
-    if exclude_member_id is not None:
-        member_query = member_query.filter(
-            OrganizationMember.id != exclude_member_id,
-        )
-
     member_roles = [
         canonical_client_workspace_role(organization, member.role)
         for member in member_query.all()
@@ -1550,7 +1572,9 @@ def get_accessible_workspaces(
         for organization, membership in memberships:
             if not workspace_belongs_to_application(db, organization.owner_user_id):
                 continue
-            if managing_agency_workspace_id(organization) == user_id:
+            if managing_agency_workspace_id(organization) == user_id or (
+                is_client_workspace(organization) and not has_accepted_owner(db, organization)
+            ):
                 continue
 
             owner_reference = (
@@ -1621,7 +1645,7 @@ def get_accessible_workspaces(
                         accent_color=client_workspace.accent_color,
                         report_display_name=client_workspace.report_display_name,
                         agency_owner_access_enabled=bool(
-                            client_workspace.agency_owner_access_enabled
+                            client_workspace.agency_owner_access_enabled and has_accepted_owner(db, client_workspace)
                         ),
                         is_paused=bool(client_workspace.is_paused),
                         is_managed_client=True,
@@ -2213,6 +2237,8 @@ async def add_organization_member(
             auth_context,
             lock=True,
         )
+        if is_client_workspace(organization):
+            raise HTTPException(403, "Client workspace users must join through an email invitation.")
         member_reference = clean_member_user_id(
             payload.clerk_user_id,
         )
@@ -2238,40 +2264,10 @@ async def add_organization_member(
                 detail="Promote an existing agency member to assign ownership",
             )
 
-        if (
-            member_role == "owner"
-            and is_client_workspace(organization)
-        ):
-            raise HTTPException(
-                status_code=400,
-                detail="Client workspace members cannot be agency owners",
-            )
-
-        is_client_workspace_record = is_client_workspace(organization)
-        if (
-            member_role in {"client", "client_owner", "client_user"}
-            and not is_client_workspace_record
-        ):
+        if member_role in {"client", "client_owner", "client_user"}:
             raise HTTPException(
                 status_code=400,
                 detail="Client members must belong to a client workspace",
-            )
-
-        if is_client_workspace_record:
-            if member_role == "client":
-                member_role = "client_owner"
-            elif member_role == "member":
-                member_role = "client_user"
-            elif member_role == "owner":
-                raise HTTPException(
-                    status_code=400,
-                    detail="Client workspace members cannot be agency owners",
-                )
-
-        if is_client_workspace_record and member_user_id == user_id:
-            raise HTTPException(
-                status_code=400,
-                detail="The agency owner cannot become a client workspace member",
             )
 
         if member_user_id == user_id:
@@ -2287,30 +2283,6 @@ async def add_organization_member(
         )
 
         if existing_member:
-            existing_member_role = canonical_client_workspace_role(
-                organization,
-                existing_member.role,
-            )
-            if (
-                is_client_workspace_record and
-                member_role not in {"client_owner", "client_user"}
-            ):
-                raise HTTPException(
-                    status_code=400,
-                    detail="Client workspace members must use a client role",
-                )
-
-            if (
-                existing_member_role != member_role or
-                is_client_workspace_record
-            ):
-                validate_client_workspace_role_capacity(
-                    db,
-                    organization,
-                    member_role,
-                    exclude_member_id=existing_member.id,
-                )
-
             existing_member.role = member_role
             db.commit()
             db.refresh(existing_member)
@@ -2319,12 +2291,6 @@ async def add_organization_member(
                 db,
                 existing_member,
             )
-
-        validate_client_workspace_role_capacity(
-            db,
-            organization,
-            member_role,
-        )
 
         member = OrganizationMember(
             organization_id=organization.id,
@@ -2440,6 +2406,8 @@ def add_organization_invite(
             if invite_role == "client_user" and is_workspace_owner(db, organization, auth_context.user_id):
                 if (auth_context.email or organization_user_email(db, auth_context.user_id) or "").strip().lower() == invite_email:
                     raise HTTPException(409, "You already own this workspace.")
+            elif invite_role == "client_user":
+                raise HTTPException(403, "Only the client workspace owner can invite other users.")
 
         require_unassigned_workspace_email(db, invite_email, organization_id=organization.id)
         existing_invite = (
@@ -2459,6 +2427,8 @@ def add_organization_invite(
                 exclude_invite_id=existing_invite.id,
             )
             existing_invite.role = invite_role
+            if invite_role == "client_user" and client_invite_predates_owner(organization, existing_invite):
+                existing_invite.created_at = utc_now()
             existing_invite.status = "pending"
             db.commit()
             db.refresh(existing_invite)
@@ -2502,6 +2472,11 @@ def resend_organization_invite(invite_id: int, request: Request):
         organization = get_managed_organization_or_404(db, auth_context, lock=True)
         require_unassigned_workspace_email(db, invite.email, organization_id=organization.id)
         if canonical_client_workspace_role(organization, invite.role) == "client_user":
+            if is_client_workspace(organization) and (
+                not is_workspace_owner(db, organization, auth_context.user_id)
+                or client_invite_predates_owner(organization, invite)
+            ):
+                raise HTTPException(403, "Only the client workspace owner can issue a new invitation for this user.")
             validate_client_workspace_role_capacity(db, organization, invite.role, exclude_invite_id=invite.id)
         return send_invitation_email(db, organization, invite, resend=True)
 
@@ -2553,28 +2528,10 @@ async def update_organization_member_role(
                 detail="Owner role cannot be changed",
             )
 
-        next_role = clean_member_role(
-            payload.role,
-        )
-        is_client_workspace_record = is_client_workspace(organization)
-        if is_client_workspace_record:
-            if next_role == "client":
-                next_role = "client_owner"
-            elif next_role == "member":
-                next_role = "client_user"
-            elif next_role == "owner":
-                raise HTTPException(
-                    status_code=400,
-                    detail="Client workspace members cannot be agency owners",
-                )
-            validate_client_workspace_role_capacity(
-                db,
-                organization,
-                next_role,
-                exclude_member_id=member.id,
-            )
+        if is_client_workspace(organization):
+            raise HTTPException(403, "Roles cannot be changed in a managed client workspace.")
 
-        member.role = next_role
+        member.role = clean_member_role(payload.role)
 
         db.commit()
         db.refresh(member)

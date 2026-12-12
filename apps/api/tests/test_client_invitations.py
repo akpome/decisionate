@@ -324,10 +324,16 @@ class ClientInvitationFlowTests(unittest.TestCase):
         with self.Session() as db:
             self.assertFalse(db.get(Organization, 2).agency_owner_access_enabled)
 
-    def test_adding_a_client_user_invitation_sends_once_and_leaves_access_pending(self):
+    def test_only_the_verified_client_owner_can_invite_a_client_user(self):
         def add():
             return self.client.post("/organizations/invites", headers=self.headers(self.workspace),
                                     json={"email": "teammate@example.test", "role": "client_user"})
+        self.assertEqual(add().status_code, 403)
+        self.assertEqual(self.client.post("/organizations/members", headers=self.headers(self.workspace),
+                                          json={"clerk_user_id": "client", "role": "client_user"}).status_code, 403)
+        self.send.assert_not_called()
+        self.actor, self.email = "client", "client@example.test"
+        self.assertEqual(self.discover().json()[0]["role"], "client_owner")
         response = add()
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["email_status"], "sent")
@@ -338,8 +344,38 @@ class ClientInvitationFlowTests(unittest.TestCase):
         self.assertEqual(self.send.call_count, 1)
         self.assertEqual(self.send.call_args.args[0], "teammate@example.test")
         with self.Session() as db:
-            self.assertEqual(db.query(OrganizationMember).count(), 0)
+            self.assertEqual(db.query(OrganizationMember).count(), 1)
             self.assertEqual(db.query(OrganizationInvite).count(), 2)
+        self.actor, self.email = "agency", "agency@example.test"
+        self.assertEqual(self.discover().json()[0]["owner_user_id"], "agency-external")
+        self.assertEqual(self.client.get("/organizations/me", headers=self.headers(self.workspace)).status_code, 403)
+        self.actor, self.email = "visitor", "visitor@example.test"
+        self.assertEqual(self.discover().json(), [])
+        self.assertEqual(self.client.get("/organizations/me", headers=self.headers(self.workspace)).status_code, 403)
+        self.actor, self.email = "teammate", "teammate@example.test"
+        self.assertEqual(self.discover().json()[0]["role"], "client_user")
+        self.assertEqual(self.client.get("/organizations/me", headers=self.headers(self.workspace)).status_code, 200)
+
+    def test_owner_acceptance_does_not_inherit_pre_handoff_collaborator_access(self):
+        with self.Session() as db:
+            db.get(Organization, 2).agency_owner_access_enabled = True
+            db.add(OrganizationMember(organization_id=2, clerk_user_id="legacy-collaborator", role="client_user"))
+            db.add(OrganizationInvite(id=8, organization_id=2, email="legacy@example.test", role="client_user"))
+            db.commit()
+        self.assertEqual(self.client.get("/organizations/me", headers=self.headers(self.workspace)).status_code, 403)
+        self.assertEqual(self.resend(identity=8).status_code, 403)
+        self.actor, self.email = "legacy-collaborator", "legacy@example.test"
+        self.assertEqual(self.discover().json(), [])
+        self.assertEqual(self.client.get("/organizations/me", headers=self.headers(self.workspace)).status_code, 403)
+        self.actor, self.email = "client", "client@example.test"
+        self.assertEqual(self.discover().json()[0]["role"], "client_owner")
+        self.actor, self.email = "agency", "agency@example.test"
+        self.assertEqual(self.client.get("/organizations/me", headers=self.headers(self.workspace)).status_code, 403)
+        self.actor, self.email = "legacy-collaborator", "legacy@example.test"
+        self.assertEqual(self.discover().json(), [])
+        self.assertEqual(self.client.get("/organizations/me", headers=self.headers(self.workspace)).status_code, 403)
+        with self.Session() as db:
+            self.assertEqual(db.get(OrganizationInvite, 8).status, "revoked")
 
     def test_unconfigured_mail_preserves_the_workspace_and_marks_the_email_failed(self):
         self.send.side_effect = HTTPException(503, "Private configuration detail")

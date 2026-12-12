@@ -25,10 +25,12 @@ def managed_client_filter(agency_workspace_id):
 
 
 def client_owner_member(db, organization):
+    # Some older client workspaces store the accepted owner as "owner".
     return db.query(OrganizationMember).filter(
         OrganizationMember.organization_id == organization.id,
-        OrganizationMember.role.in_({"client", "client_owner"}),
-    ).order_by(OrganizationMember.id).first()
+        OrganizationMember.role.in_({"client", "client_owner", "owner"}),
+        OrganizationMember.clerk_user_id != (managing_agency_workspace_id(organization) or ""),
+    ).order_by(OrganizationMember.role == "owner", OrganizationMember.id).first()
 
 
 def is_workspace_owner(db, organization, user_id):

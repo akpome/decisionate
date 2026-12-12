@@ -19,7 +19,7 @@ from app.modules.identity.service import (
     resolve_external_identity,
     resolve_workspace_reference,
 )
-from app.modules.organizations.ownership import independent_client, managing_agency_workspace_id
+from app.modules.organizations.ownership import has_accepted_owner, independent_client, managing_agency_workspace_id
 
 
 CLIENT_WORKSPACE_ROLES = frozenset(
@@ -342,7 +342,8 @@ def is_agency_owner_access_enabled(
         )
         return bool(
             organization and
-            organization.agency_owner_access_enabled
+            organization.agency_owner_access_enabled and
+            has_accepted_owner(db, organization)
         )
     finally:
         db.close()
@@ -382,7 +383,9 @@ def verify_workspace_membership(
             .first()
         )
 
-        if not membership:
+        if not membership or (
+            managing_agency_workspace_id(organization) and not has_accepted_owner(db, organization)
+        ):
             raise HTTPException(
                 status_code=403,
                 detail="Workspace access denied",

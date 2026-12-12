@@ -396,6 +396,10 @@ class HostedSubdomainTests(unittest.TestCase):
         result = self.client.get("/identity", headers=self.headers(origin=origin))
         self.assertEqual(result.status_code, 200, result.text)
         self.assertEqual(result.json(), {"user": "agency", "workspace": "agency", "application": "decisionate-ca", "issuer": "https://shared.clerk.test"})
+        for user in ("agency", "staff", "another"):
+            with self.subTest(uninvited=user):
+                denied = self.client.get("/identity", headers=self.headers(user=user, workspace="agency:client:1", origin=origin))
+                self.assertEqual(denied.status_code, 403)
         for headers in [self.headers(user="another", origin=origin), self.headers(user="another", workspace="agency", origin=origin),
                         self.headers(user="client", workspace="agency", origin=origin)]:
             self.assertEqual(self.client.get("/identity", headers=headers).status_code, 403)
