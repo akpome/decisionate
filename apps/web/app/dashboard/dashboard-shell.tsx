@@ -71,7 +71,6 @@ import {
   getWorkspaceThemeStyle,
 } from "@/lib/workspace-brand"
 import { ThemeToggle } from "@/app/theme-toggle"
-import { ProductUsagePreferences } from "@/features/product-usage/product-usage"
 import { ClientWorkspaceOwnership } from "@/features/settings/client-workspace-ownership"
 import { isClientWorkspaceRole } from "@/features/auth/lib/auth-workspaces"
 import { isAgencyManagedWorkspace } from "@/lib/workspace-ownership"
@@ -1140,7 +1139,6 @@ export function DashboardShell({
               )}
             </div>
           </div>
-          <ProductUsagePreferences onOpen={() => setMobileNavOpen(false)} />
         </div>
       </aside>
 

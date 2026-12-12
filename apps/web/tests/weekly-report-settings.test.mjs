@@ -183,7 +183,7 @@ test("weekly preview calculates draft edits without persisting settings or snaps
     ts.forEachChild(node, visit)
   }
   visit(ast)
-  const calls = [], events = [], definition = weeklyDefinition({ name: "Draft report", metrics })
+  const calls = [], definition = weeklyDefinition({ name: "Draft report", metrics })
   const calculate = vm.runInNewContext(ts.transpileModule(`${declaration}\ncalculate`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, {
     weekly: true, canManage: true, weeklyDirty: true, busy: false, previewDisabled: false, definition, weeklySettings: null, weeklyPreviewDefinition,
     defaultReportQuestion: () => "What changed last week, and what needs attention next?",
@@ -193,12 +193,10 @@ test("weekly preview calculates draft edits without persisting settings or snaps
     setAnalysisJob() {}, encodeURIComponent,
     window: { location: { pathname: "/weekly-reports", search: "", hash: "" }, history: { replaceState() {} } },
     waitForAnalysis: async () => ({ weekly_report: true }), setReport() {}, setView() {},
-    trackProductAction: event => events.push(event),
     setDefinition: () => { throw new Error("A weekly snapshot must not replace editable weekly settings") },
   })
   await calculate()
   assert.deepEqual(calls, ["/weekly-preview-jobs"])
-  assert.deepEqual(events, ["analysis_previewed"])
 })
 
 function saveHarness(overrides = {}) {
@@ -209,7 +207,7 @@ function saveHarness(overrides = {}) {
     ts.forEachChild(node, visit)
   }
   visit(ast)
-  const calls = [], events = [], state = { dirty: true }, definition = weeklyDefinition({ metrics }), managementAction = { current: false }
+  const calls = [], state = { dirty: true }, definition = weeklyDefinition({ metrics }), managementAction = { current: false }
   const handler = vm.runInNewContext(ts.transpileModule(`${declaration}\nsaveWeeklyReport`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, {
     weeklyPreviewReady: true, report: { analysis_job_id: "preview-id" }, canManage: true, canSave: true, busy: false,
     analysisJob: { weekly_settings_saved: false }, managementAction, weeklySendRequest: { current: "old-send" },
@@ -220,17 +218,15 @@ function saveHarness(overrides = {}) {
     setWeeklySettings: value => { state.settings = value }, setWeeklyDirty: value => { state.dirty = value },
     setReport: value => { state.report = value }, setDefinition: value => { state.definition = value },
     setAnalysisJob: update => { state.job = update({ job_id: "preview-id" }) }, setSaved: update => { state.saved = update([]) },
-    trackProductAction: event => events.push(event),
     setMessage: value => { state.message = value }, ...overrides,
   })
-  return { handler, calls, events, state, managementAction }
+  return { handler, calls, state, managementAction }
 }
 
 test("one post-preview save stores the report and weekly setup together, once", async () => {
-  const { handler, calls, events, state, managementAction } = saveHarness()
+  const { handler, calls, state, managementAction } = saveHarness()
   await Promise.all([handler(), handler(), handler()])
   assert.equal(calls.length, 1)
-  assert.deepEqual(events, ["weekly_report_saved"])
   assert.equal(calls[0][0], "/jobs/preview-id/save-weekly")
   assert.equal(calls[0][1].method, "POST")
   assert.equal(calls[0][1].body, undefined, "Save uses the server's preview, not a new client definition")
@@ -264,10 +260,9 @@ test("missing, failed, edited or already-saved previews cannot save; roles and b
 
 test("a failed save preserves the preview and unsaved state for retry", async () => {
   for (const fail of [false, true]) {
-    const { handler, events, state, managementAction } = saveHarness(fail ? { request: async () => { throw new Error("Unavailable") } } : {})
+    const { handler, state, managementAction } = saveHarness(fail ? { request: async () => { throw new Error("Unavailable") } } : {})
     if (fail) { await assert.rejects(handler, /Unavailable/); assert.equal(state.dirty, true); assert.equal(state.report, undefined); assert.equal(state.url, undefined) }
     else { await handler(); assert.equal(state.dirty, false) }
-    assert.deepEqual(events, fail ? [] : ["weekly_report_saved"])
     assert.equal(managementAction.current, false)
   }
 })

@@ -90,9 +90,15 @@ test("GA4 loads only if accepted and only tracks public pages and approved links
     assert.equal(tagRequests, 1)
 
     await page.addInitScript(() => localStorage.setItem("decisionate.website-analytics.v1", "allowed"))
-    for (const url of [`${marketing}/share/dashboard?token=example`, "https://app.decisionate.ca/", "https://agency.decisionate.app/"]) {
+    for (const url of [
+      `${marketing}/share/dashboard?token=example`,
+      "https://app.decisionate.ca/sign-in",
+      "https://app.decisionate.ca/dashboard",
+      "https://agency.decisionate.app/dashboard",
+    ]) {
       await page.goto(url)
       await page.getByRole("link", { name: "Start trial" }).click()
+      assert.equal(await page.getByRole("button", { name: "Allow analytics" }).count(), 0)
       assert.deepEqual(await events(), [])
     }
     assert.equal(tagRequests, 1)

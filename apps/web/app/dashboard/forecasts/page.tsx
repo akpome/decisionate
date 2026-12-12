@@ -1,7 +1,6 @@
 "use client"
 
 import { ForecastChart } from "@/features/dashboard/components/forecast-chart"
-import { trackProductAction } from "@/features/product-usage/events"
 import { useEffect, useState } from "react"
 import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
@@ -664,7 +663,6 @@ export default function ForecastsPage() {
 
         setForecastOwner(JSON.stringify([userId, activeWorkspaceId]))
         setForecast(data)
-        if (selectedMetric) trackProductAction("forecast_generated")
 
         if (!selectedMetric) {
           const defaultMetric =

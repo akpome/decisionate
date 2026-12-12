@@ -1,7 +1,5 @@
 "use client"
 
-import { trackProductAction } from "@/features/product-usage/events"
-
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
@@ -336,10 +334,7 @@ function RelationshipsWorkspace() {
     const scope = setupScope
     try {
       const calculated = await previewDatasetRelationship(payload, user.id, activeWorkspaceId)
-      if (currentSetup.current === scope) {
-        setResult(calculated)
-        trackProductAction("relationship_previewed")
-      }
+      if (currentSetup.current === scope) setResult(calculated)
     } catch (previewError) {
       if (currentSetup.current === scope) setError(getErrorMessage(previewError, "Unable to calculate relationship."))
     } finally {

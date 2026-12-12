@@ -7,7 +7,6 @@ import { SearchableSelect } from "@/components/searchable-select"
 import { ApiError, correlationRequest } from "@/lib/api"
 import { AnalysisActionForm } from "@/features/decisions/components/analysis-action-form"
 import { AnalysisTools } from "@/features/reports/analysis-tools"
-import { trackProductAction } from "@/features/product-usage/events"
 import { AnalysisFailedError, AnalysisUnavailableError, analysisPhaseLabel, isTemporaryAnalysisError, startAnalysis, waitForAnalysis } from "@/features/reports/analysis-jobs"
 import { command, field, primary, WrappingSelect } from "./amount-source"
 import { SeparateDatasetSetup, SingleDatasetSetup } from "./performance-setup"
@@ -166,7 +165,6 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
       if (!controller.signal.aborted) {
         setDefinition(data.definition); setLayout(sameDatasetLayout(data.definition) ? "one" : "separate")
         setResult(savedComparison ? { ...data, name: savedComparison.name } : data); setView("results")
-        trackProductAction("analysis_previewed")
       }
     } catch (failure) { if (!controller.signal.aborted) {
       if (failure instanceof AnalysisFailedError || failure instanceof AnalysisUnavailableError) {

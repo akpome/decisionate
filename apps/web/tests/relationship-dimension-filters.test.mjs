@@ -112,17 +112,14 @@ test("opening a saved monitor restores both filters without overwriting another 
 test("late previews cannot replace evidence after the workspace or filter changes", async () => {
   for (const changed of [true, false]) {
     let complete, result
-    const events = []
     const currentSetup = { current: "original" }
     const view = functions(["handlePreview"], { user: { id: "owner" }, activeWorkspaceId: "workspace", setupScope: "original", currentSetup,
       buildPayload: () => payloadHarness({ leftFilter: selection }).buildPayload(), setBusy() {}, setError() {}, setStatusMessage() {},
-      previewDatasetRelationship: () => new Promise(resolve => { complete = resolve }), setResult: value => { result = value },
-      trackProductAction: event => events.push(event) })
+      previewDatasetRelationship: () => new Promise(resolve => { complete = resolve }), setResult: value => { result = value } })
     const pending = view.handlePreview()
     if (changed) currentSetup.current = "new-workspace-or-filter"
     complete({ id: 3 }); await pending
     assert.equal(result?.id, changed ? undefined : 3)
-    assert.deepEqual(events, changed ? [] : ["relationship_previewed"])
   }
 })
 

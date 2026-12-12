@@ -9,7 +9,6 @@ import { ShareEmailModal, type ShareEmailResult } from "@/features/sharing/share
 import { correlationRequest, getMyOrganization, getOrganizationWorkspaces, type WeeklyReportDeliveryResult } from "@/lib/api"
 import { defaultWorkspaceBrand, getWorkspaceBrand, type WorkspaceBrand } from "@/lib/workspace-brand"
 import { WorkspaceBrandMark } from "@/app/dashboard/workspace-brand-mark"
-import { trackProductAction } from "@/features/product-usage/events"
 import { useDecisionateText } from "@/app/use-decisionate-language"
 import type { CatalogDataset } from "@/features/relationships/types"
 import { CorrelationInsights } from "@/features/relationships/correlation-widgets"
@@ -517,7 +516,6 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
       setReport(result)
       setView("report")
       completed = true
-      trackProductAction("analysis_previewed")
     }) } finally {
       if (override && !completed && !signal?.aborted) {
         setAnalysisJob(previousJob)
@@ -535,7 +533,6 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
     setReport(result)
     setSaved(current => [{ report_id: result.report_id!, name: result.name, created_at: result.generated_at }, ...current.filter(item => item.report_id !== result.report_id)])
     window.history.replaceState(null, "", `${pagePath}?report=${result.report_id}`)
-    trackProductAction("report_saved")
     return result
   }
 
@@ -575,7 +572,6 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
         setAnalysisJob(current => current ? { ...current, weekly_settings_saved: true } : current)
         weeklySendRequest.current = null
         window.history.replaceState(null, "", pagePath)
-        trackProductAction("weekly_report_saved")
         setMessage(`${result.report.decision_review_id ? "Weekly report updated and assessment attached to the decision." : "Weekly report updated."} ${result.settings.enabled ? "The workspace owner will receive weekly emails when the report has sufficient data." : "Automatic delivery remains paused."}`)
       })
     } finally { managementAction.current = false }

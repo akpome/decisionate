@@ -235,36 +235,6 @@ and [browser installation criteria](https://web.dev/articles/install-criteria).
 See [Google's manual page view guide](https://developers.google.com/analytics/devguides/collection/ga4/views)
 and [Google's consent mode overview](https://developers.google.com/tag-platform/security/concepts/consent-mode).
 
-## Optional GA4 usage inside the app
-
-App usage is independent of the marketing tag. Create a separate GA4 Web
-stream for `https://app.decisionate.ca` so its events can be distinguished from
-site acquisition. In the stream's **Measurement Protocol API secrets**, create
-a secret. Set `GA4_PRODUCT_MEASUREMENT_ID` and `GA4_PRODUCT_API_SECRET` on
-Railway's **decisionate-api** service. Keep the secret out of Vercel, Git and
-the browser. Both variables are required; no migration or worker is needed.
-
-After deployment, sign in at `app.decisionate.ca` and open **Usage analytics**
-at the bottom of the sidebar. If it says **not configured**, check both
-variables on the production API service and deploy the changes. If the
-availability check failed, use **Check again**. The preference cannot enable
-tracking until the API confirms configuration.
-In GA4, create an event-scoped custom dimension called **Decisionate tool** with
-event parameter `tool` to compare activity between tools in Explorations.
-Use these event names:
-
-- `product_screen_view`: a tool or screen was opened.
-- `dataset_imported`: a file, link or practice dataset finished importing.
-- `analysis_previewed`, `relationship_previewed`, `budget_previewed`: a preview returned.
-- `forecast_generated`: the selected forecast returned.
-- `report_saved`, `weekly_report_saved`, `decision_created`: a save or creation completed.
-
-The app uses [GA4 Measurement Protocol](https://developers.google.com/analytics/devguides/collection/protocol/ga4)
-without loading Google's tag in a workspace. Some traffic attribution and
-Realtime reports can be incomplete with server-only events; verify the event
-names in GA4's Events report. This setup does not link marketing visits to
-specific app users or identify a customer by name.
-
 ## Verification
 
 Automated frontend tests cover public/apex routing, permanent `www` redirects,

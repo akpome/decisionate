@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { X } from "lucide-react"
-import { trackProductAction } from "@/features/product-usage/events"
 import { correlationRequest, createDecision, type DecisionCreatePayload, type DecisionRecord } from "@/lib/api"
 import { AnalysisActionForm } from "@/features/decisions/components/analysis-action-form"
 import { MetricPlanForm } from "@/features/decisions/components/metric-plan-form"
@@ -37,9 +36,7 @@ export function ReportDecisionComposer({ report, userId, workspaceId, onCreated,
           }) }, workspaceId)
         const payload = { ...decision_payload, planned_start_date }
         const key = await decisionCreationKey(JSON.stringify([userId, workspaceId, payload]))
-        const decision = await createDecision(payload, userId, workspaceId, key)
-        trackProductAction("decision_created")
-        onCreated(decision)
+        onCreated(await createDecision(payload, userId, workspaceId, key))
       }}>
         <label className="text-sm">Result to review<select className="mt-1 block w-full rounded-md border bg-white p-2" value={outcome} onChange={e => setOutcome(e.target.value)}>
           {metrics.map(m => <option key={m.id} value={m.id}>{m.dataset_label} / {m.label}</option>)}

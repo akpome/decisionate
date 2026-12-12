@@ -1,5 +1,4 @@
 import { createDecision, type DecisionCreatePayload, type ForecastResponse } from "@/lib/api"
-import { trackProductAction } from "@/features/product-usage/events"
 import type { AnalysisAction } from "../components/analysis-action-form"
 import { decisionCreationKey } from "./creation-request"
 
@@ -13,7 +12,5 @@ export async function createForecastDecision(data: ForecastResponse, evidence: s
     recommendation_text: evidence,
   }
   const key = await decisionCreationKey(JSON.stringify([userId, workspaceId, payload]))
-  const decision = await createDecision(payload, userId, workspaceId, key)
-  trackProductAction("decision_created")
-  return decision
+  return createDecision(payload, userId, workspaceId, key)
 }

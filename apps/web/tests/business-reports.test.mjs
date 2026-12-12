@@ -164,7 +164,6 @@ test("a fresh preview uses the custom question and keeps automatically included 
     dimension_filters: [{ dataset_id: 1, column: "region", values: ["East"] }, { dataset_id: 2, column: "channel", values: [] }],
   })
   let savedDefinition, report, view
-  const events = []
   const calculate = vm.runInNewContext(ts.transpileModule(`${declaration}\ncalculate`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText, {
@@ -186,13 +185,11 @@ test("a fresh preview uses the custom question and keeps automatically included 
       return { job_id: "job-1", status: "queued" }
     },
     setDefinition: value => { savedDefinition = value }, setReport: value => { report = value }, setView: value => { view = value },
-    trackProductAction: event => events.push(event),
   })
   await calculate()
   assert.deepEqual(Array.from(savedDefinition.included_findings), ["finding-1"])
   assert.equal(report.definition.included_findings[0], "finding-1")
   assert.equal(view, "report")
-  assert.deepEqual(events, ["analysis_previewed"])
   assert.deepEqual(Array.from(original.included_findings), [])
 })
 

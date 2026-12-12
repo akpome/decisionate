@@ -1,7 +1,5 @@
 "use client"
 
-import { trackProductAction } from "@/features/product-usage/events"
-
 import Link from "next/link"
 import { intelligenceDraft } from "@/features/decisions/lib/intelligence-draft"
 import {
@@ -762,7 +760,6 @@ function NewDecisionContent() {
             )
 
             saved = true
-            trackProductAction("decision_created")
             router.replace(returnPath)
         } catch (error) {
             console.error(error)

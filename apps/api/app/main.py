@@ -119,7 +119,6 @@ from app.security.request_limits import RequestBodyLimitMiddleware
 from app.security.rate_limits import consume_workspace_request
 from app.infrastructure.monitoring import configure_error_monitoring
 from app.modules.marketing.router import router as marketing_router
-from app.modules.product_usage import router as product_usage_router
 from app.modules.marketing.hooks import install_marketing_hooks
 from app.application_context import applications, validate_applications
 from app.modules.applications import ApplicationContextMiddleware, ApplicationCORSMiddleware, install_api_contract, router as application_router
@@ -141,7 +140,6 @@ app = FastAPI(
 app.include_router(application_router)
 install_marketing_hooks()
 app.include_router(marketing_router)
-app.include_router(product_usage_router)
 
 
 def get_allowed_origins():

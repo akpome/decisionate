@@ -14,7 +14,7 @@ const processors = [
   ["Stripe", "Subscription identifiers, checkout, payments, invoices, and billing events. Stripe collects payment-card details through its services; Decisionate does not store full card numbers."],
   ["Resend or the configured email provider", "Recipient details and the contents of requested reports, alerts, invitations, support correspondence, and service emails. With marketing opt-in, Resend also receives your name, email and lifecycle segment memberships; it does not receive raw business datasets or connector credentials for marketing."],
   ["Sentry, when diagnostics are configured", "Error context and service request metadata. The API disables default personal-information collection, local-variable capture, and request-body capture in its monitoring configuration."],
-  ["Google Analytics, when you separately allow website or app usage analytics", "Public website page views and trial and demo clicks when website analytics is allowed. In the main app, only fixed tool and activity labels, a resettable random browser identifier, a session identifier, and engagement duration are sent when app usage analytics is allowed. No Google browser tag is loaded in the app."],
+  ["Google Analytics, when you allow website analytics", "Public website page views, trial and demo link clicks, and associated browser and device information. This tag does not run on the signed-in application, private share links, or white-label portals."],
   ["Optional cache and analytics providers", "Upstash Redis may process temporary cache values and operational counters; BigQuery may process configured analytical data. These providers receive data only when the corresponding service is configured."],
   ["Connected providers", "Authorized imports and provider API requests, including Meta Ads, Google services, accounting, commerce, payment, and CRM connectors selected by a workspace."]
 ]
@@ -218,19 +218,10 @@ export default function PrivacyPage() {
           you choose to allow it. It uses cookies to measure visits to our public
           website. We send public page addresses without query strings and do not
           include account or workspace identifiers, form entries, or business data
-          in our analytics events. Use Cookie settings in the site footer or demo
-          navigation to change your preference. Declining analytics does not stop
-          the site, demo or sign-in from working.
-        </p>
-        <p>
-          The main app at app.decisionate.ca has a separate, optional Usage analytics
-          choice. If enabled and allowed, Decisionate sends tool visits and selected
-          completed actions to Google Analytics from its server. These events do not
-          include account or workspace identifiers, names, email addresses, page
-          URLs, or connected data. Use Usage analytics in the sidebar to opt out and
-          remove the local analytics identifier. This does not erase events already
-          sent. Sign-in pages, private share links, and white-label portals are not
-          included.
+          in our analytics events. Signed-in workspace activity is not sent to
+          Google Analytics. Use Cookie settings in the site footer or demo navigation
+          to change your preference. Declining analytics does not stop the site,
+          demo or sign-in from working.
         </p>
         <p>
           Saved dashboard preferences, report definitions, and weekly templates
