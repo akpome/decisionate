@@ -2,6 +2,7 @@ import SharedDashboardPage from "@/app/share/dashboard/page"
 import Link from "next/link"
 import { DemoAdSpendStory } from "@/features/demo/components/demo-ad-spend-story"
 import { marketingPageMetadata } from "@/lib/seo-server"
+import { CookieSettingsButton } from "@/components/landing/website-analytics"
 
 export function generateMetadata() {
   return marketingPageMetadata("/demo")
@@ -25,6 +26,7 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
             {label}
           </Link>
         ))}
+        <CookieSettingsButton className="ml-auto text-gray-600 underline underline-offset-4 hover:text-gray-950" />
       </nav>
       {view === "dashboard" ? <SharedDashboardPage demo /> : <DemoAdSpendStory view={view} />}
     </>

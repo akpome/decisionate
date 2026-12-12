@@ -153,6 +153,7 @@ test("all public sign-in and trial links point to the app host", () => {
     "@/features/demo/lib/demo-dashboard-profiles": load("../features/demo/lib/demo-dashboard-profiles.ts"),
     "./landing-content": { integrationGroups, faqs },
     "./landing.css": {},
+    "./website-analytics": { CookieSettingsButton: () => null },
   }
   const { LandingNavbar } = load("../components/landing/navbar.tsx", overrides)
   const { LandingFooter } = load("../components/landing/footer.tsx", overrides)

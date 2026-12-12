@@ -14,6 +14,7 @@ const processors = [
   ["Stripe", "Subscription identifiers, checkout, payments, invoices, and billing events. Stripe collects payment-card details through its services; Decisionate does not store full card numbers."],
   ["Resend or the configured email provider", "Recipient details and the contents of requested reports, alerts, invitations, support correspondence, and service emails. With marketing opt-in, Resend also receives your name, email and lifecycle segment memberships; it does not receive raw business datasets or connector credentials for marketing."],
   ["Sentry, when diagnostics are configured", "Error context and service request metadata. The API disables default personal-information collection, local-variable capture, and request-body capture in its monitoring configuration."],
+  ["Google Analytics, when you allow website analytics", "Public website page views, trial and demo link clicks, and associated browser and device information. This tag does not run on the signed-in application, private share links, or white-label portals."],
   ["Optional cache and analytics providers", "Upstash Redis may process temporary cache values and operational counters; BigQuery may process configured analytical data. These providers receive data only when the corresponding service is configured."],
   ["Connected providers", "Authorized imports and provider API requests, including Meta Ads, Google services, accounting, commerce, payment, and CRM connectors selected by a workspace."]
 ]
@@ -24,7 +25,7 @@ export default function PrivacyPage() {
       eyebrow="Privacy"
       title="Privacy Policy"
       description="What information we handle, why we use it, how long we keep it, and how to request access, correction, or deletion."
-      updated="November 21, 2026"
+      updated="December 11, 2026"
     >
       <PolicySection title="1. Scope and responsibility">
         <p>
@@ -211,6 +212,15 @@ export default function PrivacyPage() {
           shell may keep static resources and public demo samples. These functions
           support sign-in and the application experience. Sign out on shared
           devices and use browser controls to clear stored information when needed.
+        </p>
+        <p>
+          Where website analytics is configured, Google Analytics loads only after
+          you choose to allow it. It uses cookies to measure visits to our public
+          website. We send public page addresses without query strings and do not
+          include account or workspace identifiers, form entries, or business data
+          in our analytics events. Use Cookie settings in the site footer or demo
+          navigation to change your preference. Declining analytics does not stop
+          the site, demo or sign-in from working.
         </p>
         <p>
           Saved dashboard preferences, report definitions, and weekly templates

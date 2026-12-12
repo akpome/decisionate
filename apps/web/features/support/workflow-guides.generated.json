@@ -2440,6 +2440,13 @@
             "questions": []
           },
           {
+            "id": "privacy-preferences:website-analytics-cookies",
+            "title": "Website analytics cookies",
+            "body": "If website analytics is configured, you can use Cookie settings in the\ndecisionate.ca footer or the live demo navigation to allow or decline it.\nGoogle Analytics is loaded only after you allow it. It measures public page\nvisits and clicks to start a trial or open the demo. A trial click is not a\ncompleted signup. The tag is not used on sign-in, private links, workspaces\nor hosted portals. This setting is separate from your marketing email choice\nand does not affect your ability to use Decisionate.",
+            "route": "/privacy",
+            "questions": []
+          },
+          {
             "id": "privacy-preferences:requests-and-assurance",
             "title": "Requests and assurance",
             "body": "### Delete a workspace you own\n\nThe primary owner of a Professional or Agency workspace can open Settings and\nuse Delete workspace at the bottom. Choose Delete workspace, read the warning,\ntype the workspace name and choose Permanently delete. Opening or cancelling the\nconfirmation does not delete anything. Other workspace members cannot use this\naction.\n\nAny active workspace subscription must finish cancellation in Billing first;\nscheduling cancellation for a future date is not enough. Agency owners must\nremove or unlink their client workspaces before deleting their agency workspace.\nAccepted clients retain their own workspaces and data. A paused client owner\nfirst unlinks from the agency, then uses the Delete workspace option.\nRunning imports, analysis or AI requests must finish before deletion can proceed.\n\nDeletion permanently removes the selected workspace's datasets, connections,\nreports, decisions, access and shared links. Other workspaces are not deleted.\nAfter success you are signed out. Your external sign-in provider account is not\ndeleted by this action. Provider data and copies already emailed or downloaded\nare not recalled, and backups follow their separate retention cycles.\n\nUse authorized support for an export, deletion or privacy request that is not\ncovered by self-service controls. Do not send credentials or unnecessary customer\nrecords to prove an issue. This knowledge repository does not certify a security\naudit, compliance status or backup-recovery capability.",

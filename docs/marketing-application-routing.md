@@ -211,6 +211,30 @@ References: [Google's noindex guidance](https://developers.google.com/search/doc
 [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap),
 and [browser installation criteria](https://web.dev/articles/install-criteria).
 
+## Optional GA4 website analytics
+
+1. In Google Analytics, open **Admin > Data streams** and use a Web stream for
+   `https://decisionate.ca`. Copy its public **Measurement ID** (`G-...`), not a
+   property ID or a Measurement Protocol secret.
+2. Turn off **Enhanced measurement** for that stream and do not add a separate
+   Google tag or Tag Manager container for the same measurement. The app sends
+   its own page views, so automatic history tracking can double-count or
+   include URLs the app does not send. Keep this stream separate from any app
+   or customer analytics property.
+3. Set `GA4_MEASUREMENT_ID` in the Vercel **Production** environment and deploy.
+   Leaving it unset disables the banner and tracking. No Railway or Clerk
+   settings change.
+4. In a clean browser, open the marketing site and verify that Google receives
+   no requests when you decline. Use **Cookie settings** to allow analytics and
+   verify `page_view`, `live_demo_click`, and `start_trial_click` in Google
+   Analytics Realtime or Tag Assistant. The trial event measures a button
+   click, not a completed account signup. Reopen **Cookie settings** and decline
+   again to verify collection stops. The app, auth pages, share links and agency
+   domains should send none of these events.
+
+See [Google's manual page view guide](https://developers.google.com/analytics/devguides/collection/ga4/views)
+and [Google's consent mode overview](https://developers.google.com/tag-platform/security/concepts/consent-mode).
+
 ## Verification
 
 Automated frontend tests cover public/apex routing, permanent `www` redirects,

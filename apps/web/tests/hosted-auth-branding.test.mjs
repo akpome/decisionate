@@ -240,9 +240,11 @@ test("root layout separates central authentication presentation from portal auth
     "./theme-bootstrap": { ThemeBootstrap: () => null }, "./language-bootstrap": { LanguageBootstrap: () => null },
     "./workspace-favicon-bootstrap": { WorkspaceFaviconBootstrap: FaviconBootstrap },
     "@/lib/portal-brand": { portalBrand: defaultBrand },
+    "@/components/landing/website-analytics": { WebsiteAnalytics: () => null },
+    "@/lib/seo-server": { isMarketingRequest: () => assert.fail("Branded auth must skip marketing analytics") },
     "@/features/hosted-subdomains/server": { requestHostedPortal: async () => null, requestHostedAuthPortal: async () => { authCalls++; return portal } },
     "@/features/hosted-subdomains/provider": { HostedPortalProvider: Provider },
-  })
+  }, { process: { env: { GA4_MEASUREMENT_ID: "G-PRACTICE" } } })
   const metadata = await generateMetadata()
   assert.equal(metadata.title, brand.name)
   assert.equal(metadata.icons, brand.logo_url)
@@ -257,5 +259,6 @@ test("root layout separates central authentication presentation from portal auth
   assert.equal(provider.props.children.type, ClerkProvider)
   assert.equal(provider.props.children.props.portal, null)
   assert.equal(provider.props.children.props.authPortal, portal)
+  assert.equal(provider.props.children.props.children[2].props.children, "Credentials")
   assert.equal(authCalls, 2)
 })

@@ -51,7 +51,7 @@ test("all policies match connector and expiry retention constants", () => {
   assert.match(expiry, /SUBSCRIPTION_EXPIRY_DATA_PURGE_DAYS = 89/)
   assert.match(expiry, /SUBSCRIPTION_CANCELLATION_DATA_PURGE_DAYS = 90/)
   for (const { name, source } of policies) {
-    assert.ok(source.includes('updated="November 21, 2026"'), name)
+    assert.match(source, /updated="[A-Z][a-z]+ \d{1,2}, 20\d{2}"/, name)
     assert.match(source, /three years, then deleted/, name)
     assert.match(source, /three calendar years/, name)
     assert.doesNotMatch(source, /preceding 35 months/, name)

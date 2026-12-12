@@ -42,6 +42,16 @@ workspace reports are not the same setting as marketing subscriptions. Do not
 promise that unsubscribing from marketing cancels all required service notices
 or disables a workspace's weekly delivery schedule.
 
+## Website analytics cookies
+
+If website analytics is configured, you can use Cookie settings in the
+decisionate.ca footer or the live demo navigation to allow or decline it.
+Google Analytics is loaded only after you allow it. It measures public page
+visits and clicks to start a trial or open the demo. A trial click is not a
+completed signup. The tag is not used on sign-in, private links, workspaces
+or hosted portals. This setting is separate from your marketing email choice
+and does not affect your ability to use Decisionate.
+
 ## Requests and assurance
 
 ### Delete a workspace you own

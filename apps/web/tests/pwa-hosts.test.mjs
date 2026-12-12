@@ -23,21 +23,54 @@ const domains = load("../lib/decisionate-domains.ts")
 const routes = load("../lib/application-routes.ts")
 const auth = load("../features/auth/lib/auth-redirects.ts", { "@/lib/application-routes": routes })
 const common = { "@/lib/decisionate-domains": domains, "@/features/auth/lib/auth-redirects": auth }
+const seo = load("../lib/seo.ts", { "./decisionate-domains": domains })
 const forbiddenHosts = ["decisionate.ca", "www.decisionate.ca", "preview.vercel.app", "tenant.decisionate.app", "app.decisionate.ca.attacker.test", "localhost"]
+
+function sharedLayout(hostname, env = {}) {
+  const analyticsRenders = []
+  const WebsiteAnalytics = Symbol("WebsiteAnalytics")
+  const jsx = (type, props) => {
+    if (type === WebsiteAnalytics) analyticsRenders.push(props.measurementId)
+    return { type, props }
+  }
+  const headers = async () => new Headers({ host: "internal:3000", "x-forwarded-host": hostname, "x-forwarded-proto": "https" })
+  const brand = { portalBrand: { name: "Decisionate", id: env.NEXT_PUBLIC_PORTAL_ID || "" } }
+  const seoServer = load("../lib/seo-server.ts", {
+    ...common, "server-only": {}, "next/headers": { headers }, "./portal-brand": brand, "./seo": seo,
+  }, { process: { env } })
+  const layout = load("../app/layout.tsx", {
+    ...common, "./globals.css": {}, "react/jsx-runtime": { jsx, jsxs: jsx }, "./clerk-provider": {}, "./pwa-registration": {},
+    "./theme-bootstrap": {}, "./language-bootstrap": {}, "./workspace-favicon-bootstrap": {},
+    "@/lib/portal-brand": brand, "next/headers": { headers }, "@/lib/seo-server": seoServer,
+    "@/components/landing/website-analytics": { WebsiteAnalytics },
+  }, { process: { env } })
+  return { ...layout, analyticsRenders }
+}
 
 test("the shared layout never advertises installation on sign-in or public pages", async () => {
   for (const hostname of ["app.decisionate.ca", ...forbiddenHosts]) {
-    const { generateMetadata } = load("../app/layout.tsx", {
-      ...common, "./globals.css": {}, "react/jsx-runtime": {}, "./clerk-provider": {}, "./pwa-registration": {},
-      "./theme-bootstrap": {}, "./language-bootstrap": {}, "./workspace-favicon-bootstrap": {},
-      "@/lib/portal-brand": { portalBrand: { name: "Decisionate", id: "" } },
-      "next/headers": { headers: async () => new Headers({ host: "internal:3000", "x-forwarded-host": hostname, "x-forwarded-proto": "https" }) },
-    })
+    const { generateMetadata } = sharedLayout(hostname)
     const metadata = await generateMetadata()
     assert.equal(metadata.manifest, undefined, hostname)
     assert.equal(metadata.appleWebApp, undefined, hostname)
     assert.equal(metadata.robots.index, false)
     assert.equal(metadata.title.default, "Decisionate")
+  }
+})
+
+test("website analytics is opt-in configuration on the canonical marketing host only", async () => {
+  for (const [host, env, expected] of [
+    ["decisionate.ca", { GA4_MEASUREMENT_ID: "G-PRACTICE" }, ["G-PRACTICE"]],
+    ["decisionate.ca", {}, []],
+    ["decisionate.ca", { GA4_MEASUREMENT_ID: "12345" }, []],
+    ["decisionate.ca", { GA4_MEASUREMENT_ID: "G-PRACTICE", VERCEL_ENV: "preview" }, []],
+    ["decisionate.ca", { GA4_MEASUREMENT_ID: "G-PRACTICE", NEXT_PUBLIC_PORTAL_ID: "tenant" }, []],
+    ...["app.decisionate.ca", ...forbiddenHosts.filter(host => host !== "decisionate.ca")]
+      .map(host => [host, { GA4_MEASUREMENT_ID: "G-PRACTICE" }, []]),
+  ]) {
+    const { default: root, analyticsRenders } = sharedLayout(host, env)
+    await root({ children: null })
+    assert.deepEqual(analyticsRenders, expected, host)
   }
 })
 

@@ -13,6 +13,8 @@ import { WorkspaceFaviconBootstrap } from "./workspace-favicon-bootstrap"
 import { portalBrand } from "@/lib/portal-brand"
 import { requestHostedAuthPortal, requestHostedPortal } from "@/features/hosted-subdomains/server"
 import { HostedPortalProvider } from "@/features/hosted-subdomains/provider"
+import { WebsiteAnalytics } from "@/components/landing/website-analytics"
+import { isMarketingRequest } from "@/lib/seo-server"
 
 const baseMetadata: Metadata = {
   title: {
@@ -58,6 +60,8 @@ export default async function RootLayout({
   const authPortal = portal ? null : await requestHostedAuthPortal()
   const returnTo = (await headers()).get("x-decisionate-hosted-return")
   const hasHostedBrand = Boolean(portal || authPortal)
+  const analyticsId = process.env.GA4_MEASUREMENT_ID?.trim()
+  const websiteAnalytics = analyticsId && /^G-[A-Z0-9]{1,24}$/.test(analyticsId) && !hasHostedBrand && await isMarketingRequest()
   return (
     <html
       lang="en-CA"
@@ -77,7 +81,7 @@ export default async function RootLayout({
           <ThemeBootstrap />
           <LanguageBootstrap />
           <div className="min-h-screen">
-            {children}
+            {websiteAnalytics ? <WebsiteAnalytics measurementId={analyticsId}>{children}</WebsiteAnalytics> : children}
           </div>
           {!portalBrand.id && <PwaRegistration />}
         </AppClerkProvider>

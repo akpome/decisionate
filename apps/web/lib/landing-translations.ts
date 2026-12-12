@@ -1,5 +1,11 @@
 export const refreshedLandingFrench: Record<string, string> = {
   Decisionate: "Decisionate",
+  "Cookie settings": "Paramètres des témoins",
+  "Website analytics cookies": "Témoins de mesure d’audience",
+  "Allow Google Analytics to measure visits and clicks on this public website?":
+    "Autoriser Google Analytics à mesurer les visites et les clics sur ce site public?",
+  "Decline analytics": "Refuser la mesure d’audience",
+  "Allow analytics": "Autoriser la mesure d’audience",
   "Decide what to change this week. See whether it helped.":
     "Décidez quoi changer cette semaine. Voyez si cela a porté ses fruits.",
   "Sales are up. Is profit up too? Bring your sales, marketing and accounting figures together to answer questions like this. Record what you'll try and when you'll check the result.":

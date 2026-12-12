@@ -4,6 +4,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { useLandingText } from "@/app/use-decisionate-language"
 import { DECISIONATE_AUTH_LINKS } from "@/lib/decisionate-domains"
+import { CookieSettingsButton } from "./website-analytics"
 
 export function LandingFooter() {
   const { t } = useLandingText()
@@ -46,6 +47,7 @@ export function LandingFooter() {
             <Link href="/terms" className="hover:text-white">
               {t("Terms")}
             </Link>
+            <CookieSettingsButton className="hover:text-white" />
             <a
               href="mailto:support@decisionate.ca"
               className="hover:text-white"
