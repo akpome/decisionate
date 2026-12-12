@@ -52,8 +52,10 @@ completed signup. The tag is not used on sign-in, private links, workspaces
 or hosted portals. This setting is separate from your marketing email choice
 and does not affect your ability to use Decisionate.
 
-In the main app at app.decisionate.ca, Usage analytics in the sidebar is a
-separate choice if configured. It reports which tools are opened and when
+In the main app at app.decisionate.ca, Usage analytics at the bottom of the
+sidebar is a separate choice. If it says analytics is not configured or could
+not be checked, no activity is sent. Choose Check again to retry. When
+configured and allowed, it reports which tools are opened and when
 selected actions complete. It does not send account details, workspace data,
 or the names of your datasets, reports, or decisions. Decline analytics stops
 new events and removes the random browser identifier. Website analytics,

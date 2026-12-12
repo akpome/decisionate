@@ -244,7 +244,11 @@ a secret. Set `GA4_PRODUCT_MEASUREMENT_ID` and `GA4_PRODUCT_API_SECRET` on
 Railway's **decisionate-api** service. Keep the secret out of Vercel, Git and
 the browser. Both variables are required; no migration or worker is needed.
 
-After deployment, use **Usage analytics** in the app sidebar to allow it.
+After deployment, sign in at `app.decisionate.ca` and open **Usage analytics**
+at the bottom of the sidebar. If it says **not configured**, check both
+variables on the production API service and deploy the changes. If the
+availability check failed, use **Check again**. The preference cannot enable
+tracking until the API confirms configuration.
 In GA4, create an event-scoped custom dimension called **Decisionate tool** with
 event parameter `tool` to compare activity between tools in Explorations.
 Use these event names:

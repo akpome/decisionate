@@ -1,23 +1,9 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-09",
-  "base_git_revision": "5e91c31bf3eeaef06f5803a37efd9f674013bd38",
+  "base_git_revision": "333abcfd2f3c3ea53cc35b6cb63f5fa4b59fd356",
   "referenced_sources_modified_in_worktree": [
-    "apps/api/app/main.py",
-    "apps/api/app/modules/product_usage.py",
-    "apps/web/app/dashboard/dashboard-shell.tsx",
-    "apps/web/app/dashboard/decisions/new/page.tsx",
-    "apps/web/app/dashboard/forecasts/page.tsx",
-    "apps/web/app/dashboard/relationships/page.tsx",
-    "apps/web/app/privacy/page.tsx",
-    "apps/web/features/budget-planner/budget-planner.tsx",
-    "apps/web/features/datasets/components/csv-upload.tsx",
-    "apps/web/features/decisions/components/metric-plan-form.tsx",
-    "apps/web/features/decisions/components/report-decision-composer.tsx",
-    "apps/web/features/decisions/lib/forecast-decision.ts",
-    "apps/web/features/performance/performance-workspace.tsx",
-    "apps/web/features/product-usage/product-usage.tsx",
-    "apps/web/features/reports/report-workspace.tsx"
+    "apps/web/features/product-usage/product-usage.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -234,7 +220,7 @@
     "apps/web/features/performance/types.ts": "b5d492e239c69721b5ea35644a710486bf753a108de6cb5f66d7a07fb9da92dc",
     "apps/web/features/platform-admin/user-email-mapping.tsx": "5a4257b670781dea9fab30e91c94980a9d56acee0501f0e8b81e98e8991ea0b3",
     "apps/web/features/platform-admin/user-email-repair.tsx": "0a4d3e0a76f511eccd9e2807d14f1b41a00489c646a0704ac6cfe820c93fc530",
-    "apps/web/features/product-usage/product-usage.tsx": "2c743619f5ccfd84722fcb3d56a8bfc000b1c61f34d80f862b4c12e73718dd96",
+    "apps/web/features/product-usage/product-usage.tsx": "b6b803ac5b37bcf39951ff38a45c74af6cf83a931be843c939d254f75d197d19",
     "apps/web/features/relationships/defaults.ts": "0b16071ab117aa0263a2f980ac7b0c5506b00f7b9e942a13971314067517a626",
     "apps/web/features/relationships/direction-options.ts": "6786125a035dc7bdb951c61c9c767fb76d71feb687f0078f2ea1169fd0fc1ef3",
     "apps/web/features/reports/analysis-jobs.ts": "2e5feeb8a65773aa5ff39314c946368fb261fa319b263ff8615b3e2a716ede72",
@@ -332,7 +318,7 @@
     "customer/billing-credits.md": "c7a850c1039453350d091687c0c604cf6514959585c6153591215bb1f04cad6b",
     "customer/sharing-exports.md": "23ae166a9520b0d2383dae6e5545708d42ab0a65eeab93ede6260e2c9365b190",
     "customer/troubleshooting-support.md": "871a2c91e026699d61008df76c756d13baadaddfd3e813692ef1958e76e3daa3",
-    "customer/privacy-preferences.md": "d05e00a4e6fea611d9186d829b2fc279f8d496a654abcf5d8ac41603af9dc194",
+    "customer/privacy-preferences.md": "9abac9eae110b79c9f3e9829b52c0160b8158448e280173b419cf3d4d48cf501",
     "customer/joins-entities.md": "0427154a5f882bece52091fabd790884467fffd178374b2a28b1f2399103f19b",
     "operator/architecture.md": "df658dbffd747e149576131d1e71a0b6606a74d3e66784eba050d37a9bde17f6",
     "operator/worker-verification.md": "0361853c7eeee8b3ee28d38e0a0899fd6be66452df559762be49172a321d3432",

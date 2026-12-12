@@ -7,6 +7,11 @@ export const refreshedLandingFrench: Record<string, string> = {
   "Decline analytics": "Refuser la mesure d’audience",
   "Allow analytics": "Autoriser la mesure d’audience",
   "Usage analytics": "Mesure d’utilisation",
+  "Checking usage analytics...": "Vérification de la mesure d’utilisation...",
+  "Usage analytics is not configured for this app.": "La mesure d’utilisation n’est pas configurée pour cette application.",
+  "Could not check usage analytics. Please try again.": "Impossible de vérifier la mesure d’utilisation. Veuillez réessayer.",
+  "Check again": "Vérifier de nouveau",
+  "Close": "Fermer",
   "Allow Decisionate to share which tools you use with Google Analytics? We do not share your business records or account details.":
     "Autoriser Decisionate à partager avec Google Analytics les outils que vous utilisez? Nous ne partageons ni vos données d’entreprise ni les renseignements de votre compte.",
   "Decide what to change this week. See whether it helped.":

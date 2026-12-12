@@ -11,7 +11,8 @@ const fixtures = {
   "@/lib/api": `export async function correlationRequest(_userId, path, init) {
     if (path.endsWith("/status")) {
       window.statusCalls = (window.statusCalls ?? 0) + 1;
-      return { enabled: true };
+      if (window.usageAvailability === "offline") throw new Error("Request unavailable");
+      return { enabled: window.usageAvailability !== "disabled" };
     }
     window.events.push(JSON.parse(init.body));
     return { accepted: true };
@@ -87,6 +88,23 @@ test("product analytics is opt-in, private by construction, and limited to the p
     assert.equal(await page.evaluate(() => window.events.length), 3)
     await page.getByRole("button", { name: "Private share" }).click()
     assert.equal(await page.getByRole("button", { name: "Usage analytics" }).count(), 0)
+
+    await page.addInitScript(() => { window.usageAvailability = "disabled" })
+    await page.goto(`${app}/datasets`)
+    await page.getByRole("button", { name: "Usage analytics" }).click()
+    await choice.getByText("Usage analytics is not configured for this app.").waitFor()
+    assert.equal(await choice.getByRole("button", { name: "Allow analytics" }).count(), 0)
+    assert.deepEqual(await page.evaluate(() => window.events), [])
+    await page.evaluate(() => { window.usageAvailability = "offline" })
+    await choice.getByRole("button", { name: "Check again" }).click()
+    await choice.getByText("Could not check usage analytics. Please try again.").waitFor()
+    await page.evaluate(() => { window.usageAvailability = "enabled" })
+    await choice.getByRole("button", { name: "Check again" }).click()
+    await choice.getByRole("button", { name: "Allow analytics" }).waitFor()
+    assert.deepEqual(await page.evaluate(() => window.events), [])
+    await choice.getByRole("button", { name: "Allow analytics" }).click()
+    await page.waitForFunction(() => window.events.length === 1)
+
     await page.goto("https://agency.decisionate.app/datasets")
     await page.getByRole("button", { name: "Fake completed import" }).click()
     assert.equal(await page.evaluate(() => window.statusCalls), undefined)

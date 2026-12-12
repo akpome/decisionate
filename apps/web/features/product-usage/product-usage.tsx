@@ -15,6 +15,12 @@ const preferenceChanged = "decisionate:product-analytics"
 const Preferences = createContext<(() => void) | null>(null)
 const requestOptions = { timeoutMs: 4000, notifyAvailability: false }
 type Choice = "allowed" | "denied"
+type Availability = "enabled" | "not_configured" | "unavailable"
+
+// An origin is constant for the life of the document. Keep the control out of
+// the server render until the browser confirms this is the primary app.
+const subscribeToOrigin = () => () => {}
+const isPrimaryOrigin = () => location.origin === DECISIONATE_APPLICATION_ORIGIN
 
 function getChoice() {
   try {
@@ -61,22 +67,29 @@ export function ProductUsage({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const screen = productScreen(pathname)
   const choice = useSyncExternalStore(subscribe, getChoice, () => null)
-  const [enabledFor, setEnabledFor] = useState<string>()
+  const primaryOrigin = useSyncExternalStore(subscribeToOrigin, isPrimaryOrigin, () => false)
+  const [status, setStatus] = useState<{ user: string; attempt: number; availability: Availability }>()
+  const [attempt, setAttempt] = useState(0)
   const [editing, setEditing] = useState(false)
   const { t } = useDecisionateText()
   const currentView = useRef<string | null>(null)
   const session = useRef({ browserId: "", id: 0, lastEvent: 0 })
   const foregroundStart = useRef<number | null>(null)
-  const enabled = Boolean(userId && userId === enabledFor && !portal && !authPortal)
+  const primaryUser = primaryOrigin && !process.env.NEXT_PUBLIC_PORTAL_ID && !portal && !authPortal ? userId : undefined
+  const availability = status?.user === primaryUser && status?.attempt === attempt ? status.availability : "checking"
+  const enabled = Boolean(primaryUser && availability === "enabled")
 
   useEffect(() => {
-    if (!userId || portal || authPortal || process.env.NEXT_PUBLIC_PORTAL_ID || location.origin !== DECISIONATE_APPLICATION_ORIGIN) return
+    if (!primaryUser) return
     const controller = new AbortController()
-    void correlationRequest<{ enabled: boolean }>(userId, "/product-usage/status", { signal: controller.signal }, undefined, requestOptions)
-      .then(value => { if (!controller.signal.aborted && value.enabled) setEnabledFor(userId) })
-      .catch(() => {})
+    function reportAvailability(availability: Availability) {
+      if (!controller.signal.aborted && primaryUser) setStatus({ user: primaryUser, attempt, availability })
+    }
+    void correlationRequest<{ enabled: boolean }>(primaryUser, "/product-usage/status", { signal: controller.signal }, undefined, requestOptions)
+      .then(value => reportAvailability(value.enabled === true ? "enabled" : value.enabled === false ? "not_configured" : "unavailable"))
+      .catch(() => reportAvailability("unavailable"))
     return () => controller.abort()
-  }, [userId, portal, authPortal])
+  }, [primaryUser, attempt])
 
   useEffect(() => {
     if (!enabled || !userId || choice !== "allowed" || !screen) {
@@ -134,17 +147,25 @@ export function ProductUsage({ children }: { children: ReactNode }) {
     setEditing(false)
   }
 
-  return <Preferences.Provider value={enabled && screen ? () => setEditing(true) : null}>
+  const canOpen = Boolean(primaryUser && screen)
+  const showPrompt = canOpen && (editing || (enabled && !choice))
+  const availabilityMessage = availability === "checking" ? "Checking usage analytics..."
+    : availability === "not_configured" ? "Usage analytics is not configured for this app."
+      : "Could not check usage analytics. Please try again."
+  const choiceButton = "min-h-10 rounded-md border border-gray-300 px-3 text-sm font-semibold hover:bg-gray-50"
+
+  return <Preferences.Provider value={canOpen ? () => setEditing(true) : null}>
     {children}
-    {enabled && screen && (!choice || editing) && <aside aria-label={t("Usage analytics")} className="dashboard-print-hidden fixed inset-x-3 bottom-3 z-50 max-w-sm rounded-lg border border-gray-200 bg-white p-4 text-gray-900 shadow-lg sm:left-auto sm:right-5 sm:bottom-5">
+    {showPrompt && <aside aria-label={t("Usage analytics")} className="dashboard-print-hidden fixed inset-x-3 bottom-3 z-50 max-w-sm rounded-lg border border-gray-200 bg-white p-4 text-gray-900 shadow-lg sm:left-auto sm:right-5 sm:bottom-5">
       <h2 className="text-sm font-semibold">{t("Usage analytics")}</h2>
-      <p className="mt-1 text-sm text-gray-700">{t("Allow Decisionate to share which tools you use with Google Analytics? We do not share your business records or account details.")}{" "}
+      {enabled ? <p className="mt-1 text-sm text-gray-700">{t("Allow Decisionate to share which tools you use with Google Analytics? We do not share your business records or account details.")}{" "}
         <a href={`${DECISIONATE_MARKETING_ORIGIN}/privacy`} className="text-blue-700 underline">{t("Privacy")}</a>
-      </p>
+      </p> : <p role="status" className="mt-1 text-sm text-gray-700">{t(availabilityMessage)}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" className="min-h-10 rounded-md border border-gray-300 px-3 text-sm font-semibold hover:bg-gray-50" onClick={() => choose("denied")}>{t("Decline analytics")}</button>
-        <button type="button" className="min-h-10 rounded-md border border-gray-300 px-3 text-sm font-semibold hover:bg-gray-50" onClick={() => choose("allowed")}>{t("Allow analytics")}</button>
-        {editing && choice && <button type="button" className="min-h-10 px-2 text-sm underline" onClick={() => setEditing(false)}>{t("Cancel")}</button>}
+        {(enabled || choice === "allowed") && <button type="button" className={choiceButton} onClick={() => choose("denied")}>{t("Decline analytics")}</button>}
+        {enabled ? <button type="button" className={choiceButton} onClick={() => choose("allowed")}>{t("Allow analytics")}</button>
+          : availability !== "checking" && <button type="button" className={choiceButton} onClick={() => setAttempt(current => current + 1)}>{t("Check again")}</button>}
+        {editing && (!enabled || choice) && <button type="button" className="min-h-10 px-2 text-sm underline" onClick={() => setEditing(false)}>{t(enabled ? "Cancel" : "Close")}</button>}
       </div>
     </aside>}
   </Preferences.Provider>
