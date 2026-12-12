@@ -2131,7 +2131,7 @@
           "How do I find the tool guides?",
           "Where can I read how to use Decisionate's tools?"
         ],
-        "Find the PowerPoint guides and add sample datasets": [
+        "Find the step-by-step guides and add sample datasets": [
           "Where can I download sample data?",
           "Where can I download the product guide?",
           "Where can I download the PowerPoint guides?",
@@ -2156,7 +2156,7 @@
         ]
       },
       "section_routes": {
-        "Find the PowerPoint guides and add sample datasets": "/datasets",
+        "Find the step-by-step guides and add sample datasets": "/datasets",
         "Practise product sales with the Square and Shopify samples": "/datasets",
         "Practise repeat buying across two sources": "/datasets"
       }

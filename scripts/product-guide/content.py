@@ -9,7 +9,7 @@ GUIDES = {
         "title": "Decisionate product guide",
         "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
         "slides": [
-            ("Choose a practice exercise", "Help & Support > PowerPoint guides > Browse chapter guides", [
+            ("Choose a practice exercise", "Help & Support > Step-by-step product guides > Browse chapter guides", [
                 ("Open a chapter", "Use Physical shops for store comparisons or Online and mixed sales for reports, relationships and recorded advertising returns."),
                 ("Pick what to practise", "Customers and sales covers repeat buying and enquiry conversion. Money and cash covers product margins and payments."),
                 ("Plan or monitor", "Use Planning and weekly review for budgets and weekly targets. Use Connections and source formats for connection practice."),
@@ -417,7 +417,7 @@ GUIDES = {
 # Each image is captured from the named application workflow by capture.mjs.
 # Reuse a view only where the guide explicitly refers to the same controls.
 WORKFLOW_SCREENS = {
-    "Choose a practice exercise": [("help", "Find the PowerPoint guides")],
+    "Choose a practice exercise": [("help", "Find the step-by-step product guides")],
     "Add practice files to your workspace": [("sample-storefront", "Open a sample topic and add a file")],
     "Review a recorded decision": [("decisions", "Find the decision to review")],
     "Count visits to North Shop": [("report-picker", "Find a dataset to add"), ("report-visits-setup", "Set the week and choose the shop visits metric"),

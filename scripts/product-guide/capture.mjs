@@ -600,7 +600,7 @@ try {
   await capture("help", async () => {
   await goto("/help")
   await page.getByText("Browse chapter guides", { exact: true }).click()
-  await shot("help", page.getByText("PowerPoint guides", { exact: true }).first())
+  await shot("help", page.getByRole("heading", { name: "Step-by-step product guides", exact: true }))
   })
 } finally {
   await chrome.close()

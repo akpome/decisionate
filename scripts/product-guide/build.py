@@ -23,6 +23,7 @@ from practice_data import MONDAY_ANCHOR, samples
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v4"
 GUIDE_REVISION = 15
+GUIDE_REVISIONS = {"start-here": 16}
 SCREENS = Path(__file__).with_name("screens")
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
@@ -257,7 +258,7 @@ def make_deck(case, guide, logo, catalog):
                 workflow_screen(deck, logo, chapter["title"], filename, caption)
     if case in {"start-here", "source-formats"}:
         source_index(deck, logo, catalog)
-    filename = f"decisionate-{case}-r{GUIDE_REVISION}.pptx"
+    filename = f"decisionate-{case}-r{GUIDE_REVISIONS.get(case, GUIDE_REVISION)}.pptx"
     deck.save(ASSETS / filename)
     return filename, len(deck.slides)
 

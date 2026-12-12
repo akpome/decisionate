@@ -36,7 +36,7 @@ After signing in:
 To practise without connecting a real account, open **Datasets > Sample datasets**,
 expand **Physical shops** and click **Add to workspace** beside the files in
 [the shop visits and orders exercise](knowledge-base/customer/reports-build.md#how-can-i-practise-comparing-shop-visits-and-orders).
-For illustrated steps, open **Help & Support > PowerPoint guides > Browse chapter guides**
+For illustrated steps, open **Help & Support > Step-by-step product guides > Browse chapter guides**
 and choose **Physical shops**. Ask Decisionate also answers “How can I practise comparing shop visits and orders?”
 
 ### 2.2 Understand the workspace

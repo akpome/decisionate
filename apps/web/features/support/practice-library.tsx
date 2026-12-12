@@ -10,7 +10,7 @@ export function PracticeLibrary() {
   return (
     <section id="practice-library" aria-labelledby="practice-library-title" className="space-y-3 border-b border-gray-200 pb-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="practice-library-title" className="text-lg font-semibold">PowerPoint guides</h2>
+        <h2 id="practice-library-title" className="text-lg font-semibold">Step-by-step product guides</h2>
         <a href={library.assetBase + start.slides} download className={actionClass}>
           <FileText size={16} aria-hidden="true" /> {start.title} ({start.slideCount} slides)
         </a>

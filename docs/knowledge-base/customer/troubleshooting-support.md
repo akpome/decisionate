@@ -55,11 +55,12 @@ read every section, even when your particular question has no reviewed answer.
 - Email missing: confirm recipients and delivery history before resending. A
   completed scheduler request does not prove recipient delivery.
 
-## Find the PowerPoint guides and add sample datasets
+## Find the step-by-step guides and add sample datasets
 
-Open Help & Support > PowerPoint guides for the complete Decisionate product
-guide or a chapter. Each guide links to Datasets > Sample datasets and names
-the files, date fields, measures and filters for its exercises.
+Open Help & Support > Step-by-step product guides to download the complete
+Decisionate guide or browse chapter guides. Each guide links to Datasets >
+Sample datasets and names the files, date fields, measures and filters for its
+exercises.
 
 In [Datasets](/datasets), expand Sample datasets and choose the matching topic.
 Select Add to workspace next to a file to import it into the active workspace.
