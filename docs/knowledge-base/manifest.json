@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "Decisionate",
   "language": "en",
-  "reviewed_on": "2026-12-09",
+  "reviewed_on": "2026-12-12",
   "verification_scope": "Current source and selected regression contracts; no production configuration or provider-account certification",
   "default_export_audience": "customer",
   "guide_groups": [
@@ -40,6 +40,7 @@
       "id": "analysis",
       "label": "Business Analysis",
       "articles": [
+        "owner-questions",
         "reports-build",
         "reports-read-save",
         "performance-analysis",
@@ -81,6 +82,76 @@
     }
   ],
   "articles": [
+    {
+      "id": "owner-questions",
+      "title": "Everyday business questions",
+      "path": "customer/owner-questions.md",
+      "audience": "customer",
+      "topics": [
+        "worked examples",
+        "small business questions",
+        "practice workbook"
+      ],
+      "questions": [
+        "Where can I find worked examples for a small business?"
+      ],
+      "routes": [
+        "/help",
+        "/business-analysis",
+        "/business-analysis/returns",
+        "/business-analysis/profitability",
+        "/business-analysis/cash-flow",
+        "/business-analysis/retention",
+        "/business-analysis/conversion",
+        "/weekly-reports"
+      ],
+      "sources": [
+        "apps/web/features/support/practice-library.generated.json",
+        "apps/api/app/modules/performance/service.py",
+        "apps/api/app/modules/performance/growth_service.py",
+        "apps/api/app/modules/reports/weekly_targets.py"
+      ],
+      "related": [
+        "reports-build",
+        "performance-analysis",
+        "weekly-reports"
+      ],
+      "section_routes": {
+        "The shop felt busier. Did we actually sell more?": "/business-analysis",
+        "Which ads brought in more sales for each dollar we spent?": "/business-analysis/returns",
+        "Should I make room for more repairs or sell more starter kits?": "/business-analysis/profitability",
+        "Can we cover bills if customers pay a week late?": "/business-analysis/cash-flow",
+        "Are enough first-time shoppers coming back within 60 days?": "/business-analysis/retention",
+        "Should my team follow up on new enquiries or chase old quotes?": "/business-analysis/conversion",
+        "Did we hit both our order target and our sales target last week?": "/weekly-reports"
+      },
+      "direct_questions": {
+        "Overview": [
+          "Where can I find worked examples for a small business?"
+        ],
+        "The shop felt busier. Did we actually sell more?": [
+          "The shop felt busier. Did we actually sell more?"
+        ],
+        "Which ads brought in more sales for each dollar we spent?": [
+          "Which ads brought in more sales for each dollar we spent?"
+        ],
+        "Should I make room for more repairs or sell more starter kits?": [
+          "Should I make room for more repairs or sell more starter kits?"
+        ],
+        "Can we cover bills if customers pay a week late?": [
+          "Can we cover bills if customers pay a week late?"
+        ],
+        "Are enough first-time shoppers coming back within 60 days?": [
+          "Are enough first-time shoppers coming back within 60 days?"
+        ],
+        "Should my team follow up on new enquiries or chase old quotes?": [
+          "Should my team follow up on new enquiries or chase old quotes?"
+        ],
+        "Did we hit both our order target and our sales target last week?": [
+          "Did we hit both our order target and our sales target last week?"
+        ]
+      }
+    },
     {
       "id": "hosted-portals",
       "title": "Set up a branded customer portal",
@@ -1633,6 +1704,9 @@
       "title": "Forecast a selected metric",
       "path": "customer/forecasts.md",
       "direct_questions": {
+        "Quality and unavailable results": [
+          "Does historical validation error guarantee future forecast accuracy?"
+        ],
         "Generate a forecast": [
           "How do I use Forecasts?",
           "How to use Forecasts?",

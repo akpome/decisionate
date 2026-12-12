@@ -30,6 +30,7 @@ from app.modules.reports.weekly_targets import assess_weekly_targets
 
 from build import ASSETS, MANIFEST, ROOT, SAMPLES_URL, SCREENS
 from content import GUIDES, WORKFLOW_SCREENS
+from owner_cases import CASES, import_step
 from practice_data import CHANGE_DATE, HISTORY_END, HISTORY_START, MONDAY_ANCHOR
 
 
@@ -51,6 +52,29 @@ SOURCE = {"dataset_id": 1, "date_column": "date"}
 
 
 class PracticeExamplesTest(unittest.TestCase):
+    def test_owner_workbook_links_to_cases_with_published_samples_answers_and_screens(self):
+        manifest = json.loads(MANIFEST.read_text())
+        workbook = manifest["ownerWorkbook"]
+        deck = Presentation(ASSETS / workbook["slides"])
+        self.assertEqual(len(deck.slides), workbook["slideCount"])
+        self.assertEqual(len(deck.slides), 2 + 2 * len(CASES))
+        links = {s.text: s for s in deck.slides[1].shapes if s.has_text_frame}
+        articles = [json.loads(line) for line in
+                    (ROOT / "apps/api/app/modules/support/knowledge/customer.jsonl").read_text().splitlines()]
+        for i, case in enumerate(CASES):
+            with self.subTest(question=case.question):
+                setup = deck.slides[2 + i * 2]
+                self.assertEqual(links[case.question].click_action.target_slide.slide_id, setup.slide_id)
+                self.assertIn(import_step(case, GUIDES), [s.text for s in setup.shapes if s.has_text_frame])
+                results = deck.slides[3 + i * 2]
+                self.assertIn((SCREENS / f"{case.screen}.png").read_bytes(),
+                              [s.image.blob for s in results.shapes if s.shape_type == MSO_SHAPE_TYPE.PICTURE])
+                self.assertIn(case.answer, [s.text for s in results.shapes if s.has_text_frame])
+                article, = [a for a in articles if case.question in a["direct_questions"]]
+                self.assertIn("Sample answer: " + case.answer, article["content"])
+                for name in case.files:
+                    self.assertTrue((ASSETS / name).is_file(), name)
+
     def test_all_seven_decks_embed_the_captured_workflows(self):
         guides = json.loads(MANIFEST.read_text())["guides"]
         self.assertEqual(len(guides), len(GUIDES))
@@ -293,6 +317,22 @@ class PracticeExamplesTest(unittest.TestCase):
                     self.assertEqual([row[key] for key in ("baseline_incoming", "baseline_outgoing", "baseline",
                                                            "incoming", "outgoing", "balance")],
                                      [2600, 2500, 2100, 0, 3000, -1000])
+                    late_only = runner({1: uploaded(pack, filename)}, definition.model_copy(update={"cost_change_percent": 0}))
+                    self.assertEqual(late_only["rows"][0]["balance"], -500)
+                elif payload["kind"] == "retention":
+                    self.assertEqual([h["value"] for h in result["highlights"]], [213, 111, 52.11, 20])
+                elif payload["kind"] == "conversion":
+                    self.assertEqual([sum(r[f"step_{i}"] for r in result["rows"]) for i in range(3)],
+                                     [8683, 3849, 2299])
+                elif filename == "sales-by-channel.csv":
+                    rows = {r["name"]: r for r in result["rows"]}
+                    self.assertEqual(round(rows["Search campaign"]["return_per_dollar"], 2), 4.42)
+                    self.assertEqual(round(rows["Paid social"]["return_per_dollar"], 2), 3.23)
+                    self.assertAlmostEqual(rows["Search campaign"]["revenue"], 252061.32, places=2)
+                    self.assertEqual(rows["Search campaign"]["costs"], 57064)
+                elif payload["kind"] == "profit":
+                    self.assertEqual({r["name"]: (r["money_left"], r["margin_percent"]) for r in result["rows"]},
+                                     {"Repair service": (156847, 60.91), "Starter kit": (44028, 20.69)})
 
     @staticmethod
     def financial_setup(kind, group_column, revenue, costs, revenue_basis="assigned_sales"):
@@ -337,6 +377,8 @@ class PracticeExamplesTest(unittest.TestCase):
                 visits = report["metrics"][0]
                 self.assertEqual((visits["previous_value"], visits["change_percent"]), (1000, 20))
                 self.assertEqual([m["value"] for m in report["metrics"]], [1200, 442][:count])
+                if count == 2:
+                    self.assertEqual(report["metrics"][1]["previous_value"], 447)
         # Add to workspace imports the individual CSV, not the chapter ZIP.
         with ZipFile(ASSETS / "decisionate-storefront-samples.zip") as archive:
             for name in files:

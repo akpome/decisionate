@@ -18,6 +18,7 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.util import Inches, Pt
 
 from content import GUIDES, SOURCE_FILES, WORKFLOW_SCREENS
+from owner_cases import CASES, import_step
 from practice_data import MONDAY_ANCHOR, samples
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,6 +29,8 @@ SCREENS = Path(__file__).with_name("screens")
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
 SAMPLES_URL = "https://app.decisionate.ca/datasets#sample-datasets"
+OWNER_ARTICLE = ROOT / "docs/knowledge-base/customer/owner-questions.md"
+OWNER_TITLE = "Everyday business questions"
 INK, MUTED, RULE, WHITE = "111827", "475569", "E5E7EB", "FFFFFF"
 BLUE, BLUE_TEXT, TEAL = "2563EB", "1D4ED8", "0F766E"
 WASH, CHIP = "F9FAFB", "EFF6FF"
@@ -191,9 +194,9 @@ def sample_setup(deck, logo, chapter):
     label(slide, note, .81, 6.42, 11.70, .38, size=14, tone=TEAL, bold=True)
 
 
-def exercise(deck, logo, page, section, title, navigation, steps, takeaway):
+def exercise(deck, logo, page, section, title, navigation, steps, takeaway, *, title_size=31):
     slide = slide_base(deck, logo, page, section)
-    label(slide, title, .66, 1.03, 12, .71, size=31, bold=True)
+    label(slide, title, .66, 1.03, 12, .71, size=title_size, bold=True)
     actions = [("Start in the sidebar", navigation), *steps]
     for i, (heading, desc) in enumerate(actions):
         y = 1.78 + .90 * i
@@ -263,16 +266,73 @@ def make_deck(case, guide, logo, catalog):
     return filename, len(deck.slides)
 
 
-def main(guides_only=False):
-    ASSETS.mkdir(parents=True, exist_ok=True)
-    packs, rolling = samples()
-    catalog = json.loads((ROOT / "docs/knowledge-base/connector-catalog.json").read_text())["sources"]
-    if set(SOURCE_FILES) != {item["type"] for item in catalog}:
-        raise ValueError("The practice source index must map every catalog source.")
+def guide_logo():
     logo = BytesIO()
     with Image.open(ROOT / "apps/web/public/icons/decisionate-logo.png") as original:
         original.thumbnail((240, 240), Image.Resampling.LANCZOS)
         original.save(logo, "PNG", optimize=True)
+    return logo.getvalue()
+
+
+def owner_workbook(logo, entries):
+    deck = Presentation()
+    deck.slide_width, deck.slide_height = Inches(13.333), Inches(7.5)
+    deck.core_properties.author = "Decisionate"
+    deck.core_properties.title = OWNER_TITLE
+    summary = "Seven decisions for a shop or service business. Work through the numbers, then choose a practical next step."
+    cover(deck, logo, {"title": OWNER_TITLE, "summary": summary})
+    index = slide_base(deck, logo, 2, "Choose a question")
+    label(index, "What do you need to decide?", .66, 1.12, 12, .6, size=32, bold=True)
+    label(index, "Select a question. Each example uses fictional records, not your workspace's results.",
+          .66, 1.88, 12, .45, size=17, tone=MUTED)
+    article = [f"# {OWNER_TITLE}", "", summary, "",
+               "For the illustrated workbook, open Help & Support > Step-by-step product guides > Everyday business questions. "
+               "Use a practice workspace. Each example uses fictional data, not your account's results.", ""]
+    for i, case in enumerate(CASES):
+        pack = next(entry for entry in entries if entry["id"] == case.pack)
+        if not set(case.files) <= set(pack.get("files", []) + pack.get("rolling", [])):
+            raise ValueError(f"Unlisted sample file for {case.question}")
+        page = len(deck.slides) + 1
+        start = import_step(case, GUIDES)
+        exercise(deck, logo, page, case.tool, case.question, start, case.steps, case.limit, title_size=24)
+        label(index, case.question, 1.21, 2.52 + .59*i, 10.95, .44, size=19, tone=BLUE_TEXT)
+        index.shapes[-1].click_action.target_slide = deck.slides[-1]
+        label(index, f"{i+1:02}", .68, 2.55 + .59*i, .47, .33, size=15, bold=True)
+
+        slide = slide_base(deck, logo, page + 1, f"Worked example  /  {case.tool}")
+        label(slide, case.question, .66, 1.04, 12, .85, size=26, bold=True)
+        path = SCREENS / f"{case.screen}.png"
+        with Image.open(path) as shot:
+            scale = min(7.70 / shot.width, 4.65 / shot.height)
+            w, h = shot.width * scale, shot.height * scale
+        slide.shapes.add_picture(str(path), Inches(.66 + (7.70-w)/2), Inches(1.99 + (4.65-h)/2), width=Inches(w))
+        label(slide, case.caption, .66, 6.64, 7.73, .35, size=13, tone=MUTED)
+        for top, heading, body in ((1.97, "What the sample shows", case.answer),
+                                   (4.32, "What to do next", case.next_step)):
+            label(slide, heading, 8.66, top, 4.0, .34, size=18, bold=True, tone=TEAL)
+            label(slide, body, 8.66, top+.45, 4.0, 1.85, size=16)
+        slide.notes_slide.notes_text_frame.text = case.limit
+        article += [f"## {case.question}", "", f"1. {start}"]
+        article += [f"{n}. {body}" for n, (_, body) in enumerate(case.steps, 2)]
+        article += ["", "Sample answer: " + case.answer, "", "Next step: " + case.next_step, "", case.limit, ""]
+    filename = "decisionate-owner-questions-r1.pptx"
+    deck.save(ASSETS / filename)
+    OWNER_ARTICLE.write_text("\n".join(article), encoding="utf-8")
+    return dict(title=OWNER_TITLE, summary=summary, slides=filename, slideCount=len(deck.slides))
+
+
+def main(guides_only=False, owner_only=False):
+    ASSETS.mkdir(parents=True, exist_ok=True)
+    logo = guide_logo()
+    if owner_only:
+        manifest = json.loads(MANIFEST.read_text())
+        manifest["ownerWorkbook"] = owner_workbook(logo, manifest["guides"])
+        MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        return
+    packs, rolling = samples()
+    catalog = json.loads((ROOT / "docs/knowledge-base/connector-catalog.json").read_text())["sources"]
+    if set(SOURCE_FILES) != {item["type"] for item in catalog}:
+        raise ValueError("The practice source index must map every catalog source.")
     files_by_pack = {}
     for case, rows in packs.items():
         extras = extra_formats(rows["service-tickets.csv"]) if case == "source-formats" else {}
@@ -288,7 +348,7 @@ def main(guides_only=False):
             (ASSETS / filename).write_bytes(csv_bytes(records))
     entries = []
     for case, guide in GUIDES.items():
-        filename, page_count = make_deck(case, guide, logo.getvalue(), catalog)
+        filename, page_count = make_deck(case, guide, logo, catalog)
         entry = dict(id=case, title=guide["title"], summary=guide["summary"], slides=filename, slideCount=page_count)
         if case in files_by_pack:
             archive = f"decisionate-{case}-samples.zip"
@@ -304,6 +364,7 @@ def main(guides_only=False):
     manifest = dict(
         assetBase=f"/practice-library/{VERSION}/", mondayAnchor=str(MONDAY_ANCHOR), guides=entries,
         sources={key: {"pack": case, "file": name} for key, (case, name) in SOURCE_FILES.items()},
+        ownerWorkbook=owner_workbook(logo, entries),
     )
     MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     if guides_only:
@@ -314,5 +375,8 @@ def main(guides_only=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--guides-only", action="store_true", help="Keep the existing sample data files.")
-    main(guides_only=parser.parse_args().guides_only)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--guides-only", action="store_true", help="Keep the existing sample data files.")
+    mode.add_argument("--owner-only", action="store_true", help="Build just the business questions workbook and support article.")
+    args = parser.parse_args()
+    main(guides_only=args.guides_only, owner_only=args.owner_only)

@@ -39,6 +39,11 @@ expand **Physical shops** and click **Add to workspace** beside the files in
 For illustrated steps, open **Help & Support > Step-by-step product guides > Browse chapter guides**
 and choose **Physical shops**. Ask Decisionate also answers “How can I practise comparing shop visits and orders?”
 
+For a question-led exercise, choose **Everyday business questions** in the same
+Help & Support section. The [worked examples](knowledge-base/customer/owner-questions.md)
+show how to check advertising returns, repeat buying, late payments, missed quotes
+and weekly targets using the sample files. Each includes an answer to check against.
+
 ### 2.2 Understand the workspace
 
 A workspace is the boundary for:

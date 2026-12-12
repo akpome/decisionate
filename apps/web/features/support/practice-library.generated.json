@@ -220,5 +220,11 @@
       "pack": "customers",
       "file": "salesforce-referral-cohorts.csv"
     }
+  },
+  "ownerWorkbook": {
+    "title": "Everyday business questions",
+    "summary": "Seven decisions for a shop or service business. Work through the numbers, then choose a practical next step.",
+    "slides": "decisionate-owner-questions-r1.pptx",
+    "slideCount": 16
   }
 }

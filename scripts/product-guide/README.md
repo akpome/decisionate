@@ -42,6 +42,13 @@ decks and manifest without rewriting the datasets. For changes to sample files,
 run the full build. Preserve old asset URLs for previously shared references.
 Workbook, deck and Parquet container metadata can vary between builds.
 
+The **Everyday business questions** workbook and the matching customer guidance
+article share one source: `owner_cases.py`. After changing a case, check its
+answer against the sample using `verify_examples.py`, then run
+`python -B scripts/product-guide/build.py --owner-only`. Refresh the knowledge
+snapshot and customer exports before publishing. Use a new workbook filename
+when replacing a published edition so cached downloads stay consistent.
+
 The rolling examples move only their date fields by whole UTC weeks on
 import. The imported name includes the week-ending date so a fresh
 copy can coexist with a prior week. The sample files have no live source

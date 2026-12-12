@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "reviewed_on": "2026-12-09",
-  "base_git_revision": "0b714319d49c8be61549349ef4f429efaac3b4a4",
+  "reviewed_on": "2026-12-12",
+  "base_git_revision": "5225167967963929779f65bbc90ad3d45f9abc45",
   "referenced_sources_modified_in_worktree": [
     "apps/web/features/support/practice-library.generated.json",
     "apps/web/features/support/practice-library.tsx"
@@ -262,8 +262,8 @@
     "apps/web/features/sharing/share-email-modal.tsx": "4aba24db93fbb5e22646bbaa188cff1eed0273ae24748a9901928d743bf6b7e3",
     "apps/web/features/sharing/shared-link-location.ts": "b2ea740dd5030d85e127e685ab346a72d35a3d247fb70990813c979c5e060d3c",
     "apps/web/features/sharing/shared-links.tsx": "6092c574a880d051e179b38a45580b7d16a9967f681bb3c8fb344a8d0965e114",
-    "apps/web/features/support/practice-library.generated.json": "f11490c1849c4ebb9693297bfb84ab8eaeff4315ed9bdfbe907c4b8061141f20",
-    "apps/web/features/support/practice-library.tsx": "1f56ef1bc99fd331ac16d5d85301a2369bd1aaa4ebc230d3adff3b07ac7b03fb",
+    "apps/web/features/support/practice-library.generated.json": "1090d0b94713281bccc55d5afa2d2a900a05953dc8d00c945c3266482fd056fc",
+    "apps/web/features/support/practice-library.tsx": "914e39fe4900f5dc1c802b485ca9b1b2a6b4e677ed6e85bd21afea3c35f23427",
     "apps/web/features/support/product-guidance.tsx": "1a9f5afff9d69d7ca26e57508baf4266a802b4d266c62ff9a5c720c3ce25d2ad",
     "apps/web/features/support/workflow-guides.tsx": "ad494ed719396f5c5b6173579ae0adebcc0380c83af5fa76e6f49ed6c51c702d",
     "apps/web/features/white-label/hosted-setup.tsx": "7a433c8702d617df6b29626cbc08f891a91b67b327ef63afbfacc57abdd5da1b",
@@ -288,6 +288,7 @@
     "docs/white-label-onboarding.md": "542b53f131febd5ebd2d47d6a87caf1d7182df97f759112da18daefc373a8f0f"
   },
   "article_sha256": {
+    "customer/owner-questions.md": "85f03e5a90382f1ff61a0a0192d56d7919183b2251573c98a817b691aa97f0e2",
     "customer/hosted-portals.md": "e0e4cac1282c53e3bd1105be017da6233f44b587660340f0279dfca5ad1e14d8",
     "customer/performance-analysis.md": "f9a84c7ac587345c5549f3cd70f08d6f63af98560813b509ea7785095dbba4d1",
     "customer/budget-planner.md": "4b8942d4d7cfddd7a3aeb2be6759888c245cd3e2294ad33cd2064a3b2e215ed4",
@@ -309,7 +310,7 @@
     "customer/lag-observations.md": "a5575447971511513c6e4cd025d6e1571f7fb086f330ddfec15223fe01889aa6",
     "customer/relationship-monitors.md": "835cf896e11f78325d4c9c2cf55fae457265f88c5b07705cd440a2dc3be410f8",
     "customer/anomalies-seasonality.md": "c1cde9db6c04d4e0b8c2ab46a2606b039a12f8e8c55743ccb351acccf07ab799",
-    "customer/forecasts.md": "c87fd23708559d3bef00eb07cb4d47c36c52b654db98f15da89179e43a756b46",
+    "customer/forecasts.md": "c80ae8dc7f826716fc5c9a75dbe70d445b4c77409c0e5fb6f8818366b66c3d45",
     "customer/weekly-reports.md": "d5f3abc1b60db5eb1c69dfb8a03e010de3e39d1ed270de4c75d69ac5f5648675",
     "customer/email-branding.md": "b9d50b88154eb6cf223a312197b0b30dd47482cde51de0daa559e1c19d73aead",
     "customer/decisions-outcomes.md": "258e4bf98f548ff83cf8c0fe48d8d57916e4a96b069b2a5f1e363739b46ef837",

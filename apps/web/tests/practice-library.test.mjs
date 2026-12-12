@@ -41,6 +41,8 @@ test("the published practice library has a pack or format example for every cata
 test("Help carries the PowerPoints and Datasets carries the sample import controls", () => {
   const guide = read("../features/support/practice-library.tsx")
   assert.match(guide, /chapter\.slides/)
+  assert.match(guide, /href=\{library\.assetBase \+ workbook\.slides\} download/)
+  assert.ok(readFileSync(asset(library.ownerWorkbook.slides)).includes(Buffer.from("ppt/presentation.xml")))
   assert.doesNotMatch(guide, /sampleFileUrl|chapter\.samples|getSampleFile/)
   const datasetPage = read("../app/dashboard/datasets/page.tsx")
   assert.match(datasetPage, /<SampleDatasets[\s\S]*?canAdd=\{canConfigureWorkspace\}[\s\S]*?onAdd=\{addSample\}/)

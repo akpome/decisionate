@@ -141,16 +141,19 @@ a seasonal model or that a fallback has the same capabilities.
 
 ## Quality and unavailable results
 
+No historical validation score guarantees future forecast accuracy. It tells
+you how far off the forecast was on past periods set aside for testing. If the
+shop changes its hours or a supplier runs out next week, that history may no
+longer be a good guide.
+
 If Forecast unavailable says the date column needs a year, its values include
 month names or month/day labels without a year. Forecasts cannot infer the real
 year from labels such as Jan or 01/15. Choose another date column with years or
 update the dataset with the actual dates, for example 2025-01. Retrying unchanged
 data will not resolve this validation issue. No year is guessed for you.
 
-Validation errors describe performance on the available held-out history, not a
-guaranteed future error bound. Gaps, changing business conditions, source delays
-and exceptional events can undermine a forecast. Do not infer promotions or
-holidays that were not provided as facts.
+Gaps and source delays can also undermine a forecast. Do not infer promotions
+or holidays that were not provided as facts.
 
 An API that does not support a requested seasonal, date or dimension policy
 should not silently satisfy it with a different calculation. Preserve the
