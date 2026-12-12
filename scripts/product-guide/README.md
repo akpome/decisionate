@@ -1,19 +1,22 @@
 # Practice library releases
 
-Help & Support serves PowerPoint guides. Datasets lists importable practice files.
+Help & Support serves PDF guides. Datasets lists importable practice files.
 The public synthetic material lives in versioned frontend asset storage across
 workspace hosts. Add to workspace passes the selected file through the regular
 authenticated upload and ingestion queue; nothing is imported automatically.
 
-From the repository root using Python 3.12 or later:
+Install LibreOffice Impress and make sure `libreoffice` is on PATH. The
+builder uses temporary slide decks to export PDFs with selectable text and
+clickable links. On Linux, install Arial or its metric-compatible substitute
+Liberation Sans. From the repository root using Python 3.12 or later:
 
 ```sh
 python -m pip install -r scripts/product-guide/requirements.txt
 python -B scripts/product-guide/build.py
 ```
 
-With the API's development dependencies also installed, check that the
-exercises produce supported outputs:
+With the API's development dependencies and Poppler's `pdfinfo` also
+installed, verify the published PDF pages, links and sample results:
 
 ```sh
 PYTHONPATH=apps/api python -B scripts/product-guide/verify_examples.py
@@ -40,7 +43,7 @@ Set a new `GUIDE_REVISION` and run
 `python -B scripts/product-guide/build.py --guides-only` to publish the reviewed
 decks and manifest without rewriting the datasets. For changes to sample files,
 run the full build. Preserve old asset URLs for previously shared references.
-Workbook, deck and Parquet container metadata can vary between builds.
+PDF and Parquet container metadata can vary between builds.
 
 The **Everyday business questions** workbook and the matching customer guidance
 article share one source: `owner_cases.py`. After changing a case, check its

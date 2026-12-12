@@ -12,8 +12,8 @@ export function PracticeLibrary() {
     <section id="practice-library" aria-labelledby="practice-library-title" className="space-y-3 border-b border-gray-200 pb-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="practice-library-title" className="text-lg font-semibold">Step-by-step product guides</h2>
-        <a href={library.assetBase + start.slides} download className={actionClass}>
-          <FileText size={16} aria-hidden="true" /> {start.title} ({start.slideCount} slides)
+        <a href={library.assetBase + start.pdf} download className={actionClass}>
+          <FileText size={16} aria-hidden="true" /> {start.title} (PDF, {start.pageCount} pages)
         </a>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-y border-gray-200 py-3">
@@ -21,8 +21,8 @@ export function PracticeLibrary() {
           <h3 className="text-sm font-semibold">{workbook.title}</h3>
           <p className="mt-0.5 text-sm text-gray-600">{workbook.summary}</p>
         </div>
-        <a href={library.assetBase + workbook.slides} download className={actionClass} aria-label={`Download ${workbook.title} PowerPoint`}>
-          <FileText size={16} aria-hidden="true" /> Download workbook
+        <a href={library.assetBase + workbook.pdf} download className={actionClass} aria-label={`Download ${workbook.title} PDF`}>
+          <FileText size={16} aria-hidden="true" /> Download workbook PDF
         </a>
       </div>
       <details>
@@ -34,8 +34,8 @@ export function PracticeLibrary() {
                 <h3 className="text-sm font-semibold">{chapter.title}</h3>
                 <p className="mt-0.5 text-sm text-gray-600">{chapter.summary}</p>
               </div>
-              <a href={library.assetBase + chapter.slides} download className={actionClass} aria-label={`Download ${chapter.title} PowerPoint`}>
-                <FileText size={16} aria-hidden="true" /> PowerPoint
+              <a href={library.assetBase + chapter.pdf} download className={actionClass} aria-label={`Download ${chapter.title} PDF`}>
+                <FileText size={16} aria-hidden="true" /> Download PDF
               </a>
             </li>
           ))}

@@ -2,15 +2,16 @@
 
 import json
 import re
+import subprocess
 import unittest
 from datetime import timedelta
+from functools import cache
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from zipfile import ZipFile
 
 import pandas as pd
-from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE
 
 from app.modules.budget_planner.schemas import BudgetDefinition
@@ -28,7 +29,7 @@ from app.modules.reports.schemas import ReportDefinition
 from app.modules.reports.service import build_report
 from app.modules.reports.weekly_targets import assess_weekly_targets
 
-from build import ASSETS, MANIFEST, ROOT, SAMPLES_URL, SCREENS
+from build import ASSETS, MANIFEST, ROOT, SAMPLES_URL, SCREENS, guide_logo, make_deck, make_owner_deck
 from content import GUIDES, WORKFLOW_SCREENS
 from owner_cases import CASES, import_step
 from practice_data import CHANGE_DATE, HISTORY_END, HISTORY_START, MONDAY_ANCHOR
@@ -51,20 +52,38 @@ DATE_RANGE = {"start": "2026-01-01", "end": str(HISTORY_END)}
 SOURCE = {"dataset_id": 1, "date_column": "date"}
 
 
+@cache
+def manuscript(chapter):
+    catalog = json.loads((ROOT / "docs/knowledge-base/connector-catalog.json").read_text())["sources"]
+    return make_deck(chapter, GUIDES[chapter], guide_logo(), catalog)
+
+
 class PracticeExamplesTest(unittest.TestCase):
+    def test_published_pdfs_have_each_page_and_link_to_the_sample_library(self):
+        manifest = json.loads(MANIFEST.read_text())
+        for guide in [*manifest["guides"], manifest["ownerWorkbook"]]:
+            with self.subTest(guide=guide["title"]):
+                pdf = ASSETS / guide["pdf"]
+                info = subprocess.check_output(["pdfinfo", str(pdf)], text=True)
+                self.assertRegex(info, rf"(?m)^Pages:\s+{guide['pageCount']}$")
+                urls = subprocess.check_output(["pdfinfo", "-url", str(pdf)], text=True)
+                self.assertIn(SAMPLES_URL, urls)
+
     def test_owner_workbook_links_to_cases_with_published_samples_answers_and_screens(self):
         manifest = json.loads(MANIFEST.read_text())
         workbook = manifest["ownerWorkbook"]
-        deck = Presentation(ASSETS / workbook["slides"])
-        self.assertEqual(len(deck.slides), workbook["slideCount"])
+        deck, _ = make_owner_deck(guide_logo(), manifest["guides"])
+        self.assertEqual(len(deck.slides), workbook["pageCount"])
         self.assertEqual(len(deck.slides), 2 + 2 * len(CASES))
-        links = {s.text: s for s in deck.slides[1].shapes if s.has_text_frame}
+        index = deck.slides[1]
+        links = {s.text: s.text_frame.paragraphs[0].runs[0] for s in index.shapes if s.has_text_frame and s.text}
         articles = [json.loads(line) for line in
                     (ROOT / "apps/api/app/modules/support/knowledge/customer.jsonl").read_text().splitlines()]
         for i, case in enumerate(CASES):
             with self.subTest(question=case.question):
                 setup = deck.slides[2 + i * 2]
-                self.assertEqual(links[case.question].click_action.target_slide.slide_id, setup.slide_id)
+                relationship = links[case.question]._r.rPr.hlinkClick.rId
+                self.assertIs(index.part.related_part(relationship), setup.part)
                 self.assertIn(import_step(case, GUIDES), [s.text for s in setup.shapes if s.has_text_frame])
                 results = deck.slides[3 + i * 2]
                 self.assertIn((SCREENS / f"{case.screen}.png").read_bytes(),
@@ -89,8 +108,8 @@ class PracticeExamplesTest(unittest.TestCase):
                     for filename, caption in WORKFLOW_SCREENS.get(title, [])
                 }
                 self.assertTrue(expected)
-                deck = Presentation(ASSETS / guide["slides"])
-                self.assertEqual(len(deck.slides), guide["slideCount"])
+                deck = manuscript(guide["id"])
+                self.assertEqual(len(deck.slides), guide["pageCount"])
                 for slide in deck.slides:
                     texts = {shape.text for shape in slide.shapes if shape.has_text_frame}
                     for caption in texts & expected.keys():
@@ -103,7 +122,7 @@ class PracticeExamplesTest(unittest.TestCase):
         guides = json.loads(MANIFEST.read_text())["guides"]
 
         def setup_slides(guide):
-            for slide in Presentation(ASSETS / guide["slides"]).slides:
+            for slide in manuscript(guide["id"]).slides:
                 texts = [shape.text for shape in slide.shapes if shape.has_text_frame]
                 if "Add the sample datasets" not in texts:
                     continue
@@ -133,7 +152,7 @@ class PracticeExamplesTest(unittest.TestCase):
                 chapters = GUIDES.values() if guide["id"] == "start-here" else (GUIDES[guide["id"]],)
                 expected = {title: route for chapter in chapters for title, route, _, _ in chapter["slides"]}
                 found = {}
-                for slide in Presentation(ASSETS / guide["slides"]).slides:
+                for slide in manuscript(guide["id"]).slides:
                     texts = [shape.text for shape in slide.shapes if shape.has_text_frame and shape.text]
                     self.assertNotIn("dropdown", "\n".join(texts).lower())
                     title = next((text for text in texts if text in expected), None)
@@ -167,7 +186,7 @@ class PracticeExamplesTest(unittest.TestCase):
         ):
             for guide in (guides[chapter], guides["start-here"]):
                 with self.subTest(guide=guide["id"], exercise=title):
-                    slide_text, = ["\n".join(texts) for slide in Presentation(ASSETS / guide["slides"]).slides
+                    slide_text, = ["\n".join(texts) for slide in manuscript(guide["id"]).slides
                                    if title in (texts := [shape.text for shape in slide.shapes if shape.has_text_frame])]
                     navigation = ("Dashboards > General Business Overview",)
                     if steps[0].startswith("Under Dataset"):

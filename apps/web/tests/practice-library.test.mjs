@@ -30,20 +30,26 @@ test("the published practice library has a pack or format example for every cata
     assert.ok(readFileSync(asset(chapter.samples)).includes(Buffer.from(file)), file)
   }
   for (const guide of library.guides) {
-    const content = readFileSync(asset(guide.slides))
-    assert.equal(content.subarray(0, 2).toString(), "PK")
-    assert.ok(content.includes(Buffer.from("ppt/presentation.xml")))
     for (const sample of guide.rolling ?? []) assert.ok(readFileSync(asset(sample)).length > 100)
   }
   assert.match(read("../app/dashboard/help/page.tsx"), /<PracticeLibrary\s*\/>/)
 })
 
-test("Help carries the PowerPoints and Datasets carries the sample import controls", () => {
+test("Help offers PDF downloads for every guide and workbook", () => {
+  for (const guide of [...library.guides, library.ownerWorkbook]) {
+    assert.match(guide.pdf, /\.pdf$/)
+    assert.ok(guide.pageCount > 0)
+    assert.equal(readFileSync(asset(guide.pdf)).subarray(0, 5).toString(), "%PDF-")
+  }
   const guide = read("../features/support/practice-library.tsx")
-  assert.match(guide, /chapter\.slides/)
-  assert.match(guide, /href=\{library\.assetBase \+ workbook\.slides\} download/)
-  assert.ok(readFileSync(asset(library.ownerWorkbook.slides)).includes(Buffer.from("ppt/presentation.xml")))
+  for (const name of ["start", "workbook", "chapter"]) {
+    assert.ok(guide.includes(`href={library.assetBase + ${name}.pdf} download`))
+  }
+  assert.doesNotMatch(guide, /PowerPoint|\.slides/)
   assert.doesNotMatch(guide, /sampleFileUrl|chapter\.samples|getSampleFile/)
+})
+
+test("Datasets carries the sample import controls", () => {
   const datasetPage = read("../app/dashboard/datasets/page.tsx")
   assert.match(datasetPage, /<SampleDatasets[\s\S]*?canAdd=\{canConfigureWorkspace\}[\s\S]*?onAdd=\{addSample\}/)
   assert.match(read("../features/datasets/components/sample-datasets.tsx"), /id="sample-datasets"/)

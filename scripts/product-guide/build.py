@@ -1,11 +1,14 @@
-"""Build the PowerPoint guides and Datasets samples from synthetic sources."""
+"""Build the PDF guides and Datasets samples from synthetic sources."""
 
 import argparse
 import csv
 import json
+import subprocess
 from io import BytesIO, StringIO
 from itertools import groupby
 from pathlib import Path
+from shutil import move
+from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import openpyxl
@@ -15,6 +18,7 @@ from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
+from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from pptx.util import Inches, Pt
 
 from content import GUIDES, SOURCE_FILES, WORKFLOW_SCREENS
@@ -31,6 +35,7 @@ MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
 SAMPLES_URL = "https://app.decisionate.ca/datasets#sample-datasets"
 OWNER_ARTICLE = ROOT / "docs/knowledge-base/customer/owner-questions.md"
 OWNER_TITLE = "Everyday business questions"
+OWNER_SUMMARY = "Seven decisions for a shop or service business. Work through the numbers, then choose a practical next step."
 INK, MUTED, RULE, WHITE = "111827", "475569", "E5E7EB", "FFFFFF"
 BLUE, BLUE_TEXT, TEAL = "2563EB", "1D4ED8", "0F766E"
 WASH, CHIP = "F9FAFB", "EFF6FF"
@@ -141,6 +146,12 @@ def label(slide, text, x, y, w, h, *, size=17, tone=INK, bold=False):
     return frame
 
 
+def link_to_slide(run, slide, destination):
+    # Impress exports internal links on text runs, but not on text box click actions.
+    relationship = slide.part.relate_to(destination.part, RT.SLIDE)
+    run._r.get_or_add_rPr().add_hlinkClick(relationship).action = "ppaction://hlinksldjump"
+
+
 def slide_base(deck, logo, page, section):
     slide = deck.slides.add_slide(deck.slide_layouts[6])
     slide.background.fill.solid()
@@ -163,7 +174,8 @@ def cover(deck, logo, guide):
     label(slide, guide["summary"], 1.08, 4.16, 10.86, .85, size=23, tone=WHITE)
     frame = label(slide, "Click Datasets, then click Sample datasets", .67, 6.28, 12, .36, size=17, tone=BLUE_TEXT, bold=True)
     frame.paragraphs[0].runs[0].hyperlink.address = SAMPLES_URL
-    slide.notes_slide.notes_text_frame.text = "On a hosted portal, open Datasets > Sample datasets in that workspace to keep your imports there."
+    label(slide, "On a branded portal, open Sample datasets from that portal to import into its workspace.",
+          .67, 6.70, 12, .27, size=12, tone=MUTED)
 
 
 def sample_setup(deck, logo, chapter):
@@ -261,9 +273,32 @@ def make_deck(case, guide, logo, catalog):
                 workflow_screen(deck, logo, chapter["title"], filename, caption)
     if case in {"start-here", "source-formats"}:
         source_index(deck, logo, catalog)
-    filename = f"decisionate-{case}-r{GUIDE_REVISIONS.get(case, GUIDE_REVISION)}.pptx"
-    deck.save(ASSETS / filename)
-    return filename, len(deck.slides)
+    return deck
+
+
+def publish_pdf(deck, stem):
+    # Impress preserves the question index links and exports selectable text.
+    with TemporaryDirectory(prefix="decisionate-guides-") as temp:
+        directory = Path(temp)
+        source = directory / f"{stem}.pptx"
+        deck.save(source)
+        profile = (directory / "profile").as_uri()
+        options = json.dumps({
+            "UseLosslessCompression": {"type": "boolean", "value": "true"},
+            "ReduceImageResolution": {"type": "boolean", "value": "false"},
+            "UseTaggedPDF": {"type": "boolean", "value": "true"},
+        })
+        try:
+            subprocess.run(["libreoffice", f"-env:UserInstallation={profile}", "--headless",
+                            "--convert-to", f"pdf:impress_pdf_Export:{options}",
+                            "--outdir", str(directory), str(source)], check=True)
+        except FileNotFoundError as error:
+            raise SystemExit("Install LibreOffice Impress to export the product guides.") from error
+        pdf = source.with_suffix(".pdf")
+        if not pdf.is_file():
+            raise RuntimeError(f"LibreOffice did not export {pdf.name}")
+        move(pdf, ASSETS / pdf.name)
+    return dict(pdf=pdf.name, pageCount=len(deck.slides))
 
 
 def guide_logo():
@@ -274,18 +309,17 @@ def guide_logo():
     return logo.getvalue()
 
 
-def owner_workbook(logo, entries):
+def make_owner_deck(logo, entries):
     deck = Presentation()
     deck.slide_width, deck.slide_height = Inches(13.333), Inches(7.5)
     deck.core_properties.author = "Decisionate"
     deck.core_properties.title = OWNER_TITLE
-    summary = "Seven decisions for a shop or service business. Work through the numbers, then choose a practical next step."
-    cover(deck, logo, {"title": OWNER_TITLE, "summary": summary})
+    cover(deck, logo, {"title": OWNER_TITLE, "summary": OWNER_SUMMARY})
     index = slide_base(deck, logo, 2, "Choose a question")
     label(index, "What do you need to decide?", .66, 1.12, 12, .6, size=32, bold=True)
     label(index, "Select a question. Each example uses fictional records, not your workspace's results.",
           .66, 1.88, 12, .45, size=17, tone=MUTED)
-    article = [f"# {OWNER_TITLE}", "", summary, "",
+    article = [f"# {OWNER_TITLE}", "", OWNER_SUMMARY, "",
                "For the illustrated workbook, open Help & Support > Step-by-step product guides > Everyday business questions. "
                "Use a practice workspace. Each example uses fictional data, not your account's results.", ""]
     for i, case in enumerate(CASES):
@@ -295,8 +329,8 @@ def owner_workbook(logo, entries):
         page = len(deck.slides) + 1
         start = import_step(case, GUIDES)
         exercise(deck, logo, page, case.tool, case.question, start, case.steps, case.limit, title_size=24)
-        label(index, case.question, 1.21, 2.52 + .59*i, 10.95, .44, size=19, tone=BLUE_TEXT)
-        index.shapes[-1].click_action.target_slide = deck.slides[-1]
+        link = label(index, case.question, 1.21, 2.52 + .59*i, 10.95, .44, size=19, tone=BLUE_TEXT)
+        link_to_slide(link.paragraphs[0].runs[0], index, deck.slides[-1])
         label(index, f"{i+1:02}", .68, 2.55 + .59*i, .47, .33, size=15, bold=True)
 
         slide = slide_base(deck, logo, page + 1, f"Worked example  /  {case.tool}")
@@ -311,14 +345,17 @@ def owner_workbook(logo, entries):
                                    (4.32, "What to do next", case.next_step)):
             label(slide, heading, 8.66, top, 4.0, .34, size=18, bold=True, tone=TEAL)
             label(slide, body, 8.66, top+.45, 4.0, 1.85, size=16)
-        slide.notes_slide.notes_text_frame.text = case.limit
         article += [f"## {case.question}", "", f"1. {start}"]
         article += [f"{n}. {body}" for n, (_, body) in enumerate(case.steps, 2)]
         article += ["", "Sample answer: " + case.answer, "", "Next step: " + case.next_step, "", case.limit, ""]
-    filename = "decisionate-owner-questions-r1.pptx"
-    deck.save(ASSETS / filename)
-    OWNER_ARTICLE.write_text("\n".join(article), encoding="utf-8")
-    return dict(title=OWNER_TITLE, summary=summary, slides=filename, slideCount=len(deck.slides))
+    return deck, "\n".join(article)
+
+
+def owner_workbook(logo, entries):
+    deck, article = make_owner_deck(logo, entries)
+    document = publish_pdf(deck, "decisionate-owner-questions-r1")
+    OWNER_ARTICLE.write_text(article, encoding="utf-8")
+    return dict(title=OWNER_TITLE, summary=OWNER_SUMMARY, **document)
 
 
 def main(guides_only=False, owner_only=False):
@@ -348,8 +385,9 @@ def main(guides_only=False, owner_only=False):
             (ASSETS / filename).write_bytes(csv_bytes(records))
     entries = []
     for case, guide in GUIDES.items():
-        filename, page_count = make_deck(case, guide, logo, catalog)
-        entry = dict(id=case, title=guide["title"], summary=guide["summary"], slides=filename, slideCount=page_count)
+        revision = GUIDE_REVISIONS.get(case, GUIDE_REVISION)
+        document = publish_pdf(make_deck(case, guide, logo, catalog), f"decisionate-{case}-r{revision}")
+        entry = dict(id=case, title=guide["title"], summary=guide["summary"], **document)
         if case in files_by_pack:
             archive = f"decisionate-{case}-samples.zip"
             sample_names = [name for name in files_by_pack[case] if name != "README.md"]

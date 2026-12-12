@@ -58,7 +58,8 @@ read every section, even when your particular question has no reviewed answer.
 ## Find the step-by-step guides and add sample datasets
 
 Open Help & Support > Step-by-step product guides to download the complete
-Decisionate guide or browse chapter guides. Each guide links to Datasets >
+Decisionate guide or the Everyday business questions workbook as a PDF. Choose
+Browse chapter guides for individual chapter PDFs. Each guide links to Datasets >
 Sample datasets and names the files, date fields, measures and filters for its
 exercises.
 
