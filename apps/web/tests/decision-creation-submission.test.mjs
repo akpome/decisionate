@@ -33,7 +33,7 @@ function keyFactory(sessionStorage = { getItem: key => storage.get(key), setItem
 }
 
 function submission(createDecision) {
-  const calls = [], errors = [], destinations = []
+  const calls = [], errors = [], destinations = [], events = []
   const bindings = {
     user: { id: "owner" }, activeWorkspaceId: "workspace", canCreateDecisions: true, creatingDecision: false,
     submissionInFlight: { current: false }, submissionRequest: { current: null },
@@ -45,11 +45,12 @@ function submission(createDecision) {
     getDecisionPageErrorMessage: error => error.message, returnPath: "/decisions",
     router: { replace: value => destinations.push(value) }, console: { error: () => {} }, crypto: { randomUUID },
     decisionCreationKey: keyFactory(),
+    trackProductAction: event => events.push(event),
     createDecision: async (...args) => { calls.push(args); return createDecision?.(...args) },
   }
   const code = ts.transpileModule(`${handler}\n${readiness}\n({handleCreateDecision, decisionSetupIssue})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
   const methods = vm.runInNewContext(code, bindings)
-  return { bindings, calls, errors, destinations, submit: () => { bindings.setupIssue = methods.decisionSetupIssue(); return methods.handleCreateDecision({ preventDefault() {} }) } }
+  return { bindings, calls, errors, destinations, events, submit: () => { bindings.setupIssue = methods.decisionSetupIssue(); return methods.handleCreateDecision({ preventDefault() {} }) } }
 }
 
 test("two submit events in the same render make one request and successful navigation stays locked", async () => {
@@ -66,6 +67,7 @@ test("two submit events in the same render make one request and successful navig
   await form.submit()
   assert.equal(form.calls.length, 1)
   assert.deepEqual(form.destinations, ["/decisions"])
+  assert.deepEqual(form.events, ["decision_created"])
   assert.equal(form.bindings.submissionInFlight.current, true)
   assert.equal(form.calls[0][0].title, "Shift campaign budget")
 })

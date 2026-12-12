@@ -2194,6 +2194,8 @@
         "docs/openai-data-flow.md",
         "apps/web/app/privacy/page.tsx",
         "apps/web/components/landing/website-analytics.tsx",
+        "apps/web/features/product-usage/product-usage.tsx",
+        "apps/api/app/modules/product_usage.py",
         "apps/web/features/settings/workspace-deletion.tsx",
         "apps/api/app/modules/organizations/agency_accounts.py",
         "apps/web/app/dashboard/help/page.tsx"

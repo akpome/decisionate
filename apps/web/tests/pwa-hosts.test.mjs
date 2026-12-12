@@ -77,7 +77,7 @@ test("website analytics is opt-in configuration on the canonical marketing host 
 test("only protected workspace pages on the app host advertise installation", async () => {
   for (const hostname of ["app.decisionate.ca", ...forbiddenHosts]) {
     const { generateMetadata } = load("../app/dashboard/layout.tsx", {
-      ...common, "react/jsx-runtime": {}, "./dashboard-shell": {}, "@/features/marketing/activity-tracker": {},
+      ...common, "react/jsx-runtime": {}, "./dashboard-shell": {}, "@/features/marketing/activity-tracker": {}, "@/features/product-usage/product-usage": {},
       "@/lib/portal-brand": { portalBrand: { name: "Decisionate", id: "" } },
       "next/headers": { headers: async () => new Headers({ host: hostname }) },
     })
@@ -108,7 +108,7 @@ test("the manifest endpoint rejects marketing and unrelated origins and retains 
 
 test("the primary-host change does not enable PWA installation for hosted portals", async () => {
   const { generateMetadata } = load("../app/dashboard/layout.tsx", {
-    ...common, "react/jsx-runtime": {}, "./dashboard-shell": {}, "@/features/marketing/activity-tracker": {},
+    ...common, "react/jsx-runtime": {}, "./dashboard-shell": {}, "@/features/marketing/activity-tracker": {}, "@/features/product-usage/product-usage": {},
     "@/lib/portal-brand": { portalBrand: { name: "Agency portal", id: "agency" } },
     "next/headers": { headers: async () => new Headers({ host: "tenant.decisionate.app", "x-forwarded-proto": "https" }) },
   })

@@ -2442,7 +2442,7 @@
           {
             "id": "privacy-preferences:website-analytics-cookies",
             "title": "Website analytics cookies",
-            "body": "If website analytics is configured, you can use Cookie settings in the\ndecisionate.ca footer or the live demo navigation to allow or decline it.\nGoogle Analytics is loaded only after you allow it. It measures public page\nvisits and clicks to start a trial or open the demo. A trial click is not a\ncompleted signup. The tag is not used on sign-in, private links, workspaces\nor hosted portals. This setting is separate from your marketing email choice\nand does not affect your ability to use Decisionate.",
+            "body": "If website analytics is configured, you can use Cookie settings in the\ndecisionate.ca footer or the live demo navigation to allow or decline it.\nGoogle Analytics is loaded only after you allow it. It measures public page\nvisits and clicks to start a trial or open the demo. A trial click is not a\ncompleted signup. The tag is not used on sign-in, private links, workspaces\nor hosted portals. This setting is separate from your marketing email choice\nand does not affect your ability to use Decisionate.\n\nIn the main app at app.decisionate.ca, Usage analytics in the sidebar is a\nseparate choice if configured. It reports which tools are opened and when\nselected actions complete. It does not send account details, workspace data,\nor the names of your datasets, reports, or decisions. Decline analytics stops\nnew events and removes the random browser identifier. Website analytics,\napp analytics and marketing email are independent settings.",
             "route": "/privacy",
             "questions": []
           },

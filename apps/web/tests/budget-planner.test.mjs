@@ -71,6 +71,7 @@ function render(result, step = 0, canSave = true, canDecide = true) {
     "./types": helpers, "./forecast-goal": handoff, "./source-picker": { SourcePicker: () => React.createElement("div", null, "Source picker") },
     "./extra-spending-results": module("extra-spending-results.tsx", { "./types": helpers }),
     "./planner.module.css": { default: {} }, "@/lib/api": { correlationRequest: async () => ({ plans: [] }) },
+    "@/features/product-usage/events": { trackProductAction: () => {} },
     "@/components/searchable-select": { SearchableSelect: () => null },
     "@/features/reports/analysis-jobs": { waitForAnalysis: async () => {}, analysisPhaseLabel: value => value },
   })

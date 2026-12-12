@@ -1,5 +1,7 @@
 "use client"
 
+import { trackProductAction } from "@/features/product-usage/events"
+
 import { useEffect, useRef, useState } from "react"
 import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
@@ -147,6 +149,7 @@ export default function DatasetsPage() {
       if (!queued.job_id) throw new Error(t("The sample import could not be confirmed."))
       const job = await waitForDataIngestionJob(queued.job_id, user.id, activeWorkspaceId)
       if (job.status !== "succeeded") throw new Error(t("No dataset was created from this sample."))
+      trackProductAction("dataset_imported")
       await loadDatasets()
       updateUploadStatus(null)
     } catch (error) {

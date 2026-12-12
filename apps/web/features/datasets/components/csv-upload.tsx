@@ -1,5 +1,7 @@
 "use client"
 
+import { trackProductAction } from "@/features/product-usage/events"
+
 import { useRef } from "react"
 import {
   type DatasetSourceOption,
@@ -166,11 +168,12 @@ export function CsvUpload({
         queuedJob.status === "queued" &&
         queuedJob.job_id
       ) {
-        await waitForDataIngestionJob(
+        const job = await waitForDataIngestionJob(
           queuedJob.job_id,
           user.id,
           activeWorkspaceId
         )
+        if (job.status === "succeeded") trackProductAction("dataset_imported")
       }
       await onUploadSuccess()
       onStatusChange(null)

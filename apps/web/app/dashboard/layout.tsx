@@ -1,5 +1,6 @@
 import { DashboardShell } from "./dashboard-shell"
 import { MarketingActivityTracker } from "@/features/marketing/activity-tracker"
+import { ProductUsage } from "@/features/product-usage/product-usage"
 import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { getAuthRequestOrigin } from "@/features/auth/lib/auth-redirects"
@@ -26,9 +27,11 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   return (
-    <DashboardShell>
-      <MarketingActivityTracker />
-      {children}
-    </DashboardShell>
+    <ProductUsage>
+      <DashboardShell>
+        <MarketingActivityTracker />
+        {children}
+      </DashboardShell>
+    </ProductUsage>
   )
 }

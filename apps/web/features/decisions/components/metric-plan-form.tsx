@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { correlationRequest, createDecision, type DecisionCreatePayload, type DecisionRecord } from "@/lib/api"
+import { trackProductAction } from "@/features/product-usage/events"
 import { metricIdentity, type CatalogDataset, type CatalogMetric } from "@/features/relationships/types"
 import type { BusinessReport } from "@/features/reports/types"
 import { decisionCreationKey } from "../lib/creation-request"
@@ -95,6 +96,7 @@ export function MetricPlanForm({userId, workspace, datasets, report, reportId, i
       }
       const payload = {...base, metric_plan: plan}
       const saved = await createDecision(payload, userId, workspace, await decisionCreationKey(JSON.stringify([userId, workspace, payload])))
+      trackProductAction("decision_created")
       if (onCreated) onCreated(saved)
       else router.replace("/decisions/" + saved.id)
     } catch (err) { setError(err instanceof Error ? err.message : "Could not check the plan. Try again.") }

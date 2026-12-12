@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ArrowLeft, Check, LoaderCircle, Plus, Play, RefreshCw, Save, Target, Trash2, X } from "lucide-react"
 import { correlationRequest } from "@/lib/api"
+import { trackProductAction } from "@/features/product-usage/events"
 import { SearchableSelect } from "@/components/searchable-select"
 import { AnalysisUnavailableError, analysisPhaseLabel, waitForAnalysis, type AnalysisJob } from "@/features/reports/analysis-jobs"
 import { SourcePicker } from "./source-picker"
@@ -66,7 +67,10 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
         id = job.job_id; setJobId(id)
       }
       const data = await waitForAnalysis<BudgetResult>(request, id, { signal: controller.signal, onUpdate: job => { setPhase(job.phase); if (["failed", "cancelled"].includes(job.status)) { setJobId(null); requestKey.current = null } } })
-      if (!controller.signal.aborted) { setResult(data); setStep(1) }
+      if (!controller.signal.aborted) {
+        setResult(data); setStep(1)
+        trackProductAction("budget_previewed")
+      }
     } catch (failure) { if (!controller.signal.aborted) {
       if (failure instanceof AnalysisUnavailableError) { setJobId(null); requestKey.current = null }
       setError(failure instanceof Error ? failure.message : "Preview could not be completed.")

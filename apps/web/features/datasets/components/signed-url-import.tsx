@@ -1,5 +1,7 @@
 "use client"
 
+import { trackProductAction } from "@/features/product-usage/events"
+
 import { useState } from "react"
 import { useUser } from "@clerk/nextjs"
 
@@ -64,11 +66,12 @@ export function SignedUrlImport({
         result.status === "queued" &&
         result.job_id
       ) {
-        await waitForDataIngestionJob(
+        const job = await waitForDataIngestionJob(
           result.job_id,
           user.id,
           activeWorkspaceId
         )
+        if (job.status === "succeeded") trackProductAction("dataset_imported")
       }
       setUrl("")
       setFileName("")

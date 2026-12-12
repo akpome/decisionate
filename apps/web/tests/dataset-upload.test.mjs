@@ -137,7 +137,7 @@ function deferred() {
   return { promise, resolve, reject }
 }
 function view(upload, wait, refresh = async () => {}) {
-  const state = [], calls = []
+  const state = [], calls = [], events = []
   let status = null, hidden = false
   let cursor = 0, successes = 0
   const { CsvUpload, DatasetUploadNotice, isDatasetUploadBusy } = load(read("../features/datasets/components/csv-upload.tsx"), {}, {
@@ -146,6 +146,7 @@ function view(upload, wait, refresh = async () => {}) {
     "@/lib/use-active-workspace": { useActiveWorkspace: () => ({ activeWorkspaceId: "workspace" }) },
     "@/app/use-decisionate-language": { useDecisionateText: () => ({ t: text => text }) },
     "@/lib/api": { uploadDataset: (...args) => { calls.push(args); return upload(...args) }, waitForDataIngestionJob: wait },
+    "@/features/product-usage/events": { trackProductAction: event => events.push(event) },
   })
   function picker() {
     cursor = 0
@@ -160,7 +161,7 @@ function view(upload, wait, refresh = async () => {}) {
     if (predicate(node)) return node
     return React.Children.toArray(node.props.children).map(child => find(child, predicate)).find(Boolean)
   }
-  return { calls, successes: () => successes, hidePicker: () => { hidden = true },
+  return { calls, events, successes: () => successes, hidePicker: () => { hidden = true },
     html: () => renderToStaticMarkup(React.createElement(React.Fragment, null,
       React.createElement(DatasetUploadNotice, { status }), React.createElement("section", { hidden }, picker()))),
     start(file) { const input = find(picker(), node => node.type === "input"); const target = { files: [file], value: file.name }; input.props.ref.current = target
@@ -184,6 +185,7 @@ test("upload progress remains visible through transfer, processing and refresh, 
   preparation.resolve({ id: 7, status: "succeeded" })
   await new Promise(resolve => setImmediate(resolve))
   assert.equal(component.successes(), 1)
+  assert.deepEqual(component.events, ["dataset_imported"])
   assert.match(component.html(), /Preparing your dataset/)
   refresh.resolve()
   await pending
@@ -212,6 +214,13 @@ test("uncertain status keeps the affected filename without falsely labelling the
   assert.doesNotMatch(component.html(), /Uploaded File|animate-spin|type="file" disabled/)
   assert.equal(component.calls.length, 1)
   assert.equal(component.successes(), 0)
+  assert.deepEqual(component.events, [])
+})
+
+test("empty import jobs are not counted as successful usage events", async () => {
+  const component = view(async () => ({ status: "queued", job_id: 7 }), async () => ({ status: "no_data" }))
+  await component.start(new File(["headers"], "empty.csv"))
+  assert.deepEqual(component.events, [])
 })
 
 test("the file picker rejects ZIP bundles without sending them to the API", async () => {

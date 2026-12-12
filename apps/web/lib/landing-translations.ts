@@ -6,6 +6,9 @@ export const refreshedLandingFrench: Record<string, string> = {
     "Autoriser Google Analytics à mesurer les visites et les clics sur ce site public?",
   "Decline analytics": "Refuser la mesure d’audience",
   "Allow analytics": "Autoriser la mesure d’audience",
+  "Usage analytics": "Mesure d’utilisation",
+  "Allow Decisionate to share which tools you use with Google Analytics? We do not share your business records or account details.":
+    "Autoriser Decisionate à partager avec Google Analytics les outils que vous utilisez? Nous ne partageons ni vos données d’entreprise ni les renseignements de votre compte.",
   "Decide what to change this week. See whether it helped.":
     "Décidez quoi changer cette semaine. Voyez si cela a porté ses fruits.",
   "Sales are up. Is profit up too? Bring your sales, marketing and accounting figures together to answer questions like this. Record what you'll try and when you'll check the result.":
