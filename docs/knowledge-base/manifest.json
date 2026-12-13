@@ -2192,6 +2192,7 @@
         "apps/api/app/modules/support/knowledge.py",
         "apps/api/app/modules/support/reasoning.py",
         "apps/web/features/support/product-guidance.tsx",
+        "apps/web/features/support/guidance-copy.tsx",
         "apps/web/features/support/practice-library.tsx",
         "apps/web/features/support/practice-library.generated.json",
         "apps/web/features/datasets/components/sample-datasets.tsx",

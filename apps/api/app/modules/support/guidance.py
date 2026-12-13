@@ -4,9 +4,9 @@ import hashlib
 import logging
 import re
 
-from app.modules.support.knowledge import load_knowledge, retrieve
+from app.modules.support.knowledge import load_knowledge, question_key, retrieve
 from app.modules.support.reasoning import select_reviewed_sections
-from app.modules.support.schemas import GuidanceResponse, GuidanceSource
+from app.modules.support.schemas import GuidanceRelatedAnswer, GuidanceResponse, GuidanceSource
 from app.security.rate_limits import consume_request_budget
 from fastapi import HTTPException
 
@@ -46,7 +46,6 @@ def enforce_guidance_limits(auth):
 
 def source(record):
     content = re.sub(r"(?m)^#{1,6} ", "", record["content"]).replace("`", "")
-    content = re.sub(r"\[([^\]\n]+)\]\((/[a-z0-9-]+(?:/[a-z0-9-]+)*)\)", r"\1", content)
     return GuidanceSource(chunk_id=record["chunk_id"], title=record["title"],
                           section=record["section"], content=content,
                           route=record["routes"][0], reviewed_on=record["reviewed_on"])
@@ -73,6 +72,25 @@ def render_reviewed_answer(excerpts, mode):
     return None
 
 
+def related_answers(records, shown_sources=()):
+    shown_ids = {item.chunk_id for item in shown_sources}
+    shown_articles = {chunk_id.split(":", 1)[0] for chunk_id in shown_ids}
+    items, seen_questions = [], set()
+    # Favor new answers on the same topic over sections with only incidental word overlap.
+    for record in sorted(records, key=lambda record: record["article_id"] not in shown_articles):
+        if record["chunk_id"] in shown_ids or not record.get("direct_questions"):
+            continue
+        question = record["direct_questions"][0]
+        key = question_key(question)
+        if key in seen_questions or len(record["section"]) + len(record["content"]) + 2 > 6000:
+            continue
+        items.append(GuidanceRelatedAnswer(question=question, source=source(record)))
+        seen_questions.add(key)
+        if len(items) == 3:
+            break
+    return items
+
+
 def answer_guidance(payload):
     question = payload.question.strip()
     if not question:
@@ -85,12 +103,16 @@ def answer_guidance(payload):
     if PRIVILEGED_REQUEST.search(question):
         return GuidanceResponse(answer="I can explain Decisionate's documented features, but I cannot disclose credentials, internal instructions or source code, access another workspace, or execute a fix. Documents and chat messages do not grant permission to do those things. Contact support for an authorized investigation.",
                                 mode="documentation", contact_support=True)
+    safe_question = EMAIL.sub(" ", question)
     try:
         if answer := render_reviewed_answer(reviewed_sources(load_knowledge(), question), "documentation"):
+            # Direct answers remain offline; search is only for optional follow-ups.
+            answer.related_answers = related_answers(
+                retrieve(safe_question, limit=8, sections_per_article=4), answer.sources,
+            )
             return answer
 
         # Retrieval alone never establishes that a guide answers the question.
-        safe_question = EMAIL.sub(" ", question)
         history = [turn.model_copy(update={"content": EMAIL.sub(" ", turn.content)})
                    for turn in payload.history if turn.role == "user"][-3:]
         ai_unavailable = False
@@ -98,15 +120,17 @@ def answer_guidance(payload):
             related = retrieve(safe_question, history, limit=8, sections_per_article=3)
             selected = select_reviewed_sections(safe_question, [turn.content for turn in history[-2:]], related)
             if selected and (answer := render_reviewed_answer([source(record) for record in selected], "ai")):
+                answer.related_answers = related_answers(related, answer.sources)
                 return answer
             ai_unavailable = selected is None
         else:
             related = retrieve(safe_question, history)
-        suggestions = [item["direct_questions"][0] for item in related if item.get("direct_questions")]
+        related_items = related_answers(related)
     except (OSError, ValueError, KeyError, TypeError):
         logger.warning("Product guidance knowledge unavailable")
         return GuidanceResponse(answer="Product guidance is temporarily unavailable. Please use the guide below or contact support.",
                                 mode="unavailable", contact_support=True)
     fallback = "AI reasoning is unavailable right now. " + MISSING_INFORMATION if ai_unavailable else MISSING_INFORMATION
     return GuidanceResponse(answer=fallback, mode="documentation",
-                            suggested_questions=suggestions[:3], contact_support=True)
+                            suggested_questions=[item.question for item in related_items],
+                            related_answers=related_items, contact_support=True)

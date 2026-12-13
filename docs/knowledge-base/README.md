@@ -29,7 +29,8 @@ how-to wording can match an exact documented tool name. When a user opts in to
 AI reasoning and no direct answer matches, the configured provider can select
 and order reviewed sections that together answer the question. The API uses
 only verified section IDs and renders the approved text and citations itself.
-If coverage is missing, it says so and may suggest related reviewed questions.
+If coverage is missing, it says so. It may separately suggest related reviewed
+questions with their answers and links to the relevant app pages.
 Add new phrasings only after checking the answer directly addresses them.
 
 ## Step-by-step tool guides

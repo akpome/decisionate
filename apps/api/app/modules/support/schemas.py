@@ -40,9 +40,15 @@ class GuidanceSource(BaseModel):
     reviewed_on: str
 
 
+class GuidanceRelatedAnswer(BaseModel):
+    question: str
+    source: GuidanceSource
+
+
 class GuidanceResponse(BaseModel):
     answer: str
     mode: Literal["ai", "documentation", "unavailable"]
     sources: list[GuidanceSource] = Field(default_factory=list)
     suggested_questions: list[str] = Field(default_factory=list)
+    related_answers: list[GuidanceRelatedAnswer] = Field(default_factory=list)
     contact_support: bool = False

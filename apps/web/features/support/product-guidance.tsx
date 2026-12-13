@@ -3,8 +3,9 @@
 import Link from "next/link"
 import { ArrowUp, BookOpen, LoaderCircle, MessageCircle, RotateCcw, Square, Trash2 } from "lucide-react"
 import { useEffect, useRef, useState, type FormEvent } from "react"
-import { askProductGuidance, type GuidanceResponse, type GuidanceTurn } from "@/lib/api"
-import { canonicalWorkspacePathname, isWorkspacePathname } from "@/lib/application-routes"
+import { askProductGuidance, type GuidanceResponse, type GuidanceSource, type GuidanceTurn } from "@/lib/api"
+import { canonicalWorkspacePathname } from "@/lib/application-routes"
+import { guidanceCopy, safeGuidanceRoute } from "./guidance-copy"
 
 type Message = GuidanceTurn & { id: number; response?: GuidanceResponse }
 type Props = { userId: string; workspaceId: string; onContactSupport: (message: string) => void }
@@ -20,9 +21,20 @@ export function guidanceHistory(messages: GuidanceTurn[]): GuidanceTurn[] {
   return messages.slice(-6).map(({ role, content }) => ({ role, content: content.slice(0, 2000) }))
 }
 
-export function safeGuidanceRoute(route: string): boolean {
-  return /^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(route) &&
-    (isWorkspacePathname(canonicalWorkspacePathname(route)) || ["/privacy", "/terms", "/security"].includes(route))
+function GuidancePageLinks({ sources }: { sources: GuidanceSource[] }) {
+  const pages = new Map<string, string>()
+  for (const source of sources) {
+    if (!safeGuidanceRoute(source.route)) continue
+    const route = canonicalWorkspacePathname(source.route)
+    if (!pages.has(route)) pages.set(route, source.section)
+  }
+  if (!pages.size) return null
+  return <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
+    {Array.from(pages, ([route, section]) => <Link key={route} href={route} prefetch={false}
+      aria-label={`Open page: ${section}`} className="inline-flex min-w-0 items-baseline gap-1 text-blue-700 underline dark:text-blue-400">
+      <BookOpen size={13} aria-hidden="true" className="shrink-0 self-center" />{pages.size === 1 ? "Open page" : section}
+    </Link>)}
+  </div>
 }
 
 export function ProductGuidance({ userId, workspaceId, onContactSupport }: Props) {
@@ -134,18 +146,28 @@ export function ProductGuidance({ userId, workspaceId, onContactSupport }: Props
         {messages.map(message => (
           <article key={message.id} data-guidance-message={message.id} className={message.role === "user" ? "border-l-2 border-blue-500 pl-3" : "space-y-2"}>
             <p className="text-xs font-semibold text-gray-500">{message.role === "user" ? "You" : message.response?.mode === "ai" ? "Decisionate · AI-selected guidance" : message.response?.sources.length ? "Decisionate · Documentation" : "Decisionate"}</p>
-            <p className="whitespace-pre-wrap text-sm leading-6">{message.content}</p>
+            <p className="whitespace-pre-wrap text-sm leading-6">{message.role === "assistant" && message.response?.sources.length ? guidanceCopy(message.content) : message.content}</p>
+            {message.response && <GuidancePageLinks sources={message.response.sources} />}
             {message.response?.sources.map(source => (
               <details key={source.chunk_id} className="border-l border-gray-200 pl-3 text-xs dark:border-gray-700">
                 <summary className="cursor-pointer py-1 text-blue-600">{source.title} · {source.section}</summary>
-                <p className="my-2 whitespace-pre-wrap leading-5 text-gray-600 dark:text-gray-300">{source.content}</p>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-2">
-                  {safeGuidanceRoute(source.route) && <Link href={canonicalWorkspacePathname(source.route)} className="inline-flex items-center gap-1 text-blue-600 underline"><BookOpen size={13} aria-hidden="true" />Open page</Link>}
-                  <span className="text-gray-500">Documentation reviewed {source.reviewed_on}</span>
-                </div>
+                <p className="my-2 whitespace-pre-wrap leading-5 text-gray-600 dark:text-gray-300">{guidanceCopy(source.content)}</p>
+                <p className="pb-2 text-gray-500">Documentation reviewed {source.reviewed_on}</p>
               </details>
             ))}
-            {!!message.response?.suggested_questions?.length && (
+            {message.response?.related_answers?.length ? (
+              <section aria-label="Related questions and answers" className="border-l border-gray-200 pl-3 dark:border-gray-700">
+                <h3 className="mb-1 text-xs font-medium text-gray-600 dark:text-gray-400">Related questions and answers</h3>
+                {message.response.related_answers.map(({ question, source }) => <details key={source.chunk_id} className="py-1 text-sm">
+                  <summary className="cursor-pointer text-blue-700 dark:text-blue-400">{question}</summary>
+                  <div className="space-y-2 py-2 pl-3">
+                    <p className="whitespace-pre-wrap leading-6">{guidanceCopy(source.content)}</p>
+                    <GuidancePageLinks sources={[source]} />
+                    <p className="text-xs text-gray-500">{source.title} · {source.section}</p>
+                  </div>
+                </details>)}
+              </section>
+            ) : !!message.response?.suggested_questions?.length && (
               <div className="space-y-2 border-l border-gray-200 pl-3 dark:border-gray-700">
                 <p className="text-xs font-medium text-gray-600 dark:text-gray-400">Related questions you can try</p>
                 <ul className="space-y-1">

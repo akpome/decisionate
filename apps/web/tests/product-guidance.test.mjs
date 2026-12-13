@@ -6,6 +6,7 @@ import vm from "node:vm"
 
 const require = createRequire(import.meta.url), ts = require("typescript")
 const component = readFileSync(new URL("../features/support/product-guidance.tsx", import.meta.url), "utf8")
+const copy = readFileSync(new URL("../features/support/guidance-copy.tsx", import.meta.url), "utf8")
 const page = readFileSync(new URL("../app/dashboard/help/page.tsx", import.meta.url), "utf8")
 const api = readFileSync(new URL("../lib/api.ts", import.meta.url), "utf8")
 
@@ -33,7 +34,7 @@ test("citations only link to allowed same-origin application routes", () => {
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../lib/application-routes.ts", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText, { module: loaded, exports: loaded.exports })
-  const safe = loadFunction(component, "safeGuidanceRoute", loaded.exports)
+  const safe = loadFunction(copy, "safeGuidanceRoute", loaded.exports)
   for (const route of ["/business-analysis", "/help", "/privacy", "/weekly-reports", "/dashboard/reports"]) assert.equal(safe(route), true)
   for (const route of ["https://bad.test", "//bad.test", "javascript:alert(1)", "/dashboard?workspace=victim", "/platform-admin", "/dashboard/../admin", "/reports-fake", "/api/portal-health"]) assert.equal(safe(route), false)
 })

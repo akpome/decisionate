@@ -230,18 +230,20 @@ export type SupportRequestResponse = {
 }
 
 export type GuidanceTurn = { role: "user" | "assistant"; content: string }
+export type GuidanceSource = {
+  chunk_id: string
+  title: string
+  section: string
+  content: string
+  route: string
+  reviewed_on: string
+}
 export type GuidanceResponse = {
   answer: string
   mode: "ai" | "documentation" | "unavailable"
-  sources: {
-    chunk_id: string
-    title: string
-    section: string
-    content: string
-    route: string
-    reviewed_on: string
-  }[]
+  sources: GuidanceSource[]
   suggested_questions?: string[]
+  related_answers?: { question: string; source: GuidanceSource }[]
   contact_support: boolean
 }
 

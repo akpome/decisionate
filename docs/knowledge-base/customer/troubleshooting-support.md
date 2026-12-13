@@ -11,8 +11,10 @@ expand the cited documentation or open the relevant product page. Choose
 Use AI reasoning to let the bot select and combine reviewed guides when no
 direct answer matches. You still get reviewed text, not invented product facts.
 
-If it cannot confirm an answer, it says so. It may offer related questions
-you can try, but does not present a loosely related guide as the answer.
+If it cannot confirm an answer, it says so. Related questions and answers are
+shown separately when helpful. Expand a question to read the reviewed answer and
+use Open page to go to the applicable tool. These are not answers to an original
+question the guides could not confirm.
 Ask one question at a time or name the feature you want to use. Missing
 documentation does not prove a feature is supported, unavailable or planned.
 Human support can investigate missing details or live account issues.

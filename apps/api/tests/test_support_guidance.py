@@ -90,7 +90,7 @@ class GuidanceTests(unittest.TestCase):
                     ("Weekly Reports", ("optional targets", "last week's totals", "not a forecast")),
                     ("Relationships", ("two dated metrics from different datasets", "coefficient and observed delay", "enough matching data")),
                 ):
-                    entry = next(part for part in result.answer.split("\n- ") if part.startswith(f"{tool}:"))
+                    entry = next(part for part in result.answer.split("\n- ") if re.match(rf"\[{re.escape(tool)}\]\(/[^)]+\):", part))
                     for detail in details:
                         self.assertIn(detail, " ".join(entry.split()))
 
@@ -117,12 +117,12 @@ class GuidanceTests(unittest.TestCase):
                     self.assertIn(step, answer)
 
     def test_every_reviewed_direct_question_is_answered_first_and_without_provider(self):
-        with patch.object(guidance, "retrieve", side_effect=AssertionError("Reviewed questions bypass search")):
+        with patch.object(guidance, "select_reviewed_sections", side_effect=AssertionError("Reviewed questions bypass the provider")):
             for section in knowledge.load_knowledge().sections:
                 record = section.record
                 for question in record.get("direct_questions", []):
                     with self.subTest(question=question):
-                        result = guidance.answer_guidance(GuidanceRequest(question="  " + question.upper().rstrip("?") + "?  "))
+                        result = guidance.answer_guidance(GuidanceRequest(question="  " + question.upper().rstrip("?") + "?  ", use_ai_reasoning=True))
                         self.assertEqual(result.mode, "documentation")
                         self.assertEqual([item.chunk_id for item in result.sources], [record["chunk_id"]])
                         self.assertEqual(result.sources[0].route, record["routes"][0])
@@ -207,8 +207,8 @@ class GuidanceTests(unittest.TestCase):
             ("How do I email the weekly report to the workspace owner now?", "/weekly-reports", ("Email workspace owner", "usable data")),
             ("Can I monitor weekly metrics without correlation?", "/weekly-reports", ("Choose metrics from one dataset", "Enable correlation analysis", "Save changes")),
             ("Where are the guides for all the tools?", "/help", ("Browse all tool guides", "Search workflow guides")),
-            ("What does each link in Decisionate do?", "/help", ("Dashboards: Choose a different view", "Entity Matching: Choose Customers or Products", "Billing: Review the plan")),
-            ("Where are the tools that are not in the sidebar?", "/help", ("Scheduled email is inside Weekly Reports", "Review joined data", "Client Workspaces")),
+            ("What does each link in Decisionate do?", "/help", ("[Dashboards](/dashboards): Choose a different view", "[Entity Matching](/entity-matching): Choose Customers or Products", "[Billing](/billing): Review the plan")),
+            ("Where are the tools that are not in the sidebar?", "/help", ("[Scheduled email](/alerts) is inside Weekly Reports", "Review joined data", "Client Workspaces")),
         ):
             with self.subTest(question=question):
                 result = guidance.answer_guidance(GuidanceRequest(question=question))
@@ -330,9 +330,22 @@ class GuidanceTests(unittest.TestCase):
                 result = self.assert_unconfirmed(question)
                 self.assertEqual(result.suggested_questions[0], suggestion)
                 self.assertLessEqual(len(result.suggested_questions), 3)
-                for suggested in result.suggested_questions:
-                    follow_up = guidance.answer_guidance(GuidanceRequest(question=suggested))
-                    self.assertTrue(follow_up.sources)
+                self.assertEqual(result.suggested_questions, [item.question for item in result.related_answers])
+                for item in result.related_answers:
+                    reviewed = knowledge.load_knowledge().direct_answer(item.question)
+                    self.assertEqual(item.source, guidance.source(reviewed))
+
+    def test_answered_attribution_question_includes_distinct_related_answers_and_links(self):
+        question = "Can Decisionate determine sales attribution from ad spend?"
+        result = guidance.answer_guidance(GuidanceRequest(question=question))
+        self.assertIn("[Return on spend](/business-analysis/returns)", result.answer)
+        self.assertIn("Can I compare channels with only ad spend and total store revenue?",
+                      [item.question for item in result.related_answers])
+        ids = {item.source.chunk_id for item in result.related_answers}
+        self.assertEqual(len(ids), len(result.related_answers))
+        self.assertTrue(ids.isdisjoint(source.chunk_id for source in result.sources))
+        for item in result.related_answers:
+            self.assertEqual(item.source, guidance.source(knowledge.load_knowledge().direct_answer(item.question)))
 
     def test_specific_limitations_still_outrank_general_usage_guides(self):
         for question, slug in (

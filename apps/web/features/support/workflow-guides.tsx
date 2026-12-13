@@ -4,7 +4,7 @@ import { ArrowUpRight, ChevronDown, Search } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 import { canonicalWorkspacePathname } from "@/lib/application-routes"
-import { safeGuidanceRoute } from "./product-guidance"
+import { guidanceCopy, safeGuidanceRoute } from "./guidance-copy"
 import guideData from "./workflow-guides.generated.json"
 
 export function filterWorkflowGuides(query: string, category: string) {
@@ -23,28 +23,6 @@ export function filterWorkflowGuides(query: string, category: string) {
   })
 }
 
-function guideText(body: string) {
-  return body.replace(/^#{1,6} /gm, "").replace(/`|\*\*/g, "")
-    .replace(/([^\n])\n(?!\n|\s*(?:\d+\.|[-*]|\|))/g, "$1 ")
-}
-
-export function guideCopy(body: string) {
-  const appLink = /\[([^\]\n]+)\]\((\/[a-z0-9/-]+)\)/g
-  const text = guideText(body)
-  const segments = []
-  let offset = 0
-  for (const match of text.matchAll(appLink)) {
-    const [token, label, route] = match
-    const start = match.index
-    if (!safeGuidanceRoute(route)) continue
-    segments.push(text.slice(offset, start), <Link key={start} href={canonicalWorkspacePathname(route)} prefetch={false}
-      className="font-medium text-blue-700 underline">{label}</Link>)
-    offset = start + token.length
-  }
-  segments.push(text.slice(offset))
-  return segments
-}
-
 type GuideArticle = (typeof guideData)[number]["articles"][number]
 
 function ArticleGuide({ article, expanded }: { article: GuideArticle; expanded: boolean }) {
@@ -57,7 +35,7 @@ function ArticleGuide({ article, expanded }: { article: GuideArticle; expanded: 
     {(opened || expanded) && <div className="space-y-5 pb-4">
       {article.sections.map(section => <section key={section.id} className="max-w-3xl border-l border-gray-200 pl-4">
         <h4 className="text-sm font-semibold">{section.title}</h4>
-        <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-gray-600">{guideCopy(section.body)}</p>
+        <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-gray-600">{guidanceCopy(section.body)}</p>
         {safeGuidanceRoute(section.route) && section.route !== "/help" && <Link href={canonicalWorkspacePathname(section.route)} prefetch={false}
           className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-700 underline">
           Open page <ArrowUpRight size={13} aria-hidden="true" />

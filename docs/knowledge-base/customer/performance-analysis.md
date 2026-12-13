@@ -296,7 +296,7 @@ Decisionate can calculate return on ad spend from sales already assigned to a
 channel or campaign. It cannot figure out which ad earned a sale from spending
 and total store sales alone.
 
-In Business Analysis > Return on spend, select the recorded revenue and ad
+In Business Analysis, open [Return on spend](/business-analysis/returns) and select the recorded revenue and ad
 spending for the same channel, dates and currency. For example, CAD 3,000 in
 sales assigned to one channel divided by CAD 1,000 spent gives CAD 3 in sales
 per CAD 1 spent. That is revenue, not profit.
@@ -304,7 +304,7 @@ per CAD 1 spent. That is revenue, not profit.
 For a fair comparison, count each order under one channel and use the same
 tracking rule for every channel. If you use the ad platforms' own sales figures,
 view each return separately: both platforms might claim the same sale. With
-only store-wide sales and ad spend, use Compare metrics to see whether they
+only store-wide sales and ad spend, use [Compare metrics](/business-analysis) to see whether they
 moved together, not to assign sales to an ad. Attribution gives a channel credit
 for a sale; it does not prove that the sale would not have happened without it.
 
