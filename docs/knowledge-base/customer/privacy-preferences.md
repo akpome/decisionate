@@ -13,8 +13,8 @@ can still contain sensitive information, so minimize personal content in dataset
 and support requests. An AI payload shape alone does not establish a provider's
 training, retention, residency or contractual behavior.
 
-Ask Decisionate uses reviewed documentation. If you opt in to AI reasoning and
-a direct guide does not answer the question, it may send the current question,
+Ask Decisionate uses reviewed documentation. If a direct guide does not answer
+the question, it automatically uses AI when available and may send the current question,
 up to two recent questions and relevant public guide sections to the provider.
 It does not load your workspace datasets or retain a server-side conversation
 history. Known credential patterns are blocked, but this is not comprehensive

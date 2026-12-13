@@ -25,8 +25,8 @@ calls and sends no emails.
   across the tools and workflows. Retrieval does not establish answer coverage.
 
 Ask Decisionate starts with reviewed questions and approved phrasings. Common
-how-to wording can match an exact documented tool name. When a user opts in to
-AI reasoning and no direct answer matches, the configured provider can select
+how-to wording can match an exact documented tool name. When no direct answer
+matches, Ask Decisionate automatically uses the configured provider to select
 and order reviewed sections that together answer the question. The API uses
 only verified section IDs and renders the approved text and citations itself.
 If coverage is missing, it says so. It may separately suggest related reviewed

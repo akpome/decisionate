@@ -149,8 +149,8 @@ export default function PrivacyPage() {
       <PolicySection title="6. AI processing">
         <p>
           Ask Decisionate in Help &amp; Support uses reviewed product documentation.
-          Guidance questions are not sent to an AI provider unless you opt in to AI
-          reasoning and a direct guide does not answer your question. In that case,
+          If a direct guide does not answer your question, Ask Decisionate automatically
+          tries to find relevant guidance using AI. In that case,
           your question, up to two recent questions and relevant sections of the public
           product guides may be sent to the configured AI provider. The provider selects
           guidance sections; Decisionate does not attach your datasets or change your

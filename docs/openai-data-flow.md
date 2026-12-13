@@ -55,8 +55,9 @@ the request builder changes.
 
 ## Help and Support guidance
 
-Ask Decisionate starts with reviewed documentation bundled in the API. When the
-user opts in to AI reasoning and there is no direct answer, the API can send
+Ask Decisionate starts with reviewed documentation bundled in the API. When no
+direct answer matches, the current web chat requests AI reasoning automatically
+after disclosing it before submission. The API can send
 the current question, up to two recent user questions and bounded public guide
 sections to the configured OpenAI Chat Completions endpoint. It strips email
 addresses and blocks known credential patterns, but is not a comprehensive

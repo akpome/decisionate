@@ -6,10 +6,11 @@ subscription, an AI failure or a connector permissions problem.
 
 ## Ask Decisionate
 
-Open Help & Support and use Ask Decisionate for product guidance. You can
-expand the cited documentation or open the relevant product page. Choose
-Use AI reasoning to let the bot select and combine reviewed guides when no
-direct answer matches. You still get reviewed text, not invented product facts.
+Open Help & Support and find Ask Decisionate. Type under Your question and
+select Send question, or choose one of the suggested starting questions. You
+can expand the cited documentation or open the relevant product page. If no
+direct answer matches, the bot automatically uses AI to find reviewed guides when
+the provider is available. The answer still comes from the reviewed guides.
 
 If it cannot confirm an answer, it says so. Related questions and answers are
 shown separately when helpful. Expand a question to read the reviewed answer and
@@ -19,9 +20,9 @@ Ask one question at a time or name the feature you want to use. Missing
 documentation does not prove a feature is supported, unavailable or planned.
 Human support can investigate missing details or live account issues.
 
-Without AI reasoning enabled, guidance questions are not sent to an AI provider.
-When it is enabled and needed, the current question and up to two recent user
-questions may be sent alongside relevant guides. Do not include credentials or
+Questions with direct answers are not sent to an AI provider. When AI reasoning
+is needed, the current question and up to two recent user questions may be sent
+alongside relevant guides. Do not include credentials or
 private records. Ask Decisionate cannot inspect your account or datasets, access
 GitHub, execute actions, or use business-analysis AI credits. Decisionate does
 not save a server-side chat history. Clear the conversation, leave the page or

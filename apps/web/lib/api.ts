@@ -7963,12 +7963,11 @@ export async function askProductGuidance(
   userId: string,
   workspaceId: string,
   signal: AbortSignal,
-  useAiReasoning = false,
 ): Promise<GuidanceResponse> {
   const response = await apiFetch(`${API_URL}/support/chat`, {
     method: "POST",
     headers: await workspaceJsonHeaders(userId, workspaceId),
-    body: JSON.stringify({ question, history, ...(useAiReasoning ? { use_ai_reasoning: true } : {}) }),
+    body: JSON.stringify({ question, history, use_ai_reasoning: true }),
     signal,
     cache: "no-store",
   }, 25000, false)

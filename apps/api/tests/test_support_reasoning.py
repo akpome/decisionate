@@ -57,7 +57,7 @@ class GuidanceReasoningTests(unittest.TestCase):
         self.assertEqual(answer.answer, "\n\n".join(f"{item.section}\n\n{item.content}" for item in answer.sources))
         self.assertIn("does not say", answer.answer)
 
-    def test_no_provider_call_without_opt_in_or_when_a_direct_guide_answers(self):
+    def test_no_provider_call_for_legacy_requests_without_reasoning_or_when_a_direct_guide_answers(self):
         with patch.object(reasoning, "open_ai_request") as send:
             unknown = guidance.answer_guidance(GuidanceRequest(question=QUESTION))
             direct = guidance.answer_guidance(GuidanceRequest(question="How do I use Return on spend?", use_ai_reasoning=True))
@@ -94,6 +94,6 @@ class GuidanceReasoningTests(unittest.TestCase):
         send.assert_not_called()
         self.assertFalse(answer.sources)
 
-    def test_consent_requires_a_real_boolean(self):
+    def test_reasoning_flag_requires_a_real_boolean(self):
         with self.assertRaises(ValidationError):
             GuidanceRequest(question=QUESTION, use_ai_reasoning="false")

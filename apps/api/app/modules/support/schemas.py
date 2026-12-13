@@ -28,6 +28,7 @@ class GuidanceRequest(BaseModel):
 
     question: str = Field(min_length=1, max_length=2000)
     history: list[GuidanceTurn] = Field(default_factory=list, max_length=6)
+    # The current web chat always sets this after displaying its AI disclosure. Older clients keep their original behavior.
     use_ai_reasoning: bool = Field(default=False, strict=True)
 
 

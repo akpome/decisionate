@@ -43,7 +43,6 @@ export function ProductGuidance({ userId, workspaceId, onContactSupport }: Props
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [retryQuestion, setRetryQuestion] = useState("")
-  const [useAiReasoning, setUseAiReasoning] = useState(false)
   const request = useRef<AbortController | null>(null)
   const sequence = useRef(0)
   const log = useRef<HTMLDivElement | null>(null)
@@ -76,7 +75,6 @@ export function ProductGuidance({ userId, workspaceId, onContactSupport }: Props
     setQuestion("")
     setError("")
     setRetryQuestion("")
-    setUseAiReasoning(false)
     input.current?.focus()
   }
 
@@ -95,7 +93,7 @@ export function ProductGuidance({ userId, workspaceId, onContactSupport }: Props
     }
     setQuestion("")
     try {
-      const response = await askProductGuidance(clean, guidanceHistory(prior), userId, workspaceId, controller.signal, useAiReasoning)
+      const response = await askProductGuidance(clean, guidanceHistory(prior), userId, workspaceId, controller.signal)
       if (controller.signal.aborted) return
       const message: Message = { id: ++sequence.current, role: "assistant", content: response.answer, response }
       setMessages(current => [...current, message].slice(-20))
@@ -131,10 +129,10 @@ export function ProductGuidance({ userId, workspaceId, onContactSupport }: Props
           <Trash2 size={16} aria-hidden="true" />
         </button>
       </div>
-      <p className="mt-2 max-w-3xl text-xs text-gray-600 dark:text-gray-400">
-        Answers come from reviewed product documentation, not your live account. Do not include private records or credentials. <Link href="/privacy" className="text-blue-600 underline">Privacy</Link>
+      <p id="guidance-ai-privacy" className="mt-2 max-w-4xl text-xs text-gray-600 dark:text-gray-400">
+        Answers come from reviewed guides, not your live account. When needed, your question and up to two recent questions are sent to our AI provider. Do not include private records or credentials. <Link href="/privacy" className="text-blue-600 underline">Privacy</Link>
       </p>
-      <div ref={log} role="log" aria-label="Product guidance conversation" aria-live="polite" aria-relevant="additions" className="mt-4 max-h-[480px] min-h-40 space-y-5 overflow-y-auto overscroll-contain py-2 pr-2 [overflow-wrap:anywhere]">
+      <div ref={log} role="log" aria-label="Product guidance conversation" aria-live="polite" aria-relevant="additions" className="mt-4 max-h-[480px] space-y-5 overflow-y-auto overscroll-contain py-1 pr-2 [overflow-wrap:anywhere]">
         {!messages.length && (
           <div className="space-y-2">
             <p className="text-sm font-medium">What would you like help with?</p>
@@ -182,19 +180,10 @@ export function ProductGuidance({ userId, workspaceId, onContactSupport }: Props
         {busy && <p role="status" className="flex items-center gap-2 text-sm text-gray-500"><LoaderCircle size={16} aria-hidden="true" className="animate-spin" />Finding guidance...</p>}
         {error && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-red-600"><p>{error}</p><button type="button" onClick={() => void ask(retryQuestion, true)} className="inline-flex items-center gap-1 underline"><RotateCcw size={14} aria-hidden="true" />Retry</button></div>}
       </div>
-      <form onSubmit={submit} className="mt-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <label htmlFor="guidance-question" className="text-sm font-medium">Your question</label>
-          <label className="inline-flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={useAiReasoning} onChange={event => setUseAiReasoning(event.target.checked)} disabled={busy || !userId || !workspaceId} aria-describedby="guidance-ai-privacy" />
-            Use AI reasoning
-          </label>
-        </div>
-        <p id="guidance-ai-privacy" className="mt-2 text-xs text-gray-600 dark:text-gray-400">
-          If enabled and needed, your question and up to two recent questions are sent to our AI provider. No workspace data is attached.
-        </p>
+      <form onSubmit={submit} className="mt-3">
+        <label htmlFor="guidance-question" className="block text-sm font-medium">Your question</label>
         <div className="mt-2 flex items-end gap-2">
-          <textarea ref={input} id="guidance-question" value={question} onChange={event => setQuestion(event.target.value)} maxLength={2000} rows={2} placeholder="What are you trying to understand or improve?" disabled={!userId || !workspaceId} className="min-h-20 min-w-0 flex-1 resize-y rounded-md border border-gray-300 bg-transparent p-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" onKeyDown={event => {
+          <textarea ref={input} id="guidance-question" aria-describedby="guidance-ai-privacy" value={question} onChange={event => setQuestion(event.target.value)} maxLength={2000} rows={2} placeholder="What are you trying to understand or improve?" disabled={!userId || !workspaceId} className="min-h-20 min-w-0 flex-1 resize-y rounded-md border border-gray-300 bg-transparent p-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" onKeyDown={event => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault()
               event.currentTarget.form?.requestSubmit()

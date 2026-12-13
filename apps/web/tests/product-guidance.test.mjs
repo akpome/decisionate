@@ -52,18 +52,16 @@ test("chat API uses authenticated workspace context, cancellation and no cached 
   assert.equal(init.signal, signal)
   assert.equal(init.cache, "no-store")
   assert.equal(init.headers["X-Workspace-Id"], "workspace")
-  assert.deepEqual(JSON.parse(init.body), { question: "Reports?", history: [] })
+  assert.deepEqual(JSON.parse(init.body), { question: "Reports?", history: [], use_ai_reasoning: true })
   assert.equal(timeout, 25000)
   assert.equal(notify, false)
-  await ask("Reports?", [], "user", "workspace", signal, true)
-  assert.deepEqual(JSON.parse(calls[1][1].body), { question: "Reports?", history: [], use_ai_reasoning: true })
 })
 
-test("AI reasoning is optional, disclosed and cleared with the conversation", () => {
-  assert.match(component, /\[useAiReasoning, setUseAiReasoning\] = useState\(false\)/)
-  assert.match(component, /setRetryQuestion\(""\)\s+setUseAiReasoning\(false\)/)
-  assert.match(component, /If enabled and needed, your question and up to two recent questions are sent to our AI provider/)
-  assert.match(component, /controller.signal, useAiReasoning\)/)
+test("the chat discloses automatic reasoning before sending and labels the reasoning result", () => {
+  assert.doesNotMatch(component, /useAiReasoning|type="checkbox"/)
+  assert.match(component, /When needed, your question and up to two recent questions are sent to our AI provider/)
+  assert.match(component, /aria-describedby="guidance-ai-privacy"/)
+  assert.match(component, /controller.signal\)/)
   assert.match(component, /Decisionate · AI-selected guidance/)
 })
 

@@ -175,8 +175,8 @@ class GuidanceTests(unittest.TestCase):
             ("Client Workspaces", "/settings", "Invitations and first sign-in", "Create and invite owner"),
             ("Agency connection", "/settings", "Working with a client", "Allow agency access"),
             ("Billing", "/billing", "Subscription changes", "checkout"),
-            ("Ask Decisionate", "/help", "Ask Decisionate", "Use AI reasoning"),
-            ("Help & Support", "/help", "Ask Decisionate", "Use AI reasoning"),
+            ("Ask Decisionate", "/help", "Ask Decisionate", "automatically uses AI"),
+            ("Help & Support", "/help", "Ask Decisionate", "Your question"),
             ("the support form", "/help", "Send a useful support request", "Bug report"),
         ]
         for tool, route, section, expected_step in guides:

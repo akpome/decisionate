@@ -3,10 +3,16 @@ import { fileURLToPath } from "node:url"
 import test from "node:test"
 import { build } from "esbuild"
 import { chromium } from "playwright-core"
+import postcss from "postcss"
+import tailwind from "@tailwindcss/postcss"
 
 const web = fileURLToPath(new URL("../../", import.meta.url))
 
 test("guidance and related answers open working links without submitting another chat question", { timeout: 25_000 }, async () => {
+  const styles = await postcss([tailwind()]).process(
+    '@import "tailwindcss" source(none); @source "./features/support/product-guidance.tsx";',
+    { from: web + "guidance-test.css" },
+  )
   const fixtures = {
     "next/link": "export default function Link({ prefetch, ...props }) { return <a {...props} /> }",
     "@/lib/api": "export const askProductGuidance = async () => (await fetch('/chat')).json()",
@@ -34,16 +40,28 @@ test("guidance and related answers open working links without submitting another
     await page.route(base + "/**", async route => {
       const { pathname } = new URL(route.request().url())
       if (pathname === "/bundle.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
+      if (pathname === "/guide.css") return route.fulfill({ contentType: "text/css", body: styles.css })
       if (pathname === "/chat") {
         requests++
         return route.fulfill({ json: { answer: primary.content, mode: "documentation", sources: [primary], contact_support: false,
           related_answers: [{ question: "How do I plan my future spending?", source: related }],
         } })
       }
-      if (pathname === "/help") return route.fulfill({ contentType: "text/html", body: '<meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div><script src="/bundle.js"></script>' })
+      if (pathname === "/help") return route.fulfill({ contentType: "text/html", body: '<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/guide.css"><div id="root"></div><script src="/bundle.js"></script>' })
       return route.fulfill({ contentType: "text/html", body: `<h1>${pathname}</h1>` })
     })
     await page.goto(base + "/help")
+    const lastStarter = page.getByRole("button", { name: "Where is Business impact and how do I use it?" })
+    const questionLabel = page.getByText("Your question", { exact: true })
+    await lastStarter.waitFor()
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 820 })
+      const starterBox = await lastStarter.boundingBox()
+      const labelBox = await questionLabel.boundingBox()
+      const gap = labelBox.y - (starterBox.y + starterBox.height)
+      assert.ok(gap > 0 && gap <= 32, `Expected a compact gap at ${width}px, got ${gap}px`)
+    }
+    assert.equal(await page.getByRole("checkbox").count(), 0)
     await page.getByRole("button", { name: "Which analysis tool should I use?" }).click()
     const inline = page.getByRole("link", { name: "Return on spend", exact: true })
     // The source citation is collapsed, so only the link in the actual answer is visible.

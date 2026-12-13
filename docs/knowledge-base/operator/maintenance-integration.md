@@ -7,20 +7,19 @@ GitHub browser, operational agent or live account tool.
 
 POST /support/chat builds a validated in-memory index from the reviewed customer
 JSONL bundled in the API image. Each process reuses its index across requests.
-Only an exact match to a reviewed question or approved variant can return its
-answer. Case, spacing and punctuation do not matter, but changes to the wording
-are not silently ignored. The answer includes its approved section and route.
+An exact match to a reviewed question or approved variant returns a direct
+answer without using the provider. The answer includes its approved section and route.
 
-For unmatched questions the endpoint states that it cannot confirm an answer.
-Local search may suggest up to three reviewed questions; it does not quote
-related sections as answers. Short dependent follow-ups can use the recent
-user topic to rank suggestions, never to widen the rules for giving an answer.
+For unmatched questions the web chat requests AI reasoning automatically. The
+provider can select reviewed sections by ID; the API returns only reviewed text.
+If the question cannot be answered from those sections, the endpoint says so.
+Local search can offer up to three related reviewed questions and answers separately.
 This prefers an honest gap to an incorrect match. Add natural phrasings only
 after reviewing that the corresponding answer fully addresses them. Test both
 approved phrasings and variants with unverified qualifiers.
 
-Ask Decisionate does not call an AI provider or use business-analysis AI
-credits. Report AI interpretation is a separate feature. No workspace datasets,
+Ask Decisionate does not use business-analysis AI credits. Report AI
+interpretation is a separate feature. No workspace datasets,
 billing records, operator articles or GitHub files are queried. Known credential
 patterns and explicit privileged requests are declined without logging question
 text. These checks do not replace the instruction to avoid sensitive data.
