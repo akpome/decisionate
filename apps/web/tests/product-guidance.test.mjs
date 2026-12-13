@@ -54,6 +54,16 @@ test("chat API uses authenticated workspace context, cancellation and no cached 
   assert.deepEqual(JSON.parse(init.body), { question: "Reports?", history: [] })
   assert.equal(timeout, 25000)
   assert.equal(notify, false)
+  await ask("Reports?", [], "user", "workspace", signal, true)
+  assert.deepEqual(JSON.parse(calls[1][1].body), { question: "Reports?", history: [], use_ai_reasoning: true })
+})
+
+test("AI reasoning is optional, disclosed and cleared with the conversation", () => {
+  assert.match(component, /\[useAiReasoning, setUseAiReasoning\] = useState\(false\)/)
+  assert.match(component, /setRetryQuestion\(""\)\s+setUseAiReasoning\(false\)/)
+  assert.match(component, /If enabled and needed, your question and up to two recent questions are sent to our AI provider/)
+  assert.match(component, /controller.signal, useAiReasoning\)/)
+  assert.match(component, /Decisionate · AI-selected guidance/)
 })
 
 test("API errors use the shared customer-safe handler", async () => {
@@ -101,7 +111,7 @@ test("long replies open at the start of the answer while questions and pending s
 })
 
 test("sources, privacy, retries, stop and human handoff remain available without automatic support delivery", () => {
-  assert.doesNotMatch(component, /Approved guidance|AI answer|sent to our AI provider/)
+  assert.doesNotMatch(component, /Approved guidance|AI answer/)
   assert.match(component, /Documentation/)
   assert.match(component, /<details key=\{source.chunk_id\}/)
   assert.match(component, /not your live account/)

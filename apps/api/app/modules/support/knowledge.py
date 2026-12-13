@@ -126,7 +126,7 @@ def load_knowledge():
     return build_knowledge(records)
 
 
-def retrieve(question, history=(), limit=5):
+def retrieve(question, history=(), limit=5, *, sections_per_article=2):
     index = load_knowledge()
     query = set(tokens(question))
     # Only dependent follow-ups borrow context; a new short question starts fresh.
@@ -166,7 +166,7 @@ def retrieve(question, history=(), limit=5):
     selected, per_article, characters = [], Counter(), 0
     for score, section in ranked:
         record = section.record
-        if score < 2.0 or per_article[record["article_id"]] >= 2:
+        if score < 2.0 or per_article[record["article_id"]] >= sections_per_article:
             continue
         if characters + len(record["content"]) > 16000:
             continue

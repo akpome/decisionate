@@ -31,6 +31,7 @@ export function ProductGuidance({ userId, workspaceId, onContactSupport }: Props
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [retryQuestion, setRetryQuestion] = useState("")
+  const [useAiReasoning, setUseAiReasoning] = useState(false)
   const request = useRef<AbortController | null>(null)
   const sequence = useRef(0)
   const log = useRef<HTMLDivElement | null>(null)
@@ -63,6 +64,7 @@ export function ProductGuidance({ userId, workspaceId, onContactSupport }: Props
     setQuestion("")
     setError("")
     setRetryQuestion("")
+    setUseAiReasoning(false)
     input.current?.focus()
   }
 
@@ -81,7 +83,7 @@ export function ProductGuidance({ userId, workspaceId, onContactSupport }: Props
     }
     setQuestion("")
     try {
-      const response = await askProductGuidance(clean, guidanceHistory(prior), userId, workspaceId, controller.signal)
+      const response = await askProductGuidance(clean, guidanceHistory(prior), userId, workspaceId, controller.signal, useAiReasoning)
       if (controller.signal.aborted) return
       const message: Message = { id: ++sequence.current, role: "assistant", content: response.answer, response }
       setMessages(current => [...current, message].slice(-20))
@@ -131,7 +133,7 @@ export function ProductGuidance({ userId, workspaceId, onContactSupport }: Props
         )}
         {messages.map(message => (
           <article key={message.id} data-guidance-message={message.id} className={message.role === "user" ? "border-l-2 border-blue-500 pl-3" : "space-y-2"}>
-            <p className="text-xs font-semibold text-gray-500">{message.role === "user" ? "You" : message.response?.sources.length ? "Decisionate · Documentation" : "Decisionate"}</p>
+            <p className="text-xs font-semibold text-gray-500">{message.role === "user" ? "You" : message.response?.mode === "ai" ? "Decisionate · AI-selected guidance" : message.response?.sources.length ? "Decisionate · Documentation" : "Decisionate"}</p>
             <p className="whitespace-pre-wrap text-sm leading-6">{message.content}</p>
             {message.response?.sources.map(source => (
               <details key={source.chunk_id} className="border-l border-gray-200 pl-3 text-xs dark:border-gray-700">
@@ -159,7 +161,16 @@ export function ProductGuidance({ userId, workspaceId, onContactSupport }: Props
         {error && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-red-600"><p>{error}</p><button type="button" onClick={() => void ask(retryQuestion, true)} className="inline-flex items-center gap-1 underline"><RotateCcw size={14} aria-hidden="true" />Retry</button></div>}
       </div>
       <form onSubmit={submit} className="mt-4">
-        <label htmlFor="guidance-question" className="text-sm font-medium">Your question</label>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <label htmlFor="guidance-question" className="text-sm font-medium">Your question</label>
+          <label className="inline-flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={useAiReasoning} onChange={event => setUseAiReasoning(event.target.checked)} disabled={busy || !userId || !workspaceId} aria-describedby="guidance-ai-privacy" />
+            Use AI reasoning
+          </label>
+        </div>
+        <p id="guidance-ai-privacy" className="mt-2 text-xs text-gray-600 dark:text-gray-400">
+          If enabled and needed, your question and up to two recent questions are sent to our AI provider. No workspace data is attached.
+        </p>
         <div className="mt-2 flex items-end gap-2">
           <textarea ref={input} id="guidance-question" value={question} onChange={event => setQuestion(event.target.value)} maxLength={2000} rows={2} placeholder="What are you trying to understand or improve?" disabled={!userId || !workspaceId} className="min-h-20 min-w-0 flex-1 resize-y rounded-md border border-gray-300 bg-transparent p-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" onKeyDown={event => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {

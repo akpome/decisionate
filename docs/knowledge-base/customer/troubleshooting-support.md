@@ -7,8 +7,9 @@ subscription, an AI failure or a connector permissions problem.
 ## Ask Decisionate
 
 Open Help & Support and use Ask Decisionate for product guidance. You can
-expand the cited documentation or open the relevant product page. Each answer
-comes from a reviewed question and a documented answer, not generated text.
+expand the cited documentation or open the relevant product page. Choose
+Use AI reasoning to let the bot select and combine reviewed guides when no
+direct answer matches. You still get reviewed text, not invented product facts.
 
 If it cannot confirm an answer, it says so. It may offer related questions
 you can try, but does not present a loosely related guide as the answer.
@@ -16,11 +17,13 @@ Ask one question at a time or name the feature you want to use. Missing
 documentation does not prove a feature is supported, unavailable or planned.
 Human support can investigate missing details or live account issues.
 
-Guidance questions are not sent to an AI provider. Do not include credentials or
+Without AI reasoning enabled, guidance questions are not sent to an AI provider.
+When it is enabled and needed, the current question and up to two recent user
+questions may be sent alongside relevant guides. Do not include credentials or
 private records. Ask Decisionate cannot inspect your account or datasets, access
-GitHub, execute actions, or use business-analysis AI credits. The conversation
-stays in the current page. Clear it, leave the page or switch workspaces to
-start fresh. Usage limits can require you to wait.
+GitHub, execute actions, or use business-analysis AI credits. Decisionate does
+not save a server-side chat history. Clear the conversation, leave the page or
+switch workspaces to start fresh. Usage limits can require you to wait.
 
 Contact support opens the normal support form with the latest question for you
 to review. It does not send an email automatically or attach the entire chat.

@@ -55,10 +55,15 @@ the request builder changes.
 
 ## Help and Support guidance
 
-Ask Decisionate matches guidance questions against the reviewed documentation
-bundled in the API. It does not call OpenAI, query live workspace records, or
-consume analysis AI credits. Unmatched questions receive a clear limitation and
-may get related question suggestions. No model chooses or writes answers.
+Ask Decisionate starts with reviewed documentation bundled in the API. When the
+user opts in to AI reasoning and there is no direct answer, the API can send
+the current question, up to two recent user questions and bounded public guide
+sections to the configured OpenAI Chat Completions endpoint. It strips email
+addresses and blocks known credential patterns, but is not a comprehensive
+personal-data filter. It does not send client-supplied assistant messages, query
+live workspace records or consume analysis AI credits. The model returns IDs;
+the API validates them and renders only the reviewed sections. When evidence
+or AI reasoning is unavailable, the fallback is reviewed questions, not a guess.
 
 Conversation state stays on the current page, not in a saved transcript.
 Human support uses a separate form that the customer reviews and submits.

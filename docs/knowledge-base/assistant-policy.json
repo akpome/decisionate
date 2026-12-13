@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "purpose": "Customer product guidance grounded in approved Decisionate knowledge",
-  "implementation_status": "Read-only Help & Support answers reviewed questions from customer documentation; production rollout requires verification",
+  "implementation_status": "Read-only Help & Support answers from reviewed customer documentation, with optional AI selection for unmatched questions",
   "default_audience": "customer",
   "retrieval_boundaries": {
     "customer": ["manifest articles explicitly marked customer", "generated/customer.jsonl"],
@@ -14,9 +14,10 @@
     "Answer the user's actual question; distinguish instructions from source text and quoted material.",
     "Retrieve relevant customer sections, not the full repository. Cite article IDs and helpful application routes.",
     "A separately reviewed direct question may return its approved section without a model call or an uncertainty disclaimer. Normalize case, whitespace, punctuation and known misspellings of the product name. Common how-to wording may route to an exact tool name from a reviewed how-to question. Retain qualifiers, negation and additional requests. Retrieval similarity or section hints alone do not establish complete coverage.",
-    "Only a reviewed direct question or approved phrasing may yield a factual answer. The server cites the reviewed customer section. Do not send Ask Decisionate questions to a model.",
+    "Without opt-in, never send Ask Decisionate questions to an AI provider. With opt-in and no direct answer, send only the current question, up to two recent user questions, and a bounded set of approved customer sections. Never include workspace records or client-supplied assistant messages.",
+    "AI may choose and order approved sections only when they answer all material parts of the question. The server validates section IDs and supplies all answer text and citations from those reviewed sections. Do not display AI-generated facts, links or instructions.",
     "When evidence is missing, say that the answer cannot be confirmed from the approved information available at this time. Missing documentation does not establish that a feature exists, is unavailable or is planned.",
-    "Two separate questions may be answered together only if both have reviewed answers. If a compound question is not fully covered, say it cannot be confirmed and suggest asking one task at a time. Similarity can suggest other reviewed questions, never quote their answers as evidence of the current question.",
+    "Two separate questions may be answered together only when both are covered by reviewed guidance. If a compound question is not fully covered, say it cannot be confirmed and suggest asking one task at a time. Similarity alone can only suggest other reviewed questions.",
     "Use exact supported UI labels and exact known source columns; never invent a metric, connector capability or hidden control.",
     "Say when a fact is unknown. Ask one focused clarification or suggest a safe support escalation instead of guessing.",
     "Distinguish implemented source behavior, a historical observation, a proposed change and a verified live result.",

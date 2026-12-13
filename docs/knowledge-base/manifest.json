@@ -2190,6 +2190,7 @@
         "apps/api/app/modules/support/schemas.py",
         "apps/api/app/modules/support/guidance.py",
         "apps/api/app/modules/support/knowledge.py",
+        "apps/api/app/modules/support/reasoning.py",
         "apps/web/features/support/product-guidance.tsx",
         "apps/web/features/support/practice-library.tsx",
         "apps/web/features/support/practice-library.generated.json",

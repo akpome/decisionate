@@ -24,13 +24,13 @@ calls and sends no emails.
   to verify the intended article can be found for representative questions
   across the tools and workflows. Retrieval does not establish answer coverage.
 
-Ask Decisionate returns factual text only for reviewed questions and approved
-phrasings. Common how-to wording can match an exact documented tool name, and
-two separate questions can be answered together when both match. It cites each
-reviewed section. It never asks a model to guess which documentation answers a
-question. If coverage is missing, it states that limitation and may suggest
-related reviewed questions. Add new phrasings only after checking that the
-approved answer directly addresses them.
+Ask Decisionate starts with reviewed questions and approved phrasings. Common
+how-to wording can match an exact documented tool name. When a user opts in to
+AI reasoning and no direct answer matches, the configured provider can select
+and order reviewed sections that together answer the question. The API uses
+only verified section IDs and renders the approved text and citations itself.
+If coverage is missing, it says so and may suggest related reviewed questions.
+Add new phrasings only after checking the answer directly addresses them.
 
 ## Step-by-step tool guides
 

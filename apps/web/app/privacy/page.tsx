@@ -148,10 +148,13 @@ export default function PrivacyPage() {
 
       <PolicySection title="6. AI processing">
         <p>
-          Ask Decisionate in Help &amp; Support uses reviewed product documentation
-          and does not send your guidance questions to an AI provider. It does not
-          query your datasets or change your account. The conversation stays in the
-          current page rather than being saved as a chat history. Contact support
+          Ask Decisionate in Help &amp; Support uses reviewed product documentation.
+          Guidance questions are not sent to an AI provider unless you opt in to AI
+          reasoning and a direct guide does not answer your question. In that case,
+          your question, up to two recent questions and relevant sections of the public
+          product guides may be sent to the configured AI provider. The provider selects
+          guidance sections; Decisionate does not attach your datasets or change your
+          account. Decisionate does not save a server-side chat history. Contact support
           opens a separate form for you to review and send.
         </p>
         <p>

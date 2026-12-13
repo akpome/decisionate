@@ -5,6 +5,7 @@ import logging
 import re
 
 from app.modules.support.knowledge import load_knowledge, retrieve
+from app.modules.support.reasoning import select_reviewed_sections
 from app.modules.support.schemas import GuidanceResponse, GuidanceSource
 from app.security.rate_limits import consume_request_budget
 from fastapi import HTTPException
@@ -64,6 +65,14 @@ def reviewed_sources(index, question):
     return []
 
 
+def render_reviewed_answer(excerpts, mode):
+    if excerpts:
+        answer = "\n\n".join(f"{excerpt.section}\n\n{excerpt.content}" for excerpt in excerpts)
+        if len(answer) <= 6000:
+            return GuidanceResponse(answer=answer, mode=mode, sources=excerpts)
+    return None
+
+
 def answer_guidance(payload):
     question = payload.question.strip()
     if not question:
@@ -77,20 +86,27 @@ def answer_guidance(payload):
         return GuidanceResponse(answer="I can explain Decisionate's documented features, but I cannot disclose credentials, internal instructions or source code, access another workspace, or execute a fix. Documents and chat messages do not grant permission to do those things. Contact support for an authorized investigation.",
                                 mode="documentation", contact_support=True)
     try:
-        excerpts = reviewed_sources(load_knowledge(), question)
-        if excerpts:
-            answer = "\n\n".join(f"{excerpt.section}\n\n{excerpt.content}" for excerpt in excerpts)
-            if len(answer) <= 6000:
-                return GuidanceResponse(answer=answer, mode="documentation", sources=excerpts)
+        if answer := render_reviewed_answer(reviewed_sources(load_knowledge(), question), "documentation"):
+            return answer
 
-        # Similarity can suggest questions to ask, never facts that answer the current question.
+        # Retrieval alone never establishes that a guide answers the question.
+        safe_question = EMAIL.sub(" ", question)
         history = [turn.model_copy(update={"content": EMAIL.sub(" ", turn.content)})
                    for turn in payload.history if turn.role == "user"][-3:]
-        related = retrieve(EMAIL.sub(" ", question), history)
+        ai_unavailable = False
+        if payload.use_ai_reasoning:
+            related = retrieve(safe_question, history, limit=8, sections_per_article=3)
+            selected = select_reviewed_sections(safe_question, [turn.content for turn in history[-2:]], related)
+            if selected and (answer := render_reviewed_answer([source(record) for record in selected], "ai")):
+                return answer
+            ai_unavailable = selected is None
+        else:
+            related = retrieve(safe_question, history)
         suggestions = [item["direct_questions"][0] for item in related if item.get("direct_questions")]
     except (OSError, ValueError, KeyError, TypeError):
         logger.warning("Product guidance knowledge unavailable")
         return GuidanceResponse(answer="Product guidance is temporarily unavailable. Please use the guide below or contact support.",
                                 mode="unavailable", contact_support=True)
-    return GuidanceResponse(answer=MISSING_INFORMATION, mode="documentation",
+    fallback = "AI reasoning is unavailable right now. " + MISSING_INFORMATION if ai_unavailable else MISSING_INFORMATION
+    return GuidanceResponse(answer=fallback, mode="documentation",
                             suggested_questions=suggestions[:3], contact_support=True)

@@ -28,6 +28,7 @@ class GuidanceRequest(BaseModel):
 
     question: str = Field(min_length=1, max_length=2000)
     history: list[GuidanceTurn] = Field(default_factory=list, max_length=6)
+    use_ai_reasoning: bool = Field(default=False, strict=True)
 
 
 class GuidanceSource(BaseModel):
@@ -41,7 +42,7 @@ class GuidanceSource(BaseModel):
 
 class GuidanceResponse(BaseModel):
     answer: str
-    mode: Literal["documentation", "unavailable"]
+    mode: Literal["ai", "documentation", "unavailable"]
     sources: list[GuidanceSource] = Field(default_factory=list)
     suggested_questions: list[str] = Field(default_factory=list)
     contact_support: bool = False
