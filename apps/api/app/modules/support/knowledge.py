@@ -18,6 +18,12 @@ STOP_WORDS = frozenset(["a", "an", "and", "are", "as", "at", "be", "been", "but"
 USAGE_REQUEST = re.compile(
     r"\b(?:how (?:do|can|should) (?:i |we )?use|how to use|walk me through|guide me (?:on|through)|get started with)\b"
 )
+WORKFLOW_PARAPHRASE = re.compile(
+    r"(?:please )?(?:how (?:do|can|should) (?:i|we) (?:use|get started with)|how to use|"
+    r"(?:can you |could you )?(?:show me how to use|walk me through|guide me through|teach me how to use)) "
+    r"(?P<topic>.+?)(?: please)?"
+)
+PRODUCT_NAME_TYPOS = {"decisonate": "decisionate", "decisionte": "decisionate"}
 
 
 @dataclass(frozen=True)
@@ -38,7 +44,18 @@ class KnowledgeIndex:
     average_length: float
 
     def direct_answer(self, question):
-        return self.direct_answers.get(question_key(question))
+        key = question_key(question)
+        if record := self.direct_answers.get(key):
+            return record
+        key = tuple(PRODUCT_NAME_TYPOS.get(word, word) for word in key)
+        if record := self.direct_answers.get(key):
+            return record
+        match = WORKFLOW_PARAPHRASE.fullmatch(" ".join(key))
+        if match:
+            # Only exact tool names from reviewed how-to questions qualify. Never drop extra requests.
+            topic = match["topic"].removeprefix("the ").removesuffix(" tool")
+            return self.direct_answers.get(("how", "do", "i", "use", *question_key(topic)))
+        return None
 
 
 def tokens(text):

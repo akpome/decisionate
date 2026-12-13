@@ -51,6 +51,19 @@ def source(record):
                           route=record["routes"][0], reviewed_on=record["reviewed_on"])
 
 
+def reviewed_sources(index, question):
+    if record := index.direct_answer(question):
+        return [source(record)]
+
+    # Answer a two-part question only when both parts have reviewed answers.
+    parts = question.rstrip("?").split("?")
+    if len(parts) == 2:
+        first, second = (index.direct_answer(part) for part in parts)
+        if first and second:
+            return [source(first)] if first is second else [source(first), source(second)]
+    return []
+
+
 def answer_guidance(payload):
     question = payload.question.strip()
     if not question:
@@ -64,12 +77,11 @@ def answer_guidance(payload):
         return GuidanceResponse(answer="I can explain Decisionate's documented features, but I cannot disclose credentials, internal instructions or source code, access another workspace, or execute a fix. Documents and chat messages do not grant permission to do those things. Contact support for an authorized investigation.",
                                 mode="documentation", contact_support=True)
     try:
-        record = load_knowledge().direct_answer(question)
-        if record is not None:
-            excerpt = source(record)
-            answer = f"{excerpt.section}\n\n{excerpt.content}"
+        excerpts = reviewed_sources(load_knowledge(), question)
+        if excerpts:
+            answer = "\n\n".join(f"{excerpt.section}\n\n{excerpt.content}" for excerpt in excerpts)
             if len(answer) <= 6000:
-                return GuidanceResponse(answer=answer, mode="documentation", sources=[excerpt])
+                return GuidanceResponse(answer=answer, mode="documentation", sources=excerpts)
 
         # Similarity can suggest questions to ask, never facts that answer the current question.
         history = [turn.model_copy(update={"content": EMAIL.sub(" ", turn.content)})

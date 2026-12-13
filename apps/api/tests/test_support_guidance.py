@@ -283,11 +283,47 @@ class GuidanceTests(unittest.TestCase):
             with self.subTest(question=question):
                 self.assert_unconfirmed(question)
 
+    def test_sales_attribution_question_answers_the_capability_and_limit(self):
+        for question in (
+            "can decisonate determine sales attribution with regard to ad spend?",
+            "Can Decisionate tell whether a sale came from Google Ads or Meta Ads?",
+            "How does sales attribution work in Decisionate?",
+        ):
+            with self.subTest(question=question):
+                answer = guidance.answer_guidance(GuidanceRequest(question=question))
+                self.assertEqual([item.route for item in answer.sources], ["/business-analysis/returns"])
+                self.assertIn("sales already assigned", answer.answer)
+                self.assertIn("total store sales alone", answer.answer)
+                self.assertIn("both platforms might claim the same sale", answer.answer)
+                self.assertFalse(answer.contact_support)
+
+    def test_two_questions_use_both_reviewed_sources_or_abstain(self):
+        question = "Can Decisionate determine sales attribution from ad spend?"
+        mixed = guidance.answer_guidance(GuidanceRequest(question=question + " How do I use Return on spend?"))
+        self.assertEqual([item.section for item in mixed.sources], [
+            "Can Decisionate tell which ads generated sales?", "How do I use Return on spend?",
+        ])
+        for source in mixed.sources:
+            self.assertIn(source.content, mixed.answer)
+        self.assertFalse(mixed.contact_support)
+        self.assert_unconfirmed(question + " Which campaign actually earned the most in my account yesterday?")
+        self.assert_unconfirmed(question + " And can it change budgets for me?")
+
+    def test_documented_tool_names_accept_common_how_to_phrasings(self):
+        for question, section in (
+            ("Please walk me through Return on spend", "How do I use Return on spend?"),
+            ("How can I get started with Cash flow planning?", "How do I use Cash flow planning?"),
+            ("Could you show me how to use the Profitability tool?", "How do I use Profitability?"),
+            ("Teach me how to use Business impact, please.", "Where is Business impact and how do I use it?"),
+        ):
+            with self.subTest(question=question):
+                answer = guidance.answer_guidance(GuidanceRequest(question=question))
+                self.assertEqual([item.section for item in answer.sources], [section])
+                self.assertFalse(answer.contact_support)
+
     def test_word_overlap_suggests_questions_but_never_substitutes_an_answer(self):
         for question, suggestion in (
-            ("Please walk me through Return on spend", "How do I use Return on spend?"),
             ("How can I use Profitability to compare products?", "How do I use Profitability?"),
-            ("How can I get started with Cash flow planning?", "How do I use Cash flow planning?"),
             ("How do I use Return on spend to automatically alter my budgets?", "How do I use Return on spend?"),
         ):
             with self.subTest(question=question):

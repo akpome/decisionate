@@ -290,6 +290,24 @@ resolved in the source records before a fair return comparison is available.
 Choose Compare results and compare the recorded revenue per dollar across
 channels only when the source and coverage checks support a fair comparison.
 
+## Can Decisionate tell which ads generated sales?
+
+Decisionate can calculate return on ad spend from sales already assigned to a
+channel or campaign. It cannot figure out which ad earned a sale from spending
+and total store sales alone.
+
+In Business Analysis > Return on spend, select the recorded revenue and ad
+spending for the same channel, dates and currency. For example, CAD 3,000 in
+sales assigned to one channel divided by CAD 1,000 spent gives CAD 3 in sales
+per CAD 1 spent. That is revenue, not profit.
+
+For a fair comparison, count each order under one channel and use the same
+tracking rule for every channel. If you use the ad platforms' own sales figures,
+view each return separately: both platforms might claim the same sale. With
+only store-wide sales and ad spend, use Compare metrics to see whether they
+moved together, not to assign sales to an ad. Attribution gives a channel credit
+for a sale; it does not prove that the sale would not have happened without it.
+
 ## Can I compare channels with only ad spend and total store revenue?
 
 Not as a fair revenue-per-dollar ranking. The total store revenue does not say

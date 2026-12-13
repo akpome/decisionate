@@ -25,11 +25,12 @@ calls and sends no emails.
   across the tools and workflows. Retrieval does not establish answer coverage.
 
 Ask Decisionate returns factual text only for reviewed questions and approved
-phrasings. It cites the corresponding section. It never asks a model to guess
-which documentation answers a question. If no reviewed answer matches, it
-states that limitation and may offer related reviewed questions as suggestions,
-not as evidence for the unanswered question. Add new phrasings only after
-checking that the approved answer directly addresses them.
+phrasings. Common how-to wording can match an exact documented tool name, and
+two separate questions can be answered together when both match. It cites each
+reviewed section. It never asks a model to guess which documentation answers a
+question. If coverage is missing, it states that limitation and may suggest
+related reviewed questions. Add new phrasings only after checking that the
+approved answer directly addresses them.
 
 ## Step-by-step tool guides
 

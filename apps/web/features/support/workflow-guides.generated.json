@@ -1257,6 +1257,24 @@
             ]
           },
           {
+            "id": "performance-analysis:can-decisionate-tell-which-ads-generated-sales",
+            "title": "Can Decisionate tell which ads generated sales?",
+            "body": "Decisionate can calculate return on ad spend from sales already assigned to a\nchannel or campaign. It cannot figure out which ad earned a sale from spending\nand total store sales alone.\n\nIn Business Analysis > Return on spend, select the recorded revenue and ad\nspending for the same channel, dates and currency. For example, CAD 3,000 in\nsales assigned to one channel divided by CAD 1,000 spent gives CAD 3 in sales\nper CAD 1 spent. That is revenue, not profit.\n\nFor a fair comparison, count each order under one channel and use the same\ntracking rule for every channel. If you use the ad platforms' own sales figures,\nview each return separately: both platforms might claim the same sale. With\nonly store-wide sales and ad spend, use Compare metrics to see whether they\nmoved together, not to assign sales to an ad. Attribution gives a channel credit\nfor a sale; it does not prove that the sale would not have happened without it.",
+            "route": "/business-analysis/returns",
+            "questions": [
+              "Can Decisionate tell which ads generated sales?",
+              "Can Decisionate determine sales attribution with regard to ad spend?",
+              "Can Decisionate determine sales attribution from ad spend?",
+              "Does Decisionate determine which ads generated my sales?",
+              "Does Decisionate do sales attribution?",
+              "Can Decisionate attribute sales to ads?",
+              "How do I know which ad generated a sale?",
+              "Can Decisionate tell whether a sale came from Google Ads or Meta Ads?",
+              "Can Decisionate work out which campaigns drove sales?",
+              "How does sales attribution work in Decisionate?"
+            ]
+          },
+          {
             "id": "performance-analysis:can-i-compare-channels-with-only-ad-spend-and-total-store-revenue",
             "title": "Can I compare channels with only ad spend and total store revenue?",
             "body": "Not as a fair revenue-per-dollar ranking. The total store revenue does not say\nwhich channel earned each sale, and assigning that total to every channel counts\nthe same sales more than once. First provide consistently assigned channel\nrevenue, or keep platform-reported returns separate without declaring a winner.\n\nCompare metrics in Business Analysis can show which spending series moves with\nrevenue, including observed timing when supported. A higher correlation is not\nmore revenue per dollar and does not prove one platform caused more sales.\nBudget Allocation is for future spending scenarios; it is not a substitute for\nmeasuring the return on past spending. Ask Decisionate can explain these choices,\nbut cannot determine your winning channel from chat or inspect your account.",

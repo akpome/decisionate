@@ -332,6 +332,7 @@
         "How do I use Sales conversion?": "/business-analysis/conversion",
         "How do I use Cash flow planning?": "/business-analysis/cash-flow",
         "Which advertising platform gave better value for my money?": "/business-analysis/returns",
+        "Can Decisionate tell which ads generated sales?": "/business-analysis/returns",
         "Can I compare channels with only ad spend and total store revenue?": "/business-analysis/returns",
         "Does a return of 3 mean I made 3 dollars of profit?": "/business-analysis/returns",
         "Why is there no winning channel or return figure?": "/business-analysis/returns",
@@ -377,6 +378,18 @@
         "Does a return of 3 mean I made 3 dollars of profit?": [
           "Does a return of 3 mean I made 3 dollars of profit?",
           "Is ROAS profit after product costs and fees?"
+        ],
+        "Can Decisionate tell which ads generated sales?": [
+          "Can Decisionate tell which ads generated sales?",
+          "Can Decisionate determine sales attribution with regard to ad spend?",
+          "Can Decisionate determine sales attribution from ad spend?",
+          "Does Decisionate determine which ads generated my sales?",
+          "Does Decisionate do sales attribution?",
+          "Can Decisionate attribute sales to ads?",
+          "How do I know which ad generated a sale?",
+          "Can Decisionate tell whether a sale came from Google Ads or Meta Ads?",
+          "Can Decisionate work out which campaigns drove sales?",
+          "How does sales attribution work in Decisionate?"
         ],
         "Can I compare channels with only ad spend and total store revenue?": [
           "Can I compare channels with only ad spend and total store revenue?",

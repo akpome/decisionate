@@ -1,14 +1,10 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-12",
-  "base_git_revision": "14fa3f3a0c167517dd2c124376eb5813f288cbbf",
+  "base_git_revision": "396eba66d5825e881e3291145f46157b469be274",
   "referenced_sources_modified_in_worktree": [
-    "apps/api/app/modules/auth_context.py",
-    "apps/api/app/modules/organizations/ownership.py",
-    "apps/api/app/modules/organizations/router.py",
-    "apps/api/tests/test_hosted_subdomains.py",
-    "apps/web/app/dashboard/dashboard-shell.tsx",
-    "apps/web/app/dashboard/settings/settings-client.tsx"
+    "apps/api/app/modules/support/guidance.py",
+    "apps/api/app/modules/support/knowledge.py"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -116,8 +112,8 @@
     "apps/api/app/modules/reports/weekly_targets.py": "f7e682d27e5581876a5b7e76ce7924db402c4983a78de58d81b0a8fbc25fca90",
     "apps/api/app/modules/share_emails.py": "4f627c12a4f94f57e8e8d4bf6ff30afae577bcb4bd9f2f41f5c39dd639c8b706",
     "apps/api/app/modules/sharing_links.py": "2d00476257522de7e302ef6866908931d496da79bfe9b92c2f2e9acca46bf7c2",
-    "apps/api/app/modules/support/guidance.py": "71e0cb8a33f2531c173449dfa8f2e8f7f521b7133fc8b76dce1d01647cbada5f",
-    "apps/api/app/modules/support/knowledge.py": "c0fab2f60f54e03c9df1da66581f38472db108cd00e7d715dacd322516b7ab21",
+    "apps/api/app/modules/support/guidance.py": "06bb5295c82e74f0ad5addb961813340cbb9e3ee31d9504f3485e19b4a7429fa",
+    "apps/api/app/modules/support/knowledge.py": "5ffec0cbe2526712838ef351200d5cc46a3334fad50d9f49643b1d119bec02de",
     "apps/api/app/modules/support/router.py": "28368b36349c061351019c0cd4b96860e178c1d13489b964f9b3102318957775",
     "apps/api/app/modules/support/schemas.py": "4299fff979f03f455ffbf2e3e3e8d3b0a65b1e511bac2613f70b3f05ec1209fb",
     "apps/api/app/modules/white_label.py": "8d057fec0d8fec93d2b2fe7edfc0e82ec5dc867a6f8fce3e56884cd7bde9a980",
@@ -294,7 +290,7 @@
   "article_sha256": {
     "customer/owner-questions.md": "85f03e5a90382f1ff61a0a0192d56d7919183b2251573c98a817b691aa97f0e2",
     "customer/hosted-portals.md": "e0e4cac1282c53e3bd1105be017da6233f44b587660340f0279dfca5ad1e14d8",
-    "customer/performance-analysis.md": "f9a84c7ac587345c5549f3cd70f08d6f63af98560813b509ea7785095dbba4d1",
+    "customer/performance-analysis.md": "ecde2051f88c87f3bcfa8c12bbbb801c3d36f87c0a19393c3e5b7439ae49c97a",
     "customer/budget-planner.md": "4b8942d4d7cfddd7a3aeb2be6759888c245cd3e2294ad33cd2064a3b2e215ed4",
     "customer/product-overview.md": "220d0d794813b0271297ebd8f610861c6e16c5adf0127acc7730152e55ca4e05",
     "customer/getting-started.md": "6c3fdc082a9d4c7c5e4504689632a584c2dfa7559afb20031c16a731180c3d77",
