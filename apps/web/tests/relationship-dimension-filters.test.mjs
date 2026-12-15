@@ -262,6 +262,15 @@ test("preview and save send scope unchanged and reject an API that ignores filte
       echo = { ...payload }; delete echo[setting]
       await assert.rejects(methods[name](payload, "owner", "workspace"), error => error.status === 503 && /relationship settings/.test(error.message))
     }
+    const automatic = { ...payload, lag_direction: "auto" }
+    for (const resolved of ["a_leads_b", "b_leads_a"]) {
+      echo = { ...automatic, direction_setting: "auto", lag_direction: resolved }
+      assert.equal((await methods[name](automatic, "owner", "workspace")).lag_direction, resolved)
+      delete echo.direction_setting
+      await assert.rejects(methods[name](automatic, "owner", "workspace"), error => error.status === 503)
+    }
+    echo = { ...automatic, direction_setting: "auto" }
+    await assert.rejects(methods[name](automatic, "owner", "workspace"), error => error.status === 503)
   }
 })
 

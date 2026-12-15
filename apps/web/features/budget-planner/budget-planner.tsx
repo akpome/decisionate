@@ -9,7 +9,7 @@ import { AnalysisUnavailableError, analysisPhaseLabel, waitForAnalysis, type Ana
 import { SourcePicker } from "./source-picker"
 import { ExtraSpendingResults } from "./extra-spending-results"
 import type { ForecastGoal } from "./forecast-goal"
-import { amount, blankSelection, budgetSetupIssue, newBudgetDefinition, type BudgetDefinition, type BudgetResult } from "./types"
+import { amount, blankSelection, budgetSetupIssue, budgetStartDateIssue, newBudgetDefinition, type BudgetDateWindow, type BudgetDefinition, type BudgetResult } from "./types"
 import styles from "./planner.module.css"
 
 type SavedPlans = { plans: { plan_id: string; name: string; created_at: string }[]; next_offset: number | null }
@@ -30,6 +30,8 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
   const [saved, setSaved] = useState<SavedPlans>({ plans: [], next_offset: null })
   const [decision, setDecision] = useState<{ title: string; action: string; expected_outcome: string; review_date: string } | null>(null)
   const [plansError, setPlansError] = useState("")
+  const [dateWindow, setDateWindow] = useState<BudgetDateWindow>()
+  const [datesError, setDatesError] = useState("")
   const active = useRef<AbortController | null>(null)
   const pending = useRef(false)
   const requestKey = useRef<string | null>(null)
@@ -41,26 +43,49 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
       if (mounted.current) { setSaved(previous => ({ ...data, plans: offset ? [...previous.plans, ...data.plans] : data.plans })); setPlansError("") }
     } catch { if (mounted.current) setPlansError("Saved plans could not be loaded. Your current setup is unchanged.") }
   }, [request])
+  const loadDates = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const window = await request<BudgetDateWindow>("/date-window", { signal })
+      if (mounted.current && !signal?.aborted) {
+        setDateWindow(window)
+        setDatesError("")
+        // Fill only an unset date; never replace a forecast week or a date the user picked.
+        setDefinition(current => current.start_date ? current : { ...current, start_date: window.first_monday })
+      }
+      return window
+    } catch {
+      if (mounted.current && !signal?.aborted) setDatesError("Planning dates could not be loaded. Retry to check them.")
+      return null
+    }
+  }, [request])
   useEffect(() => {
     mounted.current = true
     let current = true
-    if (!forecastGoal) queueMicrotask(() => { if (current) void loadPlans() })
-    return () => { current = false; mounted.current = false; active.current?.abort() }
-  }, [forecastGoal, loadPlans])
+    const dates = new AbortController()
+    queueMicrotask(() => {
+      if (!current) return
+      void loadDates(dates.signal)
+      if (!forecastGoal) void loadPlans()
+    })
+    return () => { current = false; mounted.current = false; dates.abort(); active.current?.abort() }
+  }, [forecastGoal, loadDates, loadPlans])
   function change(next: BudgetDefinition) {
     active.current?.abort(); pending.current = false; requestKey.current = null; setBusy(false); setDefinition(next); setResult(null); setJobId(null); setDecision(null); setError("")
   }
   async function preview() {
-    if (pending.current) return
-    const issue = budgetSetupIssue(definition)
+    if (pending.current || !dateWindow) return
+    const issue = budgetSetupIssue(definition, dateWindow)
     if (issue) { setError(issue); return }
     pending.current = true
     const controller = new AbortController(); active.current?.abort(); active.current = controller
     setBusy(true); setError(""); setPhase("queued")
     try {
       let id = result ? null : jobId
-      if (result) { requestKey.current = null; setResult(null); setJobId(null); setDecision(null) }
       if (!id) {
+        // A tab may have been open since before the reporting date rolled over.
+        const window = await loadDates(controller.signal)
+        if (!window || controller.signal.aborted || budgetStartDateIssue(definition.start_date, window)) return
+        if (result) { requestKey.current = null; setResult(null); setJobId(null); setDecision(null) }
         requestKey.current ||= crypto.randomUUID()
         const job = await request<AnalysisJob<BudgetResult>>("/jobs", { method: "POST", body: JSON.stringify(definition), headers: { "Idempotency-Key": requestKey.current }, signal: controller.signal })
         id = job.job_id; setJobId(id)
@@ -91,7 +116,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
     return savedPlan
   }
   const picker = { userId, workspaceId }
-  const setupIssue = budgetSetupIssue(definition)
+  const setupIssue = dateWindow ? budgetSetupIssue(definition, dateWindow) : datesError || "Checking available planning dates..."
   return <div className={styles.planner} aria-busy={busy}>
     {forecastGoal ? <h3 className="font-semibold">{extra ? "Extra spending test" : "Budget Allocation"}</h3> : <>
     <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-5">
@@ -102,13 +127,14 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
       <div className="min-w-0 flex-1 sm:max-w-lg"><SearchableSelect label="Saved plans" options={saved.plans.map(item => ({ value: item.plan_id, label: `${item.name} (${item.created_at.slice(0, 10)})` }))} value={result?.plan_id || null} placeholder="Unsaved plan" disabled={busy}
         onChange={id => void action(async () => { const data = await request<BudgetResult>(`/${id}`); if (mounted.current) { requestKey.current = null; setResult(data); setDefinition(data.definition); setJobId(null); setDecision(null); setStep(1) } })}
         footer={saved.next_offset !== null && <button disabled={busy} onClick={() => void action(() => loadPlans(saved.next_offset!))}>Load more plans</button>} /></div>
-      <button disabled={busy} onClick={() => { change(newBudgetDefinition()); setStep(0) }}><Plus size={16} />New plan</button>
+      <button disabled={busy} onClick={() => { change(newBudgetDefinition(dateWindow?.first_monday)); setStep(0) }}><Plus size={16} />New plan</button>
       {result?.plan_id && canSave && <button disabled={busy} title="Delete saved plan" aria-label="Delete saved plan" onClick={() => {
         if (window.confirm("Delete this saved plan? Its linked decision will remain.")) void action(async () => { await request(`/${result.plan_id}`, { method: "DELETE" }); if (mounted.current) { setResult(null); setStep(0) }; await loadPlans() })
       }}><Trash2 size={16} /></button>}
     </div>
     </>}
     {plansError && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-amber-800"><span>{plansError}</span><button disabled={busy} onClick={() => void action(() => loadPlans())}><RefreshCw size={16} />Retry saved plans</button></div>}
+    {datesError && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-amber-800"><span>{datesError}</span><button disabled={busy} onClick={() => void action(async () => { await loadDates() })}><RefreshCw size={16} />Retry planning dates</button></div>}
     {error && <p role="alert" className="border-l-2 border-red-600 bg-red-50 p-3 text-red-800">{error}</p>}
     <nav aria-label="Budget allocation steps" className="flex flex-wrap gap-2 border-b py-3">{["Set up budget", "Results"].map((label, index) =>
       <button key={label} disabled={busy || (index === 1 && !result)} aria-current={step === index ? "step" : undefined} onClick={() => setStep(index)}>{index + 1}. {label}</button>)}</nav>
@@ -118,7 +144,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
           <label>Plan name<input required maxLength={120} value={definition.name} onChange={event => change({ ...definition, name: event.target.value })} /></label>
           <label>{extra ? "Maximum extra spend for this test" : "Total budget"}<input type="number" required min="0.01" max="1000000000000" step="0.01" value={definition.budget || ""} onChange={event => change({ ...definition, budget: Number(event.target.value) })} /></label>
           <label>Currency<select value={definition.currency} onChange={event => change({ ...definition, currency: event.target.value })}>{["CAD", "USD", "EUR", "GBP", "AUD", "NZD", "JPY", "INR", "NGN", "ZAR", "BRL", "MXN", "SGD", "CHF"].map(code => <option key={code}>{code}</option>)}</select></label>
-          <label>Starts on Monday<input type="date" required value={definition.start_date} onChange={event => change({ ...definition, start_date: event.target.value })} /></label>
+          <label>Starts on Monday<input type="date" required min={dateWindow?.first_monday} max={dateWindow?.last_monday} value={definition.start_date} onChange={event => change({ ...definition, start_date: event.target.value })} /></label>
           <label>Planning weeks<input type="number" required min={1} max={13} value={definition.weeks} onChange={event => change({ ...definition, weeks: Number(event.target.value) })} /></label>
         </div>
         <section className="space-y-4 border-t pt-5"><h2>Result to improve</h2><SourcePicker {...picker} label="Outcome" value={definition.outcome} onChange={outcome => change({ ...definition, outcome,

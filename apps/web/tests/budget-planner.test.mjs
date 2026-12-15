@@ -19,9 +19,14 @@ test("forecast spending tests start on a Monday within the planning window", () 
   for (const start of ["2027-01-03", "2026-12-07", "2027-01-11"]) assert.equal(handoff.canPlanWeek(start, new Date(2026,11,9)), false)
   assert.equal(handoff.canPlanWeek("2026-12-14", new Date(2026,11,9)), true)
 })
-test("default planning dates always use the next eligible Monday without timezone conversion", () => {
-  assert.equal(helpers.nextMonday(new Date(2026, 9, 31, 23)), "2026-11-02")
-  assert.equal(helpers.nextMonday(new Date(2026, 10, 2, 0)), "2026-11-02")
+test("budget setup follows the reporting calendar instead of the browser date", () => {
+  const window = { first_monday: "2026-12-21", last_monday: "2027-01-11", timezone: "UTC" }
+  assert.equal(helpers.newBudgetDefinition().start_date, "")
+  assert.equal(helpers.newBudgetDefinition(window.first_monday).start_date, "2026-12-21")
+  for (const start_date of ["2026-12-14", "2027-01-18"]) {
+    assert.match(helpers.budgetSetupIssue({ ...completeDefinition(), start_date }, window), /2026-12-21 through 2027-01-11 \(UTC\)/)
+  }
+  assert.equal(helpers.budgetSetupIssue({ ...completeDefinition(), start_date: "2027-01-11" }, window), "")
 })
 const selection = { dataset_id: 1, metric_key: "revenue", date_column: "date", data_grain: "daily" }
 function completeDefinition() {
@@ -47,6 +52,7 @@ test("budget readiness rejects invalid numbers, dates, bounds and duplicate sour
     [{ ...definition.outcome, name: "Outcome as spend" }, definition.options[1]],
   ]
   for (const options of invalidOptions) assert.ok(helpers.budgetSetupIssue({ ...definition, options }))
+  assert.equal(helpers.budgetSetupIssue({ ...definition, options: definition.options.map(option => ({ ...option, minimum: null, maximum: null })) }), "")
   assert.match(helpers.budgetSetupIssue({ ...definition, controls: [definition.outcome] }), /different/)
   definition.options = ["Meta", "Google"].map(value => ({ ...selection, dataset_id: 2, metric_key: "spend", name: value, dimension_filter: { column: "channel", values: [value] } }))
   assert.equal(helpers.budgetSetupIssue(definition), "")

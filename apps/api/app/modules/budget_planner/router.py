@@ -12,7 +12,7 @@ from app.modules.reports.payloads import read_payload, store_payload
 from app.modules.reports.router import database, identity, require_report_writer
 from .models import BudgetPlan
 from .schemas import BudgetDecision, BudgetDefinition, selections
-from .service import validate_dates
+from .service import planning_date_window, validate_dates
 
 router = APIRouter(prefix="/api/v2/budget-plans", tags=["budget-plans"])
 
@@ -97,6 +97,12 @@ def plans(request: Request, offset: int = Query(0, ge=0), db=Depends(database)):
     records, next_offset = saved_history_page(query, offset, "plan_id",
         lambda record: check_plan_sources(db, record, user, workspace))
     return {"plans": records, "next_offset": next_offset}
+
+
+@router.get("/date-window")
+def date_window(request: Request):
+    identity(request)
+    return planning_date_window()
 
 
 @router.get("/{plan_id}")

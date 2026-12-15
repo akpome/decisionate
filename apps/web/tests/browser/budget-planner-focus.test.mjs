@@ -39,11 +39,10 @@ test("Forecast interventions and decisions stay on the page; Budget Allocation p
       import { createRoot } from "react-dom/client";
       import BudgetPlannerPage from "./app/dashboard/budget-planner/page";
       import { ForecastNextStep } from "./features/dashboard/components/forecast-next-step";
-      import { nextMonday } from "./features/budget-planner/types";
       import { setActiveWorkspaceId } from "./lib/workspace-context";
       window.switchWorkspace = () => setActiveWorkspaceId("owner", "other-workspace");
       const forecast = { dataset_id: 1, file_name: "Shop sales", dimension_filter: {column: "store", values: ["North", "South"]},
-        forecast: { value_column: "revenue", date_column: "date", forecast_periods: [nextMonday()], forecast: [100] } };
+        forecast: { value_column: "revenue", date_column: "date", forecast_periods: ["2026-12-21"], forecast: [100] } };
       const readOnly = new URLSearchParams(location.search).has("readonly");
       if (readOnly) forecast.forecast.value_column = "inventory";
       createRoot(document.querySelector("#root")).render(location.pathname === "/forecasts"
@@ -58,11 +57,13 @@ test("Forecast interventions and decisions stay on the page; Budget Allocation p
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   let releaseAccess
   try {
-    const page = await browser.newPage()
+    const page = await browser.newPage({ timezoneId: "America/Halifax" })
+    await page.clock.setFixedTime(new Date("2026-12-15T02:21:00Z"))
     page.setDefaultTimeout(5_000)
     const errors = []
     page.on("pageerror", error => errors.push(error.message))
-    let accessGate, planLoads = 0
+    let accessGate, planLoads = 0, budgetJobs = 0
+    let dateWindow = { first_monday: "2026-12-21", last_monday: "2027-01-11", timezone: "UTC" }
     let decision, spendingPreview, spendingDecision, cashPreview
     const base = "https://decisionate.test"
     const holdAccess = () => { accessGate = new Promise(resolve => { releaseAccess = resolve }) }
@@ -75,7 +76,10 @@ test("Forecast interventions and decisions stay on the page; Budget Allocation p
         case "/fixture/budget-plans":
           planLoads++
           return route.fulfill({ json: { plans: [], next_offset: null } })
+        case "/fixture/budget-plans/date-window":
+          return route.fulfill({ json: dateWindow })
         case "/fixture/budget-plans/jobs": {
+          budgetJobs++
           const definition = route.request().postDataJSON()
           spendingPreview = { status: "ready", definition, outcome: { label: "revenue" }, checks: [], limitations: [],
             allocations: [{name: "Option 1", current: 50, suggested: 60}], estimate: { additional_result: 20, lower: 10, upper: 30, usual_result: 100, suggested_result: 120 } }
@@ -189,6 +193,8 @@ test("Forecast interventions and decisions stay on the page; Budget Allocation p
 
     await page.goto(`${base}/budget-planner`)
     await page.getByLabel("Plan name").fill("Holiday test")
+    await page.waitForFunction(() => document.querySelector('input[type="date"]')?.value === "2026-12-21")
+    assert.equal(await page.getByLabel("Starts on Monday").getAttribute("min"), "2026-12-21")
     await page.getByLabel("Total budget").fill("8792.53")
     await page.getByLabel("Currency").selectOption("USD")
     await page.getByLabel("Planning weeks").fill("6")
@@ -213,6 +219,24 @@ test("Forecast interventions and decisions stay on the page; Budget Allocation p
     await Promise.all([page.waitForResponse(`${base}/fixture/workspaces`), releaseAccess()])
     assert.equal(await page.getByLabel("Plan name").inputValue(), "Holiday test")
     assert.equal(planLoads, 1)
+
+    for (const name of ["Search ads", "Option 2"]) {
+      await page.getByRole("combobox", { name: `${name} dataset` }).click()
+      await page.getByRole("option", { name: "Shop sales" }).click()
+    }
+    await page.getByLabel("Spending metric").nth(0).selectOption("spend")
+    await page.getByLabel("Spending metric").nth(1).selectOption("other_spend")
+    const previousJobs = budgetJobs
+    dateWindow = { ...dateWindow, first_monday: "2026-12-28", last_monday: "2027-01-18" }
+    await page.getByRole("button", { name: "Preview budget" }).click()
+    await page.getByText("Choose a Monday from 2026-12-28 through 2027-01-18 (UTC).").waitFor()
+    assert.equal(budgetJobs, previousJobs)
+    assert.equal(await page.getByLabel("Starts on Monday").inputValue(), "2026-12-21")
+    assert.equal(await page.getByLabel("Total budget").inputValue(), "8792.53")
+    await page.getByLabel("Starts on Monday").fill("2026-12-28")
+    await page.getByRole("button", { name: "Preview budget" }).click()
+    await page.getByText("Estimated additional revenue").waitFor()
+    assert.equal(spendingPreview.definition.start_date, "2026-12-28")
 
     holdAccess()
     await page.evaluate(() => window.switchWorkspace())

@@ -10,7 +10,9 @@ You choose how much to spend. Budget Allocation (formerly Budget Planner) compar
    Google Ads spend and Meta Ads spend with Shopify revenue as the result.
    Use Add spending option for another source or a distinct channel in the
    same dataset. Do not include a total and a channel already included in it.
-3. Enter the total budget, Currency, Starts on Monday and Planning weeks.
+3. Enter the total budget, Currency, Starts on Monday and Planning weeks. The
+   start date uses the reporting calendar. If an open draft's start date has
+   passed, choose a Monday in the updated range; the rest of the setup stays.
    Confirm the spending does not overlap and consider Other business influences.
    Choose Preview budget to open Results.
 4. To check a target, enter **Result goal for the whole plan** before previewing. A weekly goal brought over from Forecasts starts as a one-week plan. Review the expected result for the recent split and the suggested split at the same total budget. Both come from Budget Allocation. The model range describes the *difference* between splits, not the chance of reaching your goal. If the evidence is insufficient, no split or goal estimate is offered.

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timezone
 import json
 from types import SimpleNamespace
 import unittest
@@ -18,7 +18,7 @@ from app.db.models import Dataset, IngestionWorkerHeartbeat, utc_now
 from app.modules.budget_planner.engine import allocate_cents, exposure, plan_matrix
 from app.modules.budget_planner.models import BudgetPlan
 from app.modules.budget_planner.schemas import BudgetDefinition
-from app.modules.budget_planner.service import build_plan, validate_dates
+from app.modules.budget_planner.service import build_plan, planning_date_window, validate_dates
 from app.modules.budget_planner import router
 from app.modules.correlation.service import encode
 from app.modules.reports.models import ReportAnalysisJob
@@ -166,6 +166,21 @@ class BudgetEngineTests(unittest.TestCase):
             with self.assertRaises(HTTPException):
                 validate_dates(definition(start_date=start), TODAY)
 
+    def test_window_and_validation_share_the_reporting_calendar_at_midnight(self):
+        instant = datetime(2026, 12, 15, 2, 21, tzinfo=timezone.utc)
+        with patch("app.modules.budget_planner.service.datetime") as clock, patch("app.modules.budget_planner.service.reporting_timezone", return_value="UTC") as zone:
+            clock.now.side_effect = instant.astimezone
+            self.assertEqual(planning_date_window(), {"first_monday": date(2026, 12, 21), "last_monday": date(2027, 1, 11), "timezone": "UTC"})
+            for value in ("2026-12-21", "2027-01-11"):
+                validate_dates(definition(start_date=value))
+            with self.assertRaises(HTTPException) as error:
+                validate_dates(definition(start_date="2026-12-14"))
+            self.assertEqual(error.exception.status_code, 422)
+            self.assertIn("2026-12-21 through 2027-01-11 (UTC)", error.exception.detail)
+            zone.return_value = "America/Halifax"
+            self.assertEqual(planning_date_window()["first_monday"], date(2026, 12, 14))
+            validate_dates(definition(start_date="2026-12-14"))
+
 
 class BudgetDataTests(unittest.TestCase):
     def test_curated_sum_policies_are_respected(self):
@@ -257,6 +272,15 @@ class BudgetRoutesTests(unittest.TestCase):
         response = self.client.post("/api/v2/budget-plans/jobs", json=definition().model_dump(mode="json"), headers={"Idempotency-Key": "test"})
         self.assertEqual(response.status_code, 202, response.text)
         return response.json()["job_id"]
+
+    def test_date_window_returns_dates_without_queuing_an_analysis(self):
+        with patch.object(router, "planning_date_window", return_value=planning_date_window(TODAY)):
+            response = self.client.get("/api/v2/budget-plans/date-window")
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["first_monday"], "2026-11-02")
+        self.assertEqual(response.json()["last_monday"], "2026-11-23")
+        with self.sessions() as db:
+            self.assertEqual(db.query(ReportAnalysisJob).count(), 0)
 
     def complete(self, job_id, status="ready"):
         with self.sessions() as db:

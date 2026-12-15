@@ -1,7 +1,8 @@
 import type { DimensionFilter } from "@/lib/api"
 
 export type Selection = { dataset_id: number; metric_key: string; date_column: string; dimension_filter?: DimensionFilter; data_grain: "daily" | "weekly" }
-export type SpendingOption = Selection & { name: string; minimum?: number; maximum?: number }
+export type SpendingOption = Selection & { name: string; minimum?: number | null; maximum?: number | null }
+export type BudgetDateWindow = { first_monday: string; last_monday: string; timezone: string }
 export type BudgetDefinition = { name: string; mode?: "fixed_split" | "extra_spending"; contribution_margin_pct?: number | null; outcome: Selection; outcome_goal?: number | null; options: SpendingOption[]; controls: Selection[]; budget: number; currency: string; start_date: string; weeks: number; comparable_spend_confirmed: boolean; business_context_confirmed: boolean }
 export type SpendingTest = { name: string; current: number; extra: number; suggested: number; suggested_result: number; additional_result: number; lower: number; upper: number; contribution_after_cost: number | null; reason: string | null }
 export type BudgetResult = { status: "ready" | "needs_evidence"; checks: string[]; limitations: string[]; definition: BudgetDefinition; generated_at: string; engine_version: string;
@@ -10,16 +11,20 @@ export type BudgetResult = { status: "ready" | "needs_evidence"; checks: string[
   allocations: { name: string; current: number; suggested: number; minimum: number; maximum: number; recent_spend?: number; reason?: string }[];
   estimate: { usual_result?: number; suggested_result?: number; additional_result: number; lower: number; upper: number } | null }
 export const blankSelection = (): Selection => ({ dataset_id: 0, metric_key: "", date_column: "", data_grain: "daily" })
-export function nextMonday(now = new Date()) {
-  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  date.setDate(date.getDate() + (8 - date.getDay()) % 7)
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-}
-export function newBudgetDefinition(): BudgetDefinition {
-  return { name: "Budget plan", outcome: blankSelection(), options: [1, 2].map(index => ({ ...blankSelection(), name: `Option ${index}` })), controls: [], budget: 0, currency: "CAD", start_date: nextMonday(), weeks: 4, comparable_spend_confirmed: false, business_context_confirmed: false }
+export function newBudgetDefinition(startDate = ""): BudgetDefinition {
+  return { name: "Budget plan", outcome: blankSelection(), options: [1, 2].map(index => ({ ...blankSelection(), name: `Option ${index}` })), controls: [], budget: 0, currency: "CAD", start_date: startDate, weeks: 4, comparable_spend_confirmed: false, business_context_confirmed: false }
 }
 
-export function budgetSetupIssue(definition: BudgetDefinition): string {
+export function budgetStartDateIssue(value: string, window?: BudgetDateWindow): string {
+  const start = new Date(`${value}T00:00:00Z`)
+  if (!value || !Number.isFinite(start.getTime()) || start.toISOString().slice(0, 10) !== value || start.getUTCDay() !== 1) return "Choose a Monday for the plan to start."
+  if (window && (value < window.first_monday || value > window.last_monday)) {
+    return `Choose a Monday from ${window.first_monday} through ${window.last_monday} (${window.timezone}).`
+  }
+  return ""
+}
+
+export function budgetSetupIssue(definition: BudgetDefinition, window?: BudgetDateWindow): string {
   const extra = definition.mode === "extra_spending"
   if (extra && definition.outcome_goal == null) return "Enter the result you want to reach."
   if (definition.contribution_margin_pct != null && (!Number.isFinite(definition.contribution_margin_pct) || definition.contribution_margin_pct < 0 || definition.contribution_margin_pct > 100)) return "Enter a contribution margin from 0 to 100%."
@@ -28,8 +33,8 @@ export function budgetSetupIssue(definition: BudgetDefinition): string {
   if (!Number.isFinite(definition.budget) || definition.budget <= 0 || definition.budget > 1e12) return extra ? "Enter the most extra money you would spend on this test, up to 1 trillion." : "Enter a total budget greater than zero, up to 1 trillion."
   if (Math.abs(Math.round(definition.budget * 100) / 100 - definition.budget) > 1e-6) return "Use no more than two decimal places for the budget."
   if (!/^[A-Z]{3}$/.test(definition.currency)) return "Choose the currency used by all spending options."
-  const start = new Date(`${definition.start_date}T00:00:00Z`)
-  if (!definition.start_date || !Number.isFinite(start.getTime()) || start.toISOString().slice(0, 10) !== definition.start_date || start.getUTCDay() !== 1) return "Choose a Monday for the plan to start."
+  const dateIssue = budgetStartDateIssue(definition.start_date, window)
+  if (dateIssue) return dateIssue
   if (!Number.isInteger(definition.weeks) || definition.weeks < 1 || definition.weeks > 13) return "Choose between 1 and 13 whole planning weeks."
   const selectionIssue = (item: Selection, label: string) => !item.dataset_id ? `Choose a dataset for ${label}.`
     : !item.metric_key ? `Choose a metric for ${label}.` : !item.date_column ? `Choose a date column for ${label}.`
@@ -45,7 +50,7 @@ export function budgetSetupIssue(definition: BudgetDefinition): string {
     names.add(label.toLowerCase())
     const issue = selectionIssue(option, label)
     if (issue) return issue
-    if ([option.minimum, option.maximum].some(value => value !== undefined && (!Number.isFinite(value) || value < 0 || value > 1e12))) return `Use a spending limit between zero and 1 trillion for ${label}.`
+    if ([option.minimum, option.maximum].some(value => value != null && (!Number.isFinite(value) || value < 0 || value > 1e12))) return `Use a spending limit between zero and 1 trillion for ${label}.`
     if ((option.minimum ?? 0) > (option.maximum ?? Infinity)) return `Keep the minimum below the maximum for ${label}.`
     if (option.dataset_id === definition.outcome.dataset_id && option.metric_key === definition.outcome.metric_key) return "Choose a result metric different from your spending metrics."
     for (const other of definition.options.slice(0, index)) {

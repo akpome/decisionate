@@ -268,6 +268,7 @@ await page.route("**/*", async route => {
   }
   if (api.endsWith("/performance-analyses")) return json({ analyses: [], next_offset: null })
   if (api.endsWith("/budget-plans")) return json({ plans: [], next_offset: null })
+  if (api.endsWith("/budget-plans/date-window")) return json({ first_monday: "2026-12-07", last_monday: "2026-12-28", timezone: "UTC" })
   const match = api.match(/\/(business-reports|performance-analyses|budget-plans)\/(jobs|weekly-preview-jobs)(?:\/([^/]+))?$/)
   if (match) {
     const [, service, operation, id] = match

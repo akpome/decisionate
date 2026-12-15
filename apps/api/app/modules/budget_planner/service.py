@@ -25,10 +25,21 @@ LIMITATIONS = [
 ]
 
 
+def planning_date_window(today=None):
+    zone = reporting_timezone()
+    today = today or datetime.now(ZoneInfo(zone)).date()
+    return {
+        "first_monday": today + timedelta(days=(-today.weekday()) % 7),
+        "last_monday": today + timedelta(days=28 - today.weekday()),
+        "timezone": zone,
+    }
+
+
 def validate_dates(definition, today=None):
-    today = today or datetime.now(ZoneInfo(reporting_timezone())).date()
-    if definition.start_date < today or definition.start_date > today + timedelta(days=28) or definition.start_date.weekday() != 0:
-        raise HTTPException(422, "Start the plan on a Monday within the next four weeks.")
+    window = planning_date_window(today)
+    first, last = window["first_monday"], window["last_monday"]
+    if not first <= definition.start_date <= last or definition.start_date.weekday() != 0:
+        raise HTTPException(422, f"Choose a Monday from {first} through {last} ({window['timezone']}).")
 
 
 def generate(db, definition: BudgetDefinition, user, workspace, progress=None, *, today=None):

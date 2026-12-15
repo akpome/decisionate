@@ -3844,10 +3844,16 @@ function verifyDatasetRelationshipFilters(result: DatasetRelationship, payload: 
       throw new ApiError("Dimension filtering is not available from this API yet. No unfiltered relationship was displayed.", 503)
     }
   }
-  for (const key of ["minimum_observations", "maximum_lag", "lag_direction"] as const) {
-    if (payload[key] !== undefined && result[key] !== payload[key]) {
-      throw new ApiError("The analysis service did not apply your relationship settings. Your selections are preserved; please try again shortly.", 503)
-    }
+  // Automatic timing echoes the requested mode separately from the measured direction.
+  const requestedDirection = payload.lag_direction
+  const appliedDirection = result.lag_direction
+  const directionMismatch = requestedDirection === "auto"
+    ? result.direction_setting !== "auto" || (appliedDirection !== "a_leads_b" && appliedDirection !== "b_leads_a")
+    : requestedDirection !== undefined && (appliedDirection !== requestedDirection ||
+      (result.direction_setting != null && result.direction_setting !== requestedDirection))
+  if (directionMismatch ||
+    (["minimum_observations", "maximum_lag"] as const).some(key => payload[key] !== undefined && result[key] !== payload[key])) {
+    throw new ApiError("The analysis service did not apply your relationship settings. Your selections are preserved; please try again shortly.", 503)
   }
   return result
 }
