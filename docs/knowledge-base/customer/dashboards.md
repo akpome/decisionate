@@ -47,8 +47,9 @@ not clear the date or dimension choices.
    example, show Orders and Net sales just for the Downtown location. This
    filters all checked metrics together; it does not draw a separate series
    per location.
-3. To show the KPI gauge, choose a Target metric and enter its target. Leave
-   Target metric on Choose a metric to hide the gauge. This choice is separate
+3. To show the KPI gauge, choose a Target metric and enter a positive number under
+   Metric target. Choose Done editing. Leave Target metric on Choose a metric to
+   hide the gauge. This choice is separate
    from the metric checkboxes; the main chart only draws the target line in
    Actual scale when the target metric is among its series.
 4. Choose Executive or Performance for the layout. These are two arrangements
@@ -57,6 +58,25 @@ not clear the date or dimension choices.
 
 Targets belong to metrics, not individual dimension values. If you set a target
 for the same metric in Compare Groups, the target value is shared.
+
+## How do I read the KPI gauge?
+
+In General Business Overview, check the metric name, Current Value and Target
+beside the gauge. Current Value is the latest plotted period in the filtered
+date range, not the sum of all periods on the chart. For example, with Group by
+set to Weekly and Aggregate set to Sum for Orders, compare the most recent
+plotted week's order count against a weekly order target. If the date range ends
+partway through a week, that last value can be a partial week.
+
+The percentage is the current value divided by the positive target, expressed
+as a rounded percentage. For example, 125 orders against a target of 100 is
+125%. The needle ends at 100% even when the percentage printed below it is
+higher. A gauge labeled No target set has no positive target to compare.
+
+The Recharts update changed how live charts are drawn, not how data is filtered,
+aggregated or compared. Shared and printed dashboard views retain their existing
+target and chart settings. Change the filters or dates before sharing again if
+you want to send different results.
 
 ## How do I compare groups on a dashboard?
 

@@ -196,6 +196,7 @@ await page.route("**/*", async route => {
   if (api === "/datasets/1/anomalies") return json({ metrics: [] })
   if (api === "/datasets/1/details") return json({
     ...datasets[0], row_count: squareRows.length, preview: squareRows.slice(0, 8), all_rows: squareRows, date_columns: ["date"],
+    chart: { x_key: "date", y_key: "orders", data: squareRows },
     metrics: ["orders", "net_sales"].map(column => ({ column, total: squareRows.reduce((sum, row) => sum + row[column], 0) })),
   })
   if (api === "/datasets/1/dashboard-groups") {
@@ -401,6 +402,38 @@ try {
   await shot("dashboard-share", send)
   await role("button", "Cancel").click()
   })
+  await capture("dashboard-target", async () => {
+  await goto("/dashboard")
+  await role("button", "Filters").click()
+  await select("Date column", "date")
+  await role("button", "Filters").click()
+  await role("button", "Edit dashboard").click()
+  await role("tab", "Select Metrics").click()
+  const metrics = role("tabpanel", "Select Metrics")
+  await metrics.getByLabel("Target metric", { exact: true }).selectOption("orders")
+  await metrics.getByLabel("Metric target", { exact: true }).fill("800")
+  await role("button", "Done editing").click()
+  await select("Group by", "weekly")
+  await select("Aggregate", "sum")
+  await fill("Start date", "2026-01-01")
+  await fill("End date", "2026-11-29")
+  await field("End date").blur()
+  const gauge = page.getByRole("img", { name: /Target progress 105 percent.*Current value 839; target 800/ })
+  await gauge.locator(".recharts-sector").first().waitFor()
+  const viewport = page.viewportSize()
+  try {
+    await page.setViewportSize({ ...viewport, height: 855 })
+    await page.waitForFunction(() => {
+      const line = document.querySelector("#dashboard-evidence path.recharts-line-curve")
+      if (!line || line.getTotalLength() < 100) return false
+      const stroke = line.getAttribute("stroke-dasharray")
+      return !stroke || parseFloat(stroke) >= line.getTotalLength() * .98
+    })
+    await shot("dashboard-target", gauge)
+  } finally {
+    await page.setViewportSize(viewport)
+  }
+  })
   await capture("reports", async () => {
   await goto("/business-analysis")
   await role("button", "Add dataset").click()
@@ -561,8 +594,10 @@ try {
       await shot(name, anchor)
       if (["returns", "profit", "retention", "conversion", "cash"].includes(name)) {
         await page.getByRole("checkbox").last().check()
-        await role("button", name === "cash" ? "Preview cash plan" : (name === "returns" || name === "profit") ? "Compare results" : "Show results").click()
-        await shot(name + "-results", role("button", "Edit comparison"))
+        await role("button", name === "cash" ? "Preview cash plan" : (name === "returns" || name === "profit") ? "Compare results" : "Show results").click({ timeout: 30_000 })
+        const figure = page.getByRole("figure").first()
+        if (name !== "cash") await figure.locator(".recharts-bar-rectangle path").first().waitFor({ state: "attached", timeout: 30_000 })
+        await shot(name + "-results", name === "cash" ? role("button", "Edit comparison") : figure.locator("figcaption"))
       }
     })
   }
@@ -602,7 +637,8 @@ try {
   await shot("forecast-expense", page.getByLabel(/^Spending metric/))
   await page.getByRole("checkbox", { name: /^These spending options/ }).check()
   await page.getByRole("checkbox", { name: /^I have considered/ }).check()
-  await role("button", "Preview budget").click()
+  await role("button", "Preview budget").click({ timeout: 30_000 })
+  await page.locator(".recharts-bar-rectangle path").first().waitFor({ state: "attached", timeout: 30_000 })
   await shot("overtime-results", page.getByText("Usual spend", { exact: true }))
   })
   await capture("budget", async () => {

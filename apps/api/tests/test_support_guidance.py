@@ -40,6 +40,19 @@ class GuidanceTests(unittest.TestCase):
                             "Complete weekly totals (Monday dates)", "Preview budget", "CAD 751.33"):
             self.assertIn(instruction, practice.answer)
 
+    def test_chart_guidance_explains_the_scale_and_links_to_each_tool(self):
+        for question, route, details in (
+            ("Why does the dashboard KPI gauge show more than 100 percent?", "/dashboard",
+             ("latest plotted period", "125%", "needle ends at 100%")),
+            ("How do I read the bars in Budget Allocation?", "/budget-planner",
+             ("Recent mix at this budget", "Suggested test", "full plan budget")),
+        ):
+            with self.subTest(question=question):
+                response = guidance.answer_guidance(GuidanceRequest(question=question))
+                self.assertEqual(response.sources[0].route, route)
+                for detail in details:
+                    self.assertIn(detail, " ".join(response.answer.split()))
+
     def test_knowledge_links_accept_root_application_pages_but_reject_unsafe_destinations(self):
         for route in ("/connections", "/decisions/6", "/business-analysis/returns", "/weekly-reports", "/help", "/hosted-portal", "/dashboard/reports", "/privacy"):
             self.assertIsNotNone(knowledge.KNOWLEDGE_ROUTE.fullmatch(route), route)
@@ -100,7 +113,7 @@ class GuidanceTests(unittest.TestCase):
             ("decide where to spend next month", "/budget-planner", ("Result to improve", "Choose Preview budget", "104 complete matching weeks")),
             ("see if a change I made helped", "/business-analysis/impact", ("Decision to review", "unaffected", "Analyze business impact")),
             ("check if a late payment leaves me short of cash", "/business-analysis/cash-flow", ("Receipts arrive later", "Compare the adjusted plan", "not a prediction")),
-            ("compare sales and advertising over time", "/business-analysis", ("Add dataset", "Enable correlation analysis", "Preview analysis")),
+            ("compare sales and advertising over time", "/business-analysis", ("Add dataset", "Outcome metric to forecast", "Input / expense metrics", "Preview analysis")),
             ("see which products leave the most money after costs", "/business-analysis/profitability", ("Show separate results for", "revenue minus the selected costs")),
             ("see how soon customers buy again", "/business-analysis/retention", ("Purchase ID column", "30, 60 or 90 days", "Too early to tell")),
             ("see where potential sales are lost", "/business-analysis/conversion", ("Sales conversion", "step", "where to investigate")),
@@ -146,9 +159,9 @@ class GuidanceTests(unittest.TestCase):
             ("Entity Matching", "/entity-matching", "Match customer or product identities", "Entity Matching"),
             ("Business Analysis", "/business-analysis", "Build an analysis", "Preview analysis"),
             ("Compare metrics", "/business-analysis", "Build an analysis", "Preview analysis"),
-            ("Multi-dataset report", "/business-analysis", "Build an analysis", "Enable correlation analysis"),
+            ("Multi-dataset report", "/business-analysis", "Build an analysis", "Outcome metric to forecast"),
             ("Single dataset report", "/business-analysis/dataset", "Analyze one dataset", "Preview analysis"),
-            ("Relationship analysis", "/business-analysis", "Set up relationship analysis", "Enable correlation analysis"),
+            ("Relationship analysis", "/business-analysis", "Set up relationship analysis", "Input / expense metrics"),
             ("Business impact", "/business-analysis/impact", "Where is Business impact and how do I use it?", "Analyze business impact"),
             ("Saved reports", "/business-analysis", "Save and update", "Save report"),
             ("Anomaly detection", "/business-analysis", "Check for unusual changes", "Detect unusual changes"),

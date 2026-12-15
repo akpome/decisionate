@@ -86,8 +86,11 @@ The model cannot certify that you have captured every important influence.
 
 ## Interpret the allocation and uncertainty
 
-The gray bars show the recent spending proportions at your proposed total
-budget. Green bars show the suggested test. Both totals match, so estimated
+On Results, each spending option has two bars. The gray Recent mix at this
+budget bar applies the recent spending proportions to your proposed total.
+The green Suggested test bar shows the proposed amount. Both use the full plan
+budget as their scale; read the exact currency amounts at the right. The two
+sets of bars each add to the same budget, so estimated
 additional results reflect a change in mix rather than simply more money.
 The 20% limit does not use the gray bars as its starting point. Under each
 option, Actual spend shows the average of the last eight weeks multiplied

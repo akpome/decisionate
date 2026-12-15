@@ -75,6 +75,12 @@ GUIDES = {
                 ("Choose the lines and target", "Check Orders and Net sales. Under Target metric leave Choose a metric to hide the gauge, or select Orders and enter a target. Click Done editing."),
                 ("Choose dates and compare", "Above the chart set Start date to 2026-01-01, End date to 2026-11-29 and Group by to Weekly. Use Indexed under Scale for relative changes; orders and dollars have different units."),
             ], "Select Metrics compares different measures for one group. Compare Groups compares one measure across different shops."),
+            ("Read the weekly orders target", BUSINESS_OVERVIEW, [
+                ("Open the sample", f"{OPEN_OVERVIEW} Under Dataset, select square-store-daily.csv. Click Filters, choose date under Date column and click Filters again to close it."),
+                ("Set the target", "Click Edit dashboard, then Select Metrics. Leave Dimension column on All rows. Under Target metric select Orders. Enter 800 under Metric target, then click Done editing."),
+                ("Use weekly order counts", "Above the chart set Start date to 2026-01-01, End date to 2026-11-29, Group by to Weekly and Aggregate to Sum."),
+                ("Read Current Value and Target", "The last plotted week has 839 orders against 800, so the gauge shows 105% after rounding. Read the printed percentage even if the needle has reached the end."),
+            ], "A range ending partway through the week can show a partial total. To hide the gauge, return Target metric to Choose a metric."),
             ("Verify or stop one shared dashboard link", "Dashboards", [
                 ("Find your test email", "After sending the shop comparison to yourself, open the link from that email in a private browser window."),
                 ("Check the recipient view", "Check the date range and the shop names or measures on the chart. The recipient cannot edit the dashboard setup."),
@@ -149,7 +155,7 @@ GUIDES = {
             ("Read the outcome forecast and input evidence", REPORT, [
                 ("Find the forecast", "After previewing the search traffic exercise, scroll to sessions forecast. Observed shows recorded sessions; Forecast projects the four weeks after the report's last completed week. Open Forecast values to see the dates."),
                 ("Change the horizon", "Click Build analysis. In Analysis settings, under Group results by select daily. Click Preview analysis for a seven-day forecast instead."),
-                ("Select multiple inputs", "In the Input / expense metrics dropdown, search for and select each relevant metric. Click outside to close the list. Set Maximum delay and click Preview analysis. Look for Modeled input contributions below the forecast."),
+                ("Select multiple inputs", "Under Input / expense metrics, search for and select each relevant metric. Click outside to close the list. Set Maximum delay and click Preview analysis. Look for Modeled input contributions below the forecast."),
                 ("Use results carefully", "Shares describe predictive value, not the share of sales an input caused. When shown, a Candidate test suggests a small change; its estimate is separate from the forecast."),
             ], "A forecast needs consecutive outcome history. The report withholds contribution shares when the inputs do not improve predictions reliably."),
             ("Change the outcome or start a fresh report", "Business Analysis > Compare metrics", [
@@ -168,7 +174,7 @@ GUIDES = {
                 ("Choose the source", "Choose Both in the same dataset and select sales-by-channel.csv. Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD."),
                 ("Choose the columns", "Select net_sales as Revenue column, spend as Spending column and channel under Show separate results for. Set Date column to date and Records contain to Daily totals."),
                 ("Choose the evidence type", "Select Sales records with one channel per sale. Confirm that the dates, currency and single counting of sales and spending are correct for the sample."),
-                ("Run and compare", "Click Compare results. Read recorded revenue per dollar for each channel. Use Save comparison if you need it again."),
+                ("Run and compare", "Click Compare results. Each bar compares recorded revenue per CAD 1 spent. Read the exact amount beside it and find total revenue and spending in the table. Click Save comparison to keep it."),
             ], "Revenue per dollar is not profit or the amount of sales an ad caused."),
             ("Read the advertising platform's own return", "Business Analysis > Return on spend", [
                 ("Choose the source and dates", "Choose Both in the same dataset. Under Dataset, select google-ads-daily.csv. Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD."),
@@ -198,13 +204,13 @@ GUIDES = {
                 ("Choose the purchases", "Under Purchase records select One purchase dataset. Under Purchase dataset select square-customer-purchases.csv. Choose date under Purchase date column."),
                 ("Identify customers and orders", "Choose customer_id as Customer ID column and order_id as Purchase ID column."),
                 ("Set follow-up and run", "Set First recorded purchases from to 2025-01-01 and History through to 2026-11-29. Choose 60 days for Time to buy again."),
-                ("Read the result", "Confirm the completed purchase records and click Show results. Compare the repeat rate for buyers who had enough time to return."),
+                ("Read the result", "Confirm the completed purchases and click Show results. Each bar shows the repeat rate for a first-purchase month on a 0% to 100% scale. Read the customer counts and Too early to tell in the table."),
             ], "First purchase means first seen in the available history, not necessarily first-ever."),
             ("Find where sales enquiries drop off", "Business Analysis > Sales conversion", [
                 ("Choose the sales process", "Select hubspot-enquiry-cohorts.csv. Use date for Date column and Daily counts under Records contain."),
                 ("Set the dates and group", "Set From to 2026-01-01 and To to 2026-09-30. Choose lead_source under Show separate results for. Keep All rows under Dimension column to compare both groups."),
                 ("Map the steps", "Enter Enquiries under Step 1 and select enquiry_leads under its Count column. Enter Quotes under Step 2 and select quoted_leads. Click Add step, name it Sales and select closed_orders."),
-                ("Run and read", "Confirm each step counts the same people over the same follow-up window, then click Show results. In this sample, the largest drop is from Enquiries to Quotes."),
+                ("Run and read", "Confirm that each step counts the same people and click Show results. Reached the final step compares each group's conversion percentage. Use the table to see the biggest drop, from Enquiries to Quotes."),
             ], "Independent website visits and shop orders don't form a matched funnel."),
             ("Match shop and online products by SKU", "Entity Matching > Choose source datasets", [
                 ("Choose the two product files", "Set Entity type to Products. Under Datasets, remove other selections with the X. Search for and select square-product-lines.csv, then shopify-product-lines.csv."),
@@ -258,7 +264,7 @@ GUIDES = {
                 ("Choose the source and dates", "Choose Both in the same dataset. Under Dataset, select quickbooks-product-margin.csv. Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD."),
                 ("Choose the money columns", "Set Revenue column to net_sales and Cost column to inventory_cost. Click Add another cost. Under Cost column 2 select fulfillment_cost. Choose date and Daily totals."),
                 ("Choose how to group and run", "Set Show separate results for to product. Confirm the recorded figures and click Compare results."),
-                ("Read the two measures", "Money left is the amount after selected costs. Margin is the share of revenue left. The product with the best margin may not leave the most money."),
+                ("Read the two measures", "Bars show money left after selected costs. If a result is negative, the bar extends left of zero. Read exact amounts beside the bars and find Margin in the table. The highest margin may not leave the most money."),
             ], "Don't count a total and its components together. Money left after selected costs isn't automatically net profit."),
             ("Build a cash plan from one schedule", "Business Analysis > Cash flow planning", [
                 ("Choose the layout", "Under Where are your incoming and outgoing payments stored?, choose Both in the same dataset. Under Payment schedule dataset, select xero-cash-schedule.csv."),
@@ -312,7 +318,7 @@ GUIDES = {
             ], "One row in this file is a whole week, not one day. Choosing Daily totals makes the six other days look missing."),
             ("Read and save a budget proposal", "Budget Allocation > Results", [
                 ("Open a result", "Preview a budget first, or reopen one in Saved plans. Check that the two mixes use the same total budget."),
-                ("Read the bars and estimate", "Gray keeps the recent spending mix. Green shows the suggested test. Check estimated additional results and the model range."),
+                ("Read the bars and estimate", "Gray is Recent mix at this budget; green is Suggested test. Both use the full budget as their scale. Check the amounts beside each bar, the estimated additional result and the model range."),
                 ("Review the limit", "Read Actual spend under each option: its last 8 weeks' average times 4 planning weeks. The 20% cap is based on this amount, not the gray bar. Open What this estimate is based on."),
                 ("Save or make a decision", "Click Save plan. To record a test, click Create Decision, complete Decision name, Action to take, Expected result and Review date, then click Create Decision and Open decision."),
             ], "This is a budget to test, not a guarantee. Decisionate does not change your spending."),
@@ -433,6 +439,7 @@ WORKFLOW_SCREENS = {
                                              ("dashboard-groups", "Choose the metric and group values")],
     "Read and share the shop comparison": [("dashboard-chart", "Read the weekly orders for each shop"),
                                            ("dashboard-share", "Address a read-only link without sending it yet")],
+    "Read the weekly orders target": [("dashboard-target", "Compare the latest weekly order count with its target")],
     "Assess the staffing change": [("impact", "Find the decision in Assessment setup"),
                                    ("impact-comparison", "Set up the unaffected comparison")],
     "Forecast seasonal shop orders": [("forecast-setup", "Set the forecast dataset and metric")],

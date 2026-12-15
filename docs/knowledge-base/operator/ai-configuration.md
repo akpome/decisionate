@@ -39,6 +39,17 @@ refresh, focus refresh and a manual control. Check deployment revision before
 claiming that UI change is live. An old browser snapshot and a missing backend
 setting are separate failure modes.
 
+## Read the Platform analysis charts
+
+In Platform Admin, open Usage and look under Platform analysis. The
+Recharts bars use the labeled counts without changing how usage is measured.
+Workspaces by plan counts workspaces in each plan category. Request health
+shows successful and failed requests for the selected usage period. AI credits
+by customer type shows credits for the same period, not provider token usage.
+Each chart has its own scale. Read the number beside a bar before comparing
+across charts. A zero count leaves an empty track; when there is no AI credit
+activity, the panel says so instead of drawing a comparison.
+
 ## Verify a real interpretation
 
 The adapter expects a Chat Completions-style JSON response and currently sends

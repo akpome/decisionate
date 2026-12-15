@@ -65,8 +65,10 @@ Use it to compare revenue recorded for each dollar already spent.
    and spending is counted once. For your sales records, each sale is counted
    once under one channel and every channel uses the same tracking method. With ad-platform
    figures, acknowledge that the same sale may appear in more than one report.
-5. Choose Compare results. Review revenue per dollar, spending and any missing
-   data warnings. Choose Create decision to record an action right there, or
+5. Choose Compare results. Read the amount beside each bar in the revenue per
+   dollar chart. Bar lengths compare completed results on the same scale; they
+   do not show total revenue or spending. Use the table below for those amounts
+   and any missing-data warnings. Choose Create decision to record an action right there, or
    Save comparison to keep the evidence without making a decision.
 
 For example, 300 dollars of revenue divided by 100 dollars of spending gives
@@ -101,8 +103,10 @@ it in the Analysis tool dropdown on a smaller screen) to see money left after co
    supplier, payroll and advertising costs on the other. Review each source's
    date column, record type and dimension filter.
 4. Check the confirmation list: dates and currency match, revenue has refunds,
-   discounts and tax removed, and sales and costs are counted once. Choose Compare results. Read both money left and
-   margin, along with any warnings about incomplete records.
+   discounts and tax removed, and sales and costs are counted once. Choose
+   Compare results. In Money left after selected costs, a loss extends left
+   from zero and a positive result extends right. Read the exact amounts beside
+   the bars and check the Margin and Record checks columns in the table below.
 5. Choose Create decision on the results to record a price or cost change to test.
    This saves the comparison as evidence; it does not change prices or source data.
 
@@ -151,8 +155,9 @@ choose it in the Analysis tool dropdown on a smaller screen) to check repeat pur
    gives customers 30, 60 or 90 days to make a second distinct purchase.
 3. Apply a dimension filter if you want a particular store or group. Confirm
    the selected records meet the stated requirements.
-4. Choose Show results. Review repeat-purchase rates by first-purchase month
-   and the customers marked Too early to tell.
+4. Choose Show results. The bars show repeat-purchase rates for first-purchase
+   months with enough follow-up, on a 0% to 100% scale. Read the counts and
+   customers marked Too early to tell in the table below.
 5. Choose Create decision on the results to record a follow-up action, such as
    testing a reminder before the next purchase.
 
@@ -204,8 +209,10 @@ potential sales stop progressing.
    result within the selected dates and filters. A dimension filter limits
    which records are included. Confirm the counts describe the same people
    or opportunities, counted once per step under the same follow-up window.
-4. Choose Show results. Review the overall conversion rate and the step with
-   the largest number of people who did not continue.
+4. Choose Show results. For one complete group, People or opportunities at each
+   step shows counts. With multiple groups, Reached the final step shows each
+   complete group's percentage from 0% to 100%. Check the counts in the table
+   to see where the largest number of people did not continue.
 5. Choose Create decision on the results to record an improvement to test at
    the step you identified.
 

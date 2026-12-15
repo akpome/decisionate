@@ -447,7 +447,8 @@
           "How to use Sales conversion?",
           "How do I use the Sales conversion tool?",
           "How do I use Sales conversion under Business Analysis?",
-          "How do I use Sales conversion in Business Analysis?"
+          "How do I use Sales conversion in Business Analysis?",
+          "Where do enquiries stop becoming quotes and sales?"
         ],
         "Where are potential sales being lost?": [
           "Where are potential sales being lost?",
@@ -578,6 +579,10 @@
         ]
       },
       "direct_questions": {
+        "Interpret the allocation and uncertainty": [
+          "How do I read the bars in Budget Allocation?",
+          "What are the gray and green bars in Budget Allocation?"
+        ],
         "Why does the Budget Allocation example move CAD 751.33?": [
           "Why does the Budget Allocation example move CAD 751.33?",
           "Why does the Budget Planner example move CAD 751.33?",
@@ -1286,6 +1291,12 @@
           "How do I hide the KPI gauge?",
           "Why can't I set a target for a dimension value?",
           "How do I add a KPI target on a dashboard?"
+        ],
+        "How do I read the KPI gauge?": [
+          "How do I read the KPI gauge?",
+          "Why does the dashboard KPI gauge show more than 100 percent?",
+          "Does the target gauge use the whole date range?",
+          "Did the Recharts update change how dashboard results are calculated?"
         ],
         "How do I compare groups on a dashboard?": [
           "How do I use Compare Groups?",

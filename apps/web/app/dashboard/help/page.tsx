@@ -410,6 +410,7 @@ const referenceChapters: ReferenceChapter[] = [
         title: "Set targets and inspect chart detail",
         steps: [
           "Open Edit dashboard on General Business Overview, then choose a Target metric in Select Metrics to show the gauge. To hide it, return the selector to 'Choose a metric'. The checkboxes control which metrics appear in the main chart.",
+          "Enter a positive Metric target and click Done editing. The gauge compares the latest plotted period with the target, not all periods added together. A partial last week can show a partial result. Read the percentage below the dial when it is over 100%: the needle stops at the end but the percentage does not.",
           "In Select Metrics, choose a Dimension column and values to filter all selected metrics together.",
           "Open Compare Groups, choose one metric and a dimension column, then check the values to compare. The optional Metric target is shared with Select Metrics and appears as one dashed line across the chart.",
           "Original dimensions appear first for joined data. Pick a dimension from the same source as the metric to split the underlying records. A dimension from another source can only group whole months with one known group; it cannot match individual records.",
@@ -477,7 +478,7 @@ const referenceChapters: ReferenceChapter[] = [
         steps: [
           "Choose Return on spend, historical dates and currency. Answer Where are your revenue and spending figures stored? Choose Both in the same dataset to select revenue and spending. Under Show separate results for, choose Channel for one result per channel, or All records combined for one overall result. Choose Revenue and spending in different datasets to name each comparison and select its revenue and spending sources; dimension filters can isolate the relevant rows.",
           "Choose whether the records are daily totals, monthly totals or individual transactions. Answer Where do your revenue figures come from? Use Sales records with one channel per sale when each sale belongs to only one channel and all channels use the same tracking method. Use Each ad platform's own sales figures for separate platform reports; the same sale may appear in several reports, so no overall winner is declared. Check the dates, currency, refunds, discounts, tax and spending before confirming.",
-          "Choose Compare results. Revenue per dollar is total recorded revenue divided by total spending, not profit or proof the advertising caused the sales. Review missing-data notes and the period used; this tool does not shift sales by a delay. Save comparison after preview, then Create decision when you are ready to record an action.",
+          "Choose Compare results. Read the amount beside each bar: recorded revenue per dollar spent, not total revenue, profit or proof of attribution. Check the table for the underlying amounts and record warnings. Save comparison after preview, then Create decision when you are ready to record an action.",
         ],
       },
       {
@@ -486,6 +487,7 @@ const referenceChapters: ReferenceChapter[] = [
           "Choose Profitability, the period and currency. Answer Where are your revenue and costs figures stored? Choose Both in the same dataset or Revenue and costs in different datasets, then select revenue and non-overlapping total cost columns. For one dataset, use Show separate results for to select a product, service or location column for individual results, or All records combined for one overall result.",
           "Use total costs for the quantities sold, not unit prices. Do not select both a cost total and its components. Confirm coverage and preview the comparison.",
           "Money left subtracts selected costs from revenue; margin expresses it as a share of positive revenue. Unselected costs are not included, so this is not automatically net profit. Review negative results and missing amounts before saving or creating a decision.",
+          "In Money left after selected costs, losses extend left of zero and positive results extend right. Read the exact money amounts beside the bars and compare the margins in the table below.",
         ],
       },
       {
@@ -493,7 +495,7 @@ const referenceChapters: ReferenceChapter[] = [
         steps: [
           "Choose Customer retention and a completed-purchase dataset. Select its purchase-date column, customer ID and unique purchase ID. Optionally filter by a dimension such as store. Exclude cancelled purchases and confirm coverage.",
           "Set First recorded purchases from, History through and Time to buy again: 30, 60 or 90 days. A purchase with several line items counts once when its purchase ID is the same.",
-          "Preview the repeat-purchase results by first-purchase month. Only customers with the full follow-up period count in the rate. Too early to tell does not mean a customer is lost. These are first purchases in the available records, not necessarily first-ever purchases. Save after reviewing the results.",
+          "Choose Show results. The bars show repeat-purchase percentages by first-purchase month, from 0% to 100%. Check the underlying counts in the table. Only customers with the full follow-up period count in the rate. Too early to tell does not mean a customer is lost. These are first purchases in the available records, not necessarily first-ever purchases.",
         ],
       },
       {
@@ -502,6 +504,7 @@ const referenceChapters: ReferenceChapter[] = [
           "Choose Sales conversion and one dataset. Select the dates and add two to five ordered count columns, such as Enquiries, Quotes and Sales. Under Show separate results for, choose a channel, store or other category column for individual results, or All records combined for one overall result.",
           "Confirm that the steps count the same people or opportunities once at each step and use the same follow-up period. Unrelated totals of website visits and orders are not automatically a valid sales journey.",
           "Preview the final-step rate and the largest drop-off. A later step larger than an earlier one needs correcting; it is not forced into a percentage. A drop-off points to an area to investigate, not its cause or guaranteed recoverable sales. Review the result before saving.",
+          "For one complete group, each bar shows the count at a sales step. For multiple groups, the bars show the percentage reaching the final step for each complete group. Use the counts in the table to understand a drop-off.",
         ],
       },
       {
@@ -517,7 +520,7 @@ const referenceChapters: ReferenceChapter[] = [
         steps: [
           "Open Budget Allocation in the sidebar. Choose one result, the spending options, the total budget and the planning period. Options may come from separate datasets or dimension values in one dataset.",
           "Preview budget checks whether there are at least 104 complete matching weeks and recent enough data. Weak evidence withholds an allocation instead of inventing a spending split.",
-          "A supported preview compares the recent mix with a suggested test using the same budget. Review the limits, save the plan, then Create Decision to record an action. For what past spending returned, use Return on spend instead. The planner does not change real budgets.",
+          "On Results, gray is Recent mix at this budget and green is Suggested test. Both use the total plan budget as their scale. Read the currency amounts beside the bars and the separate Allowed range before saving. Choose Create Decision to record a test. The planner does not change real budgets.",
         ],
       },
       {
