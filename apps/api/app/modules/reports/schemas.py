@@ -109,6 +109,7 @@ class ReportDefinition(AnalysisCreate):
     pair_directions: list[ReportPairDirection] | None = Field(default=None, max_length=300)
     excluded_pairs: list[ReportMetricPair] = Field(default_factory=list, max_length=300)
     relationship_roles: ReportRelationshipRoles | None = Field(default=None, exclude_if=lambda value: value is None)
+    forecast_outcome: ReportMetricKey | None = Field(default=None, exclude_if=lambda value: value is None)
     impact: ImpactStudy | None = None
 
     @model_validator(mode="after")
@@ -157,6 +158,12 @@ class ReportDefinition(AnalysisCreate):
     @model_validator(mode="after")
     def check_pair_directions(self):
         selected = {(item.dataset_id, item.metric_key) for item in self.metrics}
+        if self.forecast_outcome is not None:
+            outcome = self.forecast_outcome
+            if self.impact or (outcome.dataset_id, outcome.metric_key) not in selected:
+                raise ValueError("Choose the forecast outcome from the selected Compare metrics metrics")
+            if self.relationship_roles is not None and self.relationship_roles.outcome != outcome:
+                raise ValueError("The forecast and relationship outcome must be the same metric")
         if self.relationship_roles is not None:
             if self.scope != "multi" or self.impact or not self.include_relationships:
                 raise ValueError("Metric roles require cross-dataset correlation in Compare metrics")
@@ -211,7 +218,7 @@ class WeeklyReportSettings(ReportDefinition):
 
     @model_validator(mode="after")
     def check_metrics(self):
-        if self.relationship_roles is not None:
+        if self.relationship_roles is not None or self.forecast_outcome is not None:
             raise ValueError("Input and outcome metric roles are not available in Weekly Reports")
         self.scope = "single" if len({item.dataset_id for item in self.metrics}) == 1 and not self.impact else "multi"
         if self.scope == "single":

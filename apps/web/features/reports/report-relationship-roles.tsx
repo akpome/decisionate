@@ -18,10 +18,10 @@ export function ReportRelationshipRoles({ metrics, datasets, roles, onChange }: 
   const chosenInputs = new Set(inputs.map(metricIdentity))
   const reference = ({ dataset_id, metric_key }: ReportMetricKey) => ({ dataset_id, metric_key })
 
-  return <section aria-label={t("Correlation metrics")} className="@container mb-5 min-w-0 space-y-2 border-b border-gray-200 pb-4">
-    <h3 className="text-sm font-semibold">{t("Correlation metrics")}</h3>
+  return <section aria-label={t("Forecast and correlation metrics")} className="@container mb-5 min-w-0 space-y-2 border-b border-gray-200 pb-4">
+    <h3 className="text-sm font-semibold">{t("Forecast and correlation metrics")}</h3>
     <div className="grid min-w-0 items-start gap-3 @min-[30rem]:grid-cols-2">
-      <label className="block text-sm font-medium">{t("Outcome metric")}
+      <label className="block text-sm font-medium">{t("Outcome metric to forecast")}
         <select className="mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 text-sm font-normal text-gray-950" value={outcome ? metricIdentity(outcome) : ""}
           onChange={event => {
             const next = metrics.find(metric => metricIdentity(metric) === event.target.value)
@@ -31,7 +31,7 @@ export function ReportRelationshipRoles({ metrics, datasets, roles, onChange }: 
           {metrics.map(metric => <option key={metricIdentity(metric)} value={metricIdentity(metric)}>{label(metric)}</option>)}
         </select>
       </label>
-      {outcome && <fieldset className="min-w-0 space-y-2">
+      {outcome && availableInputs.length > 0 && <fieldset className="min-w-0 space-y-2">
         <legend className="text-sm font-medium">{t("Input / expense metrics")}</legend>
         {availableInputs.map(metric => {
           const id = metricIdentity(metric)

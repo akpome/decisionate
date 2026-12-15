@@ -75,12 +75,13 @@ test("single and combined reports never count or render hidden relationship test
   assert.ok(expressions.taskCount)
   for (const [value, expected, weekly = false] of [[{ scope: "multi", include_relationships: false }, false],
     [{ scope: "single" }, false], [{ scope: "multi", impact: { decision_id: 1 } }, false], [{ scope: "multi", metrics }, true],
+    [{ metrics, include_relationships: false }, true], [{ metrics, include_relationships: false }, false, true],
     [{ metrics: metrics.slice(0, 1) }, false, true], [{ metrics }, true, true]]) {
     const definition = editableDefinition(value)
     const showRelationshipSettings = vm.runInNewContext(expressions.showRelationshipSettings, {
       definition, single: definition.scope === "single", weekly, pairCount: 1, datasetCount: new Set(definition.metrics.map(metric => metric.dataset_id)).size,
     })
-    const relationships = vm.runInNewContext(expressions.relationships, { definition, showRelationshipSettings })
+    const relationships = vm.runInNewContext(expressions.relationships, { definition, weekly, showRelationshipSettings })
     assert.equal(relationships, expected)
     const count = vm.runInNewContext(expressions.taskCount, { relationships, definition, weekly, pairCount: 1,
       reportTestCount: () => { assert.equal(relationships, true); return 3900 } })
@@ -88,6 +89,7 @@ test("single and combined reports never count or render hidden relationship test
   }
   assert.match(source, /\{showRelationshipSettings && <section aria-label="Relationship analysis"/)
   assert.match(source, /checked=\{relationships\}[^\n]+Enable correlation analysis/)
+  assert.match(source, /\{weekly && <label[^\n]+Enable correlation analysis/)
   assert.match(source, /\{relationships && <div className="mt-3 space-y-3"/)
   assert.match(source, /\{reportRelationships && <ReportRelationshipFindings/)
 })

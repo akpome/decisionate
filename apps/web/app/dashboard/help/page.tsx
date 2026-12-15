@@ -525,11 +525,11 @@ const referenceChapters: ReferenceChapter[] = [
         steps: [
           "Open Business Analysis > Compare metrics. In Build analysis, choose Add dataset, search by name and click the dataset. Check the metrics you want, review the Date column, and optionally choose a Dimension column and Unique values.",
           "For a single source, set dates and choose Preview analysis. To compare sources, choose Add dataset again and check a metric from the second source. Remove dataset clears just that source from the draft.",
-          "Relationship analysis appears only after you assign one outcome and at least one input / expense metric under Datasets and metrics. Without both roles, Preview analysis still shows totals and trends. You can also clear Enable correlation analysis after assigning roles.",
+          "Under Datasets and metrics, choose Outcome metric to forecast. Daily grouping forecasts seven days; weekly grouping forecasts four weeks. Preview analysis to see the result's forecast chart and values. An outcome alone is enough if its history is available.",
           "Joined datasets are excluded from Compare metrics. Choose original datasets instead. Existing snapshots remain readable. If an older setup contains joined sources, Remove joined datasets removes only those sources and their dimension filters before you preview again.",
-          "With correlation disabled, Compare metrics keeps totals, trends, previous-period changes and unusual-change checks, but does not calculate correlation or test delays. Saved reports retain that choice. Older combined reports open in the merged tab with correlation off. Copying one to Weekly Reports keeps correlation off.",
+          "Leave Input / expense metrics unchecked to keep totals, trends, previous-period changes and unusual-change checks without correlation. Saved reports retain their selected roles. Weekly Reports has its own settings.",
           "Under Datasets and metrics, review each source's preselected Date column. If needed, choose its Dimension column and add Unique values from the dropdown; Search values narrows the available choices.",
-          "Select metrics from two datasets to see correlation controls. Relationship analysis is expanded, with the correlation method, Minimum historical observations, delay and metric-pair controls. Business impact is a tool within Business Analysis, alongside Compare metrics and the other analysis tools. Saved reports retain their original type; old links open the appropriate page.",
+          "Check at least one Input / expense metric from another dataset after choosing your outcome. This reveals Relationship analysis with Correlation method, Minimum historical observations and Maximum delay. With multiple inputs and sufficient evidence, the report shows Modeled input contributions and candidate tests. Percentages show predictive contribution, not which input caused sales.",
           "Set Start, End and Group results by. Business has seasonal activity is a separate preference under Business context, above Anomaly detection, and remains selectable when detection is off. Under Anomaly detection, Detect unusual changes is checked by default. Clear it to skip detection without changing metric totals or correlation. The seasonal preference affects anomaly checks when they run; it does not adjust correlations. Missing history cannot be replaced by a wider date selection.",
           "Choose Preview analysis and wait for the queued analysis to finish. Review metric movements, anomaly findings, relationship evidence, coverage, and limitations together in Analysis preview.",
           "Exploratory report interpretation is requested automatically for each new preview. If the AI provider is unavailable or AI credits are exhausted, the report shows clearly labeled deterministic baseline rules instead. Business-change answers are calculated directly and do not need an external AI response. Opening a saved snapshot does not rerun AI.",
@@ -663,7 +663,7 @@ const referenceChapters: ReferenceChapter[] = [
     ],
     notes: [
       "A relationship reports association, not proven causation.",
-      "Relationships saves a two-metric monitor. For multiple metrics across multiple datasets, use Compare metrics in Business Analysis. Enable correlation analysis can be cleared to review the same selected metrics without correlation. The retired advanced relationship explorer has been removed.",
+      "Relationships saves a two-metric monitor. For multiple metrics across datasets, use Compare metrics in Business Analysis. Leave the Input / expense metrics unchecked to review the same selected metrics without correlation.",
     ],
   },
   {

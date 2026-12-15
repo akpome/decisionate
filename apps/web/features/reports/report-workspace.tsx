@@ -54,6 +54,7 @@ const MetricTrends = dynamic(() => import("./report-metric-trends").then(module 
   loading: () => <div role="status" className="flex min-h-80 items-center justify-center gap-2 text-sm text-gray-600"><LoaderCircle size={16} className="animate-spin" />Loading charts...</div>,
 })
 const ImpactChart = dynamic(() => import("./impact-chart").then(module => module.ImpactChart), { ssr: false })
+const OutcomeForecast = dynamic(() => import("./report-outcome-forecast").then(module => module.OutcomeForecast), { ssr: false })
 const ReportDecisionComposer = dynamic(() => import("@/features/decisions/components/report-decision-composer").then(module => module.ReportDecisionComposer))
 
 async function hydrateCatalog(userId: string, workspaceId: string | undefined, current: CatalogDataset[], value: ReportDefinition, signal: AbortSignal) {
@@ -152,9 +153,9 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   const joinedSelection = definition.metrics.some(metric => joinedDatasetIds.has(metric.dataset_id))
   const roles = retainRelationshipRoles(definition.relationship_roles, definition.metrics)
   const pairCount = roles.outcome ? roles.inputs.length : 0
-  const showCorrelationMetrics = !weekly && !definition.impact && datasetCount >= 2
+  const showForecastMetrics = !weekly && !definition.impact && definition.metrics.length > 0
   const showRelationshipSettings = !definition.impact && datasetCount >= 2 && (weekly || pairCount > 0)
-  const relationships = showRelationshipSettings && definition.include_relationships !== false
+  const relationships = showRelationshipSettings && (!weekly || definition.include_relationships !== false)
   const reportRelationships = Boolean(report && !report.impact_analysis && !report.definition.impact && report.definition.scope !== "single" && report.definition.include_relationships !== false)
   const pagePath = reportPagePath(weekly, impactPage)
   const pageTitle = weekly ? "Weekly Reports" : "Business Analysis"
@@ -508,12 +509,12 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
       const settings = weekly ? weeklyPreviewDefinition(selected, weeklySettings?.history_window) : reportPreviewDefinition(selected)
       const { weekly_targets, relationship_roles, ...reportSettings } = settings
       const assigned = weekly ? undefined : retainRelationshipRoles(relationship_roles, settings.metrics)
-      const correlate = settings.scope === "multi" && settings.include_relationships !== false && !settings.impact && (weekly || Boolean(assigned?.outcome && assigned.inputs.length))
+      const correlate = settings.scope === "multi" && !settings.impact && (weekly ? settings.include_relationships !== false : Boolean(assigned?.outcome && assigned.inputs.length))
       const roleSettings = weekly || settings.impact ? {} : correlate
-        ? { relationship_roles: assigned, lag: { ...settings.lag, enabled: true, minimum: 1, direction: "a_leads_b" as const }, excluded_pairs: [] }
+        ? { include_relationships: true, relationship_roles: assigned, lag: { ...settings.lag, enabled: true, minimum: 1, direction: "a_leads_b" as const }, excluded_pairs: [] }
         : { include_relationships: false, lag: { enabled: false, minimum: 0, maximum: 0, direction: "a_leads_b" as const },
           filters: editableDefinition({}).filters, excluded_pairs: [], source_run_id: null }
-      const payload = { ...reportSettings, ...roleSettings, ...(weekly && weekly_targets ? { weekly_targets } : {}), business_question: selected.business_question.trim() || defaultReportQuestion(settings, weekly), dimension_filters: selectedReportDimensionFilters(selected), included_findings: null,
+      const payload = { ...reportSettings, ...roleSettings, ...(!settings.impact && assigned?.outcome ? { forecast_outcome: assigned.outcome } : {}), ...(weekly && weekly_targets ? { weekly_targets } : {}), business_question: selected.business_question.trim() || defaultReportQuestion(settings, weekly), dimension_filters: selectedReportDimensionFilters(selected), included_findings: null,
         pair_directions: weekly && correlate ? reportPairDirections(settings.metrics, settings.pair_directions) : [] }
       if (!weekly && payload.impact?.decision_id) {
         const context = await request<DecisionReviewContext>(`/review-decisions/${payload.impact.decision_id}`, { signal })
@@ -793,7 +794,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
           {!weekly && reportDetails}
           <div className="grid min-w-0 items-start gap-6 border-y border-gray-200 py-5 @min-[36rem]:grid-cols-[minmax(0,1fr)_clamp(17rem,33%,20rem)]">
             <ReportMetricPicker userId={userId} workspaceId={workspaceId} selectionDisabled={busy} dimensionFilters={definition.dimension_filters}
-              correlationMetrics={showCorrelationMetrics ? <ReportRelationshipRoles metrics={definition.metrics} datasets={datasets} roles={roles}
+              correlationMetrics={showForecastMetrics ? <ReportRelationshipRoles metrics={definition.metrics} datasets={datasets} roles={roles}
                 onChange={relationship_roles => edit({ relationship_roles, source_run_id: null })} /> : undefined}
               onDimensionFilterChange={(identity, filter) => edit({ dimension_filters: [
               ...(definition.dimension_filters || []).filter(item => item.dataset_id !== identity), ...(filter ? [{ dataset_id: identity, ...filter }] : []),
@@ -833,7 +834,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
                   <p className="text-xs leading-5 text-gray-600">{t("Checks each selected metric for unusually high or low results compared with its earlier history. A flag is a reason to check, not proof of a problem.")}</p>
                 </section>
                 {showRelationshipSettings && <section aria-label="Relationship analysis" className="border-y border-gray-100 py-3"><h3 className="text-sm font-medium">{t("Relationship analysis")}</h3>
-                  <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={relationships} onChange={event => edit({ include_relationships: event.target.checked, source_run_id: null, lag: { ...definition.lag, enabled: event.target.checked } })} />{t("Enable correlation analysis")}</label>
+                  {weekly && <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={relationships} onChange={event => edit({ include_relationships: event.target.checked, source_run_id: null, lag: { ...definition.lag, enabled: event.target.checked } })} />{t("Enable correlation analysis")}</label>}
                   {relationships && <div className="mt-3 space-y-3">
                   <label className="block text-xs text-gray-600">Correlation method<select className={input} value={definition.method} onChange={event => edit({ method: event.target.value as ReportDefinition["method"] })}><option value="spearman">Spearman (rank-based)</option><option value="pearson">Pearson (straight-line)</option></select></label>
                   <label className="block text-xs text-gray-600">{t("Minimum historical observations")}<input className={input} type="number" min={MINIMUM_RELATIONSHIP_OBSERVATIONS} max={MAXIMUM_RELATIONSHIP_OBSERVATIONS} required value={definition.filters.minimum_observations} onChange={event => edit({ filters: { ...definition.filters, minimum_observations: Number(event.target.value) } })} /></label>
@@ -882,6 +883,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
           setUpdatingPair(unorderedReportPairKey(pair))
           void calculate(next).finally(() => setUpdatingPair(null))
         }} />}
+        {report.outcome_forecast && <OutcomeForecast forecast={report.outcome_forecast} />}
         <details className="space-y-2 border-t border-gray-200 pt-5"><summary className="cursor-pointer text-sm font-medium">More about the evidence</summary><p className="text-xs text-gray-500">Calculated from your selected data{reportRelationships && <> / Earlier relationships: {report.history_window.start} to {report.history_window.end}</>}</p><Statements statements={report.impact_analysis?.limitations || report.limitations} /></details>
         </SupportingEvidence>
         {report.impact_analysis && <ReportDecisions report={report} businessAnalysis={!weekly} composer={composer} onOpenDraft={canEditDecisions && canSave ? openDecisionDraft : undefined} busy={busy} />}

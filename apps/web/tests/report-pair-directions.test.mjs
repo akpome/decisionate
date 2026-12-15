@@ -252,7 +252,7 @@ test("the builder keeps weekly pair controls and makes metric roles prominent in
   assert.match(relationshipSettings, /className="report-builder-scroll /)
   assert.ok(relationshipSettings.includes("Correlation method"))
   assert.ok(relationshipSettings.includes("<ReportPairDirections"))
-  assert.match(source, /<ReportMetricPicker[^]*?correlationMetrics=\{showCorrelationMetrics \? <ReportRelationshipRoles/)
+  assert.match(source, /<ReportMetricPicker[^]*?correlationMetrics=\{showForecastMetrics \? <ReportRelationshipRoles/)
   assert.doesNotMatch(relationshipSettings, /<ReportRelationshipRoles/)
   assert.match(relationshipSettings, /<section aria-label="Relationship analysis"/)
   assert.match(relationshipSettings, /<h3[^>]*>\{t\("Relationship analysis"\)\}<\/h3>/)

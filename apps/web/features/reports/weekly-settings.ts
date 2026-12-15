@@ -8,8 +8,8 @@ export type WeeklySettings = {
 }
 
 export function weeklyDefinition(value: Partial<ReportDefinition>, history?: WeeklySettings["history_window"]): ReportDefinition {
-  const { relationship_roles, ...base } = value
-  const copied = relationship_roles || value.grain && value.grain !== "weekly"
+  const { relationship_roles, forecast_outcome, ...base } = value
+  const copied = relationship_roles || forecast_outcome || value.grain && value.grain !== "weekly"
     ? { ...base, lag: undefined, pair_directions: (base.pair_directions || []).map(pair => ({ ...pair, direction: "auto" as const })) }
     : base
   return { ...editableDefinition({ ...copied, name: weeklyReportName(value.name), grain: "weekly", scope: "multi", date_range: history || value.date_range,

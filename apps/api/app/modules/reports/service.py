@@ -17,6 +17,7 @@ from .catalog import prepare_report_source, require_report_sources
 from .anomalies import anomaly_summary, detect_report_metric, historical_start
 from .decision_drafts import is_report_decision_draft
 from .relationships import compute_report_pair, direction_lookup, normalize_pair_directions, report_pairs, report_test_count
+from .outcome_forecast import HORIZONS, MAX_INPUTS, build_outcome_forecast, forecast_window
 from .schemas import MINIMUM_REPORT_OBSERVATIONS
 from .impact import evaluate_impact, impact_facts, is_impact_report
 from app.modules.decisions.duplicates import canonical_decisions
@@ -302,6 +303,19 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
             left, right, historical, relationship_definition, row, "b_leads_a" if row["lead_metric"] == right["id"] else "a_leads_b") if reliable and direction_established else {
                 "status": "unavailable", "message": "A dependable leader has not been established." if not direction_established else "The relationship did not pass the report's reliability checks."}
     findings.sort(key=lambda item: (item["eligible"], abs(item["coefficient"] or 0)), reverse=True)
+    outcome_forecast = None
+    roles = definition.get("relationship_roles") or {}
+    forecast_outcome = definition.get("forecast_outcome") or roles.get("outcome")
+    if forecast_outcome and not weekly_intelligence and not definition.get("impact"):
+        outcome_id = metric_id(forecast_outcome)
+        input_ids = [metric_id(item) for item in roles.get("inputs", [])]
+        forecast_history, forecast_series = None, {}
+        if grain in HORIZONS:
+            forecast_history = forecast_window(window["end"], grain, datetime.now(ZoneInfo(zone)).date())
+            needed = {outcome_id, *input_ids} if 2 <= len(input_ids) <= MAX_INPUTS else {outcome_id}
+            forecast_series = prepare_report_series(frames, [item for item in usable if metric_id(item) in needed],
+                                                    {**actual_definition, "date_range": forecast_history})
+        outcome_forecast = build_outcome_forecast(forecast_series, outcome_id, input_ids, metadata, actual_definition, forecast_history)
     # Older impact snapshots may still contain correlation finding selections.
     requested = definition.get("included_findings") if relationships else None
     if requested is not None:
@@ -366,6 +380,7 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
             **({"anomaly_analysis": anomalies} if anomalies is not None else {}),
             **({"weekly_anomaly_analysis": weekly_anomalies} if weekly_anomalies is not None else {}),
             "impact_analysis": impact,
+            **({"outcome_forecast": outcome_forecast} if outcome_forecast is not None else {}),
             "observations": observations, "contrasts": contrasts[:5], "recommendations": actions, "warnings": warnings,
             "limitations": impact["limitations"] if impact else ["Missing observations remain unavailable and are not zero-filled.",
                             "An unusual change is not proof of its cause. Check source quality and business context.",

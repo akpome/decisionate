@@ -64,11 +64,11 @@ findings alongside the other evidence. A significant relationship is not require
 a period comparison to be useful; nor does it establish that a change caused
 the business outcome.
 
-Multi-dataset report with Enable correlation analysis cleared includes totals, trends, earlier-period changes and
+Multi-dataset reports with no inputs assigned include totals, trends, earlier-period changes and
 unusual-change checks across multiple datasets, without Relationship findings,
 correlation coefficients or delay tests. Single dataset report uses one source
 and also omits cross-dataset relationships. Saved reports retain this choice
-and reopen in the merged tab with their correlation choice preserved.
+and reopen in the merged tab with their selected roles preserved.
 Anomaly detection is on by default. If the saved report explicitly disabled it,
 the preview states that detection is off, not that no unusual changes occurred.
 Reopening a snapshot does not run a detector that was disabled when it was created.

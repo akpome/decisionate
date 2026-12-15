@@ -53,7 +53,8 @@ test("dashboard date guidance matches the explicit one-year-to-date range", () =
 test("Business Analysis is the documented analysis entry and date and dimension filtering is explained for each workflow", () => {
   assert.match(chapter("orientation"), /cross-dataset decision-intelligence/)
   assert.match(chapter("analysis"), /choose Add dataset, search by name/)
-  assert.match(chapter("analysis"), /Enable correlation analysis/)
+  assert.match(chapter("analysis"), /Outcome metric to forecast/)
+  assert.match(chapter("analysis"), /Modeled input contributions/)
   assert.match(chapter("analysis"), /For a single source, set dates and choose Preview analysis/)
   assert.match(chapter("analysis"), /Remove dataset clears just that source/)
   assert.match(chapter("analysis"), /old Insights links redirect to Business Analysis/)
@@ -77,8 +78,8 @@ test("all business tools have focused setup guidance and current decision entry 
 
 test("report timing guidance matches the 30-observation daily default and pair-specific calendar lags", () => {
   const text = chapter("analysis")
-  assert.match(text, /Relationship analysis appears only after you assign one outcome and at least one input \/ expense metric under Datasets and metrics/)
-  assert.match(text, /Business impact is a tool within Business Analysis/)
+  assert.match(text, /Check at least one Input \/ expense metric from another dataset after choosing your outcome. This reveals Relationship analysis/)
+  assert.match(text, /Open Business Analysis in the sidebar and select the Business impact tab next to Compare metrics/)
   assert.match(text, /Assessment setup, Assessment preview and Saved assessments/)
   assert.match(text, /Edit decision pencil beside Decision to review/)
   assert.match(text, /Decision to review lists only active decisions with a recorded action and saved multi-dataset analysis evidence/)
@@ -93,7 +94,7 @@ test("report timing guidance matches the 30-observation daily default and pair-s
   assert.match(text, /Twelve monthly observations do not meet the default minimum of 30/)
   assert.match(read("../features/reports/types.ts"), /minimum_observations: Math.max\(MINIMUM_RELATIONSHIP_OBSERVATIONS/)
   assert.match(read("../features/relationships/direction-options.ts"), /Automatic \(recommended\)/)
-  assert.match(text, /Under Datasets and metrics, choose one Outcome metric and check one or more Input \/ expense metrics/)
+  assert.match(text, /Under Datasets and metrics, choose Outcome metric to forecast/)
   assert.doesNotMatch(text, /Minimum matching|Timing to test/)
   assert.match(text, /Business Analysis and Relationships share the same new-analysis defaults/)
   assert.match(chapter("relationships-alerts"), /Spearman, daily Group by, Sum aggregation, 30 Minimum historical observations and Maximum lag 12/)

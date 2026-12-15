@@ -8,7 +8,12 @@ const web = fileURLToPath(new URL("../../", import.meta.url))
 const base = "https://decisionate.test"
 const modules = {
   "next/link": "export default function Link(props) { return <a {...props} /> }",
-  "next/dynamic": "export default function dynamic() { return () => null }",
+  "next/dynamic": `import { lazy, Suspense } from "react";
+    export default function dynamic(load) {
+      if (!load.toString().includes("OutcomeForecast")) return () => null;
+      const Component = lazy(async () => ({ default: await load() }));
+      return props => <Suspense fallback={null}><Component {...props} /></Suspense>;
+    }`,
   "next/navigation": "const router = {}; export const useRouter = () => router",
   "@/features/relationships/correlation-widgets": "export const CorrelationInsights = () => null",
 }
@@ -34,7 +39,7 @@ test("New report starts a separate draft for either dataset count in the same bu
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   try {
     for (const scope of ["multi", "single"]) {
-      const page = await browser.newPage()
+      const page = await browser.newPage({ viewport: { width: scope === "single" ? 390 : 1280, height: 800 } })
       page.setDefaultTimeout(5_000)
       const errors = [], mutations = []
       page.on("pageerror", error => errors.push(error.message))
@@ -55,10 +60,18 @@ test("New report starts a separate draft for either dataset count in the same bu
         dimension_filters: [{ dataset_id: 1, column: "branch", values: ["North"] }],
       }
       function report(definition, identity) {
+        const forecast = definition.forecast_outcome ? { grain: "daily", status: "ready",
+          metric: { id: "1:value", label: "Orders", unit: "count", dataset_label: "Orders.csv" },
+          history_end: "2026-11-29", observations: 35, validation_periods: 7, recent_average: 24, forecast_average: 28,
+          history: [{ period: "2026-11-28", value: 23 }, { period: "2026-11-29", value: 25 }],
+          points: Array.from({ length: 7 }, (_, index) => ({ period: `2026-12-0${index + 1}`, value: 25 + index })),
+          regression: definition.relationship_roles ? { status: "ready", error_reduction_percent: 18.2, validation_periods: 14, observations: 80,
+            inputs: [{ metric: { id: "2:value", label: "Ad spend" }, lag: 2, share: 64, scenario: { input_reference: 100, input_change: 5, outcome_change: 2 } },
+              { metric: { id: "3:value", label: "Email sends" }, lag: 1, share: 36 }] } : undefined } : undefined
         return { definition, ...identity, name: definition.name, business_question: definition.business_question,
           status: "ready", generated_at: "2026-12-04T15:00:00Z", grain: definition.grain,
           window, previous_window: window, history_window: window, dataset_count: definition.metrics.length,
-          metrics: [], decisions: [], findings: [], included_findings: [], observations: [], contrasts: [], warnings: [], recommendations: [], limitations: [] }
+          outcome_forecast: forecast, metrics: [], decisions: [], findings: [], included_findings: [], observations: [], contrasts: [], warnings: [], recommendations: [], limitations: [] }
       }
       let submitted, documents = 0
       await page.route(`${base}/**`, route => {
@@ -66,7 +79,7 @@ test("New report starts a separate draft for either dataset count in the same bu
         if (request.method() !== "GET") mutations.push({ method: request.method(), path: url.pathname })
         if (url.pathname === path || url.pathname === "/business-analysis") {
           documents++
-          return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
+          return route.fulfill({ contentType: "text/html", body: '<!doctype html><style>.h-64 { height: 256px; }</style><main id="root"></main><script src="/fixture.js"></script>' })
         }
         if (url.pathname === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
         if (url.pathname === "/api/organizations/me") return route.fulfill({ json: null })
@@ -125,26 +138,30 @@ test("New report starts a separate draft for either dataset count in the same bu
       const result = page.getByRole("heading", { name: firstName, exact: true })
       const analysisSettings = page.getByRole("region", { name: "Analysis settings" })
       const relationshipSettings = analysisSettings.getByRole("region", { name: "Relationship analysis" })
+      const roles = page.getByRole("region", { name: "Datasets and metrics" }).getByRole("region", { name: "Forecast and correlation metrics" })
+      const outcome = roles.getByLabel("Outcome metric to forecast")
       if (scope === "single") {
         await page.getByRole("button", { name: "Remove dataset: Ad spend.csv" }).click()
         assert.equal(await correlation.count(), 0)
+        await outcome.selectOption("1:value")
+        assert.equal(await relationshipSettings.count(), 0)
       } else {
-        const roles = page.getByRole("region", { name: "Datasets and metrics" }).getByRole("region", { name: "Correlation metrics" })
         assert.equal(await analysisSettings.getByLabel("Outcome metric").count(), 0)
         assert.equal(await relationshipSettings.count(), 0)
-        await roles.getByLabel("Outcome metric").selectOption("1:value")
+        await outcome.selectOption("1:value")
         assert.equal(await relationshipSettings.count(), 0)
         await preview.click()
         await result.waitFor()
         assert.equal(submitted.include_relationships, false)
         assert.equal(submitted.lag.enabled, false)
         assert.equal(submitted.relationship_roles, undefined)
+        assert.deepEqual(submitted.forecast_outcome, { dataset_id: 1, metric_key: "value" })
         await page.getByRole("tab", { name: "Build analysis" }).click()
-        assert.equal(await roles.getByLabel("Outcome metric").inputValue(), "1:value")
+        assert.equal(await outcome.inputValue(), "1:value")
         const inputs = roles.getByRole("group", { name: "Input / expense metrics" })
         const spend = inputs.getByRole("checkbox", { name: "Ad spend (Ad spend.csv)" })
         await spend.check()
-        assert.ok(await correlation.isChecked())
+        assert.equal(await correlation.count(), 0)
         assert.ok(await relationshipSettings.getByLabel("Correlation method").isVisible())
         await spend.uncheck()
         assert.equal(await relationshipSettings.count(), 0)
@@ -160,7 +177,18 @@ test("New report starts a separate draft for either dataset count in the same bu
       assert.equal(submitted.scope, scope)
       assert.equal(submitted.include_relationships, scope === "multi")
       assert.equal(submitted.lag.enabled, scope === "multi")
+      assert.deepEqual(submitted.forecast_outcome, { dataset_id: 1, metric_key: "value" })
+      const forecast = page.getByRole("region", { name: "Orders forecast", exact: true })
+      await forecast.getByRole("heading", { name: "Orders forecast" }).waitFor()
+      const chart = forecast.getByRole("figure", { name: "Orders forecast chart" })
+      await chart.locator("path.recharts-line-curve[stroke-dasharray='6 4']").waitFor()
+      assert.ok((await chart.locator("svg.recharts-surface").boundingBox()).height > 0)
+      await forecast.getByText("Forecast values", { exact: true }).click()
+      assert.equal(await forecast.getByRole("row").count(), 8)
       if (scope === "multi") {
+        const attribution = forecast.getByRole("region", { name: "Modeled input contributions" })
+        await attribution.getByText("64.0%", { exact: true }).waitFor()
+        assert.ok(await attribution.getByText(/Candidate test: increase Ad spend by 5%/).isVisible())
         assert.deepEqual(submitted.relationship_roles, { outcome: { dataset_id: 1, metric_key: "value" }, inputs: [
           { dataset_id: 2, metric_key: "value" }, { dataset_id: 3, metric_key: "value" },
         ] })

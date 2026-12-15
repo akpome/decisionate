@@ -84,8 +84,8 @@ GUIDES = {
             ("Compare local visibility with store orders", REPORT, [
                 ("Choose the sources", "Click Add dataset and select google-business-profile.csv. Repeat for lightspeed-x-north-orders.csv."),
                 ("Choose the metrics", "Set Date column to date on both. Select directions_clicks from Business Profile and orders from Lightspeed."),
-                ("Set the roles and run it", "Under Datasets and metrics, choose orders as Outcome metric and check directions_clicks under Input / expense metrics. Under Analysis settings, use 2026-01-01 to 2026-11-29 and weekly grouping. Click Preview analysis."),
-                ("Read the relationship", "Check the matched periods, coefficient and observed delay. Clear Enable correlation analysis and preview again for just a side-by-side comparison."),
+                ("Set the roles and run it", "Under Datasets and metrics, select orders under Outcome metric to forecast and check directions_clicks under Input / expense metrics. Use 2026-01-01 to 2026-11-29 and weekly grouping. Click Preview analysis."),
+                ("Read the relationship", "Check the matched periods, coefficient and observed delay. To keep the forecast without testing a relationship, uncheck directions_clicks in Build analysis and preview again."),
             ], "Direction clicks are not recorded visits, orders or proof that the profile caused purchases."),
             ("Forecast seasonal shop orders", "Forecasts > Forecast setup", [
                 ("Choose the metric", "Under Dataset, select square-store-daily.csv. Under Metric, select Orders. Under Date column, select date."),
@@ -102,7 +102,7 @@ GUIDES = {
             ("Prepare a staffing report", REPORT, [
                 ("Add staffing and orders", "Click Add dataset for north-shop-staff-hours.csv and select staff_hours_quantity. Add north-shop-staffing-orders.csv and select orders. For both files select date under Date column."),
                 ("Use only dates before the change", "Name it Shop staffing check. In Analysis settings set Start to 2024-01-01, End to 2026-03-01 and Group results by to weekly."),
-                ("Set input and outcome", "In Datasets and metrics, choose orders as Outcome metric and check staff hours under Input / expense metrics. This reveals Relationship analysis, where you set Maximum delay (weeks) to 4. Click Preview analysis."),
+                ("Set input and outcome", "In Datasets and metrics, select orders under Outcome metric to forecast and check staff hours under Input / expense metrics. This reveals Relationship analysis, where you set Maximum delay (weeks) to 4. Click Preview analysis."),
                 ("Keep the evidence", "In Analysis preview look for the one-week observed delay and supported timing evidence. Click Save report. Keep Lake Shop out of this report; it is the comparison for the next exercise."),
             ], "This example separates what changed (staffing), what you measure (orders) and what stayed unchanged (Lake Shop)."),
             ("Create a staffing decision from the report", "Business Analysis > Compare metrics > Saved reports", [
@@ -144,12 +144,18 @@ GUIDES = {
                 ("Choose the sources", "Click Add dataset. In Search datasets, type search-console and click search-console-daily.csv. Click Add dataset again and select google-analytics-daily.csv."),
                 ("Map the metrics", "On the Search Console dataset, check clicks. On Google Analytics, check sessions. Set Date column to date for both."),
                 ("Enter the question and dates", "Under Business question, enter: Did search clicks and site visits move together?\nIn Analysis settings, set Start to 2026-01-01 and End to 2026-11-29."),
-                ("Run and read", "Select weekly under Group results by. Under Datasets and metrics, set sessions as Outcome metric and check clicks under Input / expense metrics. This reveals Relationship analysis. Click Preview analysis."),
+                ("Run and read", "Under Group results by, select weekly. Under Datasets and metrics, choose sessions under Outcome metric to forecast and check clicks under Input / expense metrics. Relationship analysis appears. Click Preview analysis."),
             ], "Search clicks and web sessions are not the same thing and cannot be used as a matched sales funnel."),
+            ("Read the outcome forecast and input evidence", REPORT, [
+                ("Find the forecast", "After previewing the search traffic exercise, scroll to sessions forecast. Observed shows recorded sessions; Forecast projects the four weeks after the report's last completed week. Open Forecast values to see the dates."),
+                ("Change the horizon", "Click Build analysis. In Analysis settings, under Group results by select daily. Click Preview analysis for a seven-day forecast instead."),
+                ("Check multiple inputs", "For a report with two or more relevant inputs, check them under Input / expense metrics, set Maximum delay in Analysis settings, and preview again. Look for Modeled input contributions below the forecast."),
+                ("Use results carefully", "Shares describe predictive value, not the share of sales an input caused. When shown, a Candidate test suggests a small change; its estimate is separate from the forecast."),
+            ], "A forecast needs consecutive outcome history. The report withholds contribution shares when the inputs do not improve predictions reliably."),
             ("Change the outcome or start a fresh report", "Business Analysis > Compare metrics", [
                 ("Open the comparison", "Under Saved reports, choose your saved report, or preview the search and web traffic exercise first."),
-                ("Test the opposite timing", "Click Build analysis. Under Datasets and metrics, set clicks as Outcome metric and check sessions under Input / expense metrics. Click Preview analysis and compare the coefficient and observed delay."),
-                ("Compare without testing timing", "Click Build analysis. In Analysis settings clear Enable correlation analysis, then click Preview analysis. Metric totals and trends remain available."),
+                ("Test the opposite timing", "Click Build analysis. Under Datasets and metrics, select clicks under Outcome metric to forecast and check sessions under Input / expense metrics. Click Preview analysis and compare the coefficient and observed delay."),
+                ("Compare without testing timing", "Click Build analysis. Under Input / expense metrics uncheck the selected inputs, then click Preview analysis. Totals, trends and the selected outcome forecast remain available."),
                 ("Start over without deleting a report", "Click New report. Confirm only if you want to discard unsaved inputs. Choose the new dataset(s) in Build analysis."),
             ], "Save a result you want to keep before starting over. New report does not delete an already saved report."),
             ("Check a relationship between two metrics", "Relationships", [
@@ -432,6 +438,7 @@ WORKFLOW_SCREENS = {
     "Forecast seasonal shop orders": [("forecast-setup", "Set the forecast dataset and metric")],
     "Review sales from one source": [("sales-report", "Review Shopify orders and net sales in one report")],
     "Compare search interest and web traffic": [("report-pair", "Select the input and outcome metrics")],
+    "Read the outcome forecast and input evidence": [("report-forecast", "Weekly outcome forecast from the sample report")],
     "Check a relationship between two metrics": [("relationships", "Select the outcome on the Relationships page")],
     "Compare recorded revenue per dollar": [("returns", "Map sales and spending columns"),
                                             ("returns-results", "Read recorded revenue for each dollar spent")],

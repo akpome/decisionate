@@ -15,6 +15,7 @@ import { readSharedLinkLocation } from "@/features/sharing/shared-link-location"
 import type { BusinessReport } from "@/features/reports/types"
 
 const MetricTrends = dynamic(() => import("@/features/reports/report-metric-trends").then(module => module.MetricTrends), { ssr: false })
+const OutcomeForecast = dynamic(() => import("@/features/reports/report-outcome-forecast").then(module => module.OutcomeForecast), { ssr: false })
 
 export default function SharedReportPage() {
   const [value, setValue] = useState<{ report: BusinessReport; brand: WorkspaceBrand } | null>(null)
@@ -46,6 +47,7 @@ export default function SharedReportPage() {
     <ReportTakeaways report={report} /><MetricTrends report={report} />
     <ReportAnomalies analysis={report.anomaly_analysis} enabled={report.definition.include_anomalies !== false} />
     <ReportRelationshipFindings report={report} />
+    {report.outcome_forecast && <OutcomeForecast forecast={report.outcome_forecast} />}
     <section className="space-y-3 border-t border-gray-200 pt-5"><h2 className="text-lg font-semibold">Metric findings</h2><ul className="list-disc space-y-2 pl-5 text-sm">{[...report.observations, ...report.contrasts].map((text, index) => <li key={index}>{text}</li>)}</ul></section>
     <details className="space-y-3 border-t border-gray-200 py-5"><summary className="cursor-pointer text-sm font-medium">More about the evidence</summary><ul className="list-disc space-y-2 pl-5 text-sm text-gray-600">{report.limitations.map((text, index) => <li key={index}>{text}</li>)}</ul></details>
   </main>

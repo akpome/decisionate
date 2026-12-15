@@ -413,11 +413,15 @@ try {
   await fill("Start", "2026-01-01")
   await fill("End", "2026-11-29")
   await select("Group results by", "weekly")
-  const roles = role("region", "Datasets and metrics").getByRole("region", { name: "Correlation metrics", exact: true })
-  await roles.getByLabel("Outcome metric").selectOption({ label: "sessions (google-analytics-daily.csv)" })
+  const roles = role("region", "Datasets and metrics").getByRole("region", { name: "Forecast and correlation metrics", exact: true })
+  await roles.getByLabel("Outcome metric to forecast").selectOption({ label: "sessions (google-analytics-daily.csv)" })
   await roles.getByRole("checkbox", { name: "clicks (search-console-daily.csv)" }).check()
   await role("region", "Relationship analysis").getByRole("combobox").first().scrollIntoViewIfNeeded()
   await shot("report-pair", roles)
+  await role("button", "Preview analysis").click({ timeout: 30_000 })
+  const outcomeChart = role("figure", "sessions forecast chart")
+  await outcomeChart.locator("path.recharts-line-curve[stroke-dasharray='6 4']").waitFor({ state: "attached", timeout: 30_000 })
+  await shot("report-forecast", outcomeChart)
   for (const [file, metricLabel, first, last, group, name] of [
     ["service-tickets.csv", "tickets quantity", "2024-01-01", "2024-01-07", "daily", "file-format-report"],
     ["shopify-daily.csv", "orders", "2026-01-01", "2026-11-29", "weekly", "sales-report"],

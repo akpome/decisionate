@@ -1318,6 +1318,7 @@
         "Which report tab should I choose?",
         "Can I report on several datasets without correlation?",
         "How do I select metrics from multiple datasets?",
+        "How do I forecast an outcome in Compare metrics?",
         "How do I choose one dataset and filter its metrics by dimension?",
         "Where is Business Impact and how do I assess an existing decision?",
         "How many metrics and lag tests are supported?",
@@ -1341,7 +1342,9 @@
         "apps/web/features/reports/report-metric-picker.tsx",
         "apps/web/features/reports/report-dataset-adder.tsx",
         "apps/web/features/reports/report-catalog-loading.ts",
+        "apps/web/features/reports/report-outcome-forecast.tsx",
         "apps/api/app/modules/reports/catalog.py",
+        "apps/api/app/modules/reports/outcome_forecast.py",
         "apps/api/tests/test_joined_report_sources.py",
         "apps/web/features/reports/types.ts",
         "apps/web/features/reports/report-pair-directions.tsx",
@@ -1463,6 +1466,12 @@
           "How to use Relationship analysis?",
           "How do I turn correlation on or off in Business Analysis?",
           "How do I compare datasets without correlation?"
+        ],
+        "How do I forecast an outcome in Compare metrics?": [
+          "How do I forecast an outcome in Compare metrics?",
+          "How do I see an outcome forecast in a Business Analysis report?",
+          "What do modeled input contributions mean in Compare metrics?",
+          "How do I forecast orders and check whether my expenses could improve them?"
         ]
       }
     },

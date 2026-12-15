@@ -5,7 +5,8 @@ import { retainRelationshipRoles } from "./pair-directions"
 export function defaultReportQuestion(definition: ReportDefinition, weekly: boolean) {
   if (weekly) return "What changed last week, and what needs attention next?"
   const { outcome, inputs } = retainRelationshipRoles(definition.relationship_roles, definition.metrics)
-  if (outcome && inputs.length && definition.include_relationships !== false) return "Which inputs tend to move before the outcome, and by how long?"
+  if (outcome && inputs.length) return "Which inputs tend to move before the outcome, and what does the forecast show?"
+  if (outcome) return "What is the outlook for the selected outcome?"
   return "What changed in the selected metrics, and what needs attention?"
 }
 
@@ -30,7 +31,7 @@ export function reportSetupIssue(definition: ReportDefinition, weekly: boolean, 
     if (start > end) return "The end date must be on or after the start date."
   }
   const { outcome, inputs } = retainRelationshipRoles(definition.relationship_roles, definition.metrics)
-  if (definition.scope !== "single" && datasets.size >= 2 && definition.include_relationships !== false && (weekly || outcome && inputs.length)) {
+  if (definition.scope !== "single" && datasets.size >= 2 && (weekly ? definition.include_relationships !== false : outcome && inputs.length)) {
     const minimum = definition.filters.minimum_observations
     if (!Number.isInteger(minimum) || minimum < MINIMUM_RELATIONSHIP_OBSERVATIONS || minimum > MAXIMUM_RELATIONSHIP_OBSERVATIONS) return `Minimum historical observations must be a whole number from ${MINIMUM_RELATIONSHIP_OBSERVATIONS} to ${MAXIMUM_RELATIONSHIP_OBSERVATIONS}.`
     const minimumLag = weekly ? definition.lag.minimum : 1

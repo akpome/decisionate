@@ -80,6 +80,18 @@ class BusinessReportEngineTests(unittest.TestCase):
         self.assertEqual({metric["dataset_id"] for metric in report["metrics"]}, {1, 2, 3, 4})
         self.assertEqual({(item["metric_a"]["dataset_id"], item["metric_b"]["dataset_id"], item["lag"], item["lead_metric"])
                           for item in report["findings"]}, {(1, 2, 2, "1:spend"), (3, 2, 3, "3:expense")})
+        forecast = report["outcome_forecast"]
+        self.assertEqual(forecast["metric"]["id"], "2:net_sales")
+        self.assertEqual([forecast["points"][i]["period"] for i in (0, -1)], ["2026-03-30", "2026-04-05"])
+        regression = forecast["regression"]
+        self.assertEqual(regression["status"], "ready")
+        self.assertGreater(regression["error_reduction_percent"], 95)
+        self.assertEqual([(item["metric"]["id"], item["lag"]) for item in regression["inputs"]], [("1:spend", 2), ("3:expense", 3)])
+        self.assertAlmostEqual(sum(item["share"] for item in regression["inputs"]), 100.)
+        for item, expected_coefficient in zip(regression["inputs"], (3, 2)):
+            self.assertAlmostEqual(item["scenario"]["outcome_change"] / item["scenario"]["input_change"], expected_coefficient)
+        from app.modules.reports.public import public_report
+        self.assertEqual(public_report(report)["outcome_forecast"], forecast)
 
     def test_metric_roles_validate_assignments_and_do_not_change_weekly_or_legacy_defaults(self):
         outcome = {"dataset_id": 2, "metric_key": "net_sales"}
@@ -92,8 +104,33 @@ class BusinessReportEngineTests(unittest.TestCase):
             definition(relationship_roles=valid, lag={"maximum": 0})
         with self.assertRaises(ValidationError):
             WeeklyReportSettings.model_validate({**definition(grain="weekly"), "relationship_roles": valid})
+        with self.assertRaises(ValidationError):
+            WeeklyReportSettings.model_validate({**definition(grain="weekly"), "forecast_outcome": outcome})
+        with self.assertRaises(ValidationError):
+            definition(relationship_roles=valid, forecast_outcome=valid["inputs"][0])
+        with self.assertRaises(ValidationError):
+            definition(forecast_outcome={"dataset_id": 99, "metric_key": "net_sales"})
         self.assertNotIn("relationship_roles", definition())
+        self.assertNotIn("outcome_forecast", build_report(self.frames, definition()))
         self.assertEqual(build_report(self.frames, definition())["findings"][0]["lag"], 0)
+
+    def test_single_metric_forecast_uses_only_completed_weeks_through_report_end(self):
+        dataset, _ = self.frames[2]
+        dates = pd.date_range("2025-01-06", "2025-07-10")
+        frame = pd.DataFrame({"date": dates, "net_sales": [4.] * len(dates), "currency": "CAD"})
+        args = definition(scope="single", metrics=definition()["metrics"][1:], include_relationships=False, include_anomalies=False,
+                          grain="weekly", forecast_outcome={"dataset_id": 2, "metric_key": "net_sales"},
+                          date_range={"start": "2025-06-30", "end": "2025-07-09"})
+        result = build_report({2: (dataset, frame)}, args)
+        forecast = result["outcome_forecast"]
+        self.assertEqual(result["findings"], [])
+        self.assertEqual(forecast["status"], "ready")
+        self.assertEqual(forecast["history_end"], "2025-06-30")
+        self.assertEqual(forecast["points"], [{"period": f"2025-07-{day}", "value": 28.} for day in ("07", "14", "21", "28")])
+        self.assertNotIn("regression", forecast)
+        frame.loc[dates > "2025-07-06", "net_sales"] = 1000
+        self.assertEqual(build_report({2: (dataset, frame)}, args)["outcome_forecast"], forecast)
+        self.assertEqual(build_report({2: (dataset, frame)}, {**args, "grain": "monthly"})["outcome_forecast"]["status"], "unavailable")
 
     def test_combined_report_keeps_metric_and_anomaly_results_without_running_correlation(self):
         from app.modules.reports.relationships import report_test_count

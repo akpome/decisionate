@@ -58,7 +58,7 @@ saved are still available under Saved reports.
 1. Open Business Analysis > Compare metrics. Use
    Add dataset to add at least two original datasets, then choose dated metrics,
    the date range and grouping. Both sources need usable data in matching periods.
-2. Under Datasets and metrics, find Correlation metrics. Choose one Outcome metric, such
+2. Under Datasets and metrics, find Forecast and correlation metrics. Under Outcome metric to forecast, choose a result such
    as Shopify orders. Under Input / expense metrics, check one or more selected measures
    from other datasets, such as Meta spend and Google Ads cost. Other selected
    metrics still appear in the report but are not tested for correlation. Once
@@ -70,16 +70,43 @@ saved are still available under Saved reports.
    To change roles, return to Build analysis and preview again. Timing is not
    proof that an input caused the outcome.
 
-To compare trends without testing relationships, clear Enable correlation
-analysis before previewing. You still get totals, charts and any enabled
-unusual-change checks. Single dataset report has no cross-dataset relationships.
+To compare trends without testing relationships, leave the inputs unchecked.
+You still get totals, charts and any enabled unusual-change checks. With an outcome
+selected, the forecast is included even with no inputs or only one dataset.
+
+## How do I forecast an outcome in Compare metrics?
+
+1. Open Business Analysis > Compare metrics. In Build analysis, add a dataset,
+   select its result under Datasets and metrics, and check the Date column.
+2. Under Forecast and correlation metrics, set Outcome metric to forecast.
+   Set Start and End in Analysis settings. Under Group results by, choose daily
+   for the next seven days or weekly for the next four weeks. The forecast starts
+   after the last complete day or Monday-Sunday week through the report end date.
+3. Select Preview analysis. Find the chart named after the outcome, such as
+   Orders forecast. The solid line is observed data. The dashed line is the
+   baseline projection without changes to your inputs. Open Forecast values to
+   see the dates and figures. A historical report forecasts from its own end date.
+4. To test potential inputs, choose at least two Input / expense metrics from
+   other datasets and set Maximum delay under Relationship analysis. Preview
+   again and read Modeled input contributions below the forecast. Percentages
+   describe relative predictive value on later dates, not the share of sales
+   caused by each input. When supported, Candidate test compares a small input
+   change with the model's estimated outcome holding the other inputs steady.
+   Treat this as a test idea, not as a budget instruction or profit estimate.
+
+The forecast uses up to three years of selected, filtered outcome history and
+needs at least 28 consecutive daily or 16 consecutive weekly measurements.
+The report does not fill missing measurements with zeros. With too little shared
+history, inputs that move too closely together, or weak later predictions,
+it withholds contribution percentages. Grouping by month or quarter still works
+for comparisons but does not include a forecast chart.
 
 ## Where did correlation settings go? Is Reports a decision review?
 
 With metrics from two or more datasets, assign an outcome and at least one input
 under Datasets and metrics. Relationship analysis then shows the correlation
-method, minimum historical observations and maximum delay. Leave the roles
-unassigned or clear Enable correlation analysis to review metrics without
+method, minimum historical observations and maximum delay. Leave the input roles
+unassigned to review metrics without
 correlation. Choose **Business
 impact** in Business Analysis to assess an existing decision; there is no Analysis type
 tab in Business Analysis. Saved reports keep their original analysis type, and
@@ -388,12 +415,10 @@ business change. Existing saved reports keep their original workflow.
    seasonal activity is under the separate Business context section, above
    Anomaly detection, and remains selectable when detection is off. It affects
    anomaly checks when they run; it does not adjust correlations or prove matching seasonality.
-6. With metrics from two or more datasets, find Correlation metrics in Datasets
-   and metrics. Choose one Outcome metric and check its Input / expense metrics
-   from other datasets. In Analysis settings, leave Enable correlation analysis
-   checked and set Maximum delay to limit how many days, weeks, months
-   or quarters later to test the outcome. Without both roles, you can preview
-   trends and totals without correlation.
+6. In Datasets and metrics, find Forecast and correlation metrics. Choose one
+   Outcome metric to forecast for daily or weekly grouping. To test relationships,
+   check Input / expense metrics from other datasets and set Maximum delay in
+   Analysis settings. Without both roles, you can preview trends and totals without correlation.
 7. Choose Preview analysis. Review the results and any missing-data warnings
    before choosing Save report. Use Create decision if you want to record
    a change and follow up on it.

@@ -544,12 +544,12 @@ def build_model_forecast(
     ]
 
 
-def build_calendar_forecast(frame, date_column, value_column, grain, seasonal):
+def build_calendar_forecast(frame, date_column, value_column, grain, seasonal, *, horizon=3):
     dates = pd.DatetimeIndex(pd.to_datetime(frame[date_column], utc=True)).tz_localize(None)
     values = frame[value_column].tolist()
     quality = evaluate_forecast_model(values, dates if grain in FREQUENCIES else None)
-    periods = build_forecast_period_labels(dates.tolist(), 3)
-    forecasts = build_model_forecast(values, quality["method"], 3)
+    periods = build_forecast_period_labels(dates.tolist(), horizon)
+    forecasts = build_model_forecast(values, quality["method"], horizon)
     details = {
         "requested": seasonal, "status": "not_requested" if not seasonal else "insufficient_history",
         "seasonalities": [], "lookback_years": LOOKBACK_YEARS,
@@ -564,10 +564,10 @@ def build_calendar_forecast(frame, date_column, value_column, grain, seasonal):
         return forecasts, periods, quality, details
 
     history = pd.Series(values, index=dates)
-    future = pd.date_range(dates.max(), periods=4, freq=FREQUENCIES[grain])[1:]
+    future = pd.date_range(dates.max(), periods=horizon + 1, freq=FREQUENCIES[grain])[1:]
     if grain == "daily" and len(history) >= 56 and len(dates.dayofweek.unique()) < 7:
-        future = pd.date_range(dates.max() + pd.Timedelta(days=1), periods=21, freq="D")
-        future = future[future.dayofweek.isin(dates.dayofweek.unique())][:3]
+        future = pd.date_range(dates.max() + pd.Timedelta(days=1), periods=7 * horizon, freq="D")
+        future = future[future.dayofweek.isin(dates.dayofweek.unique())][:horizon]
         details["warnings"].append("Daily projections follow observed weekdays; unobserved weekdays are not assumed to have zero activity.")
     periods = [str(value.date()) for value in future]
     expected_dates = pd.date_range(dates.min(), dates.max(), freq=FREQUENCIES[grain])
@@ -580,7 +580,7 @@ def build_calendar_forecast(frame, date_column, value_column, grain, seasonal):
         if seasonal:
             details["warnings"].append("Not enough history or calendar coverage to validate seasonal patterns. Annual patterns need at least two annual cycles plus validation observations. A non-seasonal forecast was used.")
         quality["reliability"] = "limited"
-        forecasts = build_model_forecast(values, quality["method"], 3, dates, future)
+        forecasts = build_model_forecast(values, quality["method"], horizon, dates, future)
         return forecasts, periods, quality, details
 
     # All candidate models see exactly the same two chronological validation folds.
@@ -615,7 +615,7 @@ def build_calendar_forecast(frame, date_column, value_column, grain, seasonal):
             details["warnings"].append("The validated calendar model could not project these periods. A non-seasonal forecast was used.")
     if not use_baseline:
         _, method, errors = best
-        forecasts = build_model_forecast(values, method, 3, dates, future)
+        forecasts = build_model_forecast(values, method, horizon, dates, future)
     score = score_forecast_predictions((calibration.to_numpy() - errors).tolist(), calibration.tolist())
     horizon = max(len(fold) for fold in folds)
     quality = {"method": method, "candidate_count": 3 + baseline["candidate_count"],
