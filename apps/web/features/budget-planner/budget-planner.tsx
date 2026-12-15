@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { ArrowLeft, Check, LoaderCircle, Plus, Play, RefreshCw, Save, Target, Trash2, X } from "lucide-react"
 import { correlationRequest } from "@/lib/api"
 import { SearchableSelect } from "@/components/searchable-select"
+import { MetricBar } from "@/components/charts/metric-bar"
 import { AnalysisUnavailableError, analysisPhaseLabel, waitForAnalysis, type AnalysisJob } from "@/features/reports/analysis-jobs"
 import { SourcePicker } from "./source-picker"
 import { ExtraSpendingResults } from "./extra-spending-results"
@@ -203,7 +204,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
       {result.allocations.map(item => <div key={item.name} className="space-y-2">
         <h3>{item.name}</h3>
         {(["current", "suggested"] as const).map(kind => <div key={kind} className="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-3">
-          <div className="h-4 bg-gray-100" aria-hidden="true"><div className={`h-4 ${kind === "current" ? "bg-gray-400" : "bg-emerald-600"}`} style={{ width: `${100 * item[kind] / result.definition.budget}%` }} /></div>
+          <MetricBar value={item[kind]} max={result.definition.budget} color={kind === "current" ? "var(--color-gray-400)" : "var(--color-emerald-600)"} height={16} />
           <span className="text-right text-sm"><span className="sr-only">{kind === "current" ? "Recent mix at this budget: " : "Suggested test: "}</span>{amount(item[kind], result.definition.currency)}</span>
         </div>)}
         <p className="text-sm">{item.suggested >= item.current ? "Increase" : "Decrease"} by {amount(Math.abs(item.suggested - item.current), result.definition.currency)} vs. the recent mix at this budget</p>

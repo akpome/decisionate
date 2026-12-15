@@ -28,6 +28,7 @@ import {
   useUser,
 } from "@clerk/nextjs"
 import { Fragment, useEffect, useRef, useState } from "react"
+import { MetricBar } from "@/components/charts/metric-bar"
 import { MarketingAdmin } from "@/features/marketing/marketing-admin"
 import { WhiteLabelSetup } from "@/features/white-label/setup"
 import { WhiteLabelAvailabilityPanel } from "@/features/white-label/availability"
@@ -2034,12 +2035,12 @@ export default function PlatformAdminPage() {
     {
       label: "Successful requests",
       value: usageActivity?.successful_events || 0,
-      color: "bg-emerald-500",
+      color: "var(--color-emerald-500)",
     },
     {
       label: "Failed requests",
       value: usageActivity?.failed_events || 0,
-      color: "bg-red-500",
+      color: "var(--color-red-500)",
     },
   ]
   const maxOperationalValue = Math.max(
@@ -2243,11 +2244,8 @@ export default function PlatformAdminPage() {
                           <span className="text-gray-600">{item.label}</span>
                           <span className="font-medium text-gray-900">{formatCount(item.value)}</span>
                         </div>
-                        <div className="mt-1 h-2 rounded-full bg-gray-100">
-                          <div
-                            className="h-2 rounded-full bg-blue-500"
-                            style={{ width: `${(item.value / maxPlanCount) * 100}%` }}
-                          />
+                        <div className="mt-1">
+                          <MetricBar value={item.value} max={maxPlanCount} color="var(--color-blue-500)" height={8} radius={4} />
                         </div>
                       </div>
                     ))}
@@ -2265,11 +2263,8 @@ export default function PlatformAdminPage() {
                           <span className="text-gray-600">{item.label}</span>
                           <span className="font-medium text-gray-900">{formatCount(item.value)}</span>
                         </div>
-                        <div className="mt-1 h-2 rounded-full bg-gray-100">
-                          <div
-                            className={`h-2 rounded-full ${item.color}`}
-                            style={{ width: `${(item.value / maxOperationalValue) * 100}%` }}
-                          />
+                        <div className="mt-1">
+                          <MetricBar value={item.value} max={maxOperationalValue} color={item.color} height={8} radius={4} />
                         </div>
                       </div>
                     ))}
@@ -2292,11 +2287,8 @@ export default function PlatformAdminPage() {
                             <span className="capitalize text-gray-600">{item.segment}</span>
                             <span className="font-medium text-gray-900">{formatCount(item.credits)}</span>
                           </div>
-                          <div className="mt-1 h-2 rounded-full bg-gray-100">
-                            <div
-                              className="h-2 rounded-full bg-amber-500"
-                              style={{ width: `${(item.credits / maxAiCredits) * 100}%` }}
-                            />
+                          <div className="mt-1">
+                            <MetricBar value={item.credits} max={maxAiCredits} color="var(--color-amber-500)" height={8} radius={4} />
                           </div>
                         </div>
                       ))}

@@ -86,6 +86,7 @@ function render(result, step = 0, canSave = true, canDecide = true) {
     "./types": helpers, "./forecast-goal": handoff, "./source-picker": { SourcePicker: () => React.createElement("div", null, "Source picker") },
     "./extra-spending-results": module("extra-spending-results.tsx", { "./types": helpers }),
     "./planner.module.css": { default: {} }, "@/lib/api": { correlationRequest: async () => ({ plans: [] }) },
+    "@/components/charts/metric-bar": { MetricBar: ({ value, max }) => React.createElement("span", { "data-budget-bar": value, "data-budget-max": max }) },
     "@/components/searchable-select": { SearchableSelect: () => null },
     "@/features/reports/analysis-jobs": { waitForAnalysis: async () => {}, analysisPhaseLabel: value => value },
   })
@@ -105,6 +106,8 @@ test("unsupported evidence withholds allocations and decision creation", () => {
 test("supported preview can save but cannot create a decision before saving", () => {
   const html = render(ready, 1)
   assert.match(html, /Estimated additional orders/)
+  assert.match(html, /data-budget-bar="5000" data-budget-max="10000"/)
+  assert.match(html, /data-budget-bar="6000" data-budget-max="10000"/)
   assert.doesNotMatch(html, /Compare allocations|Check evidence/)
   assert.match(html, /Save plan/)
   assert.match(html, /Not proof of causation/)

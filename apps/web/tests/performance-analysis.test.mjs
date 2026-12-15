@@ -237,7 +237,7 @@ test("result labels distinguish selected costs from net profit and preserve nega
   assert.match(source, /Money left after selected costs/)
   assert.match(source, /Revenue for each 1/)
   assert.match(source, /amount < 0/)
-  assert.match(source, /right: "50%"/)
+  assert.match(source, /<MetricBar value=\{value\(row\) \?\? 0\} min=\{negative \? -max : 0\} max=\{max\}/)
   assert.match(source, /row.issues.map/)
   assert.doesNotMatch(source, /correlation|coefficient|p.value/i)
 })

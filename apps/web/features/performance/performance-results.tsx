@@ -1,3 +1,4 @@
+import { MetricBar } from "@/components/charts/metric-bar"
 import { PerformanceResult } from "./types"
 
 export const money = (value: number | null, currency: string) => value == null ? "Unavailable" : new Intl.NumberFormat("en", { style: "currency", currency, maximumFractionDigits: 2 }).format(value)
@@ -20,10 +21,8 @@ export function PerformanceResults({ result }: { result: PerformanceResult }) {
       <figcaption className="text-sm font-semibold">{heading}{result.rows.length > 8 ? " / first 8 complete results" : ""}</figcaption>
       {shown.map((row, index) => <div key={`${row.name}:${index}`} className="space-y-1.5">
         <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm"><span className="min-w-0 break-words">{row.name}</span><span className="font-semibold tabular-nums">{money(value(row), currency)}</span></div>
-        <div className="relative h-3 w-full overflow-hidden rounded-sm bg-gray-100" aria-hidden="true">
-          {negative && <div className="absolute inset-y-0 left-1/2 w-px bg-gray-400" />}
-          <div className={`absolute h-full ${value(row)! < 0 ? "bg-rose-600" : returns ? "bg-blue-600" : "bg-emerald-600"}`} style={{ width: `${(negative ? 50 : 100) * Math.abs(value(row) || 0) / max}%`, ...(negative && value(row)! < 0 ? { right: "50%" } : { left: negative ? "50%" : 0 }) }} />
-        </div>
+        <MetricBar value={value(row) ?? 0} min={negative ? -max : 0} max={max} radius={2}
+          color={(value(row) ?? 0) < 0 ? "var(--color-rose-600)" : returns ? "var(--color-blue-600)" : "var(--color-emerald-600)"} />
       </div>)}
     </figure>}
     {result.rows.length > 0 && <div className="overflow-x-auto border-y border-gray-200" tabIndex={0} role="region" aria-label="All comparison amounts">

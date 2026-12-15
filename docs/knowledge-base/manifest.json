@@ -302,6 +302,7 @@
         "apps/web/features/performance/decision-outcomes.ts",
         "apps/web/features/performance/performance-setup.tsx",
         "apps/web/features/performance/performance-results.tsx",
+        "apps/web/components/charts/metric-bar.tsx",
         "apps/web/features/performance/amount-source.tsx",
         "apps/web/features/performance/types.ts",
         "apps/api/app/modules/reports/cleanup.py",
@@ -551,6 +552,7 @@
         "apps/api/app/modules/budget_planner/service.py",
         "apps/api/app/modules/budget_planner/router.py",
         "apps/web/features/budget-planner/budget-planner.tsx",
+        "apps/web/components/charts/metric-bar.tsx",
         "apps/web/features/budget-planner/types.ts",
         "apps/web/features/budget-planner/source-picker.tsx",
         "apps/api/app/modules/reports/history.py"

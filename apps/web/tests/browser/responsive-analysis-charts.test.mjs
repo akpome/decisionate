@@ -7,20 +7,25 @@ import { chromium } from "playwright-core"
 const web = fileURLToPath(new URL("../../", import.meta.url))
 const base = "https://decisionate.test"
 
-test("analysis charts mount in hidden results and resize without invalid dimension warnings", { timeout: 30_000 }, async () => {
+test("analysis charts mount in hidden results and resize without invalid dimension warnings", { timeout: 30_000 }, async t => {
   const bundle = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     stdin: { resolveDir: web, loader: "tsx", contents: `
       import { createRoot } from "react-dom/client";
       import { MetricTrends } from "./features/reports/report-metric-trends";
       import { ImpactChart } from "./features/reports/impact-chart";
+      import { MetricBar } from "./components/charts/metric-bar";
+      import { TargetGaugeDisplay } from "./features/dashboard/components/target-gauge";
       import { GrowthResults } from "./features/performance/growth-results";
+      import { PerformanceResults } from "./features/performance/performance-results";
       import { RelationshipEvidence } from "./features/relationships/relationship-detail";
 
       const point = [{ period: "2026-01-01", value: 10 }, { period: "2026-01-08", value: 15 }];
       const metric = { id: "1:orders", dataset_label: "Shop", metric_key: "orders", label: "Orders", unit: "count",
         aggregation: "sum", value: 25, previous_value: 20, change_percent: 25, observations: 2, expected_periods: 2, warnings: [], trend: point };
+      const start = point[0].period, end = point[1].period;
       createRoot(document.querySelector("#charts")).render(<>
+        <div id="lines">
         <MetricTrends report={{ metrics: [metric] }} />
         <ImpactChart analysis={{ estimate: {}, outcome: metric, summary: "Practice", grain: "weekly",
           trend: point.map(({ period, value }) => ({ period, actual: value, without_change: value - 2, after_change: true })) }} />
@@ -30,6 +35,18 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
         <RelationshipEvidence detail={{ metric_a: metric, metric_b: { ...metric, label: "Visits" }, coefficient: .6,
           window: { start: point[0].period, end: point[1].period }, lag: { periods: 0 }, warnings: [], lag_profile: [],
           evidence: point.map(({ period, value }) => ({ period, a: value, b: value * 2 })) }} onClose={() => {}} />
+        </div>
+        <div id="bars">
+          <PerformanceResults result={{ definition: { kind: "profit", currency: "CAD", date_range: { start, end } },
+            headline: "Shop profitability", limitations: [], generated_at: start,
+            rows: [{ name: "Online", money_left: 10 }, { name: "In store", money_left: -5 }].map(row => ({ ...row, issues: [], ready: true })) }} />
+          <GrowthResults result={{ definition: { kind: "retention" }, headline: "Returning customers", period: { start, end }, highlights: [], rows: [], limitations: [],
+            generated_at: start, chart: { label: "Repeat purchases", format: "percent", points: [{ name: "January", value: 20 }] } }} />
+          <div id="zero"><MetricBar value={0} max={100} color="blue" height={8} radius={4} /></div>
+        </div>
+        <div id="gauge">
+          <TargetGaugeDisplay value={125} label="Orders reached 125% of target" status={{ text: "Target met", className: "" }} />
+        </div>
       </>);
     ` },
   })
@@ -38,7 +55,7 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
     const page = await browser.newPage({ viewport: { width: 1080, height: 850 } })
     page.setDefaultTimeout(5_000)
     const errors = [], warnings = []
-    page.on("pageerror", error => errors.push(error.message))
+    page.on("pageerror", error => { errors.push(error.message); t.diagnostic(error.stack || error.message) })
     page.on("console", message => {
       if (message.text().includes("of chart should be greater than 0")) warnings.push(message.text())
     })
@@ -46,7 +63,11 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
     await page.route(`${base}/**`, route => new URL(route.request().url()).pathname === "/fixture.js"
       ? route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
       : route.fulfill({ contentType: "text/html", body: `<!doctype html>
-        <style>.h-80 { height: 320px } .h-60 { height: 240px } #charts { max-width: 900px }</style>
+        <style>.h-80 { height: 320px } .h-60 { height: 240px } #charts { max-width: 900px }
+          #gauge > div { width: min(100%, 208px) } #gauge .relative { aspect-ratio: 44 / 27 }
+          :root { --color-gray-100: #f3f4f6; --color-gray-400: #9ca3af; --color-emerald-600: #059669; --color-rose-600: #e11d48;
+            --decisionate-brand-primary: #2563eb; --decisionate-brand-accent: #0d9488; --decisionate-brand-accent-text: #115e59 }
+          .bg-gray-100 { background-color: var(--color-gray-100) }</style>
         <main id="charts" hidden></main><script src="/fixture.js"></script>` }))
     await page.goto(base)
     await page.getByText("Actual and estimated results", { exact: true }).waitFor({ state: "attached" })
@@ -54,15 +75,45 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
 
     await page.locator("#charts").evaluate(element => { element.hidden = false })
     const waitForDrawnCharts = maxWidth => page.waitForFunction(limit => {
-      const charts = Array.from(document.querySelectorAll(".recharts-wrapper > svg.recharts-surface"))
+      const charts = Array.from(document.querySelectorAll("#lines .recharts-wrapper > svg.recharts-surface"))
       return charts.length === 4 && charts.every(chart => {
         const { width, height } = chart.getBoundingClientRect()
         return width > 200 && width <= limit && height >= 240 && Boolean(chart.querySelector("path.recharts-line-curve[d]"))
       })
     }, maxWidth)
+    const waitForDrawnBars = maxWidth => page.waitForFunction(limit => {
+      const charts = [...document.querySelectorAll("#bars svg.recharts-surface")]
+      if (charts.length !== 4 || charts.some(chart => chart.getBoundingClientRect().width > limit)) return false
+      const bars = charts.slice(0, 3).map(chart => chart.querySelector(".recharts-bar-rectangle path"))
+      if (bars.some(bar => !bar)) return false
+      const [gain, loss, retention] = bars.map(bar => bar.getBBox())
+      const width = charts[0].getBoundingClientRect().width
+      const near = (left, right) => Math.abs(left - right) < 2
+      const zeroTrack = document.querySelector("#zero > div")
+      return width > 200 && near(gain.x, width / 2) && near(gain.width, width / 2) && near(loss.x, width / 4)
+        && near(loss.width, width / 4) && near(retention.width, width / 5)
+        && !charts[3].querySelector(".recharts-bar-rectangle path") && zeroTrack?.clientHeight === 8
+    }, maxWidth).catch(async error => {
+      const bars = await page.locator("#bars svg.recharts-surface").evaluateAll(charts => charts.map(chart => ({
+        width: chart.getBoundingClientRect().width,
+        bar: chart.querySelector(".recharts-bar-rectangle")?.outerHTML,
+        track: chart.querySelector(".recharts-bar-background-rectangle")?.outerHTML,
+      })))
+      t.diagnostic(JSON.stringify(bars))
+      throw error
+    })
     await waitForDrawnCharts(900)
+    await waitForDrawnBars(900)
+    const gauge = page.getByRole("img", { name: "Orders reached 125% of target" })
+    assert.equal(await gauge.locator("path.recharts-sector").count(), 7)
+    assert.ok(await gauge.getByText("125%", { exact: true }).isVisible())
+    assert.equal(await gauge.locator("g[transform^='rotate(']").getAttribute("transform"), "rotate(90 110 112)")
     await page.setViewportSize({ width: 390, height: 844 })
     await waitForDrawnCharts(390)
+    await waitForDrawnBars(390)
+    // A narrow gauge (including print) scales its single static viewBox instead of cropping the dial.
+    await page.locator("#gauge").evaluate(element => { element.style.width = "138px" })
+    assert.equal((await gauge.locator("svg").boundingBox()).width, 138)
     assert.deepEqual(errors, [])
     assert.deepEqual(warnings, [])
   } finally {

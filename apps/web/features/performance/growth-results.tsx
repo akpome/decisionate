@@ -1,6 +1,7 @@
 "use client"
 
 import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts"
+import { MetricBar } from "@/components/charts/metric-bar"
 import { money } from "./performance-results"
 import type { GrowthResult, ValueFormat } from "./types"
 
@@ -51,7 +52,7 @@ export function GrowthResults({ result }: { result: GrowthResult }) {
         <p className="text-xs text-amber-900">Minimum cash: {money(cash.reserve, currency)}</p>
       </div> : <div className="max-w-4xl space-y-4">{shown.map((point, index) => <div key={`${point.name}:${index}`} className="space-y-1.5">
         <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm"><span className="min-w-0 break-words">{point.name}</span><span className="font-semibold tabular-nums">{format(point.value, chart.format)}</span></div>
-        <div className="h-3 w-full overflow-hidden rounded-sm bg-gray-100" aria-hidden="true"><div className="h-full bg-emerald-600" style={{ width: `${100 * point.value / (chart.format === "percent" ? 100 : max)}%` }} /></div>
+        <MetricBar value={point.value} max={chart.format === "percent" ? 100 : max} color="var(--color-emerald-600)" radius={2} />
       </div>)}</div>}
     </figure>}
     {result.rows.length > 0 && <div className="min-w-0 space-y-2">

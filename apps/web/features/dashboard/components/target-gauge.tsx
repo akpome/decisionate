@@ -1,19 +1,14 @@
-const colors = [
+"use client"
+
+import { Dot, Pie, PieChart, Polygon } from "recharts"
+
+const slices = [
   "#ef4444", "#fb923c", "#f97316", "#facc15", "#84cc16",
   "var(--decisionate-brand-accent)", "var(--decisionate-brand-accent-text)",
-]
-
-function pointAt(degrees: number) {
-  const radians = degrees * Math.PI / 180
-  return `${110 + 82 * Math.cos(radians)} ${112 + 82 * Math.sin(radians)}`
-}
-
-// The seven arcs never change with the selected metric or its target.
-const arcs = colors.map((color, index) => {
-  const start = -180 + index * 180 / colors.length
-  const end = start + 180 / colors.length - 3
-  return { color, path: `M ${pointAt(end)} A 82 82 0 0 0 ${pointAt(start)}` }
-})
+].map(fill => ({ value: 1, fill }))
+const center = { cx: 110, cy: 112 }
+const margin = { top: 0, right: 0, bottom: 0, left: 0 }
+const needle = [{ x: 110, y: 112 }, { x: 104, y: 48 }, { x: 110, y: 38 }, { x: 116, y: 48 }]
 
 /** The needle stops at the edge, but the label keeps the true percentage
  * (including >100%). Each dashboard supplies its own status wording. */
@@ -24,17 +19,17 @@ export function TargetGaugeDisplay({ value, status, label }: {
 }) {
   const angle = -90 + Math.min(Math.max(value, 0), 100) * 1.8
   return (
-    <div role="img" aria-label={label} className="mx-auto w-52">
-      <div className="relative h-32 w-52">
-        <svg viewBox="0 0 220 135" className="h-full w-full">
-          {arcs.map(({ color, path }) =>
-            <path key={color} d={path} fill="none" stroke={color} strokeWidth="24" strokeLinecap="round" />
-          )}
-          <g transform={`rotate(${angle} 110 112)`} fill="var(--decisionate-brand-primary)">
-            <path d="M110 112 L104 48 Q110 30 116 48 Z" />
-            <circle cx="110" cy="112" r="10" />
+    <div role="img" aria-label={label} className="mx-auto w-52 max-w-full">
+      <div className="relative aspect-[44/27] w-full" aria-hidden="true">
+        {/* A fixed viewBox keeps the gauge proportional in dashboard print layouts too. */}
+        <PieChart width={220} height={135} style={{ width: "100%", height: "100%" }} margin={margin} accessibilityLayer={false}>
+          <Pie data={slices} dataKey="value" {...center} startAngle={180} endAngle={0} innerRadius={70} outerRadius={94}
+            paddingAngle={3} cornerRadius={8} stroke="none" isAnimationActive={false} />
+          <g transform={`rotate(${angle} ${center.cx} ${center.cy})`} fill="var(--decisionate-brand-primary)">
+            <Polygon points={needle} />
+            <Dot {...center} r={10} />
           </g>
-        </svg>
+        </PieChart>
       </div>
       <div className="-mt-2 text-center">
         <p className="text-3xl font-bold text-gray-900">{value}%</p>
