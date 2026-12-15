@@ -112,10 +112,11 @@ Use the finding to decide what to investigate or test, not as proof of causation
 ## Can I compare three or more datasets without joining them?
 
 Yes. Select the dated metrics without joining the datasets. Choose one Outcome
-metric and check its Input / expense metrics from other datasets. For example, compare
+metric to forecast, then select metrics from other datasets in the Input / expense metrics dropdown. For example, compare
 Meta spend and Google Ads cost separately against later Shopify orders. This
-produces two comparisons, not a test of the two spending metrics against each
-other or a model that separates each input's contribution.
+produces two pairwise correlations, not a test of the two spending metrics against each
+other. The separate Modeled input contributions section reports each input's predictive
+contribution only when there is enough evidence. It does not attribute sales.
 
 For each pair, the report groups each metric by the selected time period,
 matches the resulting periods, and computes the selected correlation method

@@ -7,7 +7,8 @@ export type SearchableOption = { value: string; label: string; searchText?: stri
 
 export function SearchableSelect({ id: suppliedId, label, options, value, selectedLabel, placeholder, onChange, onSearchChange,
   disabled = false, loading = false, loadingLabel = "Loading...", emptyLabel = "No matching options.", hideLabel = false, footer }: {
-  id?: string; label: string; options: SearchableOption[]; value: string | null; selectedLabel?: string; placeholder: string
+  // In multi-select mode, onChange receives the individual value to toggle.
+  id?: string; label: string; options: SearchableOption[]; value: string | null | string[]; selectedLabel?: string; placeholder: string
   onChange: (value: string) => void; onSearchChange?: (search: string) => void
   disabled?: boolean; loading?: boolean; loadingLabel?: string; emptyLabel?: string; hideLabel?: boolean; footer?: ReactNode
 }) {
@@ -22,7 +23,8 @@ export function SearchableSelect({ id: suppliedId, label, options, value, select
   const expanded = open && !disabled
   const activeIndex = expanded ? filtered.findIndex(option => option.value === activeValue && !option.disabled) : -1
   const active = filtered[activeIndex]
-  const display = options.find(option => option.value === value)?.label ?? selectedLabel ?? ""
+  const selectedValues = Array.isArray(value) ? value : null
+  const display = selectedValues ? "" : (options.find(option => option.value === value)?.label ?? selectedLabel ?? "")
 
   useEffect(() => {
     if (activeIndex >= 0) document.getElementById(`${id}-option-${activeIndex}`)?.scrollIntoView({ block: "nearest" })
@@ -36,6 +38,7 @@ export function SearchableSelect({ id: suppliedId, label, options, value, select
   function choose(option: SearchableOption) {
     if (disabled || input.current?.matches(":disabled") || option.disabled) return
     input.current?.focus()
+    if (selectedValues) { onChange(option.value); return }
     close()
     if (option.value !== value) onChange(option.value)
   }
@@ -70,13 +73,13 @@ export function SearchableSelect({ id: suppliedId, label, options, value, select
       </button>
     </div>
     {expanded && <div className="absolute left-0 right-0 z-30 mt-1 overflow-hidden rounded-md border border-gray-300 bg-white shadow-lg">
-      <ul id={`${id}-choices`} role="listbox" aria-label={label} aria-busy={loading} className="max-h-60 overflow-y-auto overscroll-contain py-1">
+      <ul id={`${id}-choices`} role="listbox" aria-label={label} aria-busy={loading} aria-multiselectable={selectedValues ? true : undefined} className="max-h-60 overflow-y-auto overscroll-contain py-1">
         {filtered.map((option, index) => <li key={option.value} id={`${id}-option-${index}`} role="option" tabIndex={-1}
-          aria-selected={option.value === (active?.value ?? value)} aria-disabled={option.disabled || undefined}
+          aria-selected={selectedValues ? selectedValues.includes(option.value) : option.value === (active?.value ?? value)} aria-disabled={option.disabled || undefined}
           className={`flex min-h-10 items-center gap-2 px-3 py-2 text-sm ${option.disabled ? "text-gray-400" : `cursor-pointer text-gray-950 ${option.value === activeValue ? "bg-blue-50" : "hover:bg-gray-50"}`}`}
           onMouseDown={event => event.preventDefault()} onPointerMove={() => { if (!option.disabled) setActiveValue(option.value) }} onClick={() => choose(option)}>
           <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">{option.label}</span>
-          {option.value === value && <Check size={16} aria-hidden="true" className="shrink-0 text-blue-700" />}
+          {(selectedValues ? selectedValues.includes(option.value) : option.value === value) && <Check size={16} aria-hidden="true" className="shrink-0 text-blue-700" />}
         </li>)}
       </ul>
       {(loading || filtered.length === 0) && <p role="status" className="px-3 py-2 text-xs text-gray-600">{loading ? loadingLabel : emptyLabel}</p>}

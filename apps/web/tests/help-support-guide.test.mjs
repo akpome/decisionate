@@ -78,7 +78,7 @@ test("all business tools have focused setup guidance and current decision entry 
 
 test("report timing guidance matches the 30-observation daily default and pair-specific calendar lags", () => {
   const text = chapter("analysis")
-  assert.match(text, /Check at least one Input \/ expense metric from another dataset after choosing your outcome. This reveals Relationship analysis/)
+  assert.match(text, /select at least one metric from another dataset in the Input \/ expense metrics dropdown/)
   assert.match(text, /Open Business Analysis in the sidebar and select the Business impact tab next to Compare metrics/)
   assert.match(text, /Assessment setup, Assessment preview and Saved assessments/)
   assert.match(text, /Edit decision pencil beside Decision to review/)

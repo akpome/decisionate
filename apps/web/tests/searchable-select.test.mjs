@@ -89,6 +89,24 @@ test("mouse selection commits one approved value, closes the list and resets rem
   assert.equal(h.input().props.value, "Orders / Shopify")
 })
 
+test("multi-select keeps the list open, separates focus from selection and toggles selected options", () => {
+  const h = harness({ value: ["1"] })
+  h.focus(); h.key("ArrowUp")
+  assert.equal(h.input().props["aria-activedescendant"], "searchable-option-1")
+  assert.match(h.html(), /aria-multiselectable="true"/)
+  assert.deepEqual(h.options().map(item => item.props["aria-selected"]), [true, false, false])
+  h.key("Enter")
+  h.props.value = ["1", "2"]; h.render()
+  assert.equal(h.input().props["aria-expanded"], true)
+  assert.deepEqual(h.options().map(item => item.props["aria-selected"]), [true, true, false])
+  h.type("Meta")
+  h.options()[0].props.onClick(); h.render()
+  assert.deepEqual(h.changes, ["2", "1"])
+  assert.equal(h.input().props.value, "Meta")
+  h.key("Escape")
+  assert.equal(h.input().props["aria-expanded"], false)
+})
+
 test("Escape and outside blur discard only the search, preserving the saved value and label", () => {
   const h = harness()
   h.focus(); h.type("not a dataset"); h.key("Escape")

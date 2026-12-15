@@ -59,8 +59,9 @@ saved are still available under Saved reports.
    Add dataset to add at least two original datasets, then choose dated metrics,
    the date range and grouping. Both sources need usable data in matching periods.
 2. Under Datasets and metrics, find Forecast and correlation metrics. Under Outcome metric to forecast, choose a result such
-   as Shopify orders. Under Input / expense metrics, check one or more selected measures
-   from other datasets, such as Meta spend and Google Ads cost. Other selected
+   as Shopify orders. Open the Input / expense metrics dropdown, search or browse,
+   and select one or more measures from other datasets, such as Meta spend and
+   Google Ads cost. Click a selected option again or use its X button to remove it. Other selected
    metrics still appear in the report but are not tested for correlation. Once
    both roles are assigned, Relationship analysis appears in Analysis settings.
 3. Set Maximum delay under Delay to check, then choose Preview analysis. Each
@@ -70,7 +71,7 @@ saved are still available under Saved reports.
    To change roles, return to Build analysis and preview again. Timing is not
    proof that an input caused the outcome.
 
-To compare trends without testing relationships, leave the inputs unchecked.
+To compare trends without testing relationships, leave Input / expense metrics empty.
 You still get totals, charts and any enabled unusual-change checks. With an outcome
 selected, the forecast is included even with no inputs or only one dataset.
 
@@ -417,7 +418,7 @@ business change. Existing saved reports keep their original workflow.
    anomaly checks when they run; it does not adjust correlations or prove matching seasonality.
 6. In Datasets and metrics, find Forecast and correlation metrics. Choose one
    Outcome metric to forecast for daily or weekly grouping. To test relationships,
-   check Input / expense metrics from other datasets and set Maximum delay in
+   use the Input / expense metrics dropdown to select measures from other datasets and set Maximum delay in
    Analysis settings. Without both roles, you can preview trends and totals without correlation.
 7. Choose Preview analysis. Review the results and any missing-data warnings
    before choosing Save report. Use Create decision if you want to record
