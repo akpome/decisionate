@@ -30,8 +30,17 @@ test("budget setup follows the reporting calendar instead of the browser date", 
 })
 const selection = { dataset_id: 1, metric_key: "revenue", date_column: "date", data_grain: "daily" }
 function completeDefinition() {
-  return { ...helpers.newBudgetDefinition(), budget: 1000, start_date: "2026-11-16", outcome: { ...selection }, options: [2, 3].map(id => ({ ...selection, dataset_id: id, metric_key: "spend", name: `Channel ${id}` })) }
+  return { ...helpers.newBudgetDefinition(), budget: 1000, start_date: "2026-11-16", outcome: { ...selection }, options: [2, 3].map(id => ({ ...selection, dataset_id: id, metric_key: "spend", name: `Channel ${id}` })), comparable_spend_confirmed: true, business_context_confirmed: true }
 }
+test("fixed-budget and extra-spending previews both require the two confirmations", () => {
+  for (const mode of ["fixed_split", "extra_spending"]) {
+    const complete = { ...completeDefinition(), mode, outcome_goal: 120 }
+    assert.match(helpers.budgetSetupIssue({ ...complete, comparable_spend_confirmed: false, business_context_confirmed: false }), /both confirmations/)
+    assert.match(helpers.budgetSetupIssue({ ...complete, comparable_spend_confirmed: false }), /do not overlap/)
+    assert.match(helpers.budgetSetupIssue({ ...complete, business_context_confirmed: false }), /other business influences/)
+    assert.equal(helpers.budgetSetupIssue(complete), "")
+  }
+})
 test("incomplete metrics and dimension values explain what is needed before preview", () => {
   const definition = completeDefinition()
   assert.equal(helpers.budgetSetupIssue(definition), "")

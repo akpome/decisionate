@@ -1,13 +1,10 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-12",
-  "base_git_revision": "c6073e0bb8332f9d291339ad53a46b6e23d6244d",
+  "base_git_revision": "ee140b7c0ea00e2057ffaf068cfd0f4762be6bbf",
   "referenced_sources_modified_in_worktree": [
-    "apps/api/app/modules/budget_planner/router.py",
-    "apps/api/app/modules/budget_planner/service.py",
     "apps/web/features/budget-planner/budget-planner.tsx",
-    "apps/web/features/budget-planner/types.ts",
-    "apps/web/lib/api.ts"
+    "apps/web/features/budget-planner/types.ts"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -173,10 +170,10 @@
     "apps/web/features/auth/lib/auth-redirects.ts": "8ddfab46f1afc7790b86ef8e1810dc8adce5e84517b9a59b998c0ca1361f3305",
     "apps/web/features/auth/lib/auth-workspaces.ts": "1e8be9b750ed7abadce02f4d854f305c84d39b3b0c41f6ec0dac7c25da6e3421",
     "apps/web/features/auth/lib/signup-consent.ts": "06b4e23a2e1c1b16cb132585e84cf4a073eaf07bd79227e578235fd02363e1d5",
-    "apps/web/features/budget-planner/budget-planner.tsx": "7831f61b13ffe6a810d3d191ed94181415f30b9b0a5d1b6b03cef3181d9a5f97",
+    "apps/web/features/budget-planner/budget-planner.tsx": "423966d0ee3a17184734a20b743e000a28229397dccc1387484654d46a8096b3",
     "apps/web/features/budget-planner/forecast-goal.ts": "d354a089084e096350edcf9f506c2491a680fbb6d667936953d32cb579a96a14",
     "apps/web/features/budget-planner/source-picker.tsx": "8a664680262e87f22bbf9fa9d3b8e1b1a1fe200df0cb0beded2b204d120cd9ed",
-    "apps/web/features/budget-planner/types.ts": "2b365852371514a0103f31a62f81eeb316b475481d52ba5574f3961dc85138e0",
+    "apps/web/features/budget-planner/types.ts": "f49f51f462662e152d0324bb41bf860cb6820dd87ba079f7a0cd39f3a683fc55",
     "apps/web/features/dashboard/components/compare-groups.tsx": "9a7827db8c2b545eaffe289fbcbc12ae8e27fd27f0929b54f7b688df906efbb7",
     "apps/web/features/dashboard/components/dashboard-date-inputs.tsx": "4753647b3f53e3b0d0177b23e117830254a606f09afb1fa9f2ef7623b8dff350",
     "apps/web/features/dashboard/components/dataset-selector.tsx": "a97f7c821526304760e3cff731ab56c05c586cc40f2551f3294765b565e7e90b",
@@ -296,7 +293,7 @@
     "customer/owner-questions.md": "85f03e5a90382f1ff61a0a0192d56d7919183b2251573c98a817b691aa97f0e2",
     "customer/hosted-portals.md": "e0e4cac1282c53e3bd1105be017da6233f44b587660340f0279dfca5ad1e14d8",
     "customer/performance-analysis.md": "dfe3ff97dbb4e0a7840ebe1aeaa21f48cd3a94efca6078ea81791640a0daf115",
-    "customer/budget-planner.md": "ccbaa1be3f4e67dc9398708d5b2c064762d4934e753af99d0de73c603d518a97",
+    "customer/budget-planner.md": "8b67606ac368ab1d41811815aa0b86ad2a3d3bf3d245e3a9ff903233927b3b59",
     "customer/product-overview.md": "220d0d794813b0271297ebd8f610861c6e16c5adf0127acc7730152e55ca4e05",
     "customer/getting-started.md": "6c3fdc082a9d4c7c5e4504689632a584c2dfa7559afb20031c16a731180c3d77",
     "customer/workspaces-access.md": "e7ba7679d5c87acc4d9b5768c121f059f0b402ce6f6aaf0ebbd8d1429fc0576f",

@@ -64,6 +64,9 @@ export function budgetSetupIssue(definition: BudgetDefinition, window?: BudgetDa
     if (issue) return issue
     if ([definition.outcome, ...definition.options].some(item => item.dataset_id === control.dataset_id && item.metric_key === control.metric_key)) return "Choose a business influence different from your spending and result metrics."
   }
+  if (!definition.comparable_spend_confirmed && !definition.business_context_confirmed) return "Check both confirmations before previewing."
+  if (!definition.comparable_spend_confirmed) return "Confirm that the spending options do not overlap."
+  if (!definition.business_context_confirmed) return "Confirm that you have considered other business influences."
   return ""
 }
 export function amount(value: number, currency?: string | null) {

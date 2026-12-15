@@ -202,7 +202,7 @@ test("Forecast interventions and decisions stay on the page; Budget Allocation p
     await page.getByRole("combobox", { name: "Outcome dataset" }).click()
     await page.getByRole("option", { name: "Shop sales" }).click()
     await page.getByLabel("Result metric").selectOption("revenue")
-    const confirmation = page.getByRole("checkbox", { name: /spending options do not overlap/ })
+    const confirmation = page.getByRole("checkbox", { name: "These spending options do not overlap.", exact: true })
     await confirmation.check()
 
     holdAccess()
@@ -226,7 +226,17 @@ test("Forecast interventions and decisions stay on the page; Budget Allocation p
     }
     await page.getByLabel("Spending metric").nth(0).selectOption("spend")
     await page.getByLabel("Spending metric").nth(1).selectOption("other_spend")
+    const preview = page.getByRole("button", { name: "Preview budget" })
+    const influences = page.getByRole("checkbox", { name: /considered other influences/ })
     const previousJobs = budgetJobs
+    assert.ok(await preview.isDisabled())
+    await confirmation.uncheck()
+    assert.ok(await preview.isDisabled())
+    await influences.check()
+    assert.ok(await preview.isDisabled())
+    await confirmation.check()
+    assert.ok(await preview.isEnabled())
+    assert.equal(budgetJobs, previousJobs)
     dateWindow = { ...dateWindow, first_monday: "2026-12-28", last_monday: "2027-01-18" }
     await page.getByRole("button", { name: "Preview budget" }).click()
     await page.getByText("Choose a Monday from 2026-12-28 through 2027-01-18 (UTC).").waitFor()

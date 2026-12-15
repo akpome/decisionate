@@ -167,7 +167,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
           <button type="button" disabled={definition.controls.length >= 3} onClick={() => change({ ...definition, controls: [...definition.controls, blankSelection()] })}><Plus size={16} />Add business influence</button>
         </section>
         <div className="space-y-3 border-t pt-5">
-          <label className={styles.check}><input type="checkbox" checked={definition.comparable_spend_confirmed} onChange={event => change({ ...definition, comparable_spend_confirmed: event.target.checked })} />These spending options do not overlap and all amounts use {definition.currency}.</label>
+          <label className={styles.check}><input type="checkbox" checked={definition.comparable_spend_confirmed} onChange={event => change({ ...definition, comparable_spend_confirmed: event.target.checked })} />These spending options do not overlap.</label>
           <label className={styles.check}><input type="checkbox" checked={definition.business_context_confirmed} onChange={event => change({ ...definition, business_context_confirmed: event.target.checked })} />I have considered other influences, such as promotions and availability. Any added context is not itself a result of this spending.</label>
         </div>
       </fieldset>
