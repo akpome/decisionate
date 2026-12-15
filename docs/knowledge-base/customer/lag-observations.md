@@ -7,10 +7,11 @@ quarterly grouping. It is not automatically a two-day conversion delay.
 
 ## Choose the outcome and inputs
 
-Enable correlation analysis is checked by default when you select metrics from two or more datasets in Compare metrics.
-Click Correlation metrics in Analysis settings. Choose one Outcome metric and
-check one or more Input / expense metrics from other datasets. Unchecked measures can
-remain in the report for totals, trends and unusual-change checks.
+After selecting metrics from two or more datasets in Compare metrics, find
+Correlation metrics under Datasets and metrics. Choose one Outcome metric and
+check one or more Input / expense metrics from other datasets. This reveals
+Relationship analysis in Analysis settings. Without both roles, Preview analysis
+still reports totals, trends and any enabled unusual-change checks.
 
 Under Delay to check, select a maximum from 1 to 12 calendar periods. An input
 is tested against the outcome from one period later up to that maximum. The

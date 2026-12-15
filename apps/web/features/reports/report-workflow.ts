@@ -4,10 +4,9 @@ import { retainRelationshipRoles } from "./pair-directions"
 
 export function defaultReportQuestion(definition: ReportDefinition, weekly: boolean) {
   if (weekly) return "What changed last week, and what needs attention next?"
-  if (definition.relationship_roles?.outcome && definition.include_relationships !== false) return "Which inputs tend to move before the outcome, and by how long?"
-  return definition.scope !== "single" && definition.include_relationships !== false
-    ? "How do the selected metrics move together, and what is worth investigating?"
-    : "What changed in the selected metrics, and what needs attention?"
+  const { outcome, inputs } = retainRelationshipRoles(definition.relationship_roles, definition.metrics)
+  if (outcome && inputs.length && definition.include_relationships !== false) return "Which inputs tend to move before the outcome, and by how long?"
+  return "What changed in the selected metrics, and what needs attention?"
 }
 
 export function reportMetadataIssue(definition: ReportDefinition) {
@@ -30,16 +29,12 @@ export function reportSetupIssue(definition: ReportDefinition, weekly: boolean, 
     if (!validDate(start) || !validDate(end)) return "Choose valid start and end dates."
     if (start > end) return "The end date must be on or after the start date."
   }
-  if (definition.scope !== "single" && datasets.size >= 2 && definition.include_relationships !== false) {
+  const { outcome, inputs } = retainRelationshipRoles(definition.relationship_roles, definition.metrics)
+  if (definition.scope !== "single" && datasets.size >= 2 && definition.include_relationships !== false && (weekly || outcome && inputs.length)) {
     const minimum = definition.filters.minimum_observations
     if (!Number.isInteger(minimum) || minimum < MINIMUM_RELATIONSHIP_OBSERVATIONS || minimum > MAXIMUM_RELATIONSHIP_OBSERVATIONS) return `Minimum historical observations must be a whole number from ${MINIMUM_RELATIONSHIP_OBSERVATIONS} to ${MAXIMUM_RELATIONSHIP_OBSERVATIONS}.`
     const minimumLag = weekly ? definition.lag.minimum : 1
     if (!Number.isInteger(definition.lag.maximum) || definition.lag.maximum < minimumLag || definition.lag.maximum > RELATIONSHIP_DEFAULTS.maximumLag) return `Maximum delay must be a whole number from ${minimumLag} to ${RELATIONSHIP_DEFAULTS.maximumLag}.`
-    if (!weekly) {
-      const { outcome, inputs } = retainRelationshipRoles(definition.relationship_roles, definition.metrics)
-      if (!outcome) return "Choose an outcome metric for correlation."
-      if (!inputs.length) return "Choose at least one input / expense metric from another dataset."
-    }
     if (taskCount > 1000) return "Remove some relationship pairs or reduce the maximum delay to stay within 1,000 checks."
   }
   return reportMetadataIssue(definition)

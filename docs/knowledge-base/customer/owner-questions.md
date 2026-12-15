@@ -10,7 +10,7 @@ For the illustrated workbook, open Help & Support > Step-by-step product guides 
 2. Open Business Analysis > Compare metrics > Build analysis. Start a New report if needed. Name it North Shop traffic and enter the question above under Business question.
 3. Click Add dataset, search for north-shop-door-counts.csv and select it. Under Date column choose date. Check store_visits.
 4. Click Add dataset again. Select lightspeed-x-north-orders.csv, choose date and check orders. Leave both files unfiltered.
-5. Set Start to 2026-11-23 and End to 2026-11-29. Group results by weekly. Clear Enable correlation analysis. Click Preview analysis and read the two metric cards and their previous-week values.
+5. Set Start to 2026-11-23 and End to 2026-11-29. Group results by weekly. Leave the correlation roles unassigned. Click Preview analysis and read the two metric cards and their previous-week values.
 
 Sample answer: Visits rose from 1,000 to 1,200 (+20%). Orders slipped from 447 to 442 (five fewer). More people came through the door, but the till did not record more orders.
 

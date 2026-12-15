@@ -37,8 +37,8 @@ result too. Positive lags include their time unit and metric order. A valid
 same-period result shows 0 (same period); a missing coefficient is not displayed
 as zero, and insufficient evidence does not imply zero lag.
 
-In Compare metrics, change the Outcome metric or Input / expense metrics under Build
-analysis, then choose Preview analysis to calculate new evidence. In
+In Compare metrics, change the Outcome metric or Input / expense metrics under
+Datasets and metrics, then choose Preview analysis to calculate new evidence. In
 Relationships, choosing Use as outcome on the other dataset recalculates an
 open preview. The previous evidence stays visible until the update succeeds.
 Neither action overwrites a saved report or relationship.

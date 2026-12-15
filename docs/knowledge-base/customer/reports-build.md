@@ -20,8 +20,9 @@ To compare more sources, repeat Add dataset and select their metrics.
 
 Set the report dates and grouping, then preview before saving. With metrics
 from only one dataset, correlation is hidden and no relationship tests run.
-With metrics from at least two datasets, Enable correlation analysis is checked
-by default. Clear it to compare totals and trends without testing relationships.
+With metrics from at least two datasets, choose an outcome and input under
+Datasets and metrics to reveal the correlation settings. Preview without
+assigning both roles to get totals and trends only.
 Remove dataset clears that source's choices without deleting the dataset. Anomaly detection has Detect unusual changes
 checked by default; clear it to skip the detection calculations.
 The seasonal-business choice is under a separate Business context section and
@@ -57,11 +58,11 @@ saved are still available under Saved reports.
 1. Open Business Analysis > Compare metrics. Use
    Add dataset to add at least two original datasets, then choose dated metrics,
    the date range and grouping. Both sources need usable data in matching periods.
-2. In Relationship analysis, leave Enable correlation analysis checked. Click
-   Correlation metrics beside Analysis settings. Choose one Outcome metric, such
+2. Under Datasets and metrics, find Correlation metrics. Choose one Outcome metric, such
    as Shopify orders. Under Input / expense metrics, check one or more selected measures
    from other datasets, such as Meta spend and Google Ads cost. Other selected
-   metrics still appear in the report but are not tested for correlation.
+   metrics still appear in the report but are not tested for correlation. Once
+   both roles are assigned, Relationship analysis appears in Analysis settings.
 3. Set Maximum delay under Delay to check, then choose Preview analysis. Each
    input is tested separately against the outcome one or more calendar periods
    later. Compare the correlation, observed delay and matched observations.
@@ -75,10 +76,11 @@ unusual-change checks. Single dataset report has no cross-dataset relationships.
 
 ## Where did correlation settings go? Is Reports a decision review?
 
-When you select metrics from two or more datasets, Enable correlation analysis appears, checked by default. The correlation
-method, minimum matching periods, timing and metric-pair settings
-are available under the expanded Relationship analysis section. Clear the checkbox
-to review metrics without correlation. Choose **Business
+With metrics from two or more datasets, assign an outcome and at least one input
+under Datasets and metrics. Relationship analysis then shows the correlation
+method, minimum historical observations and maximum delay. Leave the roles
+unassigned or clear Enable correlation analysis to review metrics without
+correlation. Choose **Business
 impact** in Business Analysis to assess an existing decision; there is no Analysis type
 tab in Business Analysis. Saved reports keep their original analysis type, and
 old decision, assessment and running-job links open the appropriate page. Neither workflow replaces
@@ -117,8 +119,8 @@ trends and any unusual changes, then choose Save report to keep the result.
    week: 200 extra visits divided by 1,000 is a 20% increase.
 4. Click **Build analysis**, then **Add dataset** again. Select the Lightspeed
    file, set **Date column** to `date` and check `orders`. Keep `store_visits`
-   selected. With metrics from both files, **Enable correlation analysis** is
-   available. Clear it: this question needs totals, not a relationship test.
+   selected. Leave the correlation roles unassigned: this question needs totals,
+   not a relationship test.
 5. Click **Preview analysis**. For the same seven days, the sample shows
    **1,200 visits and 442 orders**. Click **Save report** to keep it. Door
    counts include repeat entries; these files don't link people to orders.
@@ -386,11 +388,12 @@ business change. Existing saved reports keep their original workflow.
    seasonal activity is under the separate Business context section, above
    Anomaly detection, and remains selectable when detection is off. It affects
    anomaly checks when they run; it does not adjust correlations or prove matching seasonality.
-6. With metrics from two or more datasets, open Correlation metrics, choose one
-   Outcome metric and check its Input / expense metrics from other datasets. Under Delay
-   to check, Maximum delay limits how many days, weeks, months or quarters
-   later to test the outcome. Clear Enable correlation analysis to review trends
-   without these tests. Single-dataset reports omit correlation controls.
+6. With metrics from two or more datasets, find Correlation metrics in Datasets
+   and metrics. Choose one Outcome metric and check its Input / expense metrics
+   from other datasets. In Analysis settings, leave Enable correlation analysis
+   checked and set Maximum delay to limit how many days, weeks, months
+   or quarters later to test the outcome. Without both roles, you can preview
+   trends and totals without correlation.
 7. Choose Preview analysis. Review the results and any missing-data warnings
    before choosing Save report. Use Create decision if you want to record
    a change and follow up on it.

@@ -6,14 +6,14 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "pdf": "decisionate-start-here-r19.pdf",
+      "pdf": "decisionate-start-here-r20.pdf",
       "pageCount": 108
     },
     {
       "id": "storefront",
       "title": "Physical shops",
       "summary": "Dashboards, local visibility, unusual changes, forecasts and the impact of a staffing change.",
-      "pdf": "decisionate-storefront-r17.pdf",
+      "pdf": "decisionate-storefront-r18.pdf",
       "pageCount": 27,
       "samples": "decisionate-storefront-samples.zip",
       "files": [
@@ -30,7 +30,7 @@
       "id": "commerce",
       "title": "Online and mixed sales",
       "summary": "Single- and multi-dataset reporting, timing, alerts for unusual changes and return on spend.",
-      "pdf": "decisionate-commerce-r18.pdf",
+      "pdf": "decisionate-commerce-r19.pdf",
       "pageCount": 15,
       "samples": "decisionate-commerce-samples.zip",
       "files": [
@@ -224,7 +224,7 @@
   "ownerWorkbook": {
     "title": "Everyday business questions",
     "summary": "Seven decisions for a shop or service business. Work through the numbers, then choose a practical next step.",
-    "pdf": "decisionate-owner-questions-r1.pdf",
+    "pdf": "decisionate-owner-questions-r2.pdf",
     "pageCount": 16
   }
 }

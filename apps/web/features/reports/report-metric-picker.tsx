@@ -39,7 +39,7 @@ export function filterReportDatasets(datasets: CatalogDataset[], search: string)
   })
 }
 
-export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMetric, onDateColumnChange, loading = false, error = false, onRetry, onRetryDataset, retryingDataset = null, footer, datasetAdder, onRemoveDataset, selectionDisabled = false, userId, workspaceId, dimensionFilters = [], onDimensionFilterChange, lockedMetric, weeklyTargets = [], onWeeklyTargetChange }: {
+export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMetric, onDateColumnChange, loading = false, error = false, onRetry, onRetryDataset, retryingDataset = null, footer, datasetAdder, correlationMetrics, onRemoveDataset, selectionDisabled = false, userId, workspaceId, dimensionFilters = [], onDimensionFilterChange, lockedMetric, weeklyTargets = [], onWeeklyTargetChange }: {
   datasets: CatalogDataset[]
   metrics: MetricRef[]
   dateColumns: Record<number, string>
@@ -52,6 +52,7 @@ export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMet
   retryingDataset?: number | null
   footer?: ReactNode
   datasetAdder?: ReactNode
+  correlationMetrics?: ReactNode
   onRemoveDataset?: (datasetId: number) => void
   selectionDisabled?: boolean
   userId?: string
@@ -95,6 +96,7 @@ export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMet
     {error && <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3 border-l-2 border-amber-500 pl-3 text-sm text-amber-900"><p role="alert">{t("Dataset list could not be loaded. Your selections are unchanged.")}</p>{onRetry && <button type="button" disabled={loading} onClick={onRetry} className="inline-flex min-h-10 items-center gap-2 font-medium text-blue-700 underline disabled:opacity-50"><RefreshCw size={16} aria-hidden="true" />{t("Retry")}</button>}</div>}
     {loading && <p role="status" className="mb-3 flex shrink-0 items-center gap-2 text-sm text-gray-600"><LoaderCircle size={16} aria-hidden="true" className="animate-spin" />{t(datasets.length ? "Loading metrics..." : "Loading datasets...")}</p>}
     <div role="group" aria-label={t("Datasets and metrics")} aria-busy={search !== deferredSearch} tabIndex={0} className="report-builder-scroll space-y-1 pr-2 focus-visible:outline-2 focus-visible:outline-blue-600">
+      {correlationMetrics}
       {visible.map(dataset => {
         const count = counts.get(dataset.dataset_id) || 0
         const dateColumn = reportDateColumn(dataset, metrics, dateColumns)

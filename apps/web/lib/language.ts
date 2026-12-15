@@ -825,8 +825,6 @@ const frenchLandingTranslations: Record<string, string> = {
   "Outcome metric": "Indicateur de résultat",
   "Choose an outcome metric": "Choisir un indicateur de résultat",
   "Input / expense metrics": "Indicateurs d'entrée / de dépense",
-  "Choose an outcome metric for correlation.": "Choisissez l'indicateur de résultat pour la corrélation.",
-  "Choose at least one input / expense metric from another dataset.": "Choisissez au moins un indicateur d'entrée / de dépense d'un autre jeu de données.",
   "input comparison": "comparaison d'entrée",
   "input comparisons": "comparaisons d'entrée",
   "Each input is compared with the outcome one or more periods later, up to the maximum delay. Timing does not prove cause and effect.": "Chaque entrée est comparée au résultat une ou plusieurs périodes plus tard, jusqu'au délai maximal. Le délai ne prouve pas un lien de cause à effet.",

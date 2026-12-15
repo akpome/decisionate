@@ -409,13 +409,14 @@ try {
   await page.getByRole("checkbox", { name: /^clicks/ }).check()
   await addDataset("google-analytics-daily.csv")
   await page.getByRole("checkbox", { name: /^sessions/ }).check()
+  await fill("Report name", "Search clicks and site visits")
   await fill("Start", "2026-01-01")
   await fill("End", "2026-11-29")
   await select("Group results by", "weekly")
-  await role("button", "Correlation metrics").click()
-  const roles = role("region", "Correlation metrics")
+  const roles = role("region", "Datasets and metrics").getByRole("region", { name: "Correlation metrics", exact: true })
   await roles.getByLabel("Outcome metric").selectOption({ label: "sessions (google-analytics-daily.csv)" })
   await roles.getByRole("checkbox", { name: "clicks (search-console-daily.csv)" }).check()
+  await role("region", "Relationship analysis").getByRole("combobox").first().scrollIntoViewIfNeeded()
   await shot("report-pair", roles)
   for (const [file, metricLabel, first, last, group, name] of [
     ["service-tickets.csv", "tickets quantity", "2024-01-01", "2024-01-07", "daily", "file-format-report"],

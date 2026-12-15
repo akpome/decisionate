@@ -78,7 +78,7 @@ test("single and combined reports never count or render hidden relationship test
     [{ metrics: metrics.slice(0, 1) }, false, true], [{ metrics }, true, true]]) {
     const definition = editableDefinition(value)
     const showRelationshipSettings = vm.runInNewContext(expressions.showRelationshipSettings, {
-      definition, single: definition.scope === "single", weekly, datasetCount: new Set(definition.metrics.map(metric => metric.dataset_id)).size,
+      definition, single: definition.scope === "single", weekly, pairCount: 1, datasetCount: new Set(definition.metrics.map(metric => metric.dataset_id)).size,
     })
     const relationships = vm.runInNewContext(expressions.relationships, { definition, showRelationshipSettings })
     assert.equal(relationships, expected)
@@ -89,7 +89,7 @@ test("single and combined reports never count or render hidden relationship test
   assert.match(source, /\{showRelationshipSettings && <section aria-label="Relationship analysis"/)
   assert.match(source, /checked=\{relationships\}[^\n]+Enable correlation analysis/)
   assert.match(source, /\{relationships && <div className="mt-3 space-y-3"/)
-  assert.match(source, /\{relationships && <ReportRelationshipFindings/)
+  assert.match(source, /\{reportRelationships && <ReportRelationshipFindings/)
 })
 
 test("report defaults share the monitor's method, grouping, observation floor and lag limit", () => {
@@ -158,16 +158,19 @@ test("a fresh preview uses the custom question and keeps automatically included 
   }
   visit(ast)
   assert.ok(declaration)
+  const input = { dataset_id: 1, metric_key: "spend" }, outcome = { dataset_id: 2, metric_key: "sales" }
   const original = editableDefinition({ included_findings: [],
     business_question: "  What changed in sales compared with spend?  ",
-    metrics: [{ dataset_id: 1, metric_key: "spend", date_column: "date", aggregation: "sum" }],
-    dimension_filters: [{ dataset_id: 1, column: "region", values: ["East"] }, { dataset_id: 2, column: "channel", values: [] }],
+    metrics: [input, outcome].map(metric => ({ ...metric, date_column: "date", aggregation: "sum" })),
+    relationship_roles: { outcome, inputs: [input] },
+    dimension_filters: [{ dataset_id: 1, column: "region", values: ["East"] }, { dataset_id: 3, column: "channel", values: [] }],
   })
   let savedDefinition, report, view
   const calculate = vm.runInNewContext(ts.transpileModule(`${declaration}\ncalculate`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText, {
     definition: original, execute: async action => action(), editableDefinition, restoreReportDraft, reportPreviewDefinition, selectedReportDimensionFilters, reportPairDirections: pairModule.exports.reportPairDirections,
+    retainRelationshipRoles: pairModule.exports.retainRelationshipRoles,
     crypto: { randomUUID: () => "request-1" }, setAnalysisJob: () => {}, routeController: { current: null },
     analysisSubmission: { current: false }, analysisJob: null, busy: false, previewDisabled: false, weekly: false,
     defaultReportQuestion: () => "What changed in the selected metrics, and what needs attention?",

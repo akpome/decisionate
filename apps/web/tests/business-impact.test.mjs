@@ -249,7 +249,7 @@ test("impact previews are not blocked by unused correlation tests and do not lab
       limitations: ["Old correlation-only caution"], history_window: { start: "2023-01-01", end: "2025-12-31" } }
     const node = vm.runInNewContext(ts.transpileModule(`(${evidence})`, { compilerOptions: {
       module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
-    } }).outputText, { require, exports: {}, report, relationships: !impact,
+    } }).outputText, { require, exports: {}, report, reportRelationships: !impact,
       Statements: ({ statements }) => React.createElement("p", null, statements.join("; ")) })
     return renderToStaticMarkup(node)
   }

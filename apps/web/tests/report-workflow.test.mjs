@@ -34,11 +34,12 @@ test("report readiness names the missing input and supports all three report mod
   assert.match(reportSetupIssue(definition({ metrics: Array.from({ length: 26 }, (_, dataset_id) => ({ dataset_id, date_column: "date" })) }), false, 0), /25 metrics/)
 })
 
-test("Compare metrics requires one outcome and a valid input from another dataset; weekly keeps its current flow", () => {
+test("Compare metrics ignores correlation settings until both roles are assigned; weekly keeps its current flow", () => {
   const noRoles = definition({ relationship_roles: undefined })
-  assert.match(reportSetupIssue(noRoles, false, 0), /Choose an outcome metric/)
+  assert.equal(reportSetupIssue(noRoles, false, 0), "")
+  assert.match(defaultReportQuestion(noRoles, false), /What changed/)
   assert.equal(reportSetupIssue(noRoles, true, 1), "")
-  assert.match(reportSetupIssue(definition({ relationship_roles: { outcome: sales, inputs: [sales] } }), false, 0), /input \/ expense metric from another dataset/)
+  assert.equal(reportSetupIssue(definition({ relationship_roles: { outcome: sales, inputs: [sales] }, lag: { maximum: 0 } }), false, 0), "")
   assert.match(reportSetupIssue(definition({ lag: { minimum: 0, maximum: 0 } }), false, 0), /Maximum delay/)
   assert.equal(reportSetupIssue(definition({ lag: { minimum: 0, maximum: 0 }, relationship_roles: undefined }), true, 1), "")
 })
