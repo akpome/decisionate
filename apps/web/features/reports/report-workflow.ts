@@ -38,7 +38,7 @@ export function reportSetupIssue(definition: ReportDefinition, weekly: boolean, 
     if (!weekly) {
       const { outcome, inputs } = retainRelationshipRoles(definition.relationship_roles, definition.metrics)
       if (!outcome) return "Choose an outcome metric for correlation."
-      if (!inputs.length) return "Choose at least one input metric from another dataset."
+      if (!inputs.length) return "Choose at least one input / expense metric from another dataset."
     }
     if (taskCount > 1000) return "Remove some relationship pairs or reduce the maximum delay to stay within 1,000 checks."
   }

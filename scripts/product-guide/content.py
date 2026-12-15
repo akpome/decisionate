@@ -102,7 +102,7 @@ GUIDES = {
             ("Prepare a staffing report", REPORT, [
                 ("Add staffing and orders", "Click Add dataset for north-shop-staff-hours.csv and select staff_hours_quantity. Add north-shop-staffing-orders.csv and select orders. For both files select date under Date column."),
                 ("Use only dates before the change", "Name it Shop staffing check. In Analysis settings set Start to 2024-01-01, End to 2026-03-01 and Group results by to weekly. Keep Enable correlation analysis checked."),
-                ("Set input and outcome", "Click Correlation metrics. Choose orders from the staffing orders file as Outcome metric. Check staff hours under Input metrics. Set Maximum delay (weeks) to 4 and click Preview analysis."),
+                ("Set input and outcome", "Click Correlation metrics. Choose orders from the staffing orders file as Outcome metric. Check staff hours under Input / expense metrics. Set Maximum delay (weeks) to 4 and click Preview analysis."),
                 ("Keep the evidence", "In Analysis preview look for the one-week observed delay and supported timing evidence. Click Save report. Keep Lake Shop out of this report; it is the comparison for the next exercise."),
             ], "This example separates what changed (staffing), what you measure (orders) and what stayed unchanged (Lake Shop)."),
             ("Create a staffing decision from the report", "Business Analysis > Compare metrics > Saved reports", [
@@ -144,11 +144,11 @@ GUIDES = {
                 ("Choose the sources", "Click Add dataset. In Search datasets, type search-console and click search-console-daily.csv. Click Add dataset again and select google-analytics-daily.csv."),
                 ("Map the metrics", "On the Search Console dataset, check clicks. On Google Analytics, check sessions. Set Date column to date for both."),
                 ("Enter the question and dates", "Under Business question, enter: Did search clicks and site visits move together?\nIn Analysis settings, set Start to 2026-01-01 and End to 2026-11-29."),
-                ("Run and read", "Select weekly under Group results by. With Enable correlation analysis checked, click Correlation metrics. Set sessions as Outcome metric and check clicks under Input metrics. Click Preview analysis."),
+                ("Run and read", "Select weekly under Group results by. With Enable correlation analysis checked, click Correlation metrics. Set sessions as Outcome metric and check clicks under Input / expense metrics. Click Preview analysis."),
             ], "Search clicks and web sessions are not the same thing and cannot be used as a matched sales funnel."),
             ("Change the outcome or start a fresh report", "Business Analysis > Compare metrics", [
                 ("Open the comparison", "Under Saved reports, choose your saved report, or preview the search and web traffic exercise first."),
-                ("Test the opposite timing", "Click Build analysis, then Correlation metrics. Set clicks as Outcome metric and check sessions under Input metrics. Click Preview analysis and compare the coefficient and observed delay."),
+                ("Test the opposite timing", "Click Build analysis, then Correlation metrics. Set clicks as Outcome metric and check sessions under Input / expense metrics. Click Preview analysis and compare the coefficient and observed delay."),
                 ("Compare without testing timing", "Click Build analysis. In Analysis settings clear Enable correlation analysis, then click Preview analysis. Metric totals and trends remain available."),
                 ("Start over without deleting a report", "Click New report. Confirm only if you want to discard unsaved inputs. Choose the new dataset(s) in Build analysis."),
             ], "Save a result you want to keep before starting over. New report does not delete an already saved report."),

@@ -31,7 +31,7 @@ export function ReportRelationshipRoles({ sectionRef, metrics, datasets, roles, 
       </select>
     </label>
     {outcome && <fieldset className="min-w-0 space-y-2">
-      <legend className="text-sm font-medium">{t("Input metrics")}</legend>
+      <legend className="text-sm font-medium">{t("Input / expense metrics")}</legend>
       {availableInputs.map(metric => {
         const id = metricIdentity(metric)
         return <label key={id} className="flex min-w-0 items-start gap-2 text-sm">

@@ -94,7 +94,7 @@ test("report timing guidance matches the 30-observation daily default and pair-s
   assert.match(read("../features/reports/types.ts"), /minimum_observations: Math.max\(MINIMUM_RELATIONSHIP_OBSERVATIONS/)
   assert.match(read("../features/relationships/direction-options.ts"), /Automatic \(recommended\)/)
   assert.match(text, /Correlation metrics beside Analysis settings/)
-  assert.match(text, /Choose one Outcome metric and check one or more Input metrics/)
+  assert.match(text, /Choose one Outcome metric and check one or more Input \/ expense metrics/)
   assert.doesNotMatch(text, /Minimum matching|Timing to test/)
   assert.match(text, /Business Analysis and Relationships share the same new-analysis defaults/)
   assert.match(chapter("relationships-alerts"), /Spearman, daily Group by, Sum aggregation, 30 Minimum historical observations and Maximum lag 12/)

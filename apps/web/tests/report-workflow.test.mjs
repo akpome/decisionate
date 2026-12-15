@@ -38,7 +38,7 @@ test("Compare metrics requires one outcome and a valid input from another datase
   const noRoles = definition({ relationship_roles: undefined })
   assert.match(reportSetupIssue(noRoles, false, 0), /Choose an outcome metric/)
   assert.equal(reportSetupIssue(noRoles, true, 1), "")
-  assert.match(reportSetupIssue(definition({ relationship_roles: { outcome: sales, inputs: [sales] } }), false, 0), /input metric from another dataset/)
+  assert.match(reportSetupIssue(definition({ relationship_roles: { outcome: sales, inputs: [sales] } }), false, 0), /input \/ expense metric from another dataset/)
   assert.match(reportSetupIssue(definition({ lag: { minimum: 0, maximum: 0 } }), false, 0), /Maximum delay/)
   assert.equal(reportSetupIssue(definition({ lag: { minimum: 0, maximum: 0 }, relationship_roles: undefined }), true, 1), "")
 })

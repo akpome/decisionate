@@ -59,7 +59,7 @@ saved are still available under Saved reports.
    the date range and grouping. Both sources need usable data in matching periods.
 2. In Relationship analysis, leave Enable correlation analysis checked. Click
    Correlation metrics beside Analysis settings. Choose one Outcome metric, such
-   as Shopify orders. Under Input metrics, check one or more selected measures
+   as Shopify orders. Under Input / expense metrics, check one or more selected measures
    from other datasets, such as Meta spend and Google Ads cost. Other selected
    metrics still appear in the report but are not tested for correlation.
 3. Set Maximum delay under Delay to check, then choose Preview analysis. Each
@@ -387,7 +387,7 @@ business change. Existing saved reports keep their original workflow.
    Anomaly detection, and remains selectable when detection is off. It affects
    anomaly checks when they run; it does not adjust correlations or prove matching seasonality.
 6. With metrics from two or more datasets, open Correlation metrics, choose one
-   Outcome metric and check its Input metrics from other datasets. Under Delay
+   Outcome metric and check its Input / expense metrics from other datasets. Under Delay
    to check, Maximum delay limits how many days, weeks, months or quarters
    later to test the outcome. Clear Enable correlation analysis to review trends
    without these tests. Single-dataset reports omit correlation controls.

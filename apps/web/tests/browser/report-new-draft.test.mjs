@@ -132,8 +132,9 @@ test("New report starts a separate draft for either dataset count in the same bu
         await page.getByRole("button", { name: "Correlation metrics" }).click()
         await roles.getByLabel("Outcome metric").selectOption("1:value")
         assert.ok(await preview.isDisabled())
-        await roles.getByRole("checkbox", { name: "Ad spend (Ad spend.csv)" }).check()
-        await roles.getByRole("checkbox", { name: "Email sends (Email sends.csv)" }).check()
+        const inputs = roles.getByRole("group", { name: "Input / expense metrics" })
+        await inputs.getByRole("checkbox", { name: "Ad spend (Ad spend.csv)" }).check()
+        await inputs.getByRole("checkbox", { name: "Email sends (Email sends.csv)" }).check()
         assert.ok(await preview.isEnabled())
       }
       assert.ok(await page.getByRole("checkbox", { name: /^Orders/ }).isChecked())

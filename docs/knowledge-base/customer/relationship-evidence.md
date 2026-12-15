@@ -37,7 +37,7 @@ result too. Positive lags include their time unit and metric order. A valid
 same-period result shows 0 (same period); a missing coefficient is not displayed
 as zero, and insufficient evidence does not imply zero lag.
 
-In Compare metrics, change the Outcome metric or Input metrics under Build
+In Compare metrics, change the Outcome metric or Input / expense metrics under Build
 analysis, then choose Preview analysis to calculate new evidence. In
 Relationships, choosing Use as outcome on the other dataset recalculates an
 open preview. The previous evidence stays visible until the update succeeds.
@@ -112,7 +112,7 @@ Use the finding to decide what to investigate or test, not as proof of causation
 ## Can I compare three or more datasets without joining them?
 
 Yes. Select the dated metrics without joining the datasets. Choose one Outcome
-metric and check its Input metrics from other datasets. For example, compare
+metric and check its Input / expense metrics from other datasets. For example, compare
 Meta spend and Google Ads cost separately against later Shopify orders. This
 produces two comparisons, not a test of the two spending metrics against each
 other or a model that separates each input's contribution.
