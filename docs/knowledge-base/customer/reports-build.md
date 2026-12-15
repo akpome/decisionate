@@ -57,16 +57,17 @@ saved are still available under Saved reports.
 1. Open Business Analysis > Compare metrics. Use
    Add dataset to add at least two original datasets, then choose dated metrics,
    the date range and grouping. Both sources need usable data in matching periods.
-2. In Relationship analysis, leave Enable correlation analysis checked to
-   test relationships. Click Relationship direction beside Analysis settings
-   to jump to Metric pairs. Remove the pairs you don't want to test and
-   review the direction for the rest. Use Automatic
-   or choose the metric you expect to lead. Use Maximum delay under Delay to
-   check to limit how far apart the report compares the metrics.
-3. Choose Preview analysis. Read each pair's correlation, observed direction
-   and delay, and check whether it had enough matched observations. Use
-   Relationship direction under the pair's name to rerun it in a different direction.
-   Moving together does not mean one metric caused the other to change.
+2. In Relationship analysis, leave Enable correlation analysis checked. Click
+   Correlation metrics beside Analysis settings. Choose one Outcome metric, such
+   as Shopify orders. Under Input metrics, check one or more selected measures
+   from other datasets, such as Meta spend and Google Ads cost. Other selected
+   metrics still appear in the report but are not tested for correlation.
+3. Set Maximum delay under Delay to check, then choose Preview analysis. Each
+   input is tested separately against the outcome one or more calendar periods
+   later. Compare the correlation, observed delay and matched observations.
+   The report does not test same-period, reverse or input-to-input relationships.
+   To change roles, return to Build analysis and preview again. Timing is not
+   proof that an input caused the outcome.
 
 To compare trends without testing relationships, clear Enable correlation
 analysis before previewing. You still get totals, charts and any enabled
@@ -385,25 +386,11 @@ business change. Existing saved reports keep their original workflow.
    seasonal activity is under the separate Business context section, above
    Anomaly detection, and remains selectable when detection is off. It affects
    anomaly checks when they run; it does not adjust correlations or prove matching seasonality.
-6. With metrics from two or more datasets, leave Enable correlation analysis checked to configure Relationship analysis. Remove unwanted
-   pairs and set each remaining pair's Relationship direction. Delay to check is always
-   available above the pairs; Maximum delay names the selected unit (days, weeks,
-   months or quarters). Both pages offer Automatic (recommended), or either
-   named dataset and metric followed by leads. Automatic puts marketing before
-   sales. For other sources, it checks predictive timing in earlier and later
-   history, allowing for trend and recurring calendar patterns. If neither direction
-   is dependable, the result says Not established and shows a same-period coefficient.
-   A lead direction is not proof of causation. The preview displays the suggested
-   direction and its basis; change its dropdown to recalculate in a different direction.
-   A spinner and Processing message appear beside the changed dropdown immediately,
-   including while the request is being submitted and the analysis worker is running.
-   Direction selectors are disabled until processing finishes to avoid duplicate work.
-   The previous preview stays visible until the update succeeds. If the request or
-   calculation fails, the previous results and direction remain selected so you
-   can try again without rebuilding the analysis. A failed update does not change
-   a saved report or weekly settings.
-   Clearing Enable correlation analysis skips these calculations. Single dataset
-   reports omit relationship calculations and controls.
+6. With metrics from two or more datasets, open Correlation metrics, choose one
+   Outcome metric and check its Input metrics from other datasets. Under Delay
+   to check, Maximum delay limits how many days, weeks, months or quarters
+   later to test the outcome. Clear Enable correlation analysis to review trends
+   without these tests. Single-dataset reports omit correlation controls.
 7. Choose Preview analysis. Review the results and any missing-data warnings
    before choosing Save report. Use Create decision if you want to record
    a change and follow up on it.
@@ -411,8 +398,8 @@ business change. Existing saved reports keep their original workflow.
 ## Limits and evidence
 
 New Multi-dataset reports share their defaults with Relationships: Spearman, daily grouping,
-Sum aggregation where applicable, 30 minimum historical observations, maximum
-lag 12 grouped periods and automatic direction. Valid saved choices are
+Sum aggregation where applicable, 30 minimum historical observations, and maximum
+lag 12 grouped periods. Saved snapshots and their historical results are
 retained rather than replaced simply because the defaults changed.
 Minimum historical observations counts matched observations in the
 chosen grouping, not just the length of the calendar window. Weekly Reports uses
@@ -422,8 +409,8 @@ A report supports at most 25 selected metrics. Compare metrics supports
 a maximum of 12 lag periods and a conservative budget of 1,000 cross-dataset pair/lag checks with correlation enabled; those timing
 and test-count limits do not apply with correlation disabled or in Business impact analysis, which do not
 run those tests. Reduce metrics or timing complexity if the correlation
-analysis exceeds these limits. Removed pairs do not consume relationship tests;
-they can be restored without removing the selected metrics. The default
+analysis exceeds these limits. Metrics left out of the correlation settings
+do not consume relationship tests. The default
 relationship observation threshold is 30 matched periods; selecting more calendar
 dates is not equivalent to having more observations.
 

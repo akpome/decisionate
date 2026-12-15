@@ -412,8 +412,11 @@ try {
   await fill("Start", "2026-01-01")
   await fill("End", "2026-11-29")
   await select("Group results by", "weekly")
-  await role("button", "Relationship direction").click()
-  await shot("report-pair", field(/^Relationship direction:/).first())
+  await role("button", "Correlation metrics").click()
+  const roles = role("region", "Correlation metrics")
+  await roles.getByLabel("Outcome metric").selectOption({ label: "sessions (google-analytics-daily.csv)" })
+  await roles.getByRole("checkbox", { name: "clicks (search-console-daily.csv)" }).check()
+  await shot("report-pair", roles)
   for (const [file, metricLabel, first, last, group, name] of [
     ["service-tickets.csv", "tickets quantity", "2024-01-01", "2024-01-07", "daily", "file-format-report"],
     ["shopify-daily.csv", "orders", "2026-01-01", "2026-11-29", "weekly", "sales-report"],

@@ -21,7 +21,7 @@ def public_report(snapshot):
               "observations", "contrasts", "recommendations", "warnings", "limitations", "anomaly_analysis", "ai_analysis"}
     report = {key: value for key, value in snapshot.items() if key in fields}
     definition_fields = {"name", "scope", "include_relationships", "include_anomalies", "seasonal_business", "metrics", "method",
-                         "grain", "date_range", "filters", "lag", "dimension_filters", "pair_directions", "excluded_pairs"}
+                         "grain", "date_range", "filters", "lag", "dimension_filters", "pair_directions", "excluded_pairs", "relationship_roles"}
     report["definition"] = {key: value for key, value in snapshot["definition"].items() if key in definition_fields}
     report["decisions"] = []
     return report

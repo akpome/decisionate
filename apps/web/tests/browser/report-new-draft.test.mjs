@@ -41,7 +41,7 @@ test("New report starts a separate draft for either dataset count in the same bu
       const path = `/business-analysis${scope === "single" ? "/dataset" : ""}`
       const api = "/api/api/v2/business-reports"
       const window = { start: "2026-01-01", end: "2026-11-29" }
-      const datasets = ["Orders", "Ad spend"].map((label, index) => ({
+      const datasets = (scope === "multi" ? ["Orders", "Ad spend", "Email sends"] : ["Orders", "Ad spend"]).map((label, index) => ({
         dataset_id: index + 1, dataset_label: `${label}.csv`, connector: "csv", date_columns: ["date", "alternate_date"],
         availability: { date: window, alternate_date: window },
         metrics: [{ dataset_id: index + 1, metric_key: "value", label, unit: "count", aggregation: "sum" }],
@@ -119,13 +119,22 @@ test("New report starts a separate draft for either dataset count in the same bu
       for (const dataset of datasets) {
         await page.getByRole("button", { name: "Add dataset", exact: true }).click()
         await page.getByRole("dialog").getByRole("button", { name: dataset.dataset_label }).click()
-        assert.equal(await correlation.count(), 0)
-        await page.getByRole("checkbox", { name: dataset.dataset_id === 1 ? /^Orders/ : /^Ad spend/ }).check()
+        assert.equal(await correlation.count(), dataset.dataset_id > 2 ? 1 : 0)
+        await page.getByRole("checkbox", { name: new RegExp(`^${dataset.metrics[0].label}`) }).check()
       }
       assert.ok(await correlation.isChecked())
       if (scope === "single") {
         await page.getByRole("button", { name: "Remove dataset: Ad spend.csv" }).click()
         assert.equal(await correlation.count(), 0)
+      } else {
+        const roles = page.getByRole("region", { name: "Correlation metrics" })
+        assert.ok(await preview.isDisabled())
+        await page.getByRole("button", { name: "Correlation metrics" }).click()
+        await roles.getByLabel("Outcome metric").selectOption("1:value")
+        assert.ok(await preview.isDisabled())
+        await roles.getByRole("checkbox", { name: "Ad spend (Ad spend.csv)" }).check()
+        await roles.getByRole("checkbox", { name: "Email sends (Email sends.csv)" }).check()
+        assert.ok(await preview.isEnabled())
       }
       assert.ok(await page.getByRole("checkbox", { name: /^Orders/ }).isChecked())
       assert.equal(await page.getByLabel("Date column", { exact: true }).first().inputValue(), "date")
@@ -136,6 +145,13 @@ test("New report starts a separate draft for either dataset count in the same bu
       assert.equal(submitted.scope, scope)
       assert.equal(submitted.include_relationships, scope === "multi")
       assert.equal(submitted.lag.enabled, scope === "multi")
+      if (scope === "multi") {
+        assert.deepEqual(submitted.relationship_roles, { outcome: { dataset_id: 1, metric_key: "value" }, inputs: [
+          { dataset_id: 2, metric_key: "value" }, { dataset_id: 3, metric_key: "value" },
+        ] })
+        assert.deepEqual(submitted.pair_directions, [])
+        assert.equal(submitted.lag.minimum, 1)
+      } else assert.equal(submitted.relationship_roles, undefined)
       assert.deepEqual(submitted.dimension_filters, [])
       assert.ok(submitted.metrics.every(metric => metric.date_column === "date"))
       assert.equal(new URL(page.url()).searchParams.get("job"), "fresh-job")
@@ -232,6 +248,7 @@ test("Weekly Reports loads only added datasets and restores saved metrics and ta
     await picker.getByRole("button", { name: "Close", exact: true }).click()
     const relationshipSettings = page.getByRole("region", { name: "Relationship analysis" })
     await relationshipSettings.waitFor()
+    assert.equal(await page.getByLabel("Outcome metric").count(), 0)
     await page.getByRole("button", { name: "Remove dataset: Ad spend.csv" }).click()
     assert.equal(await relationshipSettings.count(), 0)
     assert.equal(await target.inputValue(), "250")

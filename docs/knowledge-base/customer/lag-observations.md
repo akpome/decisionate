@@ -5,30 +5,19 @@ relative to another. A lag of 2 means two days with daily grouping, two weeks
 with weekly grouping, two months with monthly grouping, or two quarters with
 quarterly grouping. It is not automatically a two-day conversion delay.
 
-## Set direction per pair
+## Choose the outcome and inputs
 
 Enable correlation analysis is checked by default when you select metrics from two or more datasets in Compare metrics.
-When enabled, Delay to check and Maximum delay appear above Metric pairs.
-Relationship direction defaults to Automatic (recommended): marketing leads,
-sales follows, and other sources need stable historical predictive timing.
-If no dependable leader is found, the preview says Not established and shows
-the same-period relationship. Choose either named metric to override the suggestion.
-A metric can follow
-one metric and lead another; there is no need to assign one global direction to
-the middle source.
+Click Correlation metrics in Analysis settings. Choose one Outcome metric and
+check one or more Input metrics from other datasets. Unchecked measures can
+remain in the report for totals, trends and unusual-change checks.
 
-Remove relationship pairs you do not want to analyze. Removed pairs are excluded
-from relationship tests and cross-dataset movement contrasts, including in weekly
-reports using that template. Restore a pair from Removed pairs to reuse its
-previous direction. Removing a pair does not deselect its metrics: KPI and
-anomaly analysis still assess each selected metric. Removing all pairs runs no
-relationship tests. Removing a metric also clears exclusions involving it, so
-reselecting that metric creates its pairs again.
-
-The interface no longer offers Test both directions or Same-period comparison only. Directional timing includes
-lag zero and eligible positive lags up to the selected maximum of 12 periods.
-The maximum is not a search of every day from 1 to 365. A maximum lag of
-zero also restricts every retained pair to its same-period test.
+Under Delay to check, select a maximum from 1 to 12 calendar periods. An input
+is tested against the outcome from one period later up to that maximum. The
+report does not test input against input, same-period timing or outcome before
+input. Choosing the order doesn't mean you've observed it reliably or proved
+causation. This applies to Compare metrics; Weekly Reports keeps its own
+relationship settings, and older saved reports keep their original results.
 
 ## Why one year can be insufficient
 

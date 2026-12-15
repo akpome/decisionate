@@ -1593,7 +1593,7 @@
       ],
       "questions": [
         "Does maximum lag test every day up to 365?",
-        "How do I set direction for a middle metric?",
+        "How do I choose the outcome and input metrics for correlation?",
         "Why is a one-year report insufficient?"
       ],
       "routes": [
@@ -1603,6 +1603,7 @@
         "apps/api/app/modules/reports/relationships.py",
         "apps/api/app/modules/reports/schemas.py",
         "apps/api/app/modules/correlation/engine.py",
+        "apps/web/features/reports/report-relationship-roles.tsx",
         "apps/web/features/reports/report-pair-directions.tsx",
         "apps/web/features/reports/types.ts",
         "apps/web/features/relationships/defaults.ts",
@@ -1613,7 +1614,14 @@
         "relationship-evidence",
         "time-aggregation",
         "reports-build"
-      ]
+      ],
+      "direct_questions": {
+        "Choose the outcome and inputs": [
+          "How do I choose the outcome and input metrics for correlation?",
+          "Can I keep metrics in a report without correlating them?",
+          "Does Compare metrics test same-period relationships?"
+        ]
+      }
     },
     {
       "id": "relationship-monitors",

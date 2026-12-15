@@ -80,14 +80,14 @@ for (const weekly of [false, true]) {
       await current.calculate(requested)
       const body = current.state.writes[0].body
       assert.equal(body.reporting_timezone, "America/Halifax")
-      assert.equal(body.pair_directions.length, 3)
+      assert.equal(body.pair_directions.length, weekly ? 3 : 0)
       for (const pair of body.pair_directions) {
         assert.deepEqual(Object.keys(pair).sort(), ["direction", "metric_a", "metric_b"])
         for (const endpoint of [pair.metric_a, pair.metric_b]) assert.deepEqual(Object.keys(endpoint).sort(), ["dataset_id", "metric_key"])
         assert.equal(pair.direction, direction)
       }
       assert.equal(current.state.report.analysis_job_id, "new-job")
-      assert.equal(current.state.definition.pair_directions[0].direction, direction)
+      if (weekly) assert.equal(current.state.definition.pair_directions[0].direction, direction)
       assert.equal(current.state.dirty, weekly)
       assert.equal(current.state.url, "/business-analysis?job=new-job")
       assert.equal(current.state.busy, false)
@@ -112,6 +112,23 @@ for (const weekly of [false, true]) {
     })
   }
 }
+
+test("Compare metrics submits only the chosen outcome and inputs with a positive delay; copying to weekly drops the roles", async () => {
+  const current = harness()
+  const requested = { ...current.originalDefinition, relationship_roles: { outcome: metrics[1], inputs: [metrics[0], metrics[2]] } }
+  await current.calculate(requested)
+  const { relationship_roles, lag, pair_directions } = current.state.writes[0].body
+  assert.deepEqual(relationship_roles, { outcome: { dataset_id: 2, metric_key: "metric_2" }, inputs: [
+    { dataset_id: 1, metric_key: "metric_1" }, { dataset_id: 3, metric_key: "metric_3" },
+  ] })
+  assert.equal(lag.minimum, 1)
+  assert.equal(lag.direction, "a_leads_b")
+  assert.deepEqual(pair_directions, [])
+  const weekly = weeklySettings.weeklyDefinition(current.state.writes[0].body)
+  assert.equal(weekly.relationship_roles, undefined)
+  assert.equal(weekly.lag.minimum, 0)
+  assert.equal(weekly.pair_directions.length, 3)
+})
 
 test("an interrupted direction change does not restore an old URL after navigation", async () => {
   const current = harness({ abort: true })

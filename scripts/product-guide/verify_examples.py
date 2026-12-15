@@ -416,7 +416,7 @@ class PracticeExamplesTest(unittest.TestCase):
         definition = ReportDefinition(
             **defaults, metrics=refs[:2], date_range=dict(start=HISTORY_START, end=CHANGE_DATE - timedelta(days=1)),
             lag=dict(enabled=True, maximum=4),
-            pair_directions=[dict(metric_a=keys[0], metric_b=keys[1], direction="a_leads_b")],
+            relationship_roles=dict(outcome=keys[1], inputs=[keys[0]]),
         ).model_dump(mode="json")
         report = build_report({i: frames[i] for i in (1, 2)}, definition)
         finding, = report["findings"]

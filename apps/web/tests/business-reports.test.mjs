@@ -82,9 +82,9 @@ test("single and combined reports never count or render hidden relationship test
     })
     const relationships = vm.runInNewContext(expressions.relationships, { definition, showRelationshipSettings })
     assert.equal(relationships, expected)
-    const count = vm.runInNewContext(expressions.taskCount, { relationships, definition,
+    const count = vm.runInNewContext(expressions.taskCount, { relationships, definition, weekly, pairCount: 1,
       reportTestCount: () => { assert.equal(relationships, true); return 3900 } })
-    assert.equal(count, expected ? 3900 : 0)
+    assert.equal(count, !expected ? 0 : weekly ? 3900 : definition.lag.maximum)
   }
   assert.match(source, /\{showRelationshipSettings && <section aria-label="Relationship analysis"/)
   assert.match(source, /checked=\{relationships\}[^\n]+Enable correlation analysis/)

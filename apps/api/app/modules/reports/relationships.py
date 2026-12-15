@@ -17,8 +17,13 @@ def pair_key(left, right):
 def report_pairs(definition, metrics=None):
     if definition.get("impact") or definition.get("scope") == "single" or not definition.get("include_relationships", True):
         return []
+    selected = definition["metrics"] if metrics is None else metrics
+    if roles := definition.get("relationship_roles"):
+        by_key = {metric_key(item): item for item in selected}
+        outcome = by_key.get(metric_key(roles["outcome"]))
+        return [(by_key[key], outcome) for key in map(metric_key, roles["inputs"]) if key in by_key] if outcome else []
     excluded = {pair_key(item["metric_a"], item["metric_b"]) for item in definition.get("excluded_pairs", [])}
-    return [(left, right) for left, right in combinations(definition["metrics"] if metrics is None else metrics, 2)
+    return [(left, right) for left, right in combinations(selected, 2)
             if left["dataset_id"] != right["dataset_id"] and pair_key(left, right) not in excluded]
 
 
@@ -34,6 +39,9 @@ def direction_lookup(definition):
 
 
 def pair_direction(left, right, definition, lookup):
+    # Role pairs are always ordered (input, outcome) by report_pairs.
+    if definition.get("relationship_roles"):
+        return "a_leads_b"
     policy = lookup.get(pair_key(left, right))
     if policy is None:
         # Older reports keep their original, selection-ordered direction.
@@ -45,10 +53,13 @@ def pair_direction(left, right, definition, lookup):
 
 
 def report_test_count(definition):
-    lookup, lag = direction_lookup(definition), definition["lag"]
-    positive = len({value for value in range(lag["minimum"], lag["maximum"] + 1) if value > 0}) if lag["enabled"] else 0
+    pairs, lag = report_pairs(definition), definition["lag"]
+    positive = max(0, lag["maximum"] - max(1, lag["minimum"]) + 1) if lag["enabled"] else 0
+    if definition.get("relationship_roles"):
+        return len(pairs) * positive
+    lookup = direction_lookup(definition)
     count = 0
-    for left, right in report_pairs(definition):
+    for left, right in pairs:
         mode = pair_direction(left, right, definition, lookup)
         count += 1 + (0 if mode == "same_period" else positive * (2 if mode == "auto" else 1))
     return count
@@ -58,6 +69,9 @@ def compute_report_pair(left, right, series, definition, lookup):
     mode = pair_direction(left, right, definition, lookup)
     lag = definition["lag"]
     suggestion = {"direction": mode if mode != "same_period" else None, "source": "user_selected", "message": "Direction selected by you."}
+    role_based = bool(definition.get("relationship_roles"))
+    if role_based:
+        suggestion["message"] = "This test compares the input with a later outcome. The order was selected, not inferred."
     if mode == "auto":
         from app.modules.correlation.engine import metric_id
         aligned = series[metric_id(left)].rename(columns={"value": "left_value"}).merge(
@@ -67,4 +81,4 @@ def compute_report_pair(left, right, series, definition, lookup):
         mode = suggestion["direction"] or "same_period"
     policy = {**definition, "lag": {**lag, "enabled": lag["enabled"] and mode != "same_period",
                                    "direction": mode if mode in {"a_leads_b", "b_leads_a"} else "a_leads_b"}}
-    return [{**row, "direction_suggestion": suggestion} for row in compute_pair(left, right, series, policy)]
+    return [{**row, "direction_suggestion": suggestion} for row in compute_pair(left, right, series, policy, include_zero=not role_based)]

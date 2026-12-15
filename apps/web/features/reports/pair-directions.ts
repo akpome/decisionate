@@ -4,6 +4,7 @@ export type PairDirection = "a_leads_b" | "b_leads_a" | "auto"
 export type ReportMetricKey = Pick<MetricRef, "dataset_id" | "metric_key">
 export type ReportMetricPair = { metric_a: ReportMetricKey; metric_b: ReportMetricKey }
 export type ReportPairDirection = ReportMetricPair & { direction: PairDirection }
+export type RelationshipRoles = { outcome: ReportMetricKey | null; inputs: ReportMetricKey[] }
 type StoredPairDirection = Omit<ReportPairDirection, "direction"> & { direction: PairDirection | "both" | "same_period" }
 
 const matches = (left: ReportMetricKey, right: ReportMetricKey) => left.dataset_id === right.dataset_id && left.metric_key === right.metric_key
@@ -11,6 +12,13 @@ const reverse = (mode: PairDirection): PairDirection => mode === "a_leads_b" ? "
 const key = (metric: ReportMetricKey): ReportMetricKey => ({ dataset_id: metric.dataset_id, metric_key: metric.metric_key })
 export const reportPairKey = (pair: Pick<ReportPairDirection, "metric_a" | "metric_b">) => JSON.stringify([pair.metric_a.dataset_id, pair.metric_a.metric_key, pair.metric_b.dataset_id, pair.metric_b.metric_key])
 export const unorderedReportPairKey = (pair: ReportMetricPair) => JSON.stringify([JSON.stringify(key(pair.metric_a)), JSON.stringify(key(pair.metric_b))].sort())
+
+export function retainRelationshipRoles(roles: RelationshipRoles | undefined, metrics: ReportMetricKey[]): RelationshipRoles {
+  const chosenOutcome = roles?.outcome
+  const outcome = chosenOutcome && metrics.some(metric => matches(metric, chosenOutcome)) ? chosenOutcome : null
+  const inputs = (roles?.inputs || []).filter(input => input.dataset_id !== outcome?.dataset_id && metrics.some(metric => matches(input, metric)))
+  return { outcome: outcome ? key(outcome) : null, inputs: inputs.map(key) }
+}
 
 export function reportExcludedPairs(metrics: ReportMetricKey[], configured: ReportMetricPair[] = []): ReportMetricPair[] {
   const seen = new Set<string>()

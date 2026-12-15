@@ -25,6 +25,11 @@ class ReportMetricPair(StrictModel):
     metric_b: ReportMetricKey
 
 
+class ReportRelationshipRoles(StrictModel):
+    outcome: ReportMetricKey
+    inputs: list[ReportMetricKey] = Field(min_length=1, max_length=24)
+
+
 class ReportPairDirection(ReportMetricPair):
     direction: Literal["a_leads_b", "b_leads_a", "same_period", "auto"]
 
@@ -103,6 +108,7 @@ class ReportDefinition(AnalysisCreate):
     source_run_id: str | None = Field(default=None, max_length=80)
     pair_directions: list[ReportPairDirection] | None = Field(default=None, max_length=300)
     excluded_pairs: list[ReportMetricPair] = Field(default_factory=list, max_length=300)
+    relationship_roles: ReportRelationshipRoles | None = Field(default=None, exclude_if=lambda value: value is None)
     impact: ImpactStudy | None = None
 
     @model_validator(mode="after")
@@ -151,6 +157,21 @@ class ReportDefinition(AnalysisCreate):
     @model_validator(mode="after")
     def check_pair_directions(self):
         selected = {(item.dataset_id, item.metric_key) for item in self.metrics}
+        if self.relationship_roles is not None:
+            if self.scope != "multi" or self.impact or not self.include_relationships:
+                raise ValueError("Metric roles require cross-dataset correlation in Compare metrics")
+            outcome = self.relationship_roles.outcome
+            inputs = self.relationship_roles.inputs
+            assigned = {(item.dataset_id, item.metric_key) for item in [outcome, *inputs]}
+            if not assigned.issubset(selected) or len(assigned) != len(inputs) + 1:
+                raise ValueError("Choose distinct input and outcome metrics from the report")
+            if any(item.dataset_id == outcome.dataset_id for item in inputs):
+                raise ValueError("Choose input metrics from datasets other than the outcome dataset")
+            if not 1 <= self.lag.maximum <= MAXIMUM_LAG:
+                raise ValueError("Choose a maximum delay from 1 to 12 periods")
+            self.lag = LagPolicy(enabled=True, minimum=1, maximum=self.lag.maximum, direction="a_leads_b")
+            self.pair_directions = []
+            self.excluded_pairs = []
         for policies in (self.pair_directions or [], self.excluded_pairs):
             seen = set()
             for pair in policies:
@@ -190,6 +211,8 @@ class WeeklyReportSettings(ReportDefinition):
 
     @model_validator(mode="after")
     def check_metrics(self):
+        if self.relationship_roles is not None:
+            raise ValueError("Input and outcome metric roles are not available in Weekly Reports")
         self.scope = "single" if len({item.dataset_id for item in self.metrics}) == 1 and not self.impact else "multi"
         if self.scope == "single":
             self.include_relationships = False

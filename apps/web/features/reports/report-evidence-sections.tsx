@@ -13,6 +13,7 @@ export function ReportRelationshipFindings({ report, busy = false, updatingPair,
   if (report.definition?.impact || report.impact_analysis || report.definition?.include_relationships === false || report.definition?.scope === "single") return null
   const included = new Set(report.included_findings)
   const findings = report.findings.filter(finding => included.has(finding.id))
+  const roleBased = Boolean(report.definition?.relationship_roles)
   return <section className="space-y-3 border-t border-gray-200 pt-5" aria-label="Relationship findings">
     <h3 className="text-lg font-semibold">Relationship findings</h3>
     <p className="text-sm leading-6 text-gray-600">Lead means the metric that changes first. Lag is the time between its change and the other metric&apos;s change. For example, spending may change before sales do; this does not prove the spending caused the sales.</p>
@@ -29,12 +30,15 @@ export function ReportRelationshipFindings({ report, busy = false, updatingPair,
         const value = leader ? leader.dataset_id === finding.metric_a.dataset_id && leader.metric_key === finding.metric_a.metric_key ? "a_leads_b" : "b_leads_a" : "auto"
         const updating = busy && updatingPair === unorderedReportPairKey(pair)
         return <li key={finding.id} className="min-w-0 border-b border-gray-100 py-3">
-          <span className="block break-words text-sm font-semibold">{finding.metric_a.dataset_label} / {finding.metric_a.label} <span className="font-normal text-gray-500">and</span> {finding.metric_b.dataset_label} / {finding.metric_b.label}</span>
-          {onDirectionChange && <label className="relationship-direction-field mt-3 max-w-2xl print:hidden"><span className="flex min-h-5 flex-wrap items-center justify-between gap-x-3"><span>Relationship direction</span>{updating && <span role="status" className="inline-flex items-center gap-1.5 text-xs text-blue-700"><LoaderCircle size={14} aria-hidden="true" className="shrink-0 animate-spin motion-reduce:animate-none" />Processing...</span>}</span><select aria-label={`Relationship direction: ${finding.metric_a.dataset_label} / ${finding.metric_a.label} and ${finding.metric_b.dataset_label} / ${finding.metric_b.label}`} value={value} disabled={busy} aria-busy={updating}
+          {roleBased ? <dl className="grid gap-2 text-sm sm:grid-cols-2">
+            <div className="min-w-0 break-words"><dt className="font-semibold">Input metric</dt><dd>{finding.metric_a.dataset_label} / {finding.metric_a.label}</dd></div>
+            <div className="min-w-0 break-words"><dt className="font-semibold">Outcome metric</dt><dd>{finding.metric_b.dataset_label} / {finding.metric_b.label}</dd></div>
+          </dl> : <span className="block break-words text-sm font-semibold">{finding.metric_a.dataset_label} / {finding.metric_a.label} <span className="font-normal text-gray-500">and</span> {finding.metric_b.dataset_label} / {finding.metric_b.label}</span>}
+          {onDirectionChange && !roleBased && <label className="relationship-direction-field mt-3 max-w-2xl print:hidden"><span className="flex min-h-5 flex-wrap items-center justify-between gap-x-3"><span>Relationship direction</span>{updating && <span role="status" className="inline-flex items-center gap-1.5 text-xs text-blue-700"><LoaderCircle size={14} aria-hidden="true" className="shrink-0 animate-spin motion-reduce:animate-none" />Processing...</span>}</span><select aria-label={`Relationship direction: ${finding.metric_a.dataset_label} / ${finding.metric_a.label} and ${finding.metric_b.dataset_label} / ${finding.metric_b.label}`} value={value} disabled={busy} aria-busy={updating}
             onChange={event => { if (!busy) onDirectionChange(pair, event.target.value as PairDirection) }} className="h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 text-sm font-normal text-gray-950 disabled:cursor-wait disabled:bg-gray-50">
             {relationshipDirectionOptions(`${finding.metric_a.dataset_label} / ${finding.metric_a.label}`, `${finding.metric_b.dataset_label} / ${finding.metric_b.label}`, text => text).map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select></label>}
-          <Finding finding={finding} grain={report.analysis_grain || report.grain || report.definition?.grain} />
+          <Finding finding={finding} grain={report.analysis_grain || report.grain || report.definition?.grain} roleBased={roleBased} />
         </li>
       })}</ul>}
   </section>
@@ -119,7 +123,7 @@ function formatFindingLag(finding: ReportFinding, grain?: string) {
   return `${finding.lag} ${unit}${finding.lag === 1 ? "" : "s"}`
 }
 
-function Finding({ finding, grain }: { finding: ReportFinding; grain?: string }) {
+function Finding({ finding, grain, roleBased = false }: { finding: ReportFinding; grain?: string; roleBased?: boolean }) {
   const hasCoefficient = typeof finding.coefficient === "number" && Number.isFinite(finding.coefficient)
   const available = finding.eligible && hasCoefficient
   const hasLag = available && Number.isInteger(finding.lag) && finding.lag >= 0
@@ -134,10 +138,10 @@ function Finding({ finding, grain }: { finding: ReportFinding; grain?: string })
       </div>
       <div className="min-w-0"><dt className="text-xs text-gray-500">Lag (observed)<span className="mt-1 block text-gray-600">Time between changes</span></dt><dd className="mt-1 font-semibold">{hasLag ? formatFindingLag(finding, grain) : "Not established"}</dd>
         {hasLag && finding.lag > 0 && leader && <p className="mt-1 break-words text-xs text-gray-600">{leader.dataset_label} / {leader.label} precedes {follower.dataset_label} / {follower.label}.</p>}
-        <dd className="mt-1 text-xs leading-5 text-gray-600">Lag is not a promise of when a future result will appear. Zero means both were compared in the same period.</dd>
+        <dd className="mt-1 text-xs leading-5 text-gray-600">Lag is not a promise of when a future result will appear.{!roleBased && " Zero means both were compared in the same period."}</dd>
       </div>
     </dl>
-    {finding.direction_suggestion && <div className="mt-3 space-y-1 text-sm">
+    {!roleBased && finding.direction_suggestion && <div className="mt-3 space-y-1 text-sm">
       <p className="break-words font-medium">Relationship direction: {finding.direction_suggestion.direction && leader ? `${leader.dataset_label} / ${leader.label} leads ${follower.dataset_label} / ${follower.label}` : "Not established"}</p>
       <p className="text-xs leading-5 text-gray-600">{finding.direction_suggestion.message}</p>
     </div>}

@@ -17,7 +17,7 @@ from sqlalchemy.pool import StaticPool
 from app.db.database import Base
 from app.db.models import Dataset, IngestionWorkerHeartbeat, WeeklyReportPreference, utc_now
 from app.modules.reports import router
-from app.modules.reports.schemas import ReportDefinition
+from app.modules.reports.schemas import ReportDefinition, WeeklyReportSettings
 from app.modules.reports.models import BusinessReport
 from app.modules.reports.cleanup import cleanup_source, cleanup_workspace
 from app.modules.reports.service import build_report, complete_week, previous_window, metric_value, prepare_report_series, decisions_for_report
@@ -58,6 +58,42 @@ class BusinessReportEngineTests(unittest.TestCase):
         patcher = patch.dict("os.environ", FLAGS)
         patcher.start(); self.addCleanup(patcher.stop)
         self.frames = fixture()
+
+    def test_metric_roles_test_only_selected_inputs_against_later_outcomes(self):
+        from app.modules.reports.relationships import report_test_count
+        rng = random.Random(247)
+        a, b = [[rng.randint(100, 1000) for _ in range(90)] for _ in range(2)]
+        outcome = [3 * a[i - 2] + 2 * b[i - 3] if i >= 3 else 900 for i in range(90)]
+        frames = {}
+        metrics = []
+        for identity, name, values in ((1, "spend", a), (2, "net_sales", outcome), (3, "expense", b), (4, "orders", a)):
+            dataset = SimpleNamespace(id=identity, source_type="csv", file_name=f"Source {identity}.csv",
+                                      source_config=json.dumps({"selected_metric_columns": [name]}))
+            frames[identity] = dataset, pd.DataFrame({"date": pd.date_range("2026-01-01", periods=90), name: values, "currency": "CAD"})
+            metrics.append(dict(dataset_id=identity, metric_key=name, date_column="date", aggregation="sum"))
+        roles = {"outcome": {"dataset_id": 2, "metric_key": "net_sales"}, "inputs": [
+            {"dataset_id": 1, "metric_key": "spend"}, {"dataset_id": 3, "metric_key": "expense"}]}
+        args = definition(metrics=metrics, relationship_roles=roles, lag={"enabled": True, "maximum": 4, "direction": "b_leads_a"})
+        self.assertEqual(report_test_count(args), 8)
+        report = build_report(frames, args)
+        self.assertEqual(report["definition"]["relationship_roles"], roles)
+        self.assertEqual({metric["dataset_id"] for metric in report["metrics"]}, {1, 2, 3, 4})
+        self.assertEqual({(item["metric_a"]["dataset_id"], item["metric_b"]["dataset_id"], item["lag"], item["lead_metric"])
+                          for item in report["findings"]}, {(1, 2, 2, "1:spend"), (3, 2, 3, "3:expense")})
+
+    def test_metric_roles_validate_assignments_and_do_not_change_weekly_or_legacy_defaults(self):
+        outcome = {"dataset_id": 2, "metric_key": "net_sales"}
+        valid = {"outcome": outcome, "inputs": [{"dataset_id": 1, "metric_key": "spend"}]}
+        for roles in ({**valid, "inputs": []}, {**valid, "inputs": [outcome]},
+                      {**valid, "inputs": valid["inputs"] * 2}, {**valid, "outcome": {"dataset_id": 99, "metric_key": "sales"}}):
+            with self.subTest(roles=roles), self.assertRaises(ValidationError):
+                definition(relationship_roles=roles)
+        with self.assertRaises(ValidationError):
+            definition(relationship_roles=valid, lag={"maximum": 0})
+        with self.assertRaises(ValidationError):
+            WeeklyReportSettings.model_validate({**definition(grain="weekly"), "relationship_roles": valid})
+        self.assertNotIn("relationship_roles", definition())
+        self.assertEqual(build_report(self.frames, definition())["findings"][0]["lag"], 0)
 
     def test_combined_report_keeps_metric_and_anomaly_results_without_running_correlation(self):
         from app.modules.reports.relationships import report_test_count

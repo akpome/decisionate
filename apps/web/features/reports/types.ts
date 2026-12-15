@@ -1,6 +1,6 @@
 import type { CorrelationDefinition, CorrelationMetric } from "@/features/relationships/types"
 import type { AIAnalysis, DatasetDimensionFilter } from "@/lib/api"
-import { reportExcludedPairs, reportPairDirections, type ReportMetricPair, type ReportPairDirection } from "./pair-directions"
+import { reportExcludedPairs, reportPairDirections, retainRelationshipRoles, type RelationshipRoles, type ReportMetricPair, type ReportPairDirection } from "./pair-directions"
 import { MINIMUM_RELATIONSHIP_OBSERVATIONS, RELATIONSHIP_DEFAULTS } from "@/features/relationships/defaults"
 import type { ImpactAnalysis, ImpactStudy } from "./impact-types"
 
@@ -10,7 +10,7 @@ export type WeeklyTargetAssessment = WeeklyMetricTarget & {
   metric_id: string; label: string; dataset_label: string; currency: string | null; actual: number | null; gap: number | null; observed_days: number
   status: "met" | "missed" | "not_assessed"; reason: "incomplete_week" | "metric_unavailable" | "currency_unavailable" | null
 }
-export type ReportDefinition = CorrelationDefinition & { reporting_timezone?: string; scope: ReportScope; include_relationships?: boolean; include_anomalies?: boolean; dimension_filters?: DatasetDimensionFilter[]; business_question: string; seasonal_business: boolean; include_ai_analysis: boolean; included_findings: string[] | null; source_run_id?: string | null; pair_directions: ReportPairDirection[]; excluded_pairs: ReportMetricPair[]; impact?: ImpactStudy | null; weekly_targets?: WeeklyMetricTarget[] }
+export type ReportDefinition = CorrelationDefinition & { reporting_timezone?: string; scope: ReportScope; include_relationships?: boolean; include_anomalies?: boolean; dimension_filters?: DatasetDimensionFilter[]; business_question: string; seasonal_business: boolean; include_ai_analysis: boolean; included_findings: string[] | null; source_run_id?: string | null; pair_directions: ReportPairDirection[]; excluded_pairs: ReportMetricPair[]; relationship_roles?: RelationshipRoles; impact?: ImpactStudy | null; weekly_targets?: WeeklyMetricTarget[] }
 export type ReportAnomalyPoint = { period: string; value: number; expected: number; lower: number; upper: number; deviation: number; deviation_percent: number | null; score: number | null; direction: "high" | "low"; seasonalities: string[]; unusual?: boolean }
 export type ReportAnomalyMetric = {
   metric_id: string; dataset_id: number; dataset_label: string; metric_key: string; label: string
@@ -82,6 +82,7 @@ export function editableDefinition(value: Partial<ReportDefinition>): ReportDefi
     include_relationships: value.include_relationships ?? true,
     include_anomalies: value.include_anomalies ?? true,
     ...(value.weekly_targets ? { weekly_targets: selectedWeeklyTargets(value) } : {}),
+    ...(value.relationship_roles ? { relationship_roles: retainRelationshipRoles(value.relationship_roles, value.metrics || []) } : {}),
     seasonal_business: value.seasonal_business ?? false,
     include_ai_analysis: true,
     impact: value.scope === "single" ? null : value.impact ?? null,
@@ -91,8 +92,8 @@ export function editableDefinition(value: Partial<ReportDefinition>): ReportDefi
     filters: { minimum_abs_coefficient: value.filters?.minimum_abs_coefficient ?? RELATIONSHIP_DEFAULTS.minimumAbsCoefficient, minimum_observations: Math.max(MINIMUM_RELATIONSHIP_OBSERVATIONS, value.filters?.minimum_observations ?? RELATIONSHIP_DEFAULTS.minimumObservations) },
     lag: value.lag ? { ...value.lag, enabled: relationships, minimum: Math.min(RELATIONSHIP_DEFAULTS.maximumLag, value.lag.minimum), maximum: Math.min(RELATIONSHIP_DEFAULTS.maximumLag, value.lag.maximum) } : { enabled: relationships, minimum: RELATIONSHIP_DEFAULTS.lagPeriods, maximum: RELATIONSHIP_DEFAULTS.maximumLag, direction: "a_leads_b" },
     included_findings: relationships ? value.included_findings ?? null : null, source_run_id: relationships ? value.source_run_id ?? null : null,
-    excluded_pairs: relationships ? reportExcludedPairs(value.metrics || [], value.excluded_pairs) : [],
-    pair_directions: relationships ? reportPairDirections(value.metrics || [], value.pair_directions, value.pair_directions == null && value.lag ? value.lag.direction === "b_leads_a" ? "b_leads_a" : "a_leads_b" : undefined) : [] }
+    excluded_pairs: relationships && !value.relationship_roles ? reportExcludedPairs(value.metrics || [], value.excluded_pairs) : [],
+    pair_directions: relationships && !value.relationship_roles ? reportPairDirections(value.metrics || [], value.pair_directions, value.pair_directions == null && value.lag ? value.lag.direction === "b_leads_a" ? "b_leads_a" : "a_leads_b" : undefined) : [] }
 }
 
 // Keep the builder expandable; single-source API snapshots intentionally have no timing settings.

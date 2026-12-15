@@ -115,9 +115,15 @@ def generate(db, payload, user, workspace, progress=None):
     if payload.include_ai_analysis and not payload.impact:
         if progress:
             progress("interpreting")
+        context = "business report selected-metric interpretation"
+        if payload.relationship_roles:
+            context = ("business report selected input-to-outcome interpretation. Only describe calculated findings; "
+                       "do not infer input-to-input, same-period, reverse or causal relationships")
+        elif not payload.include_relationships:
+            context = ("business report metric summaries and unusual changes only; relationship analysis was not requested. "
+                       "Do not infer correlations or delays between metrics")
         result["ai_analysis"] = generate_structured_analysis(
-            context="business report selected-metric interpretation" if payload.include_relationships else
-                    "business report metric summaries and unusual changes only; relationship analysis was not requested. Do not infer correlations or delays between metrics",
+            context=context,
             facts=report_analysis_facts(result),
             fallback_summary=report_summary(result),
             fallback_recommendations=result["recommendations"],

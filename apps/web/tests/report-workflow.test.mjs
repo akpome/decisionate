@@ -14,10 +14,13 @@ function load(path, imports = {}) {
   return loaded.exports
 }
 const defaults = load("../features/relationships/defaults.ts")
-const workflow = load("../features/reports/report-workflow.ts", { "@/features/relationships/defaults": defaults })
+const pairs = load("../features/reports/pair-directions.ts")
+const workflow = load("../features/reports/report-workflow.ts", { "@/features/relationships/defaults": defaults, "./pair-directions": pairs })
 const { reportSetupIssue, reportMetadataIssue, defaultReportQuestion, reportNextSteps } = workflow
+const spend = { dataset_id: 1, metric_key: "spend" }, sales = { dataset_id: 2, metric_key: "sales" }
 const definition = updates => ({ name: "Sales review", business_question: "", scope: "multi", include_relationships: true,
-  metrics: [{ dataset_id: 1, metric_key: "spend", date_column: "date" }, { dataset_id: 2, metric_key: "sales", date_column: "date" }],
+  metrics: [{ ...spend, date_column: "date" }, { ...sales, date_column: "date" }],
+  relationship_roles: { outcome: sales, inputs: [spend] },
   date_range: { start: "2026-01-01", end: "2026-01-31" }, filters: { minimum_observations: 30 }, lag: { minimum: 0, maximum: 12 }, ...updates })
 
 test("report readiness names the missing input and supports all three report modes", () => {
@@ -29,6 +32,15 @@ test("report readiness names the missing input and supports all three report mod
   assert.equal(reportSetupIssue(definition({ include_relationships: false, filters: {}, lag: {} }), false, 0), "")
   assert.match(reportSetupIssue(definition({ metrics: [{ dataset_id: 1 }, { dataset_id: 2 }] }), false, 0), /date column/)
   assert.match(reportSetupIssue(definition({ metrics: Array.from({ length: 26 }, (_, dataset_id) => ({ dataset_id, date_column: "date" })) }), false, 0), /25 metrics/)
+})
+
+test("Compare metrics requires one outcome and a valid input from another dataset; weekly keeps its current flow", () => {
+  const noRoles = definition({ relationship_roles: undefined })
+  assert.match(reportSetupIssue(noRoles, false, 0), /Choose an outcome metric/)
+  assert.equal(reportSetupIssue(noRoles, true, 1), "")
+  assert.match(reportSetupIssue(definition({ relationship_roles: { outcome: sales, inputs: [sales] } }), false, 0), /input metric from another dataset/)
+  assert.match(reportSetupIssue(definition({ lag: { minimum: 0, maximum: 0 } }), false, 0), /Maximum delay/)
+  assert.equal(reportSetupIssue(definition({ lag: { minimum: 0, maximum: 0 }, relationship_roles: undefined }), true, 1), "")
 })
 
 test("manual windows are validated but weekly dates remain automatic", () => {
@@ -51,8 +63,8 @@ test("dimension and relationship limits have actionable messages", () => {
 test("an optional question receives a valid purpose without changing user wording or the original draft", () => {
   const value = definition(), before = JSON.stringify(value)
   assert.equal(reportMetadataIssue(value), "")
-  assert.match(defaultReportQuestion(value, false), /move together/)
-  assert.match(defaultReportQuestion({ ...value, scope: "single" }, false), /What changed/)
+  assert.match(defaultReportQuestion(value, false), /move before the outcome/)
+  assert.match(defaultReportQuestion({ ...value, scope: "single", relationship_roles: undefined }, false), /What changed/)
   assert.match(defaultReportQuestion({ ...value, include_relationships: false }, false), /What changed/)
   assert.match(defaultReportQuestion(value, true), /last week/)
   assert.match(reportMetadataIssue({ ...value, business_question: "Why?" }), /more detail/)

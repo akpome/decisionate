@@ -37,13 +37,11 @@ result too. Positive lags include their time unit and metric order. A valid
 same-period result shows 0 (same period); a missing coefficient is not displayed
 as zero, and insufficient evidence does not imply zero lag.
 
-Changing Relationship direction in Business Analysis or choosing Use as outcome
-on the other dataset in Relationships recalculates an open preview. A progress
-indicator appears and the controls are disabled until the calculation finishes.
-The previous evidence remains visible; a failed update keeps the old result and
-settings so you can retry. Updating a preview does not save a report or
-relationship. On Relationships, choose an outcome and click Preview relationship
-to run the first calculation.
+In Compare metrics, change the Outcome metric or Input metrics under Build
+analysis, then choose Preview analysis to calculate new evidence. In
+Relationships, choosing Use as outcome on the other dataset recalculates an
+open preview. The previous evidence stays visible until the update succeeds.
+Neither action overwrites a saved report or relationship.
 
 Lag units follow the relationship analysis grouping, not the chart's detail:
 weekly relationship history produces a lag in weeks even when the report week
@@ -113,20 +111,20 @@ Use the finding to decide what to investigate or test, not as proof of causation
 
 ## Can I compare three or more datasets without joining them?
 
-Yes. Business Analysis compares eligible metric pairs across different datasets
-using matching calendar periods. Three datasets with one selected metric each
-produce three pairs. More selected metrics create more cross-source pairs, not
-a single model that separates every source's contribution. Within-source pairs
-are not added by this report engine.
+Yes. Select the dated metrics without joining the datasets. Choose one Outcome
+metric and check its Input metrics from other datasets. For example, compare
+Meta spend and Google Ads cost separately against later Shopify orders. This
+produces two comparisons, not a test of the two spending metrics against each
+other or a model that separates each input's contribution.
 
 For each pair, the report groups each metric by the selected time period,
 matches the resulting periods, and computes the selected correlation method
 when there is enough usable shared history. Missing values are not treated as
 zero, and a high correlation does not prove that either metric caused the other.
 
-Choose direction independently for each pair. Visits can follow advertising
-spend while leading orders. Remove pairs you do not want tested; their metrics
-can still appear in the report and receive unusual-change checks. The sources
+To study a different outcome, return to Build analysis and preview again.
+Metrics not assigned a role can still appear in the report and receive
+unusual-change checks. The sources
 need compatible date columns, actual overlapping observations and suitable
 measurements, not matching customer IDs. Entity Matching is a different workflow
 for linking records; it is not required for time-based relationships.

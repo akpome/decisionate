@@ -402,6 +402,8 @@ def report_analysis_facts(report):
     facts["analysis_grouping"] = report.get("analysis_grain", report["grain"])
     facts["anomaly_detection"] = "included" if report["definition"].get("include_anomalies", True) else "not_requested"
     facts["relationship_analysis"] = "not_requested" if report["definition"].get("include_relationships") is False or report["definition"].get("scope") == "single" or is_impact_report(report) else "included"
+    if roles := report["definition"].get("relationship_roles"):
+        facts["relationship_roles"] = roles
     facts["findings"] = [] if is_impact_report(report) else [
         {key: value for key, value in item.items() if key != "evidence"}
         for item in report["findings"] if item["id"] in report["included_findings"]][:10]

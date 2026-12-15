@@ -35,7 +35,7 @@ using zero through Maximum lag. You can use any appropriate numeric input, not
 just an expense. Choosing roles is a test of timing, not a claim that the input
 caused the outcome. The 12-period maximum is the same for daily, weekly, monthly
 and quarterly grouping; it is not an automatic conversion into days. Compare
-metrics in Business Analysis still sets Relationship direction per metric pair.
+metrics in Business Analysis selects one outcome and multiple inputs by metric.
 
 There is no new fixed-lag editor. Existing saved fixed-lag monitors retain their
 original timing, shown as Saved fixed lag, until you select an outcome to run a
