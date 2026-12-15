@@ -57,6 +57,16 @@ test("all-rows relationships preserve their original payload and incomplete sele
   assert.match(pending.errors[0], /unique value/)
 })
 
+test("a new comparison requires an outcome selection, while existing filters stay on their original datasets", () => {
+  const setup = payloadHarness({ lagDirection: null, leftFilter: selection, lagMode: "automatic" })
+  assert.equal(setup.buildPayload(), null)
+  assert.match(setup.errors[0], /which dataset is the outcome/)
+  const selected = plain(setup.buildPayload("b_leads_a", "automatic"))
+  assert.equal(selected.lag_direction, "b_leads_a")
+  assert.deepEqual(selected.left.dimension_filter, selection)
+  assert.equal(selected.right.dataset_id, 2)
+})
+
 test("monitor settings submit exact values and invalid observation or lag bounds cannot preview", () => {
   const payload = payloadHarness({ minimumObservations: "48", maximumLag: "3", lagMode: "automatic", lagDirection: "b_leads_a" }).buildPayload()
   assert.equal(payload.minimum_observations, 48)
@@ -67,9 +77,10 @@ test("monitor settings submit exact values and invalid observation or lag bounds
     assert.equal(harness.buildPayload(), null)
     assert.equal(harness.errors.length, 1)
   }
-  for (const setting of ["period", "aggregation", "method", "lagMode", "lagPeriods", "lagDirection", "minimumObservations", "maximumLag"]) {
+  for (const setting of ["period", "aggregation", "method", "lagMode", "lagPeriods", "minimumObservations", "maximumLag"]) {
     assert.match(source, new RegExp(`useState(?:<[^>]+>)?\\((?:String\\()?RELATIONSHIP_DEFAULTS\\.${setting}`))
   }
+  assert.match(source, /\[lagDirection, setLagDirection\] = useState<TimingDirection \| null>\(null\)/)
   assert.doesNotMatch(source, /Pearson \(default\)|showAdvanced/)
   assert.match(source, /Minimum historical observations/)
   assert.match(source, /Maximum lag/)
@@ -80,13 +91,15 @@ test("each dataset side renders the shared dropdown control with current workspa
   const { RelationshipSide } = functions(["RelationshipSide", "SelectField"], {
     useDecisionateText: () => ({ t: value => value }),
     useId: React.useId,
+    Target: () => null,
     DatasetDimensionFilter: props => { controls.push(props); return React.createElement("span", null, "Dimension column") },
   })
   const html = renderToStaticMarkup(React.createElement(RelationshipSide, { label: "Dataset A", datasets: [], datasetId: "7",
-    dateColumn: "date", metric: "revenue", onDatasetChange() {}, onDateChange() {}, onMetricChange() {}, userId: "owner",
+    datasetRole: "Outcome", onChooseOutcome() {}, dateColumn: "date", metric: "revenue", onDatasetChange() {}, onDateChange() {}, onMetricChange() {}, userId: "owner",
     workspaceId: "workspace", filterContext: "context-7", dimensionFilter: selection, onDimensionFilterChange() {}, disabled: true }))
   assert.match(html, /<fieldset disabled="" aria-label="Dataset A"/)
   assert.match(html, /Dimension column/)
+  assert.match(html, /aria-pressed="true"[^>]*>Use as outcome/)
   assert.equal(controls.length, 1)
   assert.equal(controls[0].datasetId, 7)
   assert.equal(controls[0].workspaceId, "workspace")
@@ -129,9 +142,9 @@ function directionHarness(options = {}) {
   const pending = { current: false }, currentSetup = { current: "original" }
   let resolve, reject
   const payload = payloadHarness({ leftFilter: selection }).buildPayload()
-  const view = functions(["changeRelationshipDirection", "getErrorMessage"], {
+  const view = functions(["chooseOutcome", "getErrorMessage"], {
     result: original, user: { id: "owner" }, activeWorkspaceId: "workspace", setupScope: "original", currentSetup, pending, Error,
-    lagDirection: "auto", buildPayload: () => payload,
+    lagDirection: "auto", lagMode: "automatic", buildPayload: (direction, mode) => ({ ...payload, lag_direction: direction, lag_mode: mode, lag_periods: 0 }),
     setBusy: value => { state.busy = value }, setUpdatingDirection: value => { state.updating = value },
     setError: value => { state.error = value }, setStatusMessage() {},
     setLagMode: value => state.settings.push(["mode", value]), setLagDirection: value => { state.direction = value },
@@ -145,12 +158,12 @@ function directionHarness(options = {}) {
 
 test("changing a preview direction shows processing, retains evidence and blocks duplicate requests until success", async () => {
   const current = directionHarness()
-  const first = current.changeRelationshipDirection("b_leads_a")
+  const first = current.chooseOutcome("left")
   assert.equal(current.state.busy, true)
   assert.equal(current.state.updating, true)
   assert.equal(current.state.result, current.original)
   assert.equal(current.state.direction, "auto")
-  await current.changeRelationshipDirection("a_leads_b")
+  await current.chooseOutcome("right")
   assert.equal(current.state.writes.length, 1)
   assert.deepEqual(current.state.writes[0], { value: { ...plain(current.payload), lag_mode: "automatic", lag_direction: "b_leads_a", lag_periods: 0 }, user: "owner", workspace: "workspace" })
   const updated = { id: null, direction_setting: "b_leads_a", correlation: -.5 }
@@ -166,7 +179,7 @@ test("changing a preview direction shows processing, retains evidence and blocks
 test("failed or stale direction updates stop processing without replacing the previous evidence or direction", async () => {
   for (const stale of [false, true]) {
     const current = directionHarness()
-    const request = current.changeRelationshipDirection("b_leads_a")
+    const request = current.chooseOutcome("left")
     if (stale) { current.currentSetup.current = "different-workspace"; current.complete({ id: null }) }
     else current.fail(new Error("The direction update failed."))
     await request
@@ -178,7 +191,7 @@ test("failed or stale direction updates stop processing without replacing the pr
     assert.equal(current.pending.current, false)
     assert.equal(current.state.error, stale ? "" : "The direction update failed.")
     if (!stale) {
-      const retry = current.changeRelationshipDirection("b_leads_a")
+      const retry = current.chooseOutcome("left")
       assert.equal(current.state.updating, true)
       const updated = { id: null, direction_setting: "b_leads_a" }
       current.complete(updated)
@@ -190,15 +203,15 @@ test("failed or stale direction updates stop processing without replacing the pr
   }
 })
 
-test("direction setup without a preview does not pretend to calculate, and unchanged or invalid directions do not submit", async () => {
+test("choosing an outcome without a preview does not calculate, and selecting the current outcome does not submit again", async () => {
   const setup = directionHarness({ result: null })
-  await setup.changeRelationshipDirection("b_leads_a")
+  await setup.chooseOutcome("left")
   assert.equal(setup.state.direction, "b_leads_a")
   assert.equal(setup.state.updating, false)
   assert.equal(setup.state.writes.length, 0)
-  for (const direction of ["legacy_fixed", "unknown", "auto"]) {
-    const current = directionHarness()
-    await current.changeRelationshipDirection(direction)
+  for (const [side, direction] of [["left", "b_leads_a"], ["right", "a_leads_b"]]) {
+    const current = directionHarness({ lagDirection: direction })
+    await current.chooseOutcome(side)
     assert.equal(current.state.updating, false)
     assert.equal(current.state.writes.length, 0)
   }
@@ -274,16 +287,15 @@ test("preview and save send scope unchanged and reject an API that ignores filte
   }
 })
 
-test("direction selection removes fixed-lag editing and resets stale timing explicitly", async () => {
+test("explicit outcome selection can replace an old fixed lag without changing its source datasets", async () => {
   let mode = "manual", periods = "3", direction = "a_leads_b"
-  const view = functions(["changeRelationshipDirection"], { result: null, changeAnalysisSetting: update => update(),
+  const view = functions(["chooseOutcome"], { result: null, lagMode: "manual", lagDirection: "a_leads_b", changeAnalysisSetting: update => update(),
     setLagMode: value => { mode = value }, setLagPeriods: value => { periods = value }, setLagDirection: value => { direction = value } })
-  await view.changeRelationshipDirection("legacy_fixed")
   assert.deepEqual([mode, periods], ["manual", "3"])
-  await view.changeRelationshipDirection("b_leads_a")
+  await view.chooseOutcome("left")
   assert.deepEqual([mode, periods, direction], ["automatic", "0", "b_leads_a"])
-  await view.changeRelationshipDirection("auto")
-  assert.deepEqual([mode, periods, direction], ["automatic", "0", "auto"])
+  await view.chooseOutcome("right")
+  assert.deepEqual([mode, periods, direction], ["automatic", "0", "a_leads_b"])
   assert.doesNotMatch(source, /Left metric leads by|Advanced manual/)
   assert.match(source, /lagMode === "automatic" && <label[^\n]+Maximum lag/)
   assert.match(source, /Saved fixed lag/)
@@ -321,12 +333,17 @@ const insufficientRelationship = {
 }
 
 function relationshipResult(overrides = {}) {
-  const { RelationshipResult } = functions(["RelationshipResult", "MetricStat", "hasCorrelationScore", "unavailableCorrelationLabel", "formatCorrelation", "formatPeriodUnit", "relationshipTone", "relationshipPairLabel"], {
+  const { RelationshipResult } = functions(["RelationshipResult", "MetricStat", "hasCorrelationScore", "unavailableCorrelationLabel", "formatCorrelation", "formatPeriodUnit", "relationshipTone", "relationshipPairLabel", "relationshipOutcomeSide"], {
     useDecisionateText: () => ({ t: value => value }),
     dimensionFilterLabel: value => `${value.column}: ${value.values.join(", ")}`,
   })
   return renderToStaticMarkup(React.createElement(RelationshipResult, { relationship: { ...insufficientRelationship, ...overrides } }))
 }
+
+test("evidence labels the selected input and outcome without assigning roles to a legacy automatic comparison", () => {
+  assert.match(relationshipResult({ direction_setting: "b_leads_a" }), /Input \/ expense<\/dt><dd>shopify_daily_2025.csv · orders<\/dd>.+Outcome<\/dt><dd>meta_ads_daily_2025.csv · spend<\/dd>/)
+  assert.doesNotMatch(relationshipResult({ direction_setting: "auto", lag_direction: "a_leads_b" }), /Input \/ expense|>Outcome</)
+})
 
 test("unavailable correlation names the missing score and shows the saved observation threshold", () => {
   const html = relationshipResult()

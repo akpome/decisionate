@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
-import { GitCompare, LoaderCircle, RefreshCw, Save, Trash2 } from "lucide-react"
+import { GitCompare, LoaderCircle, RefreshCw, Save, Target, Trash2 } from "lucide-react"
 
 import {
   createDatasetRelationship,
@@ -25,7 +25,10 @@ import { DashboardPageHeader } from "@/features/dashboard/components/dashboard-p
 import { useDecisionateText } from "@/app/use-decisionate-language"
 import { DatasetDimensionFilter, dimensionFilterLabel } from "@/features/datasets/components/dimension-filter"
 import { MAXIMUM_RELATIONSHIP_OBSERVATIONS, MINIMUM_RELATIONSHIP_OBSERVATIONS, RELATIONSHIP_DEFAULTS } from "@/features/relationships/defaults"
-import { relationshipDirectionOptions } from "@/features/relationships/direction-options"
+
+type DatasetSide = "left" | "right"
+type TimingDirection = NonNullable<DatasetRelationshipPayload["lag_direction"]>
+type LagMode = DatasetRelationshipPayload["lag_mode"]
 
 const aggregationOptions: Array<{
   value: DashboardValueAggregation
@@ -95,6 +98,10 @@ function formatPeriodUnit(period: string) {
   }[period] || "period"
 }
 
+function relationshipOutcomeSide(direction?: TimingDirection | null): DatasetSide | null {
+  return direction === "a_leads_b" ? "right" : direction === "b_leads_a" ? "left" : null
+}
+
 function relationshipPairLabel(relationship: DatasetRelationship) {
   const left = `${relationship.left_dataset_name} · ${relationship.left.metric_column}`
   const right = `${relationship.right_dataset_name} · ${relationship.right.metric_column}`
@@ -126,9 +133,9 @@ function RelationshipsWorkspace() {
   const [period, setPeriod] = useState<DashboardAggregation>(RELATIONSHIP_DEFAULTS.period)
   const [aggregation, setAggregation] = useState<DashboardValueAggregation>(RELATIONSHIP_DEFAULTS.aggregation)
   const [method, setMethod] = useState<"pearson" | "spearman">(RELATIONSHIP_DEFAULTS.method)
-  const [lagMode, setLagMode] = useState<"automatic" | "manual">(RELATIONSHIP_DEFAULTS.lagMode)
+  const [lagMode, setLagMode] = useState<LagMode>(RELATIONSHIP_DEFAULTS.lagMode)
   const [lagPeriods, setLagPeriods] = useState(String(RELATIONSHIP_DEFAULTS.lagPeriods))
-  const [lagDirection, setLagDirection] = useState<"a_leads_b" | "b_leads_a" | "auto">(RELATIONSHIP_DEFAULTS.lagDirection)
+  const [lagDirection, setLagDirection] = useState<TimingDirection | null>(null)
   const [minimumObservations, setMinimumObservations] = useState(String(RELATIONSHIP_DEFAULTS.minimumObservations))
   const [maximumLag, setMaximumLag] = useState(String(RELATIONSHIP_DEFAULTS.maximumLag))
   const [result, setResult] = useState<DatasetRelationship | null>(null)
@@ -146,6 +153,7 @@ function RelationshipsWorkspace() {
   const leftFilter = dimensionFilters[filterKey(leftDatasetId)]
   const rightFilter = dimensionFilters[filterKey(rightDatasetId)]
   const incompleteFilter = [leftFilter, rightFilter].some(filter => filter && !filter.values.length)
+  const outcomeSide = relationshipOutcomeSide(lagDirection)
 
   const metadataById = useMemo(
     () => new Map(metadata.map(item => [String(item.dataset_id), item])),
@@ -264,15 +272,15 @@ function RelationshipsWorkspace() {
     }
   }, [activeWorkspaceId, leftDatasetId, rightDatasetId, user?.id, refreshVersion])
 
-  function setupIssue() {
+  function setupIssue(direction = lagDirection, mode = lagMode) {
     if (loading || loadingMetadata) return "Loading dataset columns..."
     if (metadataFailed) return "Dataset columns could not be loaded. Retry to continue."
-    const minimum = Number(minimumObservations), maximum = Number(maximumLag), fixedLag = lagMode === "automatic" ? 0 : Number(lagPeriods)
+    const minimum = Number(minimumObservations), maximum = Number(maximumLag), fixedLag = mode === "automatic" ? 0 : Number(lagPeriods)
     if (!Number.isInteger(minimum) || minimum < MINIMUM_RELATIONSHIP_OBSERVATIONS || minimum > MAXIMUM_RELATIONSHIP_OBSERVATIONS) {
       return "Choose between 24 and 3653 minimum historical observations."
     }
-    if (!Number.isInteger(maximum) || maximum < 0 || maximum > RELATIONSHIP_DEFAULTS.maximumLag || !Number.isInteger(fixedLag) || fixedLag < 0 || fixedLag > RELATIONSHIP_DEFAULTS.maximumLag || lagMode === "manual" && fixedLag > maximum) {
-      return "Choose a maximum lag from 0 to 12. If saved timing is outside this limit, choose a relationship direction again."
+    if (!Number.isInteger(maximum) || maximum < 0 || maximum > RELATIONSHIP_DEFAULTS.maximumLag || !Number.isInteger(fixedLag) || fixedLag < 0 || fixedLag > RELATIONSHIP_DEFAULTS.maximumLag || mode === "manual" && fixedLag > maximum) {
+      return "Choose a maximum lag from 0 to 12. If saved timing is outside this limit, select the outcome dataset again."
     }
     if (incompleteFilter) {
       return "Choose at least one unique value for each selected dimension column."
@@ -290,13 +298,14 @@ function RelationshipsWorkspace() {
     if (leftDatasetId === rightDatasetId) {
       return "Choose two different datasets."
     }
+    if (direction === null || direction === "auto") return "Select which dataset is the outcome."
     return ""
   }
 
-  function buildPayload(): DatasetRelationshipPayload | null {
-    const issue = setupIssue()
-    if (issue) { setError(issue); return null }
-    const minimum = Number(minimumObservations), maximum = Number(maximumLag), fixedLag = lagMode === "automatic" ? 0 : Number(lagPeriods)
+  function buildPayload(direction = lagDirection, mode = lagMode): DatasetRelationshipPayload | null {
+    const issue = setupIssue(direction, mode)
+    if (issue || !direction) { setError(issue); return null }
+    const minimum = Number(minimumObservations), maximum = Number(maximumLag), fixedLag = mode === "automatic" ? 0 : Number(lagPeriods)
     return {
       name: name.trim() || "Cross-source relationship",
       left: {
@@ -316,8 +325,8 @@ function RelationshipsWorkspace() {
       method,
       minimum_observations: minimum,
       maximum_lag: maximum,
-      lag_direction: lagDirection,
-      lag_mode: lagMode,
+      lag_direction: direction,
+      lag_mode: mode,
       lag_periods: fixedLag,
     }
   }
@@ -412,26 +421,27 @@ function RelationshipsWorkspace() {
     setResult(null); setStatusMessage(""); setError("")
   }
 
-  async function changeRelationshipDirection(direction: string) {
-    if (pending.current || !["auto", "a_leads_b", "b_leads_a"].includes(direction)) return
-    const nextDirection = direction as "auto" | "a_leads_b" | "b_leads_a"
+  async function chooseOutcome(side: DatasetSide) {
+    if (pending.current) return
+    const nextDirection = side === "left" ? "b_leads_a" : "a_leads_b"
+    if (lagMode !== "manual" && nextDirection === lagDirection) return
     if (!result) {
       changeAnalysisSetting(() => { setLagMode("automatic"); setLagDirection(nextDirection); setLagPeriods("0") })
       return
     }
-    if (!user?.id || result.lag_mode !== "manual" && nextDirection === (result.direction_setting || lagDirection)) return
-    const payload = buildPayload()
+    if (!user?.id) return
+    const payload = buildPayload(nextDirection, "automatic")
     if (!payload) return
     pending.current = true
     setBusy(true); setUpdatingDirection(true); setError(""); setStatusMessage("")
     const scope = setupScope
     try {
-      const calculated = await previewDatasetRelationship({ ...payload, lag_mode: "automatic", lag_direction: nextDirection, lag_periods: 0 }, user.id, activeWorkspaceId)
+      const calculated = await previewDatasetRelationship(payload, user.id, activeWorkspaceId)
       if (currentSetup.current !== scope) return
       setLagMode("automatic"); setLagDirection(nextDirection); setLagPeriods("0")
       setResult(calculated)
-    } catch (directionError) {
-      if (currentSetup.current === scope) setError(getErrorMessage(directionError, "Unable to update relationship direction."))
+    } catch (roleError) {
+      if (currentSetup.current === scope) setError(getErrorMessage(roleError, "Unable to update the outcome dataset."))
     } finally {
       pending.current = false
       setBusy(false); setUpdatingDirection(false)
@@ -445,7 +455,7 @@ function RelationshipsWorkspace() {
     setLeftMetric(relationship.left.metric_column); setRightMetric(relationship.right.metric_column)
     setName(relationship.name); setPeriod(relationship.period); setAggregation(relationship.aggregation)
     setMethod(relationship.method); setLagMode(relationship.lag_mode || "manual"); setLagPeriods(String(relationship.lag_periods))
-    setLagDirection(relationship.direction_setting ?? relationship.lag_direction ?? RELATIONSHIP_DEFAULTS.lagDirection)
+    setLagDirection(relationship.direction_setting ?? relationship.lag_direction ?? null)
     setMinimumObservations(String(relationship.minimum_observations ?? RELATIONSHIP_DEFAULTS.minimumObservations))
     setMaximumLag(String(relationship.maximum_lag ?? RELATIONSHIP_DEFAULTS.maximumLag))
     setDimensionFilters(current => ({ ...current,
@@ -528,7 +538,9 @@ function RelationshipsWorkspace() {
 
             <div className="grid gap-4 lg:grid-cols-2">
               <RelationshipSide
-                label="Dataset A"
+                label={t("Dataset A")}
+                datasetRole={outcomeSide === "left" ? "Outcome" : outcomeSide ? "Input / expense" : undefined}
+                onChooseOutcome={() => void chooseOutcome("left")}
                 datasets={datasets}
                 datasetId={leftDatasetId}
                 dateColumn={resolvedLeftDateColumn}
@@ -541,7 +553,9 @@ function RelationshipsWorkspace() {
                 dimensionFilter={leftFilter} onDimensionFilterChange={value => changeDimensionFilter(leftDatasetId, value)} disabled={busy || loadingMetadata}
               />
               <RelationshipSide
-                label="Dataset B"
+                label={t("Dataset B")}
+                datasetRole={outcomeSide === "right" ? "Outcome" : outcomeSide ? "Input / expense" : undefined}
+                onChooseOutcome={() => void chooseOutcome("right")}
                 datasets={datasets}
                 datasetId={rightDatasetId}
                 dateColumn={resolvedRightDateColumn}
@@ -554,28 +568,12 @@ function RelationshipsWorkspace() {
                 dimensionFilter={rightFilter} onDimensionFilterChange={value => changeDimensionFilter(rightDatasetId, value)} disabled={busy || loadingMetadata}
               />
             </div>
+            {updatingDirection && <p role="status" className="flex items-center gap-2 text-sm text-blue-700"><LoaderCircle size={16} aria-hidden="true" className="shrink-0 animate-spin motion-reduce:animate-none" />{t("Updating relationship...")}</p>}
 
             <fieldset disabled={busy} aria-label={t("Relationship analysis")} className="min-w-0 space-y-4 border-y border-gray-100 py-4">
               <h3 className="text-sm font-semibold">{t("Relationship analysis")}</h3>
               <h4 className="text-sm font-medium">{t("Evaluate timing")}</h4>
-              <label className="relationship-direction-field max-w-2xl">
-                <span className="flex min-h-5 flex-wrap items-center justify-between gap-x-3"><span>{t("Relationship direction")}</span>{updatingDirection && <span aria-hidden="true" className="inline-flex items-center gap-1.5 text-xs text-blue-700"><LoaderCircle size={14} className="shrink-0 animate-spin motion-reduce:animate-none" />{t("Processing...")}</span>}</span>
-                <select
-                  aria-label={t("Relationship direction")}
-                  aria-busy={updatingDirection}
-                  value={lagMode === "automatic" ? lagDirection : "legacy_fixed"}
-                  onChange={event => changeRelationshipDirection(event.target.value)}
-                  className="h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 text-sm font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                >
-                  {relationshipDirectionOptions(
-                    `${datasets.find(item => String(item.id) === leftDatasetId)?.file_name || t("Dataset A")} / ${resolvedLeftMetric}`,
-                    `${datasets.find(item => String(item.id) === rightDatasetId)?.file_name || t("Dataset B")} / ${resolvedRightMetric}`,
-                    t,
-                  ).map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                  {lagMode === "manual" && <option value="legacy_fixed">{t("Saved fixed lag")}: {lagPeriods} {t(formatPeriodUnit(period))}{Number(lagPeriods) === 1 ? "" : "s"}</option>}
-                </select>
-              </label>
-              <p className="text-xs leading-5 text-gray-600">{t("Lead means changes first. Lag is the time before the other metric changes. For example, spending may change before sales do; this does not prove the spending caused the sales.")}</p>
+              {lagMode === "manual" && <p className="text-sm">{t("Saved fixed lag")}: {lagPeriods} {t(formatPeriodUnit(period))}{Number(lagPeriods) === 1 ? "" : "s"}</p>}
               <div className="grid gap-4 sm:grid-cols-2">
                 <SelectField label={t("Group by")} value={period} onChange={value => changeAnalysisSetting(() => setPeriod(value as DashboardAggregation))} options={periodOptions} />
                 <SelectField label={t("Aggregation")} value={aggregation} onChange={value => changeAnalysisSetting(() => setAggregation(value as DashboardValueAggregation))} options={aggregationOptions} />
@@ -606,16 +604,7 @@ function RelationshipsWorkspace() {
 
       {result && (
         <>
-          <RelationshipResult relationship={result} directionControl={
-            <label className="relationship-direction-field mt-4 max-w-2xl print:hidden">
-              <span className="flex min-h-5 flex-wrap items-center justify-between gap-x-3"><span>{t("Relationship direction")}</span>{updatingDirection && <span role="status" className="inline-flex items-center gap-1.5 text-xs text-blue-700"><LoaderCircle size={14} aria-hidden="true" className="shrink-0 animate-spin motion-reduce:animate-none" />{t("Processing...")}</span>}</span>
-              <select aria-label={t("Change preview direction")} aria-busy={updatingDirection} value={result.lag_mode === "manual" ? "legacy_fixed" : result.direction_setting || lagDirection} disabled={busy}
-                onChange={event => changeRelationshipDirection(event.target.value)} className="h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 text-sm font-normal">
-                {relationshipDirectionOptions(`${result.left_dataset_name} / ${result.left.metric_column}`, `${result.right_dataset_name} / ${result.right.metric_column}`, t).map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                {result.lag_mode === "manual" && <option value="legacy_fixed">{t("Saved fixed lag")}: {result.lag_periods}</option>}
-              </select>
-            </label>
-          } />
+          <RelationshipResult relationship={result} />
           {!result.id && <button type="button" onClick={() => void handleSave()} disabled={busy || Boolean(issue)}
             className="inline-flex items-center gap-2 rounded-lg bg-[var(--decisionate-brand-primary)] px-4 py-2.5 text-sm font-medium text-[var(--decisionate-brand-primary-surface-text)] disabled:opacity-60">
             <Save size={16} />{t(busy && !updatingDirection ? "Saving..." : "Save relationship")}
@@ -674,6 +663,8 @@ function RelationshipsWorkspace() {
 
 function RelationshipSide({
   label,
+  datasetRole,
+  onChooseOutcome,
   datasets,
   datasetId,
   dateColumn,
@@ -685,6 +676,8 @@ function RelationshipSide({
   userId, workspaceId, filterContext, dimensionFilter, onDimensionFilterChange, disabled,
 }: {
   label: string
+  datasetRole?: "Outcome" | "Input / expense"
+  onChooseOutcome: () => void
   datasets: DatasetSummary[]
   datasetId: string
   dateColumn: string
@@ -700,7 +693,16 @@ function RelationshipSide({
 
   return (
     <fieldset disabled={disabled} aria-label={label} className="min-w-0 space-y-4 rounded-xl border border-gray-100 bg-gray-50 p-4">
-      <h3 className="text-sm font-semibold text-gray-900">{label}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <h3 className="text-sm font-semibold text-gray-900">{label}</h3>
+          {datasetRole && <span className="text-xs font-semibold text-blue-800">{t(datasetRole)}</span>}
+        </div>
+        <button type="button" disabled={!datasetId} aria-pressed={datasetRole === "Outcome"} onClick={onChooseOutcome}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-left text-xs font-medium text-gray-800 hover:border-blue-400 aria-pressed:border-blue-300 aria-pressed:bg-blue-50 aria-pressed:text-blue-800 disabled:opacity-50">
+          <Target size={14} aria-hidden="true" className="shrink-0" />{t("Use as outcome")}
+        </button>
+      </div>
       <SelectField
         label={t("Dataset")}
         value={datasetId}
@@ -757,12 +759,7 @@ function SelectField({
   )
 }
 
-function RelationshipResult({
-  relationship, directionControl,
-}: {
-  relationship: DatasetRelationship
-  directionControl: ReactNode
-}) {
+function RelationshipResult({ relationship }: { relationship: DatasetRelationship }) {
   const { t } = useDecisionateText()
   const hasScore = hasCorrelationScore(relationship)
   const hasLag = hasScore && Number.isInteger(relationship.lag_periods) && relationship.lag_periods >= 0
@@ -770,6 +767,9 @@ function RelationshipResult({
   const missingHistory = relationship.status !== "unavailable" && !hasScore
     && relationship.minimum_observations !== undefined
     && relationship.matched_period_count < relationship.minimum_observations
+  const outcomeSide = relationshipOutcomeSide(relationship.direction_setting ?? relationship.lag_direction)
+  const leftLabel = `${relationship.left_dataset_name} · ${relationship.left.metric_column}`
+  const rightLabel = `${relationship.right_dataset_name} · ${relationship.right.metric_column}`
 
   return (
     <section aria-label={t("Relationship evidence")} className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
@@ -806,7 +806,10 @@ function RelationshipResult({
         </aside>
       </div>
 
-      {directionControl}
+      {outcomeSide && <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+        <div className="min-w-0 break-words"><dt className="font-semibold">{t("Input / expense")}</dt><dd>{outcomeSide === "left" ? rightLabel : leftLabel}</dd></div>
+        <div className="min-w-0 break-words"><dt className="font-semibold">{t("Outcome")}</dt><dd>{outcomeSide === "left" ? leftLabel : rightLabel}</dd></div>
+      </dl>}
       <p className="mt-3 text-xs leading-5 text-gray-600">{t("Correlation runs from -1 to +1. Near +1: rise and fall together. Near -1: move in opposite directions. Near 0: no clear pattern in this test. This is not a percentage, revenue earned per dollar or proof of cause.")}</p>
 
       {[relationship.left, relationship.right].map((side, index) => side.dimension_filter && <p key={index} className="mt-3 break-words text-sm text-gray-600">
@@ -826,7 +829,7 @@ function RelationshipResult({
       </div>
       <p className="mt-3 text-xs leading-5 text-gray-600">{t("Lead means changes first. Lag is the time between changes, not a promise of when a future result will appear. Zero means both were compared in the same period.")}</p>
       {relationship.direction_suggestion && <div className="mt-4 space-y-1 text-sm">
-        <p className="break-words font-medium">{t("Relationship direction")}: {relationship.direction_suggestion.direction ? relationshipPairLabel(relationship) : t("Not established")}</p>
+        <p className="break-words font-medium">{t("Observed timing order")}: {relationship.direction_suggestion.direction ? relationshipPairLabel(relationship) : t("Not established")}</p>
         <p className="text-gray-600">{t(relationship.direction_suggestion.message)}</p>
       </div>}
       {hasLag && relationship.lag_mode === "manual" && <p className="mt-3 text-xs text-gray-600">{t("Selected comparison, not an estimated delay.")}</p>}

@@ -37,13 +37,13 @@ result too. Positive lags include their time unit and metric order. A valid
 same-period result shows 0 (same period); a missing coefficient is not displayed
 as zero, and insufficient evidence does not imply zero lag.
 
-Changing direction on an existing preview in Business Analysis or Relationships
-recalculates it automatically. A spinner and Processing message appear beside
-the dropdown, which is disabled until the calculation finishes. The previous
-evidence remains visible; a failed update keeps the old result and direction so
-you can retry. Updating a preview does not silently save a report or relationship.
-On Relationships, a direction choice before the first preview only configures
-the comparison; Preview relationship starts the calculation.
+Changing Relationship direction in Business Analysis or choosing Use as outcome
+on the other dataset in Relationships recalculates an open preview. A progress
+indicator appears and the controls are disabled until the calculation finishes.
+The previous evidence remains visible; a failed update keeps the old result and
+settings so you can retry. Updating a preview does not save a report or
+relationship. On Relationships, choose an outcome and click Preview relationship
+to run the first calculation.
 
 Lag units follow the relationship analysis grouping, not the chart's detail:
 weekly relationship history produces a lag in weeks even when the report week

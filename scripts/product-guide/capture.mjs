@@ -220,6 +220,14 @@ await page.route("**/*", async route => {
   if (api === "/datasets/join/metadata") return json({
     datasets: url.searchParams.getAll("dataset_ids").map(Number).map(id => ({ ...catalog[id - 1], file_name: catalog[id - 1].dataset_label })),
   })
+  if (api === "/datasets/relationships/preview") {
+    const definition = route.request().postDataJSON()
+    const inputs = [definition.left, definition.right].map(({ dataset_id: id }) => {
+      const file = sampleFilename(catalog[id - 1].dataset_label)
+      return { file, id, pack: packs.get(file) ?? null }
+    })
+    return json(calculate("relationship", definition, inputs))
+  }
   if (api === "/datasets/entity-matching/metadata") return json({
     datasets: url.searchParams.getAll("dataset_ids").map(Number).map(id => ({
       ...catalog[id - 1], default_key_columns: catalog[id - 1].columns.includes("sku") ? ["sku"] : [],
@@ -450,7 +458,26 @@ try {
   await role("group", "Dataset A").getByLabel("Dataset", { exact: true }).selectOption("2")
   await role("group", "Dataset B").getByLabel("Dataset", { exact: true }).selectOption("3")
   await select("Group by", "weekly")
-  await shot("relationships", field("Relationship direction").first())
+  const preview = role("button", "Preview relationship")
+  const leftOutcome = role("group", "Dataset A").getByRole("button", { name: "Use as outcome" })
+  const rightOutcome = role("group", "Dataset B").getByRole("button", { name: "Use as outcome" })
+  assert.ok(await preview.isDisabled())
+  await leftOutcome.click()
+  assert.equal(await leftOutcome.getAttribute("aria-pressed"), "true")
+  await rightOutcome.click()
+  assert.equal(await rightOutcome.getAttribute("aria-pressed"), "true")
+  assert.equal(await leftOutcome.getAttribute("aria-pressed"), "false")
+  assert.ok(await preview.isEnabled())
+  await shot("relationships", rightOutcome)
+  await preview.click()
+  const evidence = role("region", "Relationship evidence")
+  await evidence.getByText("google-analytics-daily.csv · sessions", { exact: true }).waitFor()
+  const first = role("group", "Dataset A").getByLabel("Dataset", { exact: true })
+  const second = role("group", "Dataset B").getByLabel("Dataset", { exact: true })
+  await leftOutcome.click()
+  await evidence.locator("dl dd").last().filter({ hasText: "search-console-daily.csv · clicks" }).waitFor()
+  assert.equal(await first.inputValue(), "2")
+  assert.equal(await second.inputValue(), "3")
   })
   await capture("weekly", async () => {
   await goto("/weekly-reports")

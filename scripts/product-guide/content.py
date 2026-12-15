@@ -155,7 +155,7 @@ GUIDES = {
             ("Check a relationship between two metrics", "Relationships", [
                 ("Set Dataset A", "Under Dataset, select search-console-daily.csv. Choose date under Date column and clicks under Numeric metric."),
                 ("Set Dataset B", "Under Dataset, select google-analytics-daily.csv. Choose date under Date column and sessions under Numeric metric."),
-                ("Check the timing settings", "Set Group by to Weekly and Minimum historical observations to 30. Under Relationship direction choose Automatic (recommended), or choose which metric to test first."),
+                ("Choose the outcome", "In Dataset B click Use as outcome. Sessions are the outcome and search clicks are the input. Set Group by to Weekly and Minimum historical observations to 30."),
                 ("Run and save", "Click Preview relationship. Check the matched periods and observed delay before choosing Save relationship."),
             ], "A coefficient describes a pattern. It does not tell you who bought or what caused the change."),
             ("Compare recorded revenue per dollar", "Business Analysis > Return on spend", [
@@ -432,7 +432,7 @@ WORKFLOW_SCREENS = {
     "Forecast seasonal shop orders": [("forecast-setup", "Set the forecast dataset and metric")],
     "Review sales from one source": [("sales-report", "Review Shopify orders and net sales in one report")],
     "Compare search interest and web traffic": [("report-pair", "Set the direction in Metric pairs")],
-    "Check a relationship between two metrics": [("relationships", "Check direction on the Relationships page")],
+    "Check a relationship between two metrics": [("relationships", "Select the outcome on the Relationships page")],
     "Compare recorded revenue per dollar": [("returns", "Map sales and spending columns"),
                                             ("returns-results", "Read recorded revenue for each dollar spent")],
     "Count customers who bought again": [("retention", "Map dates, customer IDs and purchase IDs"),

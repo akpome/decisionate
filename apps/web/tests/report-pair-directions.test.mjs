@@ -192,7 +192,7 @@ test("pair controls offer automatic direction by default and two named overrides
   assert.match(ambiguous, /Source 2 \/ Total leads/)
 })
 
-test("both pages use the same translated direction options without changing metric identities", () => {
+test("report pairs retain translated direction options while Relationships uses dataset roles", () => {
   const labels = { "Automatic (recommended)": "Automatic", "{metric} leads": "Leader: {metric}" }
   const options = directions.relationshipDirectionOptions("Ads / spend", "Store / orders", value => labels[value])
   assert.deepEqual(json(options), [
@@ -200,11 +200,11 @@ test("both pages use the same translated direction options without changing metr
     { value: "a_leads_b", label: "Leader: Ads / spend" },
     { value: "b_leads_a", label: "Leader: Store / orders" },
   ])
-  for (const path of ["../app/dashboard/relationships/page.tsx", "../features/reports/report-pair-directions.tsx"]) {
-    const source = readFileSync(new URL(path, import.meta.url), "utf8")
-    assert.match(source, /import \{ relationshipDirectionOptions \} from "@\/features\/relationships\/direction-options"/)
-    assert.match(source, /relationshipDirectionOptions\(/)
-  }
+  const report = readFileSync(new URL("../features/reports/report-pair-directions.tsx", import.meta.url), "utf8")
+  assert.match(report, /relationshipDirectionOptions\(/)
+  const monitor = readFileSync(new URL("../app/dashboard/relationships/page.tsx", import.meta.url), "utf8")
+  assert.doesNotMatch(monitor, /relationshipDirectionOptions|Change preview direction/)
+  assert.match(monitor, /Use as outcome/)
 })
 
 test("report dates stay in a nonshrinking row outside the settings scroll area", () => {

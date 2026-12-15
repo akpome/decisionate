@@ -14,8 +14,8 @@ You choose how much to spend. Budget Allocation (formerly Budget Planner) compar
    start date uses the reporting calendar. If an open draft's start date has
    passed, choose a Monday in the updated range; the rest of the setup stays.
    Check both confirmations below Other business influences: the spending
-   options do not overlap and you have considered other influences. Then
-   choose Preview budget to open Results.
+   options do not overlap and you have considered other influences.
+   Choose Preview budget to open Results.
 4. To check a target, enter **Result goal for the whole plan** before previewing. A weekly goal brought over from Forecasts starts as a one-week plan. Review the expected result for the recent split and the suggested split at the same total budget. Both come from Budget Allocation. The model range describes the *difference* between splits, not the chance of reaching your goal. If the evidence is insufficient, no split or goal estimate is offered.
 5. If the checks fail, choose Edit setup and read which records or assumptions need attention. Otherwise save the supported plan, then use Create Decision to record what you will change, the expected result and a review date. You apply any spending changes yourself.
 

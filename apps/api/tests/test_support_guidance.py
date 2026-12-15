@@ -106,7 +106,7 @@ class GuidanceTests(unittest.TestCase):
             ("see where potential sales are lost", "/business-analysis/conversion", ("Sales conversion", "step", "where to investigate")),
             ("estimate future sales for one store", "/forecasts", ("Dimension column", "usable history", "does not predict the effect")),
             ("check results every week", "/weekly-reports", ("Report setup", "Preview report", "Save changes")),
-            ("save a relationship between two metrics", "/relationships", ("Preview relationship", "Relationship direction", "Save relationship")),
+            ("save a relationship between two metrics", "/relationships", ("Preview relationship", "Use as outcome", "Save relationship")),
         ):
             with self.subTest(goal=goal):
                 result = guidance.answer_guidance(GuidanceRequest(question=f"Which tool can I use to {goal}?"))

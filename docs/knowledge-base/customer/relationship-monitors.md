@@ -11,11 +11,11 @@ multiple metrics, period movements, anomalies and cross-source findings.
 2. Review both Date columns. Use Dimension column and Unique values on either
    side if you want only a store, channel or other group. Check the data actually
    overlaps after filtering. Choose a grouping and aggregation that fit both metrics.
-3. At the top of Relationship analysis, keep Relationship direction on
-   Automatic (recommended) or choose the metric expected to lead. Click Preview
-   relationship and read the coefficient, matched observations and observed delay.
-   You can change Relationship direction near the top of the preview and review
-   the recalculated result before saving.
+3. On the dataset with the result you want to study (for example, orders),
+   choose Use as outcome. The other dataset becomes Input / expense. Click
+   Preview relationship and read the coefficient, matched observations and
+   observed delay. To switch roles, choose Use as outcome on the other dataset;
+   an open preview recalculates without changing the datasets or filters.
 4. Choose Save relationship below the result to keep the setup in Saved
    relationships. Changing a dataset, metric, date column, filter or setting
    clears the old preview; preview again before saving. An opened saved
@@ -25,26 +25,22 @@ datasets and saved relationships without resetting valid selections. If columns
 fail to load, use Retry dataset columns.
 
 New analyses on both pages default to Spearman, daily grouping, Sum aggregation
-where applicable, 30 minimum historical observations, a maximum lag of 12 grouped
-periods, and automatic direction. Correlation method, Minimum historical
+where applicable, 30 minimum historical observations, and a maximum lag of 12 grouped
+periods. Correlation method, Minimum historical
 observations and Maximum lag are visible in Relationship analysis rather than
 hidden in advanced options. Valid deliberately saved settings are retained.
 
-Leave Relationship direction at Automatic (recommended) to suggest the leader.
-Marketing sources lead and sales sources follow. When those categories do not
-choose an order, Decisionate checks predictive timing in earlier and later history,
-accounting for trend and recurring calendar patterns where enough history exists.
-If the direction is not dependable, the result says Not established and shows a
-same-period comparison, not an invented leader. The preview explains the suggestion.
-Choose either named metric to override it and preview again before saving. A
-chosen direction evaluates zero through Maximum lag. Dataset labels and each
-source's dimension filter retain their original identities when the second
-metric leads. The 12-period maximum is the same for daily, weekly, monthly and
-quarterly grouping; it is not an automatic conversion into days.
+Relationships checks whether the input changes before or alongside the outcome,
+using zero through Maximum lag. You can use any appropriate numeric input, not
+just an expense. Choosing roles is a test of timing, not a claim that the input
+caused the outcome. The 12-period maximum is the same for daily, weekly, monthly
+and quarterly grouping; it is not an automatic conversion into days. Compare
+metrics in Business Analysis still sets Relationship direction per metric pair.
 
 There is no new fixed-lag editor. Existing saved fixed-lag monitors retain their
-original timing, shown as Saved fixed lag, until the user explicitly chooses a
-new direction. Saved grouping and observation thresholds, including weekly
+original timing, shown as Saved fixed lag, until you select an outcome to run a
+new timing search. Previously saved automatic comparisons keep their evidence
+and show their observed timing order until you select an outcome. Saved grouping and observation thresholds, including weekly
 grouping and a 24-observation threshold, are not overwritten by the new defaults.
 
 The observation minimum is enforced after filtering, grouping and lagging.

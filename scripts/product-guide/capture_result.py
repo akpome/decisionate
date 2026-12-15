@@ -6,6 +6,8 @@ from datetime import date, timedelta
 
 from app.modules.budget_planner.schemas import BudgetDefinition
 from app.modules.budget_planner.service import build_plan
+from app.modules.datasets.schemas import DatasetRelationshipRequest
+from app.modules.datasets.services.relationships import build_dataset_relationship
 from app.modules.forecasting.services import generate_forecast
 from app.modules.performance.growth_schemas import definition_adapter
 from app.modules.performance.growth_service import calculate_growth
@@ -21,6 +23,8 @@ def main(fixture):
     inputs = {item["id"]: uploaded(item["pack"], item["file"], item["id"]) for item in fixture["datasets"]}
     definition = fixture["definition"]
     kind = fixture["kind"]
+    if kind == "relationship":
+        return build_dataset_relationship(list(inputs.values()), DatasetRelationshipRequest.model_validate(definition).model_dump())
     if kind == "forecast":
         (dataset, frame), = inputs.values()
         return {"dataset_id": dataset.id, "file_name": dataset.file_name,
