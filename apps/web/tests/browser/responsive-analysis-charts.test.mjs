@@ -27,7 +27,7 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
         aggregation: "sum", value: 25, previous_value: 20, change_percent: 25, observations: 2, expected_periods: 2, warnings: [], trend: point };
       const start = point[0].period, end = point[1].period;
       const forecast = makeForecastChartRows({
-        historical: [{ date: "2026-11-30", orders: 950 }, { date: "2026-12-07", orders: 1250 }],
+        historical: [{ date: "2026-11-23", orders: 950 }, { date: "2026-12-07", orders: 1250 }],
         forecast: { date_column: "date", value_column: "orders", forecast: [1101.79, 1102.1, 1102.4],
           forecast_periods: ["2026-12-14", "2026-12-21", "2026-12-28"] },
       });
@@ -122,12 +122,25 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
     await projected.nth(2).waitFor()
     assert.equal(await actual.count(), 2)
     assert.equal(await projected.count(), 3)
-    assert.ok(Number(await actual.last().getAttribute("cx")) < Number(await projected.first().getAttribute("cx")))
+    const actualWeeks = forecast.locator(".forecast-week-historicalValue line")
+    const lastActualWeek = actualWeeks.last()
+    const firstProjectedWeek = forecast.locator(".forecast-week-forecastValue line").first()
+    await firstProjectedWeek.waitFor({ state: "attached" })
+    const boundary = Number(await lastActualWeek.getAttribute("x2"))
+    const actualCenter = Number(await actual.last().getAttribute("cx"))
+    const projectedCenter = Number(await projected.first().getAttribute("cx"))
+    assert.ok(actualCenter < boundary && boundary < projectedCenter, `Week positions: ${actualCenter}, ${boundary}, ${projectedCenter}`)
+    assert.equal(boundary, Number(await firstProjectedWeek.getAttribute("x1")))
+    assert.ok(Number(await lastActualWeek.getAttribute("x1")) > Number(await actualWeeks.first().getAttribute("x2")))
+    assert.equal(await lastActualWeek.getAttribute("y1"), await lastActualWeek.getAttribute("y2"))
+    assert.equal(await lastActualWeek.getAttribute("stroke-dasharray"), null)
+    assert.equal(await firstProjectedWeek.getAttribute("stroke-dasharray"), "6 4")
     const tooltip = forecast.locator(".recharts-tooltip-wrapper")
-    await actual.last().hover()
+    const surface = await forecast.locator(".recharts-wrapper > svg.recharts-surface").boundingBox()
+    await page.mouse.move(surface.x + boundary - 2, surface.y + 140)
     await tooltip.getByText("2026-12-07 to 2026-12-13", { exact: true }).waitFor({ state: "visible" })
     assert.equal(await tooltip.getByText("Forecast", { exact: true }).count(), 0)
-    await projected.first().hover()
+    await page.mouse.move(surface.x + boundary + 2, surface.y + 140)
     await tooltip.getByText("2026-12-14 to 2026-12-20", { exact: true }).waitFor({ state: "visible" })
     assert.equal(await tooltip.getByText("Historical", { exact: true }).count(), 0)
     const gauge = page.getByRole("img", { name: "Orders reached 125% of target" })

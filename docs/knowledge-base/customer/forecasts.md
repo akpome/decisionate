@@ -20,11 +20,12 @@ A projection is not a commitment that the business will achieve that outcome.
    and the forecast. Check the model basis, validation and warnings before
    using the projection to plan. Use Retry forecast if the request fails.
 
-With weekly grouping, chart labels show the whole Monday-Sunday week. A
-completed week with data stays in the solid historical series. The dashed
-forecast starts in the next week after the last recorded week, which can be
-the week in progress. Spending Tests uses a separate planning date: a
-spending test cannot start in a week that has already begun.
+With weekly grouping, each horizontal line spans a Monday-Sunday week
+and represents one value for that whole week, not a daily reading. Solid
+lines are recorded weeks and dashed lines are projected weeks. A recorded
+week ends at the next Monday boundary. Missing weeks are left blank.
+The first projected week can be the one in progress, but a Spending Test
+cannot start in a week that has already begun.
 
 The follow-up identifies the first projected period and value. Compare the
 actual result when that period closes. A rising projection alone is not a

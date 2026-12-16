@@ -6,11 +6,12 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
+  ReferenceLine,
   Tooltip,
 } from "recharts"
 
 import { useDecisionateText } from "@/app/use-decisionate-language"
-import { forecastWeekEnd, type ForecastChartRow } from "../lib/forecast-chart-data"
+import { forecastWeekEnd, forecastWeekFrame, type ForecastChartRow } from "../lib/forecast-chart-data"
 
 interface ForecastChartProps {
   data: ForecastChartRow[]
@@ -22,6 +23,7 @@ type ForecastTooltipPayload = {
   dataKey?: string | number
   name?: string | number
   value?: string | number | null
+  payload?: ForecastChartRow
 }
 
 type ForecastTooltipProps = {
@@ -95,11 +97,12 @@ function ForecastTooltip({
   ) {
     return null
   }
+  const period = visiblePayload[0].payload?.period ?? label
 
   return (
     <div className="rounded-xl border bg-white p-3 text-sm shadow-lg">
       <p className="mb-2 font-medium text-gray-900">
-        {label == null ? "" : periodLabel(String(label), weekly)}
+        {period == null ? "" : periodLabel(String(period), weekly)}
       </p>
 
       <div className="space-y-1.5">
@@ -156,7 +159,12 @@ export function ForecastChart({
     getForecastChartDescription(data, weekly)
   const lastActual = data.filter(row => row.historicalValue !== null).at(-1)
   const firstForecast = data.find(row => row.forecastValue !== null)
-  const weekFormatter = weekly ? new Intl.DateTimeFormat(language, { month: "short", day: "numeric", timeZone: "UTC" }) : null
+  const frame = weekly ? forecastWeekFrame(data) : null
+  const weekFormatter = new Intl.DateTimeFormat(language, { month: "short", day: "numeric", timeZone: "UTC" })
+  const series = [
+    { key: "historicalValue", name: t("Historical"), color: "var(--decisionate-brand-primary)" },
+    { key: "forecastValue", name: t("Forecast"), color: "var(--decisionate-brand-accent)", dash: "6 4" },
+  ] as const
 
   return (
     <div>
@@ -180,7 +188,7 @@ export function ForecastChart({
         <LineChart
           responsive
           style={{ width: "100%", height: "100%" }}
-          data={data}
+          data={frame?.points ?? data}
           margin={{
             top: 12,
             right: 18,
@@ -195,7 +203,10 @@ export function ForecastChart({
           />
 
           <XAxis
-            dataKey="period"
+            dataKey={frame ? "center" : "period"}
+            type={frame ? "number" : "category"}
+            domain={frame?.domain}
+            ticks={frame?.rows.map(row => row.center)}
             axisLine={{
               stroke: "#e5e7eb",
             }}
@@ -206,9 +217,10 @@ export function ForecastChart({
             tickLine={false}
             tickMargin={10}
             minTickGap={24}
-            tickFormatter={weekFormatter ? (period: string) => {
-              const end = forecastWeekEnd(period)
-              return end ? weekFormatter.formatRange(new Date(period), new Date(end)) : period
+            tickFormatter={frame ? (center: number) => {
+              const period = frame.rows.find(row => row.center === center)?.period
+              const end = period && forecastWeekEnd(period)
+              return period && end ? weekFormatter.formatRange(new Date(period), new Date(end)) : ""
             } : undefined}
           />
 
@@ -235,32 +247,28 @@ export function ForecastChart({
             }}
           />
 
-          <Line
-            type="monotone"
-            dataKey="historicalValue"
-            name={t("Historical")}
-            stroke="var(--decisionate-brand-primary)"
-            strokeWidth={3}
-            dot={{ r: 3, strokeWidth: 0, fill: "var(--decisionate-brand-primary)" }}
-            activeDot={{
-              r: 5,
-            }}
-            connectNulls={false}
-          />
-
-          <Line
-            type="monotone"
-            dataKey="forecastValue"
-            name={t("Forecast")}
-            stroke="var(--decisionate-brand-accent)"
-            strokeWidth={3}
-            strokeDasharray="6 4"
-            dot={{ r: 3, strokeWidth: 0, fill: "var(--decisionate-brand-accent)" }}
-            activeDot={{
-              r: 5,
-            }}
-            connectNulls={false}
-          />
+          {series.map(item => (
+            <Line key={item.key} type="monotone" dataKey={item.key} name={item.name}
+              stroke={item.color} strokeWidth={frame ? 0 : 3} strokeDasharray={"dash" in item ? item.dash : undefined}
+              dot={{ r: 3, strokeWidth: 0, fill: item.color }} activeDot={{ r: 5 }} connectNulls={false} />
+          ))}
+          {frame?.rows.flatMap((row, index) => series.flatMap(item => {
+            const value = row[item.key]
+            if (value === null) return []
+            const previous = frame.rows[index - 1]
+            const before = previous?.end === row.start ? previous[item.key] : null
+            const strokeDasharray = "dash" in item ? item.dash : undefined
+            return [
+              <ReferenceLine key={`${item.key}-${row.period}`} className={`forecast-week-${item.key}`}
+                segment={[{ x: row.start, y: value }, { x: row.end, y: value }]}
+                stroke={item.color} strokeWidth={3} strokeDasharray={strokeDasharray} />,
+              ...(before !== null && before !== value ? [
+                <ReferenceLine key={`${item.key}-step-${row.period}`}
+                  segment={[{ x: row.start, y: before }, { x: row.start, y: value }]}
+                  stroke={item.color} strokeWidth={3} strokeDasharray={strokeDasharray} />,
+              ] : []),
+            ]
+          }))}
         </LineChart>
       </div>
     </div>
