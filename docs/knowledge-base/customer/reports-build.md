@@ -59,7 +59,7 @@ saved are still available under Saved reports.
 1. Open Business Analysis > Compare metrics. Use
    Add dataset to add at least two original datasets, then choose dated metrics,
    the date range and grouping. Both sources need usable data in matching periods.
-2. Below the datasets and settings, find Forecast and correlation metrics. Under Outcome metric to forecast, choose a result such
+2. Below the datasets and settings, find Forecast and correlation metrics. Under Outcome / revenue metric to forecast, choose a result such
    as Shopify orders. Open the Input / expense metrics dropdown, search or browse,
    and select one or more measures from other datasets, such as Meta spend and
    Google Ads cost. Click a selected option again or use its X button to remove it. Other selected
@@ -82,7 +82,7 @@ selected, the forecast is included even with no inputs or only one dataset.
    select its result under Datasets and metrics, and check the Date column.
 2. Set Start and End in Analysis settings. Under Group results by, choose daily
    for the next seven days or weekly for the next four weeks. Continue down to
-   Forecast and correlation metrics and select Outcome metric to forecast. The forecast starts
+   Forecast and correlation metrics and select Outcome / revenue metric to forecast. The forecast starts
    after the last complete day or Monday-Sunday week through the report end date.
 3. Select Preview analysis. Find the chart named after the outcome, such as
    Orders forecast. The solid line is observed data. The dashed line is the
@@ -418,7 +418,7 @@ business change. Existing saved reports keep their original workflow.
    Anomaly detection, and remains selectable when detection is off. It affects
    anomaly checks when they run; it does not adjust correlations or prove matching seasonality.
 6. Continue down to Forecast and correlation metrics. Choose one
-   Outcome metric to forecast for daily or weekly grouping. To test relationships,
+   Outcome / revenue metric to forecast for daily or weekly grouping. To test relationships,
    use the Input / expense metrics dropdown to select measures from other datasets and set Maximum delay in
    Relationship analysis directly below. Without both roles, you can preview trends and totals without correlation.
 7. Choose Preview analysis. Review the results and any missing-data warnings

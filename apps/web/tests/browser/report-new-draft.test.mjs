@@ -150,7 +150,7 @@ test("New report starts a separate draft for either dataset count in the same bu
       const analysisSettings = page.getByRole("region", { name: "Analysis settings" })
       const roles = page.getByRole("region", { name: "Forecast and correlation metrics" })
       const relationshipSettings = roles.getByRole("region", { name: "Relationship analysis" })
-      const outcome = roles.getByLabel("Outcome metric to forecast")
+      const outcome = roles.getByLabel("Outcome / revenue metric to forecast")
       const inputs = roles.getByRole("combobox", { name: "Input / expense metrics" })
       assert.ok(await inputs.isDisabled())
       // The same forward order must work on mobile, desktop and with a keyboard.

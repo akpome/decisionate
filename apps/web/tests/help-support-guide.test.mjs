@@ -53,7 +53,7 @@ test("dashboard date guidance matches the explicit one-year-to-date range", () =
 test("Business Analysis is the documented analysis entry and date and dimension filtering is explained for each workflow", () => {
   assert.match(chapter("orientation"), /cross-dataset decision-intelligence/)
   assert.match(chapter("analysis"), /choose Add dataset, search by name/)
-  assert.match(chapter("analysis"), /Outcome metric to forecast/)
+  assert.match(chapter("analysis"), /Outcome \/ revenue metric to forecast/)
   assert.match(chapter("analysis"), /Modeled input contributions/)
   assert.match(chapter("analysis"), /One dataset is enough for a report or forecast/)
   assert.match(chapter("analysis"), /Remove dataset clears just that source/)

@@ -31,7 +31,7 @@ export function ReportRelationshipRoles({ metrics, datasets, roles, grain, child
   return <section aria-label={t("Forecast and correlation metrics")} className="@container min-w-0 space-y-4">
     <h2 className="text-base font-semibold">{t("Forecast and correlation metrics")}</h2>
     <div className="grid min-w-0 items-start gap-3 @min-[30rem]:grid-cols-2">
-      <label className="block text-xs font-medium text-gray-600">{t("Outcome metric to forecast")}
+      <label className="block text-xs font-medium text-gray-600">{t("Outcome / revenue metric to forecast")}
         <select className="mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 text-sm font-normal text-gray-950" value={outcome ? metricIdentity(outcome) : ""}
           onChange={event => {
             const next = metrics.find(metric => metricIdentity(metric) === event.target.value)
