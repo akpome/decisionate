@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Literal
 
 from pydantic import AliasChoices, BaseModel
 from pydantic import Field
+from pydantic import field_validator
 from pydantic import model_validator
 from app.modules.correlation.defaults import (
     DEFAULT_AGGREGATION, DEFAULT_LAG_DIRECTION, DEFAULT_LAG_MODE, DEFAULT_LAG_PERIODS, DEFAULT_METHOD, DEFAULT_MINIMUM_OBSERVATIONS, DEFAULT_PERIOD,
@@ -103,16 +104,42 @@ class DatasetMergeValueMapping(BaseModel):
     output_value: str = Field(max_length=1000)
 
 
+class DatasetMergeValuePair(BaseModel):
+    left_value: str = Field(max_length=1000)
+    right_value: str = Field(max_length=1000)
+    output_value: str = Field(min_length=1, max_length=200)
+
+    @field_validator("output_value")
+    @classmethod
+    def validate_output_value(cls, value: str) -> str:
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("Enter a shared value for the pair")
+        return trimmed
+
+
 class DatasetMergeColumn(BaseModel):
     left_column: str = Field(min_length=1, max_length=500)
     right_column: str = Field(min_length=1, max_length=500)
     output_name: str | None = Field(default=None, max_length=500)
-    value_mappings: list[DatasetMergeValueMapping] = Field(
+    value_mappings: list[DatasetMergeValuePair] | list[DatasetMergeValueMapping] = Field(
         default_factory=list, max_length=200, validation_alias=AliasChoices("value_mappings", "value_dictionary"),
     )
 
     @model_validator(mode="after")
     def validate_value_mappings(self):
+        if self.value_mappings and isinstance(self.value_mappings[0], DatasetMergeValuePair):
+            seen_pairs = set()
+            shared_names = {}
+            for entry in self.value_mappings:
+                key = (entry.left_value, entry.right_value)
+                if key in seen_pairs:
+                    raise ValueError("Each pair of values can only be mapped once")
+                seen_pairs.add(key)
+                for side, original in enumerate(key):
+                    if shared_names.setdefault((side, original), entry.output_value) != entry.output_value:
+                        raise ValueError("An original value must map to the same shared value in every pair")
+            return self
         if len({entry.side for entry in self.value_mappings}) > 1:
             raise ValueError("Choose one mapping direction for each column pair")
         if len({entry.source_value for entry in self.value_mappings}) != len(self.value_mappings):

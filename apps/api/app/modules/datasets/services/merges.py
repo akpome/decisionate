@@ -7,7 +7,7 @@ import pandas as pd
 from pandas.api.types import is_bool_dtype, is_numeric_dtype
 
 from app.infrastructure.ingestion_limits import check_dataframe_size, check_table_shape
-from app.modules.datasets.schemas import DatasetMergeRequest, DatasetMergeSource, DatasetMergeValueMapping
+from app.modules.datasets.schemas import DatasetMergeRequest, DatasetMergeSource, DatasetMergeValueMapping, DatasetMergeValuePair
 from app.modules.datasets.services.dimension_filters import dimension_value
 
 SOURCE_DATASET = "source_dataset"
@@ -68,7 +68,23 @@ def _dimension_tokens(series: pd.Series) -> pd.Series:
     return values.where(values.notna(), None)
 
 
-def _map_dimension_pair(
+def _replace_tokens(values: pd.Series, replacements: dict[str | None, str]) -> pd.Series:
+    # Apply each rule to the original token once, so labels cannot cascade.
+    return values.map(replacements).where(lambda mapped: mapped.notna(), values).astype("string")
+
+
+def _map_equivalent_values(
+    left: pd.Series, right: pd.Series, mappings: list[DatasetMergeValuePair],
+) -> tuple[pd.Series, pd.Series]:
+    left_values, right_values = _dimension_tokens(left), _dimension_tokens(right)
+    left_names = {item.left_value: item.output_value for item in mappings}
+    right_names = {item.right_value: item.output_value for item in mappings}
+    if not left_names.keys() <= set(left_values.unique()) or not right_names.keys() <= set(right_values.unique()):
+        raise ValueError("A paired value is no longer present in its dataset. Check the value mapping.")
+    return _replace_tokens(left_values, left_names), _replace_tokens(right_values, right_names)
+
+
+def _map_legacy_values(
     left: pd.Series, right: pd.Series, mappings: list[DatasetMergeValueMapping],
 ) -> tuple[pd.Series, pd.Series]:
     from_left = mappings[0].side == "left"
@@ -81,7 +97,7 @@ def _map_dimension_pair(
         raise ValueError("Choose a target value that exists in the other dataset.")
 
     # Only rewrite the source side; matching rows keep the target's original label.
-    mapped = source_values.map(replacements).where(lambda values: values.notna(), source_values).astype("string")
+    mapped = _replace_tokens(source_values, replacements)
     unchanged = target_values.astype("string")
     return (mapped, unchanged) if from_left else (unchanged, mapped)
 
@@ -110,7 +126,8 @@ def build_merged_dataset(
 
     for name, pair in zip(output_names, payload.columns):
         if pair.value_mappings:
-            left_columns[name], right_columns[name] = _map_dimension_pair(
+            map_values = _map_equivalent_values if isinstance(pair.value_mappings[0], DatasetMergeValuePair) else _map_legacy_values
+            left_columns[name], right_columns[name] = map_values(
                 left[pair.left_column], right[pair.right_column], pair.value_mappings,
             )
         else:

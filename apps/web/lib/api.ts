@@ -3827,8 +3827,8 @@ export type DatasetMergeSource = {
   date_order: "month_first" | "day_first"
 }
 
-export type DatasetMergeValueMapping = { side: "left" | "right"; source_value: string | null; output_value: string }
-export type DatasetMergeColumn = { left_column: string; right_column: string; output_name?: string; value_mappings?: DatasetMergeValueMapping[] }
+export type DatasetMergeValuePair = { left_value: string; right_value: string; output_value: string }
+export type DatasetMergeColumn = { left_column: string; right_column: string; output_name?: string; value_mappings?: DatasetMergeValuePair[] }
 export type MergedDataset = { id: number; file_name: string; row_count: number; column_count: number; missing_date_rows: number }
 
 export async function saveMergedDataset(
@@ -3839,7 +3839,7 @@ export async function saveMergedDataset(
   const response = await apiFetch(`${API_URL}/datasets/merge`, {
     method: "POST",
     headers: await workspaceJsonHeaders(userId, workspaceId),
-    // Keep requests compatible while web and API deployments roll out independently.
+    // Keep the wire key so older APIs reject the new pair shape instead of ignoring it.
     body: JSON.stringify({
       ...payload, columns: payload.columns.map(({ value_mappings, ...pair }) => ({ ...pair, value_dictionary: value_mappings })),
     }),

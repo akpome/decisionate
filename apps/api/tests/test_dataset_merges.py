@@ -92,6 +92,30 @@ class MergeTests(unittest.TestCase):
                 **pair, "value_mappings": [{**mappings[0], "output_value": "not a target value"}],
             }]))
 
+    def test_equivalent_product_labels_both_use_the_shared_name(self):
+        left, right = frames()
+        left["product"] = ["Tumbler", "Bottle", "Books"]
+        right = pd.concat([right, right.tail(1)], ignore_index=True)
+        right["item"] = ["Glass cup", "Bottle", "Books"]
+        pair = {"left_column": "product", "right_column": "item"}
+        rule = {"left_value": "Tumbler", "right_value": "Glass cup", "output_value": "Cup"}
+        merged, _ = build_merged_dataset(left, right, "online.csv", "shop.csv",
+                                        merge_request(columns=[{**pair, "value_mappings": [rule]}]))
+        self.assertEqual(merged["product"].tolist(), ["Cup", "Bottle", "Cup", "Bottle", "Books", "Books"])
+        self.assertEqual(merged.loc[merged["product"] == "Cup", "source_dataset"].tolist(), ["online.csv", "shop.csv"])
+        self.assertEqual(left["product"].tolist(), ["Tumbler", "Bottle", "Books"])
+        self.assertEqual(right["item"].tolist(), ["Glass cup", "Bottle", "Books"])
+        with self.assertRaisesRegex(ValidationError, "the same shared value"):
+            merge_request(columns=[{**pair, "value_mappings": [rule, {
+                **rule, "right_value": "Bottle", "output_value": "Dishware",
+            }]}])
+        with self.assertRaisesRegex(ValidationError, "shared value"):
+            merge_request(columns=[{**pair, "value_mappings": [{**rule, "output_value": "  "}]}])
+        with self.assertRaisesRegex(ValueError, "no longer present"):
+            build_merged_dataset(left, right, "online.csv", "shop.csv", merge_request(columns=[{
+                **pair, "value_mappings": [{**rule, "right_value": "missing"}],
+            }]))
+
     def test_refuses_invalid_dates_missing_columns_and_reserved_or_duplicate_names(self):
         left, right = frames()
         for change, message in [
@@ -166,7 +190,7 @@ class MergeRouteTests(unittest.TestCase):
         self.assertIn("channel", metadata[0]["dimension_columns"])
         self.assertIn("sales_channel", metadata[1]["dimension_columns"])
         self.assertNotIn("sales", metadata[0]["dimension_columns"])
-        mappings = [{"side": "right", "source_value": "Web", "output_value": "Online"}]
+        mappings = [{"left_value": "Online", "right_value": "Web", "output_value": "Digital"}]
         with self.assertRaises(HTTPException) as error:
             router.save_merged_dataset(self.request, merge_request(columns=[{
                 "left_column": "sales", "right_column": "total", "value_mappings": mappings,
@@ -178,7 +202,7 @@ class MergeRouteTests(unittest.TestCase):
         with self.session() as db:
             result = db.get(Dataset, saved["id"])
             frame = pd.read_parquet(result.file_path)
-            self.assertEqual(frame["channel"].fillna("").tolist(), ["Web", "Online", "Online", "Retail", ""])
+            self.assertEqual(frame["channel"].fillna("").tolist(), ["Web", "Digital", "Digital", "Retail", ""])
             self.assertEqual(frame["Sold on"].dropna().tolist(), ["2026-03-04", "2026-03-04", "2026-03-04", "2026-03-31"])
             self.assertEqual(json.loads(result.source_config)["merge_definition"]["columns"][0]["value_mappings"], mappings)
 

@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Layers2, LoaderCircle, Plus, RefreshCw, X } from "lucide-react"
 import { useDecisionateText } from "@/app/use-decisionate-language"
 import { SearchableSelect } from "@/components/searchable-select"
-import { getDatasetJoinMetadata, saveMergedDataset, type DatasetJoinMetadata, type DatasetMergeColumn, type DatasetMergeSource, type DatasetMergeValueMapping, type DatasetSummary, type MergedDataset } from "@/lib/api"
+import { getDatasetJoinMetadata, saveMergedDataset, type DatasetJoinMetadata, type DatasetMergeColumn, type DatasetMergeSource, type DatasetMergeValuePair, type DatasetSummary, type MergedDataset } from "@/lib/api"
 import { MergeValueMapping } from "./merge-value-mapping"
 
 const input = "mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 text-sm text-gray-950"
@@ -105,7 +105,7 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
     changed()
   }
 
-  function changeMappings(key: number, entries: DatasetMergeValueMapping[]) {
+  function changeMappings(key: number, entries: DatasetMergeValuePair[]) {
     setPairs(current => current.map(pair => pair.key === key ? { ...pair, value_mappings: entries } : pair))
     changed()
   }

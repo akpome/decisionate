@@ -458,7 +458,7 @@ const referenceChapters: ReferenceChapter[] = [
           "Open Datasets > Merge datasets. Select two different datasets under First dataset and Second dataset.",
           "For each source, choose Date column and the correct Numeric date order. The Combined date column name defaults to date.",
           "Under Column pairs, choose one equivalent field from each source. Enter Combined column name to rename the output, or leave it blank to keep the first column's name. Choose Add column pair for each additional field.",
-          "For paired dimension columns, open Value mapping. Choose Mapping source, choose an Original value from that dataset, and choose an existing Target value from the other dataset. Select Add mapping. For example, map Web to Online. The target dataset's labels and unmapped values stay unchanged.",
+          "For paired dimension columns, open Value mapping. Select First dataset value and Second dataset value, enter the Shared value to use for both in the merged dataset, then choose Add mapping. For example, pair Tumbler and Glass cup as Cup. Unmapped values stay unchanged.",
           "Choose Create merged dataset, then Open merged dataset. Dates use YYYY-MM-DD and sort oldest first, with blank dates last. Every row is kept, even when dates repeat. Use source_dataset to see where a row came from.",
         ],
       },
