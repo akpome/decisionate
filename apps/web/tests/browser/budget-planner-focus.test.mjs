@@ -32,7 +32,7 @@ const fixtureModules = {
     }`,
 }
 
-test("Forecast interventions and decisions stay on the page; Spending Scenarios preserves setup on focus and isolates workspaces", { timeout: 40_000 }, async () => {
+test("Forecast interventions and decisions stay on the page; Spending Tests preserves setup on focus and isolates workspaces", { timeout: 40_000 }, async () => {
   const bundle = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     stdin: { resolveDir: web, loader: "tsx", contents: `
@@ -128,7 +128,7 @@ test("Forecast interventions and decisions stay on the page; Spending Scenarios 
     assert.ok(decision.review_date > decision.planned_start_date)
     await page.getByRole("button", { name: "Test a different split" }).click()
     const budget = page.getByRole("region", { name: "Spending test" })
-    await budget.getByRole("heading", { name: "Spending Scenarios", exact: true }).waitFor()
+    await budget.getByRole("heading", { name: "Spending Tests", exact: true }).waitFor()
     assert.equal(await page.getByLabel("Result goal for the whole plan (optional)").inputValue(), "120")
     assert.equal(await page.getByLabel("Planning weeks").inputValue(), "1")
     await page.waitForFunction(() => document.querySelector('select option:checked[value="revenue"]'))

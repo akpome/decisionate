@@ -322,32 +322,32 @@ GUIDES = {
         "summary": "Test extra spending, compare a fixed budget split, and review weekly targets, forecasts, and decisions.",
         "rolling": ["service-budget-allocation-weekly.csv", "repair-shop-overtime-weekly.csv", "weekly-shop-targets.csv", "weekly-shop-operations.csv"],
         "sample_setup": [
-            ("Spending Scenarios", "service-budget-allocation-weekly.csv"),
+            ("Spending Tests", "service-budget-allocation-weekly.csv"),
             ("Forecast: test extra spending", "repair-shop-overtime-weekly.csv"),
             ("Weekly targets and forecast", "weekly-shop-targets.csv"),
             ("Weekly delivery test", "weekly-shop-targets.csv and weekly-shop-operations.csv"),
         ],
         "sample_note": "The imported filenames include the week-ending date. Select the most recent copy in your analysis.",
         "slides": [
-            ("Test two ways to spend the same CAD 8,000", "Spending Scenarios > Set up budget", [
-                ("Start the plan", "Open Spending Scenarios in the sidebar. Click New plan if another plan is open. Enter Workshop test under Plan name, 8000 under Total budget, CAD under Currency and 4 under Planning weeks."),
+            ("Test two ways to spend the same CAD 8,000", "Spending Tests > Set up budget", [
+                ("Start the plan", "Open Spending Tests in the sidebar. Click New plan if another plan is open. Enter Workshop test under Plan name, 8000 under Total budget, CAD under Currency and 4 under Planning weeks."),
                 ("Set a future start", "Under Starts on Monday, choose the next Monday. Under Result to improve, click Outcome dataset, search for service-budget-allocation-weekly and select the newest dated copy."),
                 ("Map the result", "Under Result metric select service orders (service_orders). Under Date column choose date. Under Records contain choose Complete weekly totals (Monday dates)."),
                 ("Set option 1", "Under Option 1 name type Workshops. Under Workshops dataset choose the same file. Select workshop_spend for Spending metric, date for Date column, and Complete weekly totals (Monday dates)."),
             ], "Use expenses that could directly affect the result. Add a current copy of the sample if the week has changed."),
-            ("Finish the spending setup and run the plan", "Spending Scenarios > Set up budget", [
+            ("Finish the spending setup and run the plan", "Spending Tests > Set up budget", [
                 ("Set option 2", "Under Option 2 name type Partnerships. Under Partnerships dataset select the same dated file. Under Spending metric choose partner_spend and under Date column choose date."),
                 ("Identify complete weeks", "For Partnerships, set Records contain to Complete weekly totals (Monday dates). Check this setting on the result and both options. Do not add a third option."),
                 ("Confirm the example", "Leave Spending limits and Other business influences unchanged. Check the two statements confirming comparable spending and that you considered outside influences."),
                 ("Run the model", "Click Preview budget. If Results says no complete matching weeks, click Edit setup, check all three Records contain fields and the file dates, then preview again."),
             ], "One row in this file is a whole week, not one day. Choosing Daily totals makes the six other days look missing."),
-            ("Read and save a budget proposal", "Spending Scenarios > Results", [
+            ("Read and save a budget proposal", "Spending Tests > Results", [
                 ("Open a result", "Preview a budget first, or reopen one in Saved plans. Check that the two mixes use the same total budget."),
                 ("Read the bars and estimate", "Gray is Recent mix at this budget; green is Suggested test. Both use the full budget as their scale. Check the amounts beside each bar, the estimated additional result and the model range."),
                 ("Review the limit", "Read Actual spend under each option: its last 8 weeks' average times 4 planning weeks. The 20% cap is based on this amount, not the gray bar. Open What this estimate is based on."),
                 ("Save or make a decision", "Click Save plan. To record a test, click Create Decision, complete Decision name, Action to take, Expected result and Review date, then click Create Decision and Open decision."),
             ], "This is a budget to test, not a guarantee. Decisionate does not change your spending."),
-            ("Why the sample moves CAD 751.33", "Spending Scenarios > Results", [
+            ("Why the sample moves CAD 751.33", "Spending Tests > Results", [
                 ("Start with historical spending", "Recent spending at a four-week pace is about 3,939.65 for Workshops and 4,250.74 for Partnerships, about 8,190.39 in all. Your new budget is only 8,000."),
                 ("Read the gray bars", "To keep the old proportions within 8,000, the planner assigns 3,848.07 to Workshops and 4,151.93 to Partnerships. These are not actual past payments."),
                 ("Find the lowest allowed spend", "Partnerships can fall at most 20% below its historical pace. Keeping 80% of 4,250.74 gives about 3,400.60, the minimum in spendable cents."),
@@ -356,7 +356,7 @@ GUIDES = {
             ("Start a one-week spending test from a forecast", "Forecasts > Forecast setup", [
                 ("Project weekly orders", "In Forecasts choose the newest service-budget-allocation-weekly sample, the service_orders metric and date column. Choose Weekly and Sum."),
                 ("Set a goal", "Below the chart under Plan your next move, choose an upcoming Monday under Week starting. Enter your Weekly goal for service orders. Check the gap, then click Test a different split."),
-                ("Test one week", "In Spending Scenarios on the same page, keep the week and goal. Enter CAD 2,000. Set Records contain to Complete weekly totals for the outcome and both spending options. Map Workshops and Partnerships, confirm the assumptions and click Preview budget."),
+                ("Test one week", "In Spending Tests on the same page, keep the week and goal. Enter CAD 2,000. Set Records contain to Complete weekly totals for the outcome and both spending options. Map Workshops and Partnerships, confirm the assumptions and click Preview budget."),
                 ("Create the decision", "Compare both spending estimates with Your goal. On a supported preview, click Create Decision, review the proposed action, expected result and review date, then click Create Decision. The plan and decision are linked."),
             ], "Do not add the estimated gain to the Forecasts number. A target is not a promised result."),
             ("Could spending more on one expense help?", "Forecasts > Plan your next move", [

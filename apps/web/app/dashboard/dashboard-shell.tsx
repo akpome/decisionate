@@ -160,7 +160,7 @@ const dashboardNavGroups: DashboardNavGroup[] = [
       },
       {
         href: "/budget-planner",
-        label: "Spending Scenarios",
+        label: "Spending Tests",
         icon: <Wallet size={18} />,
       },
       {

@@ -86,7 +86,7 @@ const gettingStartedItems = [
 const faqItems = [
   {
     question: "Which analysis tool should I use?",
-    answer: "Start with the decision you need to make. To compare past ad results, Return on spend needs spending and recorded sales by channel; Spending Scenarios instead uses matching spending and outcome history to suggest a future mix to test. To investigate falling orders, Compare metrics shows what moved together, while Business impact checks a change you already made against an unaffected comparison. To understand whether you earned money, use Profitability; to see whether you can pay bills on time, use Cash flow planning. Open Workflow guides for the data you need, results to expect and examples for each tool.",
+    answer: "Start with the decision you need to make. To compare past ad results, Return on spend needs spending and recorded sales by channel; Spending Tests instead uses matching spending and outcome history to suggest a future mix to test. To investigate falling orders, Compare metrics shows what moved together, while Business impact checks a change you already made against an unaffected comparison. To understand whether you earned money, use Profitability; to see whether you can pay bills on time, use Cash flow planning. Open Workflow guides for the data you need, results to expect and examples for each tool.",
   },
   {
     question: "Where is Business impact now?",
@@ -118,7 +118,7 @@ const faqItems = [
   },
   {
     question: "How can I compare where to spend my budget?",
-    answer: "Open Spending Scenarios under Analysis to compare a different split at the same total budget. Choose a result, spending options and planning weeks. Only include expenses you have a clear reason to expect will directly affect that result. Preview first: the tool needs at least 104 complete matching weeks and recent data, and withholds suggestions when the evidence is weak. To test increasing one expense without reducing another, open Forecasts and choose Test extra spending under Plan your next move. These are model-based estimates, not proven causal effects or automatic spending changes.",
+    answer: "Open Spending Tests under Analysis to compare a different split at the same total budget. Choose a result, spending options and planning weeks. Only include expenses you have a clear reason to expect will directly affect that result. Preview first: the tool needs at least 104 complete matching weeks and recent data, and withholds suggestions when the evidence is weak. To test increasing one expense without reducing another, open Forecasts and choose Test extra spending under Plan your next move. These are model-based estimates, not proven causal effects or automatic spending changes.",
   },
   {
     question: "Does Entity Matching create an analysis dataset?",
@@ -474,14 +474,14 @@ const referenceChapters: ReferenceChapter[] = [
     id: "reference-analysis",
     title: "7. Business Analysis, reports, and forecasts",
     summary:
-      "Business Analysis brings together metric comparisons, business impact, spending returns, profitability, repeat purchases, sales conversion and cash planning. Choose the tool that matches your question, preview the result, then save. Compare metrics works with one or more datasets. Weekly Reports, Spending Scenarios and Forecasts remain separate; old Insights links redirect to Business Analysis.",
+      "Business Analysis brings together metric comparisons, business impact, spending returns, profitability, repeat purchases, sales conversion and cash planning. Choose the tool that matches your question, preview the result, then save. Compare metrics works with one or more datasets. Weekly Reports, Spending Tests and Forecasts remain separate; old Insights links redirect to Business Analysis.",
     howTos: [
       {
         title: "Choose the right analysis tool",
         steps: [
           "Open Business Analysis. Choose a tool along the top, or use the Analysis tool dropdown on smaller screens. Each tool keeps its own setup and saved results.",
           "Compare metrics checks trends, unusual changes and relationships. Business impact checks an existing decision. Product sales ranks linked products across sources. Return on spend, Profitability, Customer retention, Sales conversion and Cash flow planning answer the specific questions below.",
-          "Use Spending Scenarios to test future spending choices, Weekly Reports for recurring monitoring, and Forecasts for projected metric values. These remain separate pages in the Analysis sidebar group.",
+          "Use Spending Tests to test future spending choices, Weekly Reports for recurring monitoring, and Forecasts for projected metric values. These remain separate pages in the Analysis sidebar group.",
         ],
       },
       {
@@ -529,7 +529,7 @@ const referenceChapters: ReferenceChapter[] = [
       {
         title: "Plan future spending",
         steps: [
-          "Open Spending Scenarios in the sidebar. Choose one result, the spending options, the total budget and the planning period. Only include expenses you have a clear reason to expect will directly affect the result. Options may come from separate datasets or dimension values in one dataset.",
+          "Open Spending Tests in the sidebar. Choose one result, the spending options, the total budget and the planning period. Only include expenses you have a clear reason to expect will directly affect the result. Options may come from separate datasets or dimension values in one dataset.",
           "Preview budget checks whether there are at least 104 complete matching weeks and recent enough data. Weak evidence withholds an allocation instead of inventing a spending split.",
           "On Results, gray is Recent mix at this budget and green is Suggested test. Both use the total plan budget as their scale. Read the currency amounts beside the bars and the separate Allowed range before saving. Choose Create Decision to record a test. The planner does not change real budgets.",
         ],

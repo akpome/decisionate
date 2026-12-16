@@ -755,7 +755,7 @@ try {
   await page.getByRole("checkbox", { name: /^These spending options/ }).check()
   await page.getByRole("checkbox", { name: /^I have considered/ }).check()
   await role("button", "Preview budget").click()
-  await shot("budget-results", page.getByText("Workshops", { exact: true }).first())
+  await shot("budget-results", role("heading", "Workshops"))
   })
   await capture("decisions", async () => {
   await goto("/decisions")

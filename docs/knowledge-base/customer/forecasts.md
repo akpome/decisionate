@@ -38,7 +38,7 @@ want 120, the gap is 20 orders. It is not a prediction that extra spending will
 deliver those orders.
 
 Below the chart, in **Plan your next move**, choose **Test a different split**
-for a Monday within the next four weeks. The Spending Scenarios form opens on
+for a Monday within the next four weeks. The Spending Tests form opens on
 Forecasts with the outcome dataset, metric, date column, segment, week and goal
 already selected. Check **Records contain** against the source file, enter a
 total budget and at least two spending options you expect to directly affect
@@ -182,8 +182,8 @@ then read the projected dates, trend, model basis and warnings. Filtering can
 leave less usable history than the full dataset.
 
 The forecast extends the selected metric's historical pattern. It does not
-predict the effect of a proposed price, staffing or advertising change. Budget
-Allocation handles supported future spending scenarios; Cash flow planning uses
+predict the effect of a proposed price, staffing or advertising change.
+Spending Tests compares supported spending changes; Cash flow planning uses
 expected receipts and payment dates. A sales projection alone is neither a
 complete cash plan nor an inventory purchase recommendation. Ask Decisionate
 can explain the setup but does not read your sales or produce an account-specific
