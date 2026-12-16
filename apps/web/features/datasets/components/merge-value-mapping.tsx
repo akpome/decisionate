@@ -17,9 +17,9 @@ const action = "inline-flex min-h-10 items-center gap-2 rounded-md border border
 
 export function MergeValueMapping(props: MappingProps) {
   const { t } = useDecisionateText()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(true)
   const count = props.entries.length
-  return <details className="col-span-full min-w-0 border-l border-gray-200 pl-3" onToggle={event => setOpen(event.currentTarget.open)}>
+  return <details open={open} className="col-span-full min-w-0 border-l border-gray-200 pl-3" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="cursor-pointer py-2 text-sm font-medium text-blue-700">
       {t("Value mapping")}{count ? ` (${count})` : ""}
     </summary>
@@ -51,20 +51,22 @@ function MappingEditor({ sources, userId, workspaceId, entries, remaining, disab
   }
 
   return <div className="min-w-0 space-y-3 py-2">
-    <div className="grid min-w-0 items-start gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+    <div className="grid min-w-0 items-start gap-4 sm:grid-cols-2">
       {sides.map(side => <div key={side} className="min-w-0">
+        <p className="mb-1 break-words text-sm font-medium text-gray-900">{sources[side].name}</p>
         <DatasetDimensionFilter datasetId={sources[side].id} userId={userId} workspaceId={workspaceId}
           value={selections[side]} onChange={value => setSelections(current => ({ ...current, [side]: value }))}
           fixedColumn={sources[side].column} valueLabel={valueLabel(side)}
-          allowMissing={false} singleValue embedded disabled={disabled} />
-        <p className="mt-1 text-xs break-words text-gray-600">{sources[side].name}</p>
+          allowMissing={false} singleValue showValueList embedded disabled={disabled} />
       </div>)}
-      <label className="block text-xs font-medium text-gray-600">{t("Shared value")}
+    </div>
+    <div className="flex max-w-lg flex-wrap items-end gap-2">
+      <label className="min-w-40 flex-1 text-xs font-medium text-gray-600">{t("Shared value")}
         <input className={input} maxLength={200} value={sharedValue}
           onChange={event => setSharedValue(event.target.value)}
           onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addMapping() } }} />
       </label>
-      <button type="button" disabled={!ready || disabled} onClick={addMapping} className={`${action} md:mt-5`}>
+      <button type="button" disabled={!ready || disabled} onClick={addMapping} className={action}>
         <Plus size={16} aria-hidden="true" />{t(existing === -1 ? "Add mapping" : "Update mapping")}
       </button>
     </div>

@@ -94,7 +94,7 @@ test("Datasets opens a saved join's settings and saves a separate dataset withou
   }
 })
 
-test("merging sets date order, pairs dimensions under a shared value, and opens the saved dataset", { timeout: 30_000 }, async () => {
+test("merging shows both unique-value lists when a dimension pair is selected and saves the shared value", { timeout: 30_000 }, async () => {
   const bundle = await bundleWorkspace('<DatasetJoinWorkspace mode="merge" />')
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   try {
@@ -114,10 +114,16 @@ test("merging sets date order, pairs dimensions under a shared value, and opens 
       if (url.pathname === "/api/datasets/join/metadata" && url.searchParams.get("include_dimensions") === "true") return route.fulfill({ json: {
         datasets: datasets.map(item => ({ ...item, dataset_id: item.id })),
       } })
-      if (url.pathname === "/api/datasets/1/dimensions" && url.searchParams.get("column") === "product")
-        return route.fulfill({ json: { columns: [{ column: "product" }], values: ["Tumbler", "Bottle", "Books"], next_offset: null } })
-      if (url.pathname === "/api/datasets/2/dimensions" && url.searchParams.get("column") === "item")
-        return route.fulfill({ json: { columns: [{ column: "item" }], values: ["Glass cup", "Bottle", "Books"], next_offset: null } })
+      if (url.pathname === "/api/datasets/1/dimensions" && url.searchParams.get("column") === "product") {
+        const nextPage = url.searchParams.get("offset") === "2"
+        return route.fulfill({ json: { columns: [{ column: "product" }], values: nextPage ? ["Books"] : ["Tumbler", "Bottle"],
+          next_offset: nextPage ? null : 2 } })
+      }
+      if (url.pathname === "/api/datasets/2/dimensions" && url.searchParams.get("column") === "item") {
+        const query = url.searchParams.get("search")?.toLowerCase() ?? ""
+        return route.fulfill({ json: { columns: [{ column: "item" }], values: ["Glass cup", "Bottle", "Books"].filter(value => value.toLowerCase().includes(query)),
+          next_offset: null } })
+      }
       if (url.pathname === "/api/datasets/merge") {
         requests.push([request.method(), request.postDataJSON()])
         return route.fulfill({ json: { id: 3, file_name: "merged-sales.parquet", row_count: 50, column_count: 4, missing_date_rows: 1 } })
@@ -147,9 +153,20 @@ test("merging sets date order, pairs dimensions under a shared value, and opens 
     const second = page.getByRole("group", { name: "Pair 2", exact: true })
     await select(second, "First dataset column", "product")
     await select(second, "Second dataset column", "item")
-    await second.getByText("Value mapping", { exact: true }).click()
-    await select(second, "First dataset value", "Tumbler")
-    await select(second, "Second dataset value", "Glass cup")
+    const leftValues = second.getByRole("group", { name: "First dataset value", exact: true })
+    const rightValues = second.getByRole("group", { name: "Second dataset value", exact: true })
+    await leftValues.getByRole("radio", { name: "Tumbler" }).waitFor()
+    await rightValues.getByRole("radio", { name: "Glass cup" }).waitFor()
+    assert.equal(await leftValues.getByRole("radio", { name: "Books" }).count(), 0)
+    await leftValues.getByRole("button", { name: "Load more values" }).click()
+    await leftValues.getByRole("radio", { name: "Books" }).waitFor()
+    assert.equal(await leftValues.getByRole("radio").count(), 3)
+    await leftValues.getByRole("radio", { name: "Bottle" }).check()
+    assert.equal(await leftValues.getByRole("radio").first().isChecked(), false)
+    await rightValues.getByRole("searchbox", { name: "Search unique values" }).fill("glass")
+    await rightValues.getByRole("radio", { name: "Bottle" }).waitFor({ state: "hidden" })
+    await leftValues.getByRole("radio", { name: "Tumbler" }).check()
+    await rightValues.getByRole("radio", { name: "Glass cup" }).check()
     assert.ok(await second.getByRole("button", { name: "Add mapping" }).isDisabled())
     await second.getByLabel("Shared value", { exact: true }).fill("Cup")
     await second.getByRole("button", { name: "Add mapping" }).click()

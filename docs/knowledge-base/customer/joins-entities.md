@@ -23,10 +23,11 @@ up rows that share a date.
    column from the second. Enter Combined column name to rename the output;
    leave it blank to use the first source's column name. Choose Add column pair
    for each additional field. Columns not paired are not copied.
-4. For a pair of dimension columns, open Value mapping when the same
-   category has different labels. Choose First dataset value and Second
-   dataset value, then enter the Shared value to use for both in the merged
-   dataset. Choose Add mapping. For example, pair Tumbler with Glass cup and
+4. After selecting both columns in a dimension pair, Value mapping displays
+   both lists of unique values automatically. Choose one from First dataset
+   value and one from Second dataset value. For longer lists, use Search values
+   or Load more values. Enter the Shared value to use for both in the merged
+   dataset and choose Add mapping. For example, pair Tumbler with Glass cup and
    name both Cup. Bottle and Books keep their labels without a mapping. To
    change a mapping, reselect the same two values and choose Update mapping.
    This relabels rows in the merge only; it does not deduplicate them or

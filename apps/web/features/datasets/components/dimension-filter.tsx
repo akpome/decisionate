@@ -10,12 +10,13 @@ const input = "mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg
 export const dimensionValueLabel = (value: string | null) => value === null ? "Missing" : value === "" ? "Empty string" : value
 export const dimensionFilterLabel = (value: DimensionFilter) => `${value.column}: ${value.values.map(dimensionValueLabel).join(", ")}`
 
-export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, onChange, disabled = false, deferLoad = false, embedded = false, singleValue = false, fixedColumn, groupPicker, groupMetric, emptyFallback, valueLabel, allowMissing = true }: {
+export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, onChange, disabled = false, deferLoad = false, embedded = false, singleValue = false, fixedColumn, groupPicker, groupMetric, emptyFallback, valueLabel, allowMissing = true, showValueList = false }: {
   datasetId: number; userId: string; workspaceId?: string; value?: DimensionFilter
   onChange: (value: DimensionFilter | undefined) => void; disabled?: boolean; deferLoad?: boolean; embedded?: boolean; singleValue?: boolean
   fixedColumn?: string
   valueLabel?: string
   allowMissing?: boolean
+  showValueList?: boolean
   groupMetric?: string
   emptyFallback?: ReactNode
   groupPicker?: {
@@ -79,9 +80,9 @@ export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, 
   }, [datasetId, userId, workspaceId, selectedColumn, search, offset, version, activated, scope, datasetScope, groupMetric])
 
   const selectedValues = value?.column === column ? value?.values ?? [] : []
-  const valuesAvailable = currentOptions || singleValue && options.datasetScope === datasetScope && options.valueColumn === column
+  const valuesAvailable = currentOptions || singleValue && !showValueList && options.datasetScope === datasetScope && options.valueColumn === column
   const loadedValues = valuesAvailable ? options.values : []
-  const visible = [...new Set(groupPicker ? [...loadedValues, ...selectedValues] : [...selectedValues, ...loadedValues])]
+  const visible = [...new Set(groupPicker || showValueList ? [...loadedValues, ...selectedValues] : [...selectedValues, ...loadedValues])]
     .filter(item => allowMissing || item !== null)
   const savedMultiple = singleValue && selectedValues.length > 1
   const columnGrid = column && !groupPicker ? singleValue || fixedColumn
@@ -89,6 +90,34 @@ export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, 
     : "@min-[28rem]:grid-cols-[repeat(3,minmax(0,1fr))_auto]" : ""
   const moreValues = currentOptions && options.next_offset !== null && <button type="button" className="min-h-10 text-sm font-medium text-blue-700 underline disabled:opacity-50" disabled={loading} onClick={() => setOffset(options.next_offset!)}>{t("Load more values")}</button>
   const errorFeedback = error && <div className="flex min-w-0 items-start gap-2 text-xs text-red-700"><p role="alert" className="min-w-0 flex-1 break-words">{error}</p><button type="button" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-gray-300" title={t("Retry dimension values")} aria-label={t("Retry dimension values")} onClick={() => setVersion(current => current + 1)}><RefreshCw size={15} /></button></div>
+  if (showValueList && fixedColumn && singleValue) {
+    const label = valueLabel ?? t("Unique values")
+    return <fieldset ref={fieldset} disabled={disabled} aria-label={label} className="min-w-0 space-y-2">
+      <legend className="text-xs font-medium text-gray-700">{label}</legend>
+      <div className="relative"><Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-3 text-gray-400" />
+        <input aria-label={t("Search unique values")} type="search" className={`${input} mt-0 pl-9`} placeholder={t("Search values")}
+          maxLength={200} value={search} onChange={event => { setSearch(event.target.value); setOffset(0) }}
+          onKeyDown={event => { if (event.key === "Enter") event.preventDefault() }} />
+      </div>
+      <ul className="h-44 space-y-1 overflow-auto overscroll-contain rounded-md border border-gray-200 bg-white p-1" aria-busy={loading}>
+        {visible.map(item => <li key={JSON.stringify(item)}>
+          <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-gray-50 has-checked:bg-blue-50">
+            <input type="radio" name={`${id}-inline-value`} className="shrink-0" checked={selectedValues.includes(item)}
+              disabled={item !== null && item.length > 1000} onChange={() => onChange({ column: fixedColumn, values: [item] })} />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{item === null || item === "" ? t(dimensionValueLabel(item)) : item}</span>
+          </label>
+        </li>)}
+        {!visible.length && !error && <li><p role="status" className="p-2 text-xs text-gray-500">
+          {t(loading ? "Loading dimensions..." : unavailableColumn ? "This column is no longer available as a dimension." : "No matching values.")}
+        </p></li>}
+      </ul>
+      <div className="flex min-h-10 flex-wrap items-center gap-x-4">
+        {moreValues}
+        {!!selectedValues.length && <button type="button" className="min-h-10 text-sm text-blue-700 underline" onClick={() => onChange(undefined)}>{t("Clear selection")}</button>}
+      </div>
+      {errorFeedback}
+    </fieldset>
+  }
   if (emptyFallback && !value && hasCatalog && !columns.length && !loading && !error) {
     return emptyFallback
   }
