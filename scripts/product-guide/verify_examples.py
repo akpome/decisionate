@@ -27,7 +27,7 @@ from app.modules.reports.impact import evaluate_impact
 from app.modules.reports.impact_timing import decision_timing
 from app.modules.reports.schemas import ReportDefinition
 from app.modules.reports.service import build_report
-from app.modules.reports.weekly_targets import assess_weekly_targets
+from app.modules.reports.metric_targets import assess_weekly_targets
 
 from build import ASSETS, MANIFEST, ROOT, SAMPLES_URL, SCREENS, guide_logo, make_deck, make_owner_deck
 from content import GUIDES, WORKFLOW_SCREENS

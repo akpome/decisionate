@@ -26,7 +26,9 @@ test("weekly targets stay with their selected dataset and metric when reopening 
   const spend = { dataset_id: 1, metric_key: "spend", value: 0, direction: "at_most" }
   const outside = { ...spend, dataset_id: 9 }
   assert.deepEqual(Array.from(weeklyDefinition({ metrics, weekly_targets: [spend, outside] }).weekly_targets), [spend])
+  assert.deepEqual(Array.from(types.restoreReportDraft({ metrics, metric_targets: [spend, outside] }).metric_targets), [spend])
   assert.equal(types.editableDefinition({ metrics }).weekly_targets, undefined)
+  assert.equal(weeklyDefinition({ metrics, metric_targets: [spend] }).metric_targets, undefined)
 })
 
 test("a single-dataset weekly preview omits hidden relationship settings", () => {
@@ -40,11 +42,11 @@ test("a single-dataset weekly preview omits hidden relationship settings", () =>
 })
 
 test("the weekly report renders met, missed and incomplete results without scoring partial totals", () => {
-  const { WeeklyTargetResults } = load("../features/reports/weekly-target-results.tsx", {
+  const { ReportTargetResults } = load("../features/reports/report-target-results.tsx", {
     "./types": types, "@/app/use-decisionate-language": { useDecisionateText: () => ({ t: value => value }) },
   })
   const result = { label: "Orders", dataset_label: "Store", direction: "at_least", value: 100, actual: 100, gap: 0, currency: null }
-  const html = renderToStaticMarkup(React.createElement(WeeklyTargetResults, { targets: [
+  const html = renderToStaticMarkup(React.createElement(ReportTargetResults, { weekly: true, targets: [
     { ...result, metric_id: "1:orders", status: "met" },
     { ...result, metric_id: "2:orders", status: "missed", actual: 92, gap: -8 },
     { ...result, metric_id: "3:orders", status: "not_assessed", actual: null, observed_days: 6, reason: "incomplete_week" },
@@ -53,7 +55,13 @@ test("the weekly report renders met, missed and incomplete results without scori
     assert.ok(html.includes(text), text)
   }
   assert.equal((html.match(/Actual:/g) || []).length, 2)
-  assert.equal(renderToStaticMarkup(React.createElement(WeeklyTargetResults)), "")
+  assert.equal(renderToStaticMarkup(React.createElement(ReportTargetResults)), "")
+  const compare = renderToStaticMarkup(React.createElement(ReportTargetResults, { targets: [
+    { ...result, metric_id: "1:orders", status: "not_assessed", actual: null, observed_periods: 2, expected_periods: 3, reason: "incomplete_period" },
+  ] }))
+  assert.match(compare, /Metric targets/)
+  assert.match(compare, /2\/3 periods with usable results/)
+  assert.doesNotMatch(compare, /Actual:|Weekly targets/)
 })
 
 test("new weekly settings have weekly units and independent same-period defaults", () => {

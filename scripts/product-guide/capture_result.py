@@ -14,7 +14,7 @@ from app.modules.performance.growth_service import calculate_growth
 from app.modules.performance.service import calculate
 from app.modules.reports.schemas import ReportDefinition, WeeklyReportSettings
 from app.modules.reports.service import build_report
-from app.modules.reports.weekly_targets import assess_weekly_targets
+from app.modules.reports.metric_targets import assess_weekly_targets
 
 from verify_examples import uploaded
 

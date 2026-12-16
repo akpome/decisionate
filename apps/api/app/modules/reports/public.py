@@ -18,7 +18,8 @@ PUBLIC_HEADERS = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollo
 def public_report(snapshot):
     fields = {"name", "business_question", "window", "previous_window", "history_window", "grain", "analysis_grain",
               "dataset_count", "status", "analysis_source", "generated_at", "metrics", "findings", "included_findings",
-              "observations", "contrasts", "recommendations", "warnings", "limitations", "anomaly_analysis", "ai_analysis", "outcome_forecast"}
+              "observations", "contrasts", "recommendations", "warnings", "limitations", "anomaly_analysis", "ai_analysis", "outcome_forecast",
+              "metric_target_assessments"}
     report = {key: value for key, value in snapshot.items() if key in fields}
     definition_fields = {"name", "scope", "include_relationships", "include_anomalies", "seasonal_business", "metrics", "method",
                          "grain", "date_range", "filters", "lag", "dimension_filters", "pair_directions", "excluded_pairs", "relationship_roles", "forecast_outcome"}

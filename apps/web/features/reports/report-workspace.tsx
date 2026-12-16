@@ -15,7 +15,7 @@ import { CorrelationInsights } from "@/features/relationships/correlation-widget
 import { ReportMetricPicker, reportDateColumn } from "./report-metric-picker"
 import { ReportDatasetAdder } from "./report-dataset-adder"
 import { isJoinedReportDataset, loadReportCatalogDataset, loadReportCatalogPage, mergeReportCatalog as mergeCatalog } from "./report-catalog-loading"
-import { editableDefinition, reportPreviewDefinition, restoreReportDraft, selectedReportDimensionFilters, selectedWeeklyTargets, type BusinessReport, type ReportDefinition } from "./types"
+import { editableDefinition, reportPreviewDefinition, restoreReportDraft, selectedReportDimensionFilters, selectedMetricTargets, type BusinessReport, type ReportDefinition } from "./types"
 import { ReportDecisions, ReportRelationshipFindings } from "./report-evidence-sections"
 import { defaultReportName, isDefaultReportName, reportDraftName } from "./default-report-name"
 import { reportExcludedPairs, reportPairDirections, reportPairKey, reportTestCount, retainRelationshipRoles, unorderedReportPairKey } from "./pair-directions"
@@ -38,7 +38,7 @@ import { WeeklyAssessmentSetup, WeeklyDecisionUpdate } from "./weekly-decision-u
 import { reportHistoryQuery, reportPagePath } from "./report-navigation"
 import { AnalysisTools } from "./analysis-tools"
 import { WeeklyIntelligenceReport } from "./weekly-intelligence"
-import { WeeklyTargetResults } from "./weekly-target-results"
+import { ReportTargetResults } from "./report-target-results"
 import { WeeklyTimezone } from "./weekly-timezone"
 import { defaultReportQuestion, reportSetupIssue } from "./report-workflow"
 import { ReportTakeaways } from "./report-takeaways"
@@ -113,6 +113,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   const [weeklyDirty, setWeeklyDirty] = useState(false)
   const [saved, setSaved] = useState<SavedReport[]>([])
   const [draftDefinition, setDefinition] = useState<ReportDefinition>(() => weekly ? weeklyDefinition({}) : editableDefinition({ include_relationships: includeRelationships, impact: impactPage ? newImpactStudy() : null }))
+  const targetKey = weekly ? "weekly_targets" : "metric_targets"
   const [report, setReport] = useState<BusinessReport | null>(null)
   const [sharing, setSharing] = useState(false)
   const [reportSharing, setReportSharing] = useState<{ key: string; enabled: boolean } | null>(null)
@@ -436,7 +437,8 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
     const nextName = !weekly && report?.report_id && !("name" in patch) && isDefaultReportName(definition.name) ? defaultReportName() : null
     setDefinition(current => {
       const next = { ...current, ...(nextName ? { name: nextName } : {}), ...patch, ...(analysisChanged ? { included_findings: null } : {}) }
-      if (next.weekly_targets) next.weekly_targets = selectedWeeklyTargets(next)
+      if (next.metric_targets?.length) next.metric_targets = selectedMetricTargets(next, "metric_targets")
+      if (next.weekly_targets?.length) next.weekly_targets = selectedMetricTargets(next, "weekly_targets")
       const legacyPairs = weekly && next.scope === "multi" && next.include_relationships !== false
       return { ...next, ...(next.relationship_roles ? { relationship_roles: retainRelationshipRoles(next.relationship_roles, next.metrics) } : {}),
         impact: retainedImpactStudy(next.impact, next.metrics, "metrics" in patch || "dimension_filters" in patch),
@@ -507,14 +509,15 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
     try { await execute(async () => {
       const selected = override || definition
       const settings = weekly ? weeklyPreviewDefinition(selected, weeklySettings?.history_window) : reportPreviewDefinition(selected)
-      const { weekly_targets, relationship_roles, ...reportSettings } = settings
+      const { weekly_targets, metric_targets, relationship_roles, ...reportSettings } = settings
       const assigned = weekly ? undefined : retainRelationshipRoles(relationship_roles, settings.metrics)
       const correlate = settings.scope === "multi" && !settings.impact && (weekly ? settings.include_relationships !== false : Boolean(assigned?.outcome && assigned.inputs.length))
       const roleSettings = weekly || settings.impact ? {} : correlate
         ? { include_relationships: true, relationship_roles: assigned, lag: { ...settings.lag, enabled: true, minimum: 1, direction: "a_leads_b" as const }, excluded_pairs: [] }
         : { include_relationships: false, lag: { enabled: false, minimum: 0, maximum: 0, direction: "a_leads_b" as const },
           filters: editableDefinition({}).filters, excluded_pairs: [], source_run_id: null }
-      const payload = { ...reportSettings, ...roleSettings, ...(!settings.impact && assigned?.outcome ? { forecast_outcome: assigned.outcome } : {}), ...(weekly && weekly_targets ? { weekly_targets } : {}), business_question: selected.business_question.trim() || defaultReportQuestion(settings, weekly), dimension_filters: selectedReportDimensionFilters(selected), included_findings: null,
+      const targetSettings = weekly ? { weekly_targets } : !settings.impact && metric_targets?.length ? { metric_targets } : {}
+      const payload = { ...reportSettings, ...roleSettings, ...(!settings.impact && assigned?.outcome ? { forecast_outcome: assigned.outcome } : {}), ...targetSettings, business_question: selected.business_question.trim() || defaultReportQuestion(settings, weekly), dimension_filters: selectedReportDimensionFilters(selected), included_findings: null,
         pair_directions: weekly && correlate ? reportPairDirections(settings.metrics, settings.pair_directions) : [] }
       if (!weekly && payload.impact?.decision_id) {
         const context = await request<DecisionReviewContext>(`/review-decisions/${payload.impact.decision_id}`, { signal })
@@ -815,10 +818,10 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
               onDimensionFilterChange={(identity, filter) => edit({ dimension_filters: [
               ...(definition.dimension_filters || []).filter(item => item.dataset_id !== identity), ...(filter ? [{ dataset_id: identity, ...filter }] : []),
             ] })} datasetAdder={addDatasetsManually ? <ReportDatasetAdder userId={userId} workspaceId={workspaceId} addedIds={reportDatasetIds} disabled={busy || weekly && (!canManage || !weeklySettings)} onAdd={addReportDataset} /> : undefined}
-              onRemoveDataset={addDatasetsManually ? removeReportDataset : undefined} weeklyTargets={weekly ? definition.weekly_targets : undefined} onWeeklyTargetChange={weekly ? (metricId, target) => {
-              const retained = (definition.weekly_targets || []).filter(item => `${item.dataset_id}:${item.metric_key}` !== metricId)
-              edit({ weekly_targets: target ? [...retained, target] : retained })
-            } : undefined} datasets={reportDatasets} metrics={definition.metrics} dateColumns={dateColumns} loading={catalogBusy || restoringDatasets} error={catalogError} onRetry={addDatasetsManually ? undefined : refreshCatalog} onRetryDataset={dataset => void retryDataset(dataset)} retryingDataset={retryingDataset} onToggleMetric={(dataset, key) => {
+              onRemoveDataset={addDatasetsManually ? removeReportDataset : undefined} weekly={weekly} metricTargets={definition[targetKey]} onTargetChange={(metricId, target) => {
+              const retained = (definition[targetKey] || []).filter(item => `${item.dataset_id}:${item.metric_key}` !== metricId)
+              edit({ [targetKey]: target ? [...retained, target] : retained })
+            }} datasets={reportDatasets} metrics={definition.metrics} dateColumns={dateColumns} loading={catalogBusy || restoringDatasets} error={catalogError} onRetry={addDatasetsManually ? undefined : refreshCatalog} onRetryDataset={dataset => void retryDataset(dataset)} retryingDataset={retryingDataset} onToggleMetric={(dataset, key) => {
               if (addDatasetsManually) setAddedDatasetIds(current => current.includes(dataset.dataset_id) ? current : [...current, dataset.dataset_id])
               toggleMetric(dataset, key)
             }} onDateColumnChange={(dataset, column) => {
@@ -871,7 +874,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
     <section role="tabpanel" id="report-report" aria-labelledby="tab-report" hidden={view !== "report"} className="space-y-6">
       {view !== "report" ? null : !report ? <div className="border-y border-gray-200 py-12 text-center"><FileText className="mx-auto text-gray-400" size={32} /><h2 className="mt-3 text-lg font-medium">{t(weekly ? "No report generated" : "No analysis generated")}</h2><button type="button" className={`${button} mt-4`} onClick={() => setView("explore")}><ChartNoAxesCombined size={16} />{t(setupLabel)}</button></div> : <>
         <header className="border-b border-gray-200 pb-5"><div className="flex items-center gap-3"><WorkspaceBrandMark name={brand.name} logoUrl={brand.logoUrl} primaryColor={brand.primaryColor} className="h-10 w-10 rounded-md text-sm" /><span className="text-sm font-medium">{brand.name}</span></div><h2 className="mt-4 break-words text-2xl font-semibold">{report.name}</h2><p className="mt-2 break-words text-base text-gray-700">{report.business_question}</p><p className="mt-2 text-xs text-gray-500">{report.window.start} to {report.window.end} / {report.dataset_count} datasets / Generated {report.generated_at.slice(0, 10)}</p><ReportGrouping report={report} /></header>
-        {weekly && <WeeklyTargetResults targets={report.weekly_target_assessments} />}
+        <ReportTargetResults weekly={weekly} targets={weekly ? report.weekly_target_assessments : report.metric_target_assessments} />
         {!weekly && report.impact_analysis && <ImpactResult analysis={report.impact_analysis}>
           <ImpactChart analysis={report.impact_analysis} />
         </ImpactResult>}

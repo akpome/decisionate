@@ -109,7 +109,7 @@
         "apps/web/features/support/practice-library.generated.json",
         "apps/api/app/modules/performance/service.py",
         "apps/api/app/modules/performance/growth_service.py",
-        "apps/api/app/modules/reports/weekly_targets.py"
+        "apps/api/app/modules/reports/metric_targets.py"
       ],
       "related": [
         "reports-build",
@@ -1355,6 +1355,8 @@
         "apps/web/features/reports/report-metric-picker.tsx",
         "apps/web/features/reports/report-dataset-adder.tsx",
         "apps/web/features/reports/report-relationship-roles.tsx",
+        "apps/web/features/reports/report-target-results.tsx",
+        "apps/api/app/modules/reports/metric_targets.py",
         "apps/web/features/reports/report-catalog-loading.ts",
         "apps/web/features/reports/report-outcome-forecast.tsx",
         "apps/api/app/modules/reports/catalog.py",
@@ -1437,6 +1439,10 @@
         ]
       },
       "direct_questions": {
+        "How do I set metric targets in Compare metrics?": [
+          "How do I set metric targets in Compare metrics?",
+          "How do I check whether revenue met its target in a Business Analysis report?"
+        ],
         "How can I practise comparing shop visits and orders?": [
           "How can I practise comparing shop visits and orders?",
           "How do I compare shop visits and orders with the sample datasets?"
@@ -1896,10 +1902,10 @@
         "apps/api/app/modules/reports/jobs.py",
         "apps/api/app/modules/reports/router.py",
         "apps/api/app/modules/reports/weekly.py",
-        "apps/api/app/modules/reports/weekly_targets.py",
+        "apps/api/app/modules/reports/metric_targets.py",
         "apps/web/features/reports/report-metric-picker.tsx",
         "apps/web/features/reports/report-workspace.tsx",
-        "apps/web/features/reports/weekly-target-results.tsx",
+        "apps/web/features/reports/report-target-results.tsx",
         "apps/web/features/reports/weekly-intelligence.tsx",
         "apps/web/features/reports/report-workflow.ts",
         "apps/web/features/reports/weekly-decision-update.tsx",

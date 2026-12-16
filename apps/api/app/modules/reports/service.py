@@ -16,6 +16,7 @@ from app.modules.datasets.services.dimension_filters import apply_dimension_filt
 from .catalog import prepare_report_source, require_report_sources
 from .anomalies import anomaly_summary, detect_report_metric, historical_start
 from .decision_drafts import is_report_decision_draft
+from .metric_targets import assess_metric_targets
 from .relationships import compute_report_pair, direction_lookup, normalize_pair_directions, report_pairs, report_test_count
 from .outcome_forecast import HORIZONS, MAX_INPUTS, build_outcome_forecast, forecast_window
 from .spending_shift import is_expense_total
@@ -398,6 +399,10 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
                             "Different datasets can contain duplicated or mathematically related measures; a cross-dataset correlation is not automatically independent evidence.",
                             "Significance is adjusted across tested pairs and lags, but is not a causal or out-of-sample validation."],
             "decisions": []}
+    if targets := definition.get("metric_targets"):
+        result["metric_target_assessments"] = assess_metric_targets(
+            targets, metrics, {identity: catalog["dataset_label"] for identity, catalog in catalogs.items()},
+        )
     if weekly_intelligence:
         result["source_quality"] = []
         for identity, catalog in catalogs.items():

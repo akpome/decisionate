@@ -445,7 +445,7 @@ class BusinessReportEngineTests(unittest.TestCase):
             self.assertIn("Not enough data to assess (6 of 7 days have usable results)", render(digest))
 
     def test_weekly_targets_require_matching_units_and_treat_zero_as_observed(self):
-        from app.modules.reports.weekly_targets import assess_weekly_targets
+        from app.modules.reports.metric_targets import assess_weekly_targets
 
         target = {"dataset_id": 1, "metric_key": "spend", "direction": "at_most", "value": 0}
         available = {"id": "1:spend", "value": 0, "observations": 7, "expected_periods": 7}
@@ -455,6 +455,36 @@ class BusinessReportEngineTests(unittest.TestCase):
         self.assertEqual((unresolved["status"], unresolved["reason"]), ("not_assessed", "currency_unavailable"))
         unavailable, = assess_weekly_targets([target], [], {1: "Source 1"})
         self.assertEqual((unavailable["status"], unavailable["reason"]), ("not_assessed", "metric_unavailable"))
+
+    def test_report_targets_compare_the_full_filtered_window_in_the_metric_units(self):
+        dataset, north = self.frames[1]
+        north = north.assign(branch="North")
+        self.frames[1] = dataset, pd.concat([north, north.assign(branch="South", spend=999)], ignore_index=True)
+        targets = [
+            {"dataset_id": 1, "metric_key": "spend", "direction": "at_least", "value": 595},
+            {"dataset_id": 2, "metric_key": "net_sales", "direction": "at_most", "value": 100},
+        ]
+        for grain in ("daily", "weekly"):
+            with self.subTest(grain=grain):
+                setup = definition(grain=grain, include_relationships=False, include_anomalies=False, metric_targets=targets,
+                                   dimension_filters=[{"dataset_id": 1, "column": "branch", "values": ["North"]}])
+                report = build_report(self.frames, setup)
+                spend, sales = report["metric_target_assessments"]
+                self.assertEqual((spend["status"], spend["actual"], spend["gap"], spend["currency"]), ("met", 595, 0, "CAD"))
+                self.assertEqual((sales["status"], sales["actual"], sales["gap"]), ("missed", 112, 12))
+
+    def test_report_targets_withhold_incomplete_data_and_unknown_currency(self):
+        from app.modules.reports.metric_targets import assess_metric_targets
+        target = {"dataset_id": 1, "metric_key": "spend", "direction": "at_most", "value": 0}
+        dataset, frame = self.frames[1]
+        self.frames[1] = dataset, frame[frame.date != pd.Timestamp("2026-03-28")]
+        setup = definition(scope="single", metrics=definition()["metrics"][:1], metric_targets=[target], include_anomalies=False)
+        assessment, = build_report(self.frames, setup)["metric_target_assessments"]
+        self.assertEqual((assessment["status"], assessment["reason"], assessment["actual"], assessment["gap"]), ("not_assessed", "incomplete_period", None, None))
+        self.assertEqual((assessment["observed_periods"], assessment["expected_periods"]), (6, 7))
+        row = {"id": "1:spend", "value": 0, "observations": 1, "expected_periods": 1}
+        self.assertEqual(assess_metric_targets([target], [row], {})[0]["status"], "met")
+        self.assertEqual(assess_metric_targets([target], [{**row, "currency_unresolved": True}], {})[0]["reason"], "currency_unavailable")
 
     def test_instant_grouping_does_not_change_weekly_values_coverage_or_anomalies(self):
         preference = WeeklyReportPreferenceResponse(enabled=False, cadence="weekly", delivery_day="monday", recipient_emails=[], metric_focus=[], include_recommendations=True)
@@ -583,6 +613,42 @@ class BusinessReportWorkflowTests(unittest.TestCase):
         response = self.client.post("/api/v2/business-reports", json=definition())
         self.assertEqual(response.status_code, 201, response.text)
         return response.json()
+
+    def test_report_target_snapshot_is_preserved_on_save_and_share_but_not_weekly_copy(self):
+        from app.modules.reports.public import public_report
+        target = {"dataset_id": 1, "metric_key": "spend", "direction": "at_most", "value": 600}
+        payload = definition(scope="single", metrics=definition()["metrics"][:1], metric_targets=[target],
+                             include_anomalies=False, include_ai_analysis=False)
+        preview = self.client.post("/api/v2/business-reports/preview", json=payload)
+        self.assertEqual(preview.status_code, 200, preview.text)
+        report = preview.json()
+        self.assertEqual(report["definition"]["metric_targets"], [target])
+        assessments = report["metric_target_assessments"]
+        self.assertEqual((assessments[0]["status"], assessments[0]["actual"]), ("met", 595))
+        self.frames[1][1]["spend"] = 1e9  # Saving the preview must not rescore it.
+        saved = self.client.post(f"/api/v2/business-reports/jobs/{report['analysis_job_id']}/save")
+        self.assertEqual(saved.status_code, 201, saved.text)
+        report_id = saved.json()["report_id"]
+        reopened = self.client.get(f"/api/v2/business-reports/{report_id}").json()
+        self.assertEqual(reopened["metric_target_assessments"], assessments)
+        self.assertEqual(public_report(reopened)["metric_target_assessments"], assessments)
+        self.assertEqual(self.client.post(f"/api/v2/business-reports/{report_id}/weekly").status_code, 200)
+        with self.Session() as db:
+            settings = json.loads(db.query(WeeklyReportPreference).one().weekly_report_definition)
+            self.assertNotIn("metric_targets", settings)
+            self.assertFalse(settings.get("weekly_targets"))
+
+    def test_report_targets_reject_unselected_metrics_duplicates_and_wrong_units_of_time(self):
+        target = {"dataset_id": 1, "metric_key": "spend", "direction": "at_most", "value": 0}
+        payload = definition()
+        for targets in ([target, target], [{**target, "dataset_id": 3}], [{**target, "value": "600"}], [{**target, "direction": "exactly"}]):
+            with self.subTest(targets=targets):
+                with patch.object(router, "load_dataframe_from_dataset") as load:
+                    response = self.client.post("/api/v2/business-reports/preview", json={**payload, "metric_targets": targets})
+                    self.assertEqual(response.status_code, 422, response.text)
+                    load.assert_not_called()
+        with self.assertRaisesRegex(ValidationError, "Use weekly targets"):
+            WeeklyReportSettings.model_validate({**payload, "grain": "weekly", "metric_targets": [target]})
 
     def test_single_report_preview_save_reopen_and_decision_evidence_use_selected_metrics_only(self):
         payload = definition(scope="single", metrics=definition()["metrics"][:1], seasonal_business=True)

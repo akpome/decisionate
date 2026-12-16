@@ -54,6 +54,26 @@ This opens Build analysis with a fresh name, no selected datasets or metrics, an
 the default settings. Save a preview first if you want to keep it. Reports already
 saved are still available under Saved reports.
 
+## How do I set metric targets in Compare metrics?
+
+1. Open Business Analysis > Compare metrics. In Build analysis, choose Add
+   dataset, select the source, and check each metric you want to report on.
+   You can use one or more datasets.
+2. Under a checked metric in Datasets and metrics, enter a Report target
+   (optional). Choose At least for a minimum such as 300 orders, or At most for
+   a limit such as CA$500 in spend. Clear the number to remove the target.
+3. Set Start and End under Analysis settings. The target is for the metric's
+   result over those dates and any selected filters, not for each point in the
+   chart. Use the metric's own units.
+4. Choose Preview analysis and read Metric targets near the top of the report.
+   It shows the target, actual result when assessable, and whether the target
+   was met or missed. A missing reporting period or unconfirmed currency can
+   leave the target unassessed; missing data is not counted as zero.
+
+Save the report to keep its targets and results. Shared reports show the
+saved assessment. Copy selection to Weekly Reports does not copy these targets:
+set Weekly target separately for the last completed week.
+
 ## Set up relationship analysis
 
 1. Open Business Analysis > Compare metrics. Use

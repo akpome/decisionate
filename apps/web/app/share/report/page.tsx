@@ -11,6 +11,7 @@ import { ReportTakeaways } from "@/features/reports/report-takeaways"
 import { ReportRelationshipFindings } from "@/features/reports/report-evidence-sections"
 import { ReportAnomalies } from "@/features/reports/report-anomalies"
 import { ReportGrouping } from "@/features/reports/report-grouping"
+import { ReportTargetResults } from "@/features/reports/report-target-results"
 import { readSharedLinkLocation } from "@/features/sharing/shared-link-location"
 import type { BusinessReport } from "@/features/reports/types"
 
@@ -44,6 +45,7 @@ export default function SharedReportPage() {
       <p className="text-xs text-gray-500">{report.window.start} to {report.window.end} / Generated {report.generated_at.slice(0, 10)}</p><ReportGrouping report={report} />
     </header>
     {report.warnings.length > 0 && <ul className="list-disc space-y-2 border-l-2 border-amber-500 pl-6 text-sm text-amber-900">{report.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>}
+    <ReportTargetResults targets={report.metric_target_assessments} />
     <ReportTakeaways report={report} /><MetricTrends report={report} />
     <ReportAnomalies analysis={report.anomaly_analysis} enabled={report.definition.include_anomalies !== false} />
     <ReportRelationshipFindings report={report} />

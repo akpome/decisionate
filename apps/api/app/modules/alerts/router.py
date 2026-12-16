@@ -850,7 +850,7 @@ def build_weekly_cross_dataset_report(frames, preference, template=None, unavail
                           weekly_intelligence=not bool(impact_definition))
     result["weekly_report"] = True
     if definition.get("weekly_targets"):
-        from app.modules.reports.weekly_targets import assess_weekly_targets
+        from app.modules.reports.metric_targets import assess_weekly_targets
         result["weekly_target_assessments"] = assess_weekly_targets(
             definition["weekly_targets"], result["metrics"], {identity: dataset.file_name for identity, (dataset, _) in frames.items()},
         )

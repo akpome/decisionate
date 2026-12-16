@@ -93,15 +93,19 @@ test("search and date selection are visibly labelled before any metrics are sele
   assert.doesNotMatch(html, /Selected metrics/)
 })
 
-test("optional weekly targets appear only for selected metrics in the weekly picker", () => {
+test("optional targets appear only for selected metrics, with distinct report and weekly labels", () => {
   const spend = reference()
   assert.doesNotMatch(render({ metrics: [spend] }), /Weekly target/)
-  assert.doesNotMatch(render({ onWeeklyTargetChange() {} }), /Weekly target/)
+  assert.doesNotMatch(render({ weekly: true, onTargetChange() {} }), /Weekly target/)
   const target = { dataset_id: 1, metric_key: "spend", value: 0, direction: "at_most" }
-  const html = render({ metrics: [spend], weeklyTargets: [target], onWeeklyTargetChange() {} })
+  const html = render({ metrics: [spend], weekly: true, metricTargets: [target], onTargetChange() {} })
   assert.match(html, /aria-label="Weekly target: spend \(Advertising.csv\)"[^>]*value="0"/)
   assert.match(html, /<option value="at_most" selected="">At most<\/option>/)
   assert.doesNotMatch(html, /Weekly target: revenue/)
+  const compare = render({ metrics: [spend], metricTargets: [target], onTargetChange() {} })
+  assert.match(compare, /aria-label="Report target: spend \(Advertising.csv\)"[^>]*value="0"/)
+  assert.match(compare, /Targets apply to the full report date range/)
+  assert.doesNotMatch(compare, /Weekly target|Report target: revenue/)
 })
 
 test("single reports expose only the chosen source's dimension selector while multi reports retain all sources", () => {

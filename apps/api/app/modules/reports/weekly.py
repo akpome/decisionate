@@ -30,6 +30,7 @@ def preference_timezone(preference):
 
 def weekly_settings_copy(definition):
     value = {**definition, "name": weekly_report_name(definition.get("name")), "scope": "multi", "grain": "weekly", "included_findings": None, "source_run_id": None}
+    value.pop("metric_targets", None)
     if len({item["dataset_id"] for item in definition.get("metrics") or []}) == 1 and not value.get("impact"):
         value.update(scope="single", include_relationships=False, lag=LagPolicy().model_dump(), pair_directions=[], excluded_pairs=[])
     elif definition.get("grain") != "weekly":

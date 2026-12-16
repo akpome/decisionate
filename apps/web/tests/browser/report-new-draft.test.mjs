@@ -80,10 +80,19 @@ test("New report starts a separate draft for either dataset count in the same bu
             warnings: [], change_percent: null, previous_value: null, observations: values.filter(value => value !== null).length, expected_periods: 3,
             trend: values.map((value, index) => ({ period: `2026-11-${27 + index}`, value })) }
         })
+        const metric_target_assessments = definition.metric_targets?.map(target => {
+          const metric = metrics.find(item => item.dataset_id === target.dataset_id)
+          const complete = metric.observations === metric.expected_periods
+          const met = target.direction === "at_least" ? metric.value >= target.value : metric.value <= target.value
+          return { ...target, metric_id: metric.id, label: metric.label, dataset_label: metric.dataset_label,
+            status: !complete ? "not_assessed" : met ? "met" : "missed", reason: complete ? null : "incomplete_period",
+            actual: complete ? metric.value : null, gap: complete ? metric.value - target.value : null,
+            observed_periods: metric.observations, expected_periods: metric.expected_periods }
+        })
         return { definition, ...identity, name: definition.name, business_question: definition.business_question,
           status: "ready", generated_at: "2026-12-04T15:00:00Z", grain: definition.grain,
           window, previous_window: window, history_window: window, dataset_count: definition.metrics.length,
-          outcome_forecast: forecast, metrics, decisions: [], findings: [], included_findings: [], observations: [], contrasts: [], warnings: [], recommendations: [], limitations: [] }
+          outcome_forecast: forecast, metrics, metric_target_assessments, decisions: [], findings: [], included_findings: [], observations: [], contrasts: [], warnings: [], recommendations: [], limitations: [] }
       }
       let submitted, documents = 0
       await page.route(`${base}/**`, route => {
@@ -163,6 +172,10 @@ test("New report starts a separate draft for either dataset count in the same bu
       const outcome = roles.getByLabel("Outcome / revenue metric to forecast")
       const inputs = roles.getByRole("combobox", { name: "Input / expense metrics" })
       const expenseWarning = roles.locator("p").filter({ hasText: /^Only include expenses/ })
+      const ordersTarget = page.getByLabel("Report target: Orders (Orders.csv)", { exact: true })
+      await ordersTarget.fill("65")
+      const adTarget = page.getByLabel("Report target: Ad spend (Ad spend.csv)", { exact: true })
+      await adTarget.fill("100")
       assert.ok(await inputs.isDisabled())
       assert.equal(await expenseWarning.count(), 0)
       // The same forward order must work on mobile, desktop and with a keyboard.
@@ -183,6 +196,9 @@ test("New report starts a separate draft for either dataset count in the same bu
         await page.getByLabel("Group results by").selectOption("daily")
         assert.equal(await relationshipSettings.count(), 0)
       } else {
+        await adTarget.clear()
+        await page.getByLabel("Report target: Email spend (Email spend.csv)", { exact: true }).fill("0")
+        await page.getByLabel("Target direction: Email spend (Email spend.csv)", { exact: true }).selectOption("at_most")
         assert.equal(await analysisSettings.getByLabel("Outcome metric").count(), 0)
         assert.equal(await relationshipSettings.count(), 0)
         await outcome.selectOption("1:value")
@@ -196,6 +212,7 @@ test("New report starts a separate draft for either dataset count in the same bu
         assert.equal(submitted.relationship_roles, undefined)
         assert.deepEqual(submitted.forecast_outcome, { dataset_id: 1, metric_key: "value" })
         await page.getByRole("tab", { name: "Build analysis" }).click()
+        assert.equal(await ordersTarget.inputValue(), "65")
         assert.equal(await outcome.inputValue(), "1:value")
         const choices = roles.getByRole("listbox", { name: "Input / expense metrics" })
         const spend = choices.getByRole("option", { name: "Ad spend (Ad spend.csv)" })
@@ -224,6 +241,14 @@ test("New report starts a separate draft for either dataset count in the same bu
       assert.equal(await page.getByLabel("Dimension column").first().inputValue(), "")
       await preview.click()
       await result.waitFor()
+      assert.deepEqual(submitted.metric_targets, [
+        { dataset_id: 1, metric_key: "value", value: 65, direction: "at_least" },
+        ...(scope === "multi" ? [{ dataset_id: 3, metric_key: "value", value: 0, direction: "at_most" }] : []),
+      ])
+      assert.equal(submitted.weekly_targets, undefined)
+      const targetResults = page.getByRole("region", { name: "Metric targets", exact: true })
+      assert.ok(await targetResults.getByText(scope === "multi" ? "2/3 periods with usable results" : "Target missed", { exact: true }).isVisible())
+      if (scope === "multi") assert.ok(await targetResults.getByText("Target met", { exact: true }).isVisible())
       assert.equal(submitted.scope, scope)
       assert.equal(submitted.include_relationships, scope === "multi")
       assert.equal(submitted.lag.enabled, scope === "multi")
@@ -300,6 +325,7 @@ test("New report starts a separate draft for either dataset count in the same bu
         await sharedTrend.locator("path.recharts-line-curve").first().waitFor()
         await sharedTrend.getByLabel("Chart type").selectOption("bar")
         await sharedTrend.locator(".recharts-bar-rectangle path").first().waitFor()
+        assert.ok(await targetResults.getByText("Target met", { exact: true }).isVisible())
         assert.match(await takeaways.innerText(), /Ad spend: 64.0%; Email spend: 36.0%/)
         assert.match(await takeaways.getByRole("listitem").first().innerText(), /reduce Email spend by 2.5%.*increase Ad spend by 5.0%/)
         assert.ok(await sharedTrend.getByRole("button", { name: "Actual", exact: true }).isVisible())

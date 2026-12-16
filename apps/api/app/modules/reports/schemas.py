@@ -20,6 +20,17 @@ class ReportMetricKey(StrictModel):
     metric_key: str = Field(min_length=1, max_length=200)
 
 
+class ReportMetricTarget(ReportMetricKey):
+    direction: Literal["at_least", "at_most"]
+    value: float = Field(strict=True, allow_inf_nan=False)
+
+
+def check_metric_targets(targets, selected):
+    keys = {(item.dataset_id, item.metric_key) for item in targets}
+    if not keys <= selected or len(keys) != len(targets):
+        raise ValueError("Set at most one target per selected metric.")
+
+
 class ReportMetricPair(StrictModel):
     metric_a: ReportMetricKey
     metric_b: ReportMetricKey
@@ -110,6 +121,7 @@ class ReportDefinition(AnalysisCreate):
     excluded_pairs: list[ReportMetricPair] = Field(default_factory=list, max_length=300)
     relationship_roles: ReportRelationshipRoles | None = Field(default=None, exclude_if=lambda value: value is None)
     forecast_outcome: ReportMetricKey | None = Field(default=None, exclude_if=lambda value: value is None)
+    metric_targets: list[ReportMetricTarget] = Field(default_factory=list, max_length=25, exclude_if=lambda value: not value)
     impact: ImpactStudy | None = None
 
     @model_validator(mode="after")
@@ -118,6 +130,7 @@ class ReportDefinition(AnalysisCreate):
         identities = {(item.dataset_id, item.metric_key) for item in self.metrics}
         if len(identities) != len(self.metrics):
             raise ValueError("Select each dataset metric only once")
+        check_metric_targets(self.metric_targets, identities)
         datasets = {item.dataset_id for item in self.metrics}
         filtered = [item.dataset_id for item in self.dimension_filters]
         if len(set(filtered)) != len(filtered) or not set(filtered).issubset(datasets):
@@ -130,6 +143,8 @@ class ReportDefinition(AnalysisCreate):
         elif len(datasets) < 2:
             raise ValueError("Select metrics from at least two datasets")
         if self.impact:
+            if self.metric_targets:
+                raise ValueError("Report metric targets are only available in Compare metrics")
             if self.scope != "multi":
                 raise ValueError("Business impact needs an outcome and a comparison from different datasets")
             if self.grain == "quarterly":
@@ -205,21 +220,18 @@ def weekly_history_range():
     return DateRange.model_validate(weekly_context()["history_window"])
 
 
-class WeeklyMetricTarget(ReportMetricKey):
-    direction: Literal["at_least", "at_most"]
-    value: float = Field(strict=True, allow_inf_nan=False)
-
-
 class WeeklyReportSettings(ReportDefinition):
     grain: Literal["weekly"] = "weekly"
     date_range: DateRange = Field(default_factory=weekly_history_range)
     reporting_timezone: str | None = Field(default=None, max_length=100)
-    weekly_targets: list[WeeklyMetricTarget] = Field(default_factory=list, max_length=25)
+    weekly_targets: list[ReportMetricTarget] = Field(default_factory=list, max_length=25)
 
     @model_validator(mode="after")
     def check_metrics(self):
         if self.relationship_roles is not None or self.forecast_outcome is not None:
             raise ValueError("Input and outcome metric roles are not available in Weekly Reports")
+        if self.metric_targets:
+            raise ValueError("Use weekly targets for Weekly Reports")
         self.scope = "single" if len({item.dataset_id for item in self.metrics}) == 1 and not self.impact else "multi"
         if self.scope == "single":
             self.include_relationships = False
@@ -231,9 +243,7 @@ class WeeklyReportSettings(ReportDefinition):
     @model_validator(mode="after")
     def targets_match_selected_metrics(self):
         selected = {(item.dataset_id, item.metric_key) for item in self.metrics}
-        targets = {(item.dataset_id, item.metric_key) for item in self.weekly_targets}
-        if not targets <= selected or len(targets) != len(self.weekly_targets):
-            raise ValueError("Set at most one weekly target per selected metric.")
+        check_metric_targets(self.weekly_targets, selected)
         return self
 
     @field_validator("reporting_timezone")
