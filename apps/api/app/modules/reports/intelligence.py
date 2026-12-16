@@ -102,10 +102,11 @@ def build_intelligence(report):
                          "continuity": "First available report for this scope", "related_decision_id": None})
     findings.sort(key=lambda item: (-item["rank"], -item["magnitude"], item["id"]))
     candidates = {identity for item in findings[:5] for identity in item["metric_ids"]}
+    selected_roles = bool(definition.get("relationship_roles"))
     investigations = []
     for relationship in report["findings"]:
         ids = [relationship["metric_a"]["id"], relationship["metric_b"]["id"]]
-        if not candidates.intersection(ids):
+        if not selected_roles and not candidates.intersection(ids):
             continue
         supported = relationship["reliability"] == "passes_adjusted_test"
         investigations.append({"relationship_id": relationship["id"], "metric_ids": ids,
@@ -137,9 +138,11 @@ def build_intelligence(report):
     return {"version": VERSION, "as_of": report["generated_at"], "window": report["window"],
             "reporting_timezone": definition.get("reporting_timezone", "UTC"),
             "summary": "", "narrative_source": "rules", "findings": findings, "default_finding_count": 5,
-            "investigations": investigations[:MAX_INVESTIGATIONS], "recommendations": recommendations,
+            "investigations": investigations if selected_roles else investigations[:MAX_INVESTIGATIONS], "recommendations": recommendations,
             "decisions": [], "quality": list(dict.fromkeys(quality)), "sources": sources,
-            "forecast_status": "No saved pre-period forecast was supplied; forecast deviation was not calculated.",
+            "forecast_status": ("The outlook starts after the report week; it was not used to score that week."
+                                if report.get("outcome_forecast", {}).get("status") == "ready"
+                                else "No saved pre-period forecast was supplied; forecast deviation was not calculated."),
             "prioritization": "Complete-week anomalies, then daily anomalies, then complete week-to-week movements ranked by percentage size. This is an attention order, not a profit estimate. Related metrics do not increase statistical confidence."}
 
 

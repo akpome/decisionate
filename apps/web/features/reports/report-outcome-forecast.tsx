@@ -29,8 +29,8 @@ const forecastSeries = [
   { dataKey: "projected", label: "Forecast", color: dashboardChartPalette[1], dash: "6 4", dot: { r: 3 } },
 ]
 
-function InputContributions({ model, outcome, period }: { model: Regression; outcome: Metric; period: string }) {
-  const shift = model.status === "ready" ? spendingShiftAdvice(model, outcome, period) : null
+function InputContributions({ model, outcome, period, includeActions }: { model: Regression; outcome: Metric; period: string; includeActions: boolean }) {
+  const shift = includeActions && model.status === "ready" ? spendingShiftAdvice(model, outcome, period) : null
   return <section aria-label="Modeled input contributions" className="space-y-3 border-t border-gray-200 pt-4">
     <h4 className="text-base font-semibold">Modeled input contributions</h4>
     {model.status === "insufficient" ? <p className="text-sm text-amber-800">{model.reason} No contribution shares or spending suggestions were calculated.</p> : <>
@@ -40,19 +40,19 @@ function InputContributions({ model, outcome, period }: { model: Regression; out
         {model.inputs.map(({ metric, lag, share, scenario }) => <li key={metric.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 py-3 text-sm">
           <div className="min-w-0 break-words"><p className="font-medium">{metric.label}</p><p className="text-xs text-gray-600">{metric.dataset_label} / Leads by {lag} {period}{lag === 1 ? "" : "s"}</p></div>
           <span className="self-start font-semibold tabular-nums" aria-label={`${percent(share)} of modeled input contribution`}>{percent(share)}</span>
-          {model.spending_shift?.status !== "ready" && scenario && <p className="col-span-2 break-words text-gray-700">Candidate test: {scenario.input_change > 0 ? "increase" : "decrease"} {metric.label} by 5%, from {amount(scenario.input_reference, metric)} to {amount(scenario.input_reference + scenario.input_change, metric)} per {period}. With the other inputs held steady, the model associates this change with about {amount(scenario.outcome_change, outcome)} more {outcome.label} in the affected {period}.</p>}
+          {includeActions && model.spending_shift?.status !== "ready" && scenario && <p className="col-span-2 break-words text-gray-700">Candidate test: {scenario.input_change > 0 ? "increase" : "decrease"} {metric.label} by 5%, from {amount(scenario.input_reference, metric)} to {amount(scenario.input_reference + scenario.input_change, metric)} per {period}. With the other inputs held steady, the model associates this change with about {amount(scenario.outcome_change, outcome)} more {outcome.label} in the affected {period}.</p>}
         </li>)}
       </ul>
       {shift && <div className="space-y-1 text-sm"><h5 className="font-semibold">Same-budget spending test</h5><p>{shift}</p></div>}
-      {model.spending_shift?.status !== "ready" && (model.inputs.some(item => item.scenario) ? <p className="text-sm text-gray-600">Each individual test changes only one input. Do not combine separate tests into a budget transfer. These estimates are not part of the baseline forecast and do not establish profit.</p> : <p className="text-sm text-gray-600">No small input change met the checks for a candidate test.</p>)}
+      {includeActions && model.spending_shift?.status !== "ready" && (model.inputs.some(item => item.scenario) ? <p className="text-sm text-gray-600">Each individual test changes only one input. Do not combine separate tests into a budget transfer. These estimates are not part of the baseline forecast and do not establish profit.</p> : <p className="text-sm text-gray-600">No small input change met the checks for a candidate test.</p>)}
       <details className="space-y-2 text-xs text-gray-600"><summary className="cursor-pointer font-medium">How the shares were calculated</summary><p>Multiple regression used {model.observations} matched periods, each input at a delay selected from earlier data, a time trend, calendar effects where supported, and the previous outcome. We measure how much prediction error rises when each input is left out, then divide the positive increases among the inputs to total 100%. Inputs that did not add unique predictive value receive zero.</p>
-        {model.spending_shift && <p>For a spending test, the expense receiving money must have a higher predictive share and a consistently better estimated outcome per dollar. We compare one transfer at a time and show the strongest qualifying pair. We round the transfer down to whole currency units, stay within observed spending levels, and cap it at 5% of the recent average for each expense. That cap limits the test size; it is not a prediction or an optimal budget split.</p>}
+        {includeActions && model.spending_shift && <p>For a spending test, the expense receiving money must have a higher predictive share and a consistently better estimated outcome per dollar. We compare one transfer at a time and show the strongest qualifying pair. We round the transfer down to whole currency units, stay within observed spending levels, and cap it at 5% of the recent average for each expense. That cap limits the test size; it is not a prediction or an optimal budget split.</p>}
       </details>
     </>}
   </section>
 }
 
-export function OutcomeForecast({ forecast }: { forecast: ReportOutcomeForecast }) {
+export function OutcomeForecast({ forecast, includeActions = true }: { forecast: ReportOutcomeForecast; includeActions?: boolean }) {
   const { metric } = forecast
   const title = `${metric.label} forecast`
   const period = forecast.grain === "daily" ? "day" : "week"
@@ -75,7 +75,7 @@ export function OutcomeForecast({ forecast }: { forecast: ReportOutcomeForecast 
       <details className="space-y-2 text-sm text-gray-700"><summary className="cursor-pointer font-medium">Forecast values</summary>
         <table className="w-full max-w-md text-sm"><thead><tr className="text-left"><th scope="col" className="pb-1">{period === "week" ? "Week starting" : "Date"}</th><th scope="col" className="pb-1 text-right">Projected value</th></tr></thead><tbody>{forecast.points.map(point => <tr key={point.period} className="border-t border-gray-200"><td className="py-1">{point.period}</td><td className="py-1 text-right tabular-nums">{amount(point.value, metric)}</td></tr>)}</tbody></table>
       </details>
-      {forecast.regression && <InputContributions model={forecast.regression} outcome={metric} period={period} />}
+      {forecast.regression && <InputContributions model={forecast.regression} outcome={metric} period={period} includeActions={includeActions} />}
     </>}
   </section>
 }

@@ -231,13 +231,13 @@ test("report dates stay in a nonshrinking row outside the settings scroll area",
   assert.match(dates.getText(tree), /min=\{definition\.date_range\.start \|\| undefined\}/)
   assert.doesNotMatch(scroll.getText(tree), /type="date"/)
   assert.match(scroll.getText(tree), /Group results by/)
-  assert.match(scroll.getText(tree), /weekly && relationshipSettings/)
+  assert.match(scroll.getText(tree), /legacyWeeklyRelationships && relationshipSettings/)
 })
 
-test("the builder keeps weekly pair controls and makes metric roles prominent in Compare metrics", () => {
+test("the builder keeps legacy weekly pair controls and shares the prominent metric roles section", () => {
   const source = readFileSync(new URL("../features/reports/report-workspace.tsx", import.meta.url), "utf8")
-  assert.match(source, /const taskCount = !relationships \? 0 : weekly\s*\? reportTestCount\([^\n]+\)\s*: pairCount \* definition.lag.maximum/)
-  assert.match(source, /const showPairDirections = weekly && definition\.pair_directions\.length > 0/)
+  assert.match(source, /const taskCount = !relationships \? 0 : legacyWeeklyRelationships\s*\? reportTestCount\([^\n]+\)\s*: pairCount \* definition.lag.maximum/)
+  assert.match(source, /const showPairDirections = legacyWeeklyRelationships && definition\.pair_directions\.length > 0/)
   const settings = source.slice(source.indexOf('aria-label="Analysis settings"'), source.indexOf('id="report-report"'))
   assert.match(settings, /relationships && showPairDirections && <button type="button" aria-controls="report-metric-pairs"/)
   assert.ok(settings.indexOf('aria-controls="report-metric-pairs"') < settings.indexOf("report-builder-scroll"))
@@ -248,8 +248,8 @@ test("the builder keeps weekly pair controls and makes metric roles prominent in
   assert.ok(relationshipSettings.indexOf("Maximum delay") < relationshipSettings.indexOf("<ReportPairDirections"))
   assert.match(relationshipSettings, /Minimum historical observations[^\n]+<input[^>]*min=\{MINIMUM_RELATIONSHIP_OBSERVATIONS\}/)
   assert.doesNotMatch(relationshipSettings, /Minimum matching/)
-  assert.match(source, /showForecastMetrics && <ReportRelationshipRoles[^]*?\{relationshipSettings\}\s*<\/ReportRelationshipRoles>/)
-  assert.match(settings, /weekly && relationshipSettings/)
+  assert.match(source, /showForecastMetrics && <ReportRelationshipRoles[^]*?\{!legacyWeeklyRelationships && relationshipSettings\}\s*<\/ReportRelationshipRoles>/)
+  assert.match(settings, /legacyWeeklyRelationships && relationshipSettings/)
   assert.doesNotMatch(source, /Include AI interpretation|checked=\{definition\.lag\.enabled\}|definition\.lag\.enabled &&/)
   assert.equal((settings.match(/report-builder-scroll/g) || []).length, 1)
   assert.equal((source.match(/<ReportPairDirections /g) || []).length, 1)

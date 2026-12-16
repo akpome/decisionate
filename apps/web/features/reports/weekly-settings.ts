@@ -1,5 +1,6 @@
 import { editableDefinition, reportPreviewDefinition, type BusinessReport, type ReportDefinition } from "./types"
 import { weeklyReportName } from "./default-report-name"
+import { retainRelationshipRoles } from "./pair-directions"
 
 export type WeeklySettings = {
   definition: ReportDefinition | null; enabled: boolean; reporting_timezone: string
@@ -8,17 +9,25 @@ export type WeeklySettings = {
 }
 
 export function weeklyDefinition(value: Partial<ReportDefinition>, history?: WeeklySettings["history_window"]): ReportDefinition {
-  const { relationship_roles, forecast_outcome, ...base } = value
+  const base = { ...value }
   delete base.metric_targets
-  const copied = relationship_roles || forecast_outcome || value.grain && value.grain !== "weekly"
+  const copied = value.grain && value.grain !== "weekly"
     ? { ...base, lag: undefined, pair_directions: (base.pair_directions || []).map(pair => ({ ...pair, direction: "auto" as const })) }
     : base
   return { ...editableDefinition({ ...copied, name: weeklyReportName(value.name), grain: "weekly", scope: "multi", date_range: history || value.date_range,
-    source_run_id: null, included_findings: null }), ...(value.reporting_timezone ? { reporting_timezone: value.reporting_timezone } : {}) }
+    include_relationships: copied.include_relationships ?? false, source_run_id: null, included_findings: null }),
+    ...(value.reporting_timezone ? { reporting_timezone: value.reporting_timezone } : {}) }
 }
 
 export function weeklyPreviewDefinition(value: ReportDefinition, history?: WeeklySettings["history_window"]): ReportDefinition {
-  return reportPreviewDefinition(weeklyDefinition(value, history))
+  const { relationship_roles, ...base } = reportPreviewDefinition(weeklyDefinition(value, history))
+  const { outcome, inputs } = retainRelationshipRoles(relationship_roles, base.metrics)
+  if (!outcome || base.impact) return base
+  const correlate = base.scope === "multi" && inputs.length > 0
+  return { ...base, forecast_outcome: outcome, include_relationships: correlate, pair_directions: [], excluded_pairs: [],
+    lag: correlate ? { ...base.lag, enabled: true, minimum: 1, direction: "a_leads_b" }
+      : { enabled: false, minimum: 0, maximum: 0, direction: "a_leads_b" },
+    ...(correlate ? { relationship_roles: { outcome, inputs } } : {}) }
 }
 
 export function weeklyDeliveryIssue(report: BusinessReport | null, window?: WeeklySettings["window"]) {

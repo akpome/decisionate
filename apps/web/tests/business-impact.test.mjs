@@ -241,7 +241,7 @@ test("impact previews are not blocked by unused correlation tests and do not lab
   assert.ok(evidence)
   const computeCount = impact => vm.runInNewContext(ts.transpileModule(count, {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
-  }).outputText, { relationships: !impact, weekly: false, pairCount: 2, definition: { impact, lag: { maximum: 12 } } })
+  }).outputText, { relationships: !impact, legacyWeeklyRelationships: false, pairCount: 2, definition: { impact, lag: { maximum: 12 } } })
   assert.equal(computeCount(study), 0)
   assert.equal(computeCount(null), 24)
   const renderEvidence = impact => {

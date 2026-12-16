@@ -111,6 +111,19 @@ def prepare_report_series(frames, references, definition):
     return result
 
 
+def weekly_coverage(daily, periods):
+    return daily.value.notna().groupby(_bucket_dates(daily.period, "weekly")).sum().reindex(periods, fill_value=0)
+
+
+def prepare_complete_weeks(frames, references, definition):
+    weeks = prepare_report_series(frames, references, {**definition, "grain": "weekly"})
+    days = prepare_report_series(frames, references, {**definition, "grain": "daily"})
+    for key, points in weeks.items():
+        # A missing day is not zero activity. Never train on a partial weekly total.
+        points["value"] = points.value.where(weekly_coverage(days[key], points.period).to_numpy() == 7)
+    return weeks
+
+
 def report_anomalies(frames, references, definition, metadata, *, anchor=None, whole_week=False):
     window = definition["date_range"]
     start = historical_start(anchor or window["start"])
@@ -135,7 +148,7 @@ def report_anomalies(frames, references, definition, metadata, *, anchor=None, w
         if whole_week:
             # Compare complete weeks only. Missing dates cannot become implicit zeros.
             days = daily[key]
-            coverage = days.value.notna().groupby(_bucket_dates(days.period, "weekly")).sum().reindex(periods, fill_value=0)
+            coverage = weekly_coverage(days, periods)
             incomplete = int(((coverage < 7) & (periods >= pd.Timestamp(start)) & values.value.notna().to_numpy()).sum())
             values["value"] = values.value.where(coverage.to_numpy() == 7)
         result = detect_report_metric(values, metadata[key], window, definition["grain"],
@@ -161,6 +174,7 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
     window, analysis_grain, references = definition["date_range"], definition["grain"], definition["metrics"]
     grain = summary_grain or analysis_grain
     zone = definition.get("reporting_timezone") or reporting_timezone()
+    roles = definition.get("relationship_roles") or {}
     if weekly_intelligence:
         definition = {**definition, "reporting_timezone": zone}
     previous = previous_window(window)
@@ -247,12 +261,13 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
     relationship_definition = {**actual_definition, "grain": analysis_grain, "date_range": history,
                                "filters": {**definition["filters"], "minimum_observations": max(MINIMUM_REPORT_OBSERVATIONS, definition["filters"]["minimum_observations"])}}
     pairs = report_pairs(definition, usable)
-    if weekly_intelligence:
+    if weekly_intelligence and not roles:
         from .intelligence import select_investigation_pairs
         pairs, investigation_warnings = select_investigation_pairs(metrics, pairs, weekly_anomalies)
         warnings.extend(investigation_warnings)
     relationship_metrics = {metric_id(item) for pair in pairs for item in pair}
-    historical = prepare_report_series(frames, [item for item in usable if metric_id(item) in relationship_metrics], relationship_definition) if pairs and not single else {}
+    prepare_history = prepare_complete_weeks if weekly_intelligence and roles else prepare_report_series
+    historical = prepare_history(frames, [item for item in usable if metric_id(item) in relationship_metrics], relationship_definition) if pairs and not single else {}
     history_periods = period_index(history, analysis_grain) if historical else pd.DatetimeIndex([])
     if history_anchor and analysis_grain == "weekly":
         history_periods = history_periods[history_periods >= pd.Timestamp(history["start"])]
@@ -306,23 +321,25 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
                 "status": "unavailable", "message": "A dependable leader has not been established." if not direction_established else "The relationship did not pass the report's reliability checks."}
     findings.sort(key=lambda item: (item["eligible"], abs(item["coefficient"] or 0)), reverse=True)
     outcome_forecast = None
-    roles = definition.get("relationship_roles") or {}
     forecast_outcome = definition.get("forecast_outcome") or roles.get("outcome")
-    if forecast_outcome and not weekly_intelligence and not definition.get("impact"):
+    if forecast_outcome and not definition.get("impact"):
         outcome_id = metric_id(forecast_outcome)
         input_ids = [metric_id(item) for item in roles.get("inputs", [])]
         forecast_history, forecast_series = None, {}
-        if grain in HORIZONS:
-            forecast_history = forecast_window(window["end"], grain, datetime.now(ZoneInfo(zone)).date())
+        if analysis_grain in HORIZONS:
+            forecast_history = forecast_window(window["end"], analysis_grain, history_anchor or datetime.now(ZoneInfo(zone)).date())
             needed = {outcome_id, *input_ids} if 2 <= len(input_ids) <= MAX_INPUTS else {outcome_id}
-            forecast_series = prepare_report_series(frames, [item for item in usable if metric_id(item) in needed],
-                                                    {**actual_definition, "date_range": forecast_history})
+            prepare_forecast = prepare_complete_weeks if weekly_intelligence else prepare_report_series
+            forecast_series = prepare_forecast(frames, [item for item in usable if metric_id(item) in needed],
+                                               {**actual_definition, "date_range": forecast_history, "grain": analysis_grain})
         forecast_metadata = dict(metadata)
         for key in input_ids:
             if key in metadata:
                 metric = metadata[key]
                 forecast_metadata[key] = {**metric, "expense_total": is_expense_total(metric, frame_policy(frames[metric["dataset_id"]][1]))}
-        outcome_forecast = build_outcome_forecast(forecast_series, outcome_id, input_ids, forecast_metadata, actual_definition, forecast_history)
+        outcome_forecast = build_outcome_forecast(forecast_series, outcome_id, input_ids, forecast_metadata,
+                                                 {**actual_definition, "grain": analysis_grain}, forecast_history,
+                                                 require_complete_weeks=weekly_intelligence)
     # Older impact snapshots may still contain correlation finding selections.
     requested = definition.get("included_findings") if relationships else None
     if requested is not None:

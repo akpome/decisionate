@@ -31,10 +31,10 @@ export function reportSetupIssue(definition: ReportDefinition, weekly: boolean, 
     if (start > end) return "The end date must be on or after the start date."
   }
   const { outcome, inputs } = retainRelationshipRoles(definition.relationship_roles, definition.metrics)
-  if (definition.scope !== "single" && datasets.size >= 2 && (weekly ? definition.include_relationships !== false : outcome && inputs.length)) {
+  if (definition.scope !== "single" && datasets.size >= 2 && (outcome ? inputs.length > 0 : weekly && definition.include_relationships !== false)) {
     const minimum = definition.filters.minimum_observations
     if (!Number.isInteger(minimum) || minimum < MINIMUM_RELATIONSHIP_OBSERVATIONS || minimum > MAXIMUM_RELATIONSHIP_OBSERVATIONS) return `Minimum historical observations must be a whole number from ${MINIMUM_RELATIONSHIP_OBSERVATIONS} to ${MAXIMUM_RELATIONSHIP_OBSERVATIONS}.`
-    const minimumLag = weekly ? definition.lag.minimum : 1
+    const minimumLag = outcome ? 1 : definition.lag.minimum
     if (!Number.isInteger(definition.lag.maximum) || definition.lag.maximum < minimumLag || definition.lag.maximum > RELATIONSHIP_DEFAULTS.maximumLag) return `Maximum delay must be a whole number from ${minimumLag} to ${RELATIONSHIP_DEFAULTS.maximumLag}.`
     if (taskCount > 1000) return "Remove some relationship pairs or reduce the maximum delay to stay within 1,000 checks."
   }

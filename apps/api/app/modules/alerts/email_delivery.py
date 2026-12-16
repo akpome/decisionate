@@ -533,6 +533,53 @@ def weekly_target_lines(report):
     return lines
 
 
+def weekly_forecast_lines(report):
+    forecast = report.get("outcome_forecast")
+    if not forecast:
+        return []
+    metric = forecast["metric"]
+    if forecast["status"] != "ready":
+        return [f"{metric['label']}: {forecast['reason']}"]
+
+    def amount(value, item):
+        currency = item.get("currency")
+        return f"{currency + ' ' if currency else ''}{format_digest_number(value)}"
+
+    lines = [f"{metric['label']}: {amount(forecast['forecast_average'], metric)} per week for four weeks starting "
+             f"{forecast['points'][0]['period']}; recent average {amount(forecast['recent_average'], metric)} per week. "
+             "The baseline does not assume any changes to spending or operations."]
+    model = forecast.get("regression") or {}
+    if model.get("status") == "insufficient":
+        lines.append(f"No reliable input contributions: {model['reason']}")
+    if model.get("status") != "ready":
+        return lines
+    peers = {item["metric"]["id"]: item["metric"] for item in model["inputs"]}
+    shares = "; ".join(f"{item['metric']['label']} ({item['metric']['dataset_label']}): {item['share']:.1f}%"
+                       for item in model["inputs"])
+    lines.append(f"Predictive contributions: {shares}. These are not shares of actual sales or evidence of cause and effect.")
+    shift = model.get("spending_shift") or {}
+    if not report["intelligence"].get("include_forecast_actions", True):
+        return lines
+    if shift.get("status") == "ready":
+        down, up = shift["decrease"], shift["increase"]
+        donor, receiver = peers[down["id"]], peers[up["id"]]
+        lines.append(f"Same-budget spending test: only if both costs can directly affect {metric['label']} and do not overlap, "
+                     f"try moving {amount(shift['amount'], shift)} per week. Reduce {donor['label']} ({donor['dataset_label']}) by "
+                     f"{down['percent']:.1f}% and increase {receiver['label']} ({receiver['dataset_label']}) by {up['percent']:.1f}%. "
+                     f"The model estimates {amount(shift['outcome_change'], metric)} more {metric['label']} per week once "
+                     f"both delays have passed ({max(down['lag'], up['lag'])} week(s)). Review actual results. "
+                     "No money is moved and improvement is not guaranteed.")
+    elif shift.get("status") == "unavailable":
+        lines.append(shift["reason"])
+    elif candidate := next((item for item in model["inputs"] if item.get("scenario")), None):
+        scenario, item = candidate["scenario"], candidate["metric"]
+        before, change = scenario["input_reference"], scenario["input_change"]
+        lines.append(f"Candidate test: {'increase' if change > 0 else 'decrease'} {item['label']} ({item['dataset_label']}) "
+                     f"from {amount(before, item)} to {amount(before + change, item)} per week. Hold other inputs steady "
+                     f"and check actual results after {candidate['lag']} week(s). This is not included in the baseline forecast.")
+    return lines
+
+
 def weekly_intelligence_email_sections(digest):
     intelligence = digest.cross_dataset_report["intelligence"]
     findings = intelligence["findings"][:3]
@@ -540,8 +587,10 @@ def weekly_intelligence_email_sections(digest):
     actions = [item for item in intelligence["recommendations"] if item["finding_id"] in ids][:3]
     filters = report_dimension_lines(digest.cross_dataset_report)
     targets = weekly_target_lines(digest.cross_dataset_report)
+    forecast = weekly_forecast_lines(digest.cross_dataset_report)
     return [("This week", [intelligence["summary"]]),
             *([("Weekly targets", targets)] if targets else []),
+            *([("Four-week outlook", forecast)] if forecast else []),
             *([("Selected data", filters)] if filters else []),
             ("Priority findings", [item["observation"] for item in findings] or ["No supported priority changes to highlight."]),
             ("Recommended investigations", [(f"Follow up Decision #{item['related_decision_id']}: " if item.get("related_decision_id") else "") + item["action"] for item in actions] or ["No new action recommended."]),

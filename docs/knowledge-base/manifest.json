@@ -1855,6 +1855,10 @@
           "How do I read the weekly report?",
           "How do I turn a weekly finding into a decision?"
         ],
+        "How do I forecast an outcome in Weekly Reports?": [
+          "How do I forecast an outcome in Weekly Reports?",
+          "Can a weekly report forecast my sales and recommend what expenses to change?"
+        ],
         "Send or schedule the weekly report": [
           "How do I send or schedule the weekly report?"
         ],
@@ -1907,6 +1911,9 @@
         "apps/web/features/reports/report-workspace.tsx",
         "apps/web/features/reports/report-target-results.tsx",
         "apps/web/features/reports/weekly-intelligence.tsx",
+        "apps/web/features/reports/report-relationship-roles.tsx",
+        "apps/web/features/reports/report-outcome-forecast.tsx",
+        "apps/api/app/modules/reports/outcome_forecast.py",
         "apps/web/features/reports/report-workflow.ts",
         "apps/web/features/reports/weekly-decision-update.tsx",
         "apps/web/features/reports/weekly-settings.ts",

@@ -18,7 +18,7 @@ const defaults = load("../features/relationships/defaults.ts")
 const pairs = load("../features/reports/pair-directions.ts")
 const types = load("../features/reports/types.ts", { "./pair-directions": pairs, "@/features/relationships/defaults": defaults })
 const names = load("../features/reports/default-report-name.ts")
-const { weeklyDefinition, weeklyPreviewDefinition } = load("../features/reports/weekly-settings.ts", { "./types": types, "./default-report-name": names })
+const { weeklyDefinition, weeklyPreviewDefinition } = load("../features/reports/weekly-settings.ts", { "./types": types, "./default-report-name": names, "./pair-directions": pairs })
 const metrics = [{ dataset_id: 1, metric_key: "spend", date_column: "date", aggregation: "sum" }, { dataset_id: 2, metric_key: "orders", date_column: "created", aggregation: "sum" }]
 const direction = { metric_a: metrics[0], metric_b: metrics[1], direction: "a_leads_b" }
 
@@ -64,13 +64,14 @@ test("the weekly report renders met, missed and incomplete results without scori
   assert.doesNotMatch(compare, /Actual:|Weekly targets/)
 })
 
-test("new weekly settings have weekly units and independent same-period defaults", () => {
+test("new weekly settings use weekly units without turning on unassigned correlations", () => {
   const value = weeklyDefinition({ metrics })
   assert.equal(value.name, "Weekly Business Report")
   assert.equal(value.grain, "weekly")
   assert.equal(value.filters.minimum_observations, 30)
   assert.equal(value.lag.maximum, 12)
-  assert.equal(value.pair_directions[0].direction, "auto")
+  assert.equal(value.include_relationships, false)
+  assert.equal(value.pair_directions.length, 0)
   assert.equal(types.editableDefinition({}).grain, "daily")
 })
 
@@ -108,7 +109,7 @@ test("weekly copies and reopened settings replace only generated names without c
 
 test("copying nonweekly analysis preserves selected evidence but resets timing", () => {
   for (const grain of ["daily", "monthly", "quarterly"]) {
-    const original = { grain, metrics, date_range: { start: "2000-01-01", end: "2000-02-01" },
+    const original = { grain, metrics, include_relationships: true, date_range: { start: "2000-01-01", end: "2000-02-01" },
       dimension_filters: [{ dataset_id: 1, column: "region", values: ["East"] }], pair_directions: [direction],
       excluded_pairs: [direction], seasonal_business: true, lag: { enabled: true, minimum: 2, maximum: 3, direction: "a_leads_b" } }
     const before = JSON.stringify(original), history = { start: "2023-10-27", end: "2026-10-25" }
@@ -127,9 +128,30 @@ test("copying nonweekly analysis preserves selected evidence but resets timing",
 })
 
 test("deliberate weekly timing is retained", () => {
-  const value = weeklyDefinition({ grain: "weekly", metrics, pair_directions: [direction], lag: { enabled: true, minimum: 0, maximum: 3, direction: "a_leads_b" } })
+  const value = weeklyDefinition({ grain: "weekly", metrics, include_relationships: true, pair_directions: [direction], lag: { enabled: true, minimum: 0, maximum: 3, direction: "a_leads_b" } })
   assert.equal(value.lag.maximum, 3)
   assert.equal(value.pair_directions[0].direction, "a_leads_b")
+})
+
+test("weekly outlook preserves the outcome and selected inputs without converting a daily lag to weeks", () => {
+  const outcome = { dataset_id: 2, metric_key: "orders" }
+  const input = { dataset_id: 1, metric_key: "spend" }
+  const source = { grain: "daily", metrics, include_relationships: true, lag: { enabled: true, minimum: 1, maximum: 3, direction: "a_leads_b" },
+    relationship_roles: { outcome, inputs: [input] }, pair_directions: [direction] }
+  const value = weeklyPreviewDefinition(weeklyDefinition(source))
+  assert.equal(value.include_relationships, true)
+  assert.equal(value.grain, "weekly")
+  assert.equal(value.lag.maximum, 12)
+  assert.equal(value.lag.minimum, 1)
+  assert.deepEqual(JSON.parse(JSON.stringify(value.relationship_roles)), source.relationship_roles)
+  assert.equal(value.pair_directions.length, 0)
+  const saved = weeklyDefinition({ ...value, lag: { ...value.lag, maximum: 4 } })
+  assert.equal(weeklyPreviewDefinition(saved).lag.maximum, 4)
+  const forecastOnly = weeklyPreviewDefinition({ ...saved, metrics: metrics.slice(1) })
+  assert.equal(forecastOnly.scope, "single")
+  assert.equal(forecastOnly.include_relationships, false)
+  assert.equal(forecastOnly.relationship_roles, undefined)
+  assert.deepEqual(JSON.parse(JSON.stringify(forecastOnly.forecast_outcome)), outcome)
 })
 
 test("legacy decision deep links go to Business Impact before loading weekly settings or starting an assessment", () => {
@@ -194,6 +216,7 @@ test("weekly preview calculates draft edits without persisting settings or snaps
   const calls = [], definition = weeklyDefinition({ name: "Draft report", metrics })
   const calculate = vm.runInNewContext(ts.transpileModule(`${declaration}\ncalculate`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, {
     weekly: true, canManage: true, weeklyDirty: true, busy: false, previewDisabled: false, definition, weeklySettings: null, weeklyPreviewDefinition,
+    retainRelationshipRoles: pairs.retainRelationshipRoles,
     defaultReportQuestion: () => "What changed last week, and what needs attention next?",
     selectedReportDimensionFilters: types.selectedReportDimensionFilters, reportPairDirections: pairs.reportPairDirections, analysisSubmission: { current: false }, analysisJob: null, routeController: { current: null },
     execute: async action => action(), crypto: { randomUUID: () => "unique" },

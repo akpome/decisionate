@@ -33,7 +33,7 @@ def metric_summary(identity, metadata):
             "dataset_label": item.get("dataset_label"), "currency": item.get("currency"), "unit": item.get("unit")}
 
 
-def build_outcome_forecast(series, outcome_id, input_ids, metadata, definition, window):
+def build_outcome_forecast(series, outcome_id, input_ids, metadata, definition, window, *, require_complete_weeks=False):
     grain = definition["grain"]
     result = {"metric": metric_summary(outcome_id, metadata), "grain": grain, "status": "unavailable"}
     if grain not in HORIZONS:
@@ -45,12 +45,16 @@ def build_outcome_forecast(series, outcome_id, input_ids, metadata, definition, 
                             for key, points in series.items()}).reindex(dates).replace([np.inf, -np.inf], np.nan)
     horizon, minimum = HORIZONS[grain], MIN_HISTORY[grain]
     if aligned.empty or pd.isna(aligned[outcome_id].iloc[-1]):
+        if require_complete_weeks:
+            return {**result, "reason": "The report week needs seven days of usable outcome measurements. Update the dataset and preview again."}
         return {**result, "reason": "The last completed period has no outcome measurement. Update the data or choose an earlier report end date."}
     # Do not join disconnected runs or turn missing observations into zeros.
     observed = aligned[outcome_id]
     start = np.flatnonzero(observed.isna())
     history = observed.iloc[start[-1] + 1:] if len(start) else observed
     if len(history) < minimum:
+        if require_complete_weeks:
+            return {**result, "reason": f"The forecast needs {minimum} consecutive weeks with usable measurements on all seven days. Include recorded zero-activity days where applicable."}
         return {**result, "reason": f"The forecast needs at least {minimum} consecutive completed {('days' if grain == 'daily' else 'weeks')} with outcome measurements."}
     try:
         forecasts, periods, quality, _ = build_calendar_forecast(

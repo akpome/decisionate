@@ -1,4 +1,5 @@
 import json
+import random
 import unittest
 from datetime import date, timedelta
 from unittest.mock import patch
@@ -8,7 +9,7 @@ import pandas as pd
 from fastapi import HTTPException
 from sqlalchemy import create_engine, text
 from app.db import legacy_schema
-from app.db.models import AppUser, Organization, WeeklyReportPreference
+from app.db.models import AppUser, Dataset, Organization, WeeklyReportPreference
 from app.infrastructure import analysis_worker
 from app.modules.alerts import router as alerts
 from app.modules.alerts.email_delivery import build_weekly_report_email_html, build_weekly_report_email_text
@@ -101,6 +102,78 @@ class WeeklyReportSettingsTests(unittest.TestCase):
         self.put(name="Target cleared")
         archive = self.client.get(f"/api/v2/business-reports/{archive_id}")
         self.assertEqual(archive.json()["weekly_target_assessments"], assessment)
+
+    def test_weekly_outlook_roles_regression_and_targets_survive_preview_save_and_delivery(self):
+        with self.Session() as db:
+            db.add(AppUser(id="owner", email="owner@example.test"))
+            db.add(Organization(name="Owner workspace", owner_user_id="owner"))
+            db.add(Dataset(id=4, user_id="owner", workspace_id="owner", file_path="unused.csv", file_name="Email.csv",
+                           source_type="csv", source_config='{"selected_metric_columns":["expense"]}', row_count=840, column_count=3))
+            db.commit()
+        end = weekly_context()["window"]["end"]
+        dates = pd.date_range(end=end, periods=120 * 7)
+        rng = random.Random(495)
+        ads = [rng.randint(70, 210) for _ in range(120)]
+        emails = [rng.randint(60, 170) for _ in range(120)]
+        sales = [3 * ads[j - 2] + .6 * emails[j - 1] + rng.uniform(-3, 3) if j >= 2 else 400 for j in range(120)]
+        for identity, column, values in [(1, "spend", ads), (2, "net_sales", sales), (4, "expense", emails)]:
+            self.frames[identity] = fixtures.SimpleNamespace(id=identity, file_name=f"Source {identity}.csv", source_type="csv",
+                source_config=json.dumps({"selected_metric_columns": [column]})), pd.DataFrame(
+                    {"date": dates, column: [item / 7 for item in values for _ in range(7)], "currency": "CAD"})
+        metrics = fixtures.definition()["metrics"] + [dict(dataset_id=4, date_column="date", metric_key="expense", aggregation="sum")]
+        outcome = {"dataset_id": 2, "metric_key": "net_sales"}
+        input_roles = [{"dataset_id": 1, "metric_key": "spend"}, {"dataset_id": 4, "metric_key": "expense"}]
+        target = {**outcome, "value": 0, "direction": "at_least"}
+        identity, result = self.draft_preview(metrics=metrics, forecast_outcome=outcome, weekly_targets=[target],
+            relationship_roles={"outcome": outcome, "inputs": input_roles}, include_anomalies=False, lag={"enabled": True, "maximum": 4})
+        preview = result["result"]
+        forecast = preview["outcome_forecast"]
+        self.assertEqual((preview["grain"], forecast["grain"], forecast["status"]), ("daily", "weekly", "ready"))
+        self.assertEqual(len(forecast["points"]), 4)
+        self.assertEqual(forecast["points"][0]["period"], str(date.fromisoformat(end) + timedelta(days=1)))
+        self.assertEqual(forecast["regression"]["status"], "ready")
+        self.assertEqual(len(forecast["regression"]["inputs"]), 2)
+        pairs = {(item["lead_metric"], item["metric_b"]["id"]) for item in preview["findings"]}
+        self.assertEqual(pairs, {("1:spend", "2:net_sales"), ("4:expense", "2:net_sales")})
+        self.assertTrue(all(item["lag"] > 0 for item in preview["findings"]))
+        self.assertEqual(preview["weekly_target_assessments"][0]["status"], "met")
+        shift = forecast["regression"]["spending_shift"]
+        self.assertEqual(shift["status"], "ready")
+        self.assertEqual(shift["increase"]["id"], "1:spend")
+
+        saved = self.client.post(f"/api/v2/business-reports/jobs/{identity}/save-weekly")
+        self.assertEqual(saved.status_code, 201, saved.text)
+        self.assertEqual(saved.json()["settings"]["definition"]["relationship_roles"]["inputs"], input_roles)
+        self.assertEqual(saved.json()["report"]["outcome_forecast"], forecast)
+        queued = self.client.post(f"/api/v2/business-reports/weekly-owner-jobs?preview_job_id={identity}&include_ai_analysis=false")
+        self.assertEqual(queued.status_code, 202, queued.text)
+        with patch.object(alerts, "load_dataframe_from_dataset", side_effect=lambda dataset: self.frames[dataset.id][1].copy()), \
+                patch.object(alerts, "send_weekly_report_email", return_value={"recipients": ["owner@example.test"], "delivered_count": 1}) as send:
+            analysis_worker.execute_job(queued.json()["job_id"])
+        send.assert_called_once()
+        digest = send.call_args.args[0]
+        self.assertEqual(digest.cross_dataset_report["outcome_forecast"], forecast)
+        for render in (build_weekly_report_email_text, build_weekly_report_email_html):
+            text = render(digest)
+            self.assertIn("Four-week outlook", text)
+            self.assertIn("Predictive contributions", text)
+        self.assertIn("Same-budget spending test", build_weekly_report_email_text(digest))
+        digest.cross_dataset_report["intelligence"]["include_forecast_actions"] = False
+        self.assertNotIn("Same-budget spending test", build_weekly_report_email_text(digest))
+
+    def test_single_source_outlook_does_not_forecast_from_an_incomplete_week(self):
+        end = weekly_context()["window"]["end"]
+        dates = pd.date_range(end=end, periods=20 * 7)
+        source = self.frames[2][0]
+        self.frames[2] = source, pd.DataFrame({"date": dates[:-1], "net_sales": 20, "currency": "CAD"})
+        reference = fixtures.definition()["metrics"][1]
+        outcome = {"dataset_id": 2, "metric_key": "net_sales"}
+        _, preview = self.draft_preview(payload={**self.settings(include_anomalies=False), "metrics": [reference], "forecast_outcome": outcome})
+        result = preview["result"]
+        self.assertFalse(result["definition"]["include_relationships"])
+        self.assertEqual(result["definition"]["scope"], "single")
+        self.assertEqual(result["outcome_forecast"]["status"], "unavailable")
+        self.assertIn("seven days", result["outcome_forecast"]["reason"])
 
     def test_one_dataset_previews_saves_and_queues_owner_delivery(self):
         with self.Session() as db:

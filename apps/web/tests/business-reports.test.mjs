@@ -65,7 +65,7 @@ test("single and combined reports never count or render hidden relationship test
   const ast = ts.createSourceFile("workspace.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const expressions = {}
   function visit(node) {
-    if (ts.isVariableDeclaration(node) && ["showRelationshipSettings", "relationships", "taskCount"].includes(node.name.getText(ast))) {
+    if (ts.isVariableDeclaration(node) && ["legacyWeeklyRelationships", "showRelationshipSettings", "relationships", "taskCount"].includes(node.name.getText(ast))) {
       expressions[node.name.getText(ast)] = node.initializer.getText(ast)
     }
     ts.forEachChild(node, visit)
@@ -76,20 +76,24 @@ test("single and combined reports never count or render hidden relationship test
   for (const [value, expected, weekly = false] of [[{ scope: "multi", include_relationships: false }, false],
     [{ scope: "single" }, false], [{ scope: "multi", impact: { decision_id: 1 } }, false], [{ scope: "multi", metrics }, true],
     [{ metrics, include_relationships: false }, true], [{ metrics, include_relationships: false }, false, true],
-    [{ metrics: metrics.slice(0, 1) }, false, true], [{ metrics }, true, true]]) {
+    [{ metrics: metrics.slice(0, 1) }, false, true], [{ metrics }, true, true],
+    [{ metrics, relationship_roles: { outcome: metrics[0], inputs: [metrics[1]] } }, true, true]]) {
     const definition = editableDefinition(value)
+    const roles = value.relationship_roles || (!weekly && { outcome: metrics[0], inputs: [metrics[1]] }) || {}
+    const pairCount = roles.outcome ? roles.inputs.length : 0
+    const legacyWeeklyRelationships = vm.runInNewContext(expressions.legacyWeeklyRelationships, { definition, weekly, roles })
     const showRelationshipSettings = vm.runInNewContext(expressions.showRelationshipSettings, {
-      definition, single: definition.scope === "single", weekly, pairCount: 1, datasetCount: new Set(definition.metrics.map(metric => metric.dataset_id)).size,
+      definition, legacyWeeklyRelationships, pairCount, datasetCount: new Set(definition.metrics.map(metric => metric.dataset_id)).size,
     })
     const relationships = vm.runInNewContext(expressions.relationships, { definition, weekly, showRelationshipSettings })
     assert.equal(relationships, expected)
-    const count = vm.runInNewContext(expressions.taskCount, { relationships, definition, weekly, pairCount: 1,
+    const count = vm.runInNewContext(expressions.taskCount, { relationships, definition, legacyWeeklyRelationships, pairCount,
       reportTestCount: () => { assert.equal(relationships, true); return 3900 } })
-    assert.equal(count, !expected ? 0 : weekly ? 3900 : definition.lag.maximum)
+    assert.equal(count, !expected ? 0 : legacyWeeklyRelationships ? 3900 : definition.lag.maximum)
   }
   assert.match(source, /showRelationshipSettings && <section aria-label="Relationship analysis"/)
   assert.match(source, /checked=\{relationships\}[^\n]+Enable correlation analysis/)
-  assert.match(source, /\{weekly && <label[^\n]+Enable correlation analysis/)
+  assert.match(source, /\{legacyWeeklyRelationships && <label[^\n]+Enable correlation analysis/)
   assert.match(source, /\{relationships && <div/)
   assert.match(source, /\{reportRelationships && <ReportRelationshipFindings/)
 })

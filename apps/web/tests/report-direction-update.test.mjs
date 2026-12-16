@@ -17,6 +17,7 @@ const pairs = load(read("../features/reports/pair-directions.ts"))
 const types = load(read("../features/reports/types.ts"), { "./pair-directions": pairs,
   "@/features/relationships/defaults": load(read("../features/relationships/defaults.ts")) })
 const weeklySettings = load(read("../features/reports/weekly-settings.ts"), { "./types": types,
+  "./pair-directions": pairs,
   "./default-report-name": load(read("../features/reports/default-report-name.ts")) })
 const source = read("../features/reports/report-workspace.tsx")
 const tree = ts.createSourceFile("workspace.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
@@ -113,7 +114,7 @@ for (const weekly of [false, true]) {
   }
 }
 
-test("Compare metrics submits only the chosen outcome and inputs with a positive delay; copying to weekly drops the roles", async () => {
+test("Compare metrics submits only chosen roles; copying to weekly keeps them but resets non-weekly delay", async () => {
   const current = harness()
   const requested = { ...current.originalDefinition, relationship_roles: { outcome: metrics[1], inputs: [metrics[0], metrics[2]] } }
   await current.calculate(requested)
@@ -124,10 +125,12 @@ test("Compare metrics submits only the chosen outcome and inputs with a positive
   assert.equal(lag.minimum, 1)
   assert.equal(lag.direction, "a_leads_b")
   assert.deepEqual(pair_directions, [])
-  const weekly = weeklySettings.weeklyDefinition(current.state.writes[0].body)
-  assert.equal(weekly.relationship_roles, undefined)
-  assert.equal(weekly.lag.minimum, 0)
-  assert.equal(weekly.pair_directions.length, 3)
+  const weekly = weeklySettings.weeklyPreviewDefinition(current.state.writes[0].body)
+  assert.deepEqual(plain(weekly.relationship_roles), relationship_roles)
+  assert.equal(weekly.grain, "weekly")
+  assert.equal(weekly.lag.minimum, 1)
+  assert.equal(weekly.lag.maximum, 12)
+  assert.equal(weekly.pair_directions.length, 0)
 })
 
 test("an interrupted direction change does not restore an old URL after navigation", async () => {

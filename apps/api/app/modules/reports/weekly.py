@@ -33,6 +33,11 @@ def weekly_settings_copy(definition):
     value.pop("metric_targets", None)
     if len({item["dataset_id"] for item in definition.get("metrics") or []}) == 1 and not value.get("impact"):
         value.update(scope="single", include_relationships=False, lag=LagPolicy().model_dump(), pair_directions=[], excluded_pairs=[])
+    elif value.get("relationship_roles"):
+        maximum = definition.get("lag", {}).get("maximum", MAXIMUM_LAG) if definition.get("grain") == "weekly" else MAXIMUM_LAG
+        value.update(lag=LagPolicy(enabled=True, minimum=1, maximum=maximum, direction="a_leads_b").model_dump(), pair_directions=[], excluded_pairs=[])
+    elif value.get("forecast_outcome"):
+        value.update(include_relationships=False, lag=LagPolicy().model_dump(), pair_directions=[], excluded_pairs=[])
     elif definition.get("grain") != "weekly":
         # A daily/monthly lag cannot be reinterpreted as the same number of weeks.
         value["lag"] = {"enabled": True, "minimum": 0, "maximum": MAXIMUM_LAG, "direction": "a_leads_b"}

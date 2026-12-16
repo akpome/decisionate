@@ -339,7 +339,7 @@ test("New report starts a separate draft for either dataset count in the same bu
   }
 })
 
-test("Weekly Reports loads only added datasets and restores saved metrics and targets", { timeout: 20_000 }, async () => {
+test("Weekly Reports restores metrics and targets, and previews a four-week forecast with input roles", { timeout: 40_000 }, async () => {
   const bundle = await bundleReportWorkspace()
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   try {
@@ -353,7 +353,7 @@ test("Weekly Reports loads only added datasets and restores saved metrics and ta
       availability: { date: history, alternate_date: history },
       metrics: [{ dataset_id: index + 1, metric_key: "value", label, unit: "count", aggregation: "sum" }],
     }))
-    let savedDefinition = null
+    let savedDefinition = null, submitted = null
     const catalogReads = [], mutations = [], errors = []
     page.on("pageerror", error => errors.push(error.message))
     await page.route(`${base}/**`, route => {
@@ -364,6 +364,24 @@ test("Weekly Reports loads only added datasets and restores saved metrics and ta
       if (url.pathname === "/api/organizations/me") return route.fulfill({ json: null })
       if (url.pathname === "/api/organizations/workspaces" || url.pathname === api) return route.fulfill({ json: [] })
       if (url.pathname === `${api}/weekly-settings`) return route.fulfill({ json: { definition: savedDefinition, enabled: true, reporting_timezone: "UTC", window, history_window: history } })
+      if (url.pathname === `${api}/weekly-preview-jobs` && request.method() === "POST") {
+        submitted = request.postDataJSON()
+        return route.fulfill({ json: { job_id: "weekly-forecast", kind: "weekly_preview", status: "queued", definition: submitted } })
+      }
+      if (url.pathname === `${api}/jobs/weekly-forecast`) return route.fulfill({ json: {
+        job_id: "weekly-forecast", kind: "weekly_preview", status: "succeeded", definition: submitted,
+        result: { definition: submitted, analysis_job_id: "weekly-forecast", weekly_report: true, name: submitted.name,
+          status: "ready", generated_at: "2026-11-30T12:00:00Z", window, previous_window: window, grain: "daily", analysis_grain: "weekly",
+          dataset_count: 2, metrics: [], decisions: [], findings: [], observations: [], contrasts: [], recommendations: [], limitations: [],
+          intelligence: { summary: "Completed week", findings: [], recommendations: [], investigations: [], decisions: [], sources: [],
+            quality: [], default_finding_count: 5, as_of: "2026-11-30T12:00:00Z", reporting_timezone: "UTC" },
+          outcome_forecast: { status: "ready", grain: "weekly", metric: { id: "1:value", label: "Orders", dataset_label: "Orders.csv" },
+            recent_average: 250, forecast_average: 270, history_end: "2026-11-23", history: [{ period: "2026-11-23", value: 250 }],
+            points: ["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21"].map(period => ({ period, value: 270 })) },
+          weekly_target_assessments: [{ ...submitted.weekly_targets[0], metric_id: "1:value", label: "Orders", dataset_label: "Orders.csv",
+            currency: null, actual: 270, status: "met", observed_days: 7, gap: 20, reason: null }],
+        },
+      } })
       if (/^\/api\/datasets\/\d+\/dimensions$/.test(url.pathname)) return route.fulfill({ json: { columns: [], values: [], next_offset: null } })
       if (url.pathname === `${api}/catalog`) {
         const id = url.searchParams.get("dataset_id"), search = url.searchParams.get("search") || ""
@@ -408,13 +426,35 @@ test("Weekly Reports loads only added datasets and restores saved metrics and ta
     assert.equal(await picker.getByRole("button", { name: /Orders\.csv/ }).isDisabled(), true)
     await picker.getByRole("button", { name: "Close", exact: true }).click()
     const relationshipSettings = page.getByRole("region", { name: "Relationship analysis" })
+    assert.equal(await relationshipSettings.count(), 0)
+    const roles = page.getByRole("region", { name: "Forecast and correlation metrics" })
+    await roles.getByLabel("Outcome / revenue metric to forecast").selectOption("1:value")
+    assert.ok(await roles.getByText("Forecast: next 4 weeks.", { exact: false }).isVisible())
+    assert.equal(await relationshipSettings.count(), 0)
+    const inputs = roles.getByRole("combobox", { name: "Input / expense metrics" })
+    await inputs.click()
+    await roles.getByRole("listbox", { name: "Input / expense metrics" }).getByRole("option", { name: "Ad spend (Ad spend.csv)" }).click()
+    await inputs.press("Escape")
     await relationshipSettings.waitFor()
-    assert.equal(await page.getByLabel("Outcome metric").count(), 0)
+    assert.equal(await page.getByLabel("Enable correlation analysis").count(), 0)
+    await relationshipSettings.getByLabel("Maximum delay (weeks)").fill("4")
+    await page.getByRole("button", { name: "Preview report" }).click()
+    const outlook = page.getByRole("region", { name: "Four-week outlook" })
+    await outlook.getByText(/forecast for Orders is 270 per week/).waitFor()
+    assert.ok(await page.getByRole("region", { name: "Weekly targets" }).getByText("Target met").isVisible())
+    assert.deepEqual(submitted.forecast_outcome, { dataset_id: 1, metric_key: "value" })
+    assert.deepEqual(submitted.relationship_roles, { outcome: submitted.forecast_outcome, inputs: [{ dataset_id: 2, metric_key: "value" }] })
+    assert.deepEqual(submitted.lag, { enabled: true, minimum: 1, maximum: 4, direction: "a_leads_b" })
+    const details = page.getByRole("region", { name: "Orders forecast" })
+    await details.waitFor()
+    await outlook.getByRole("button", { name: "View forecast details" }).click()
+    assert.ok(await details.evaluate(node => document.activeElement === node))
+    await page.getByRole("tab", { name: "Report setup" }).click()
     await page.getByRole("button", { name: "Remove dataset: Ad spend.csv" }).click()
     assert.equal(await relationshipSettings.count(), 0)
     assert.equal(await target.inputValue(), "250")
     assert.ok(await page.getByRole("button", { name: "Preview report" }).isEnabled())
-    assert.deepEqual(mutations, [])
+    assert.deepEqual(mutations, ["POST"])
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

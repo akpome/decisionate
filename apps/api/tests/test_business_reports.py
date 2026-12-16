@@ -112,19 +112,23 @@ class BusinessReportEngineTests(unittest.TestCase):
         from app.modules.reports.public import public_report
         self.assertEqual(public_report(report)["outcome_forecast"], forecast)
 
-    def test_metric_roles_validate_assignments_and_do_not_change_weekly_or_legacy_defaults(self):
+    def test_metric_roles_validate_assignments_in_both_report_modes(self):
         outcome = {"dataset_id": 2, "metric_key": "net_sales"}
         valid = {"outcome": outcome, "inputs": [{"dataset_id": 1, "metric_key": "spend"}]}
         for roles in ({**valid, "inputs": []}, {**valid, "inputs": [outcome]},
                       {**valid, "inputs": valid["inputs"] * 2}, {**valid, "outcome": {"dataset_id": 99, "metric_key": "sales"}}):
             with self.subTest(roles=roles), self.assertRaises(ValidationError):
                 definition(relationship_roles=roles)
+            with self.subTest(weekly_roles=roles), self.assertRaises(ValidationError):
+                WeeklyReportSettings.model_validate({**definition(grain="weekly"), "relationship_roles": roles})
         with self.assertRaises(ValidationError):
             definition(relationship_roles=valid, lag={"maximum": 0})
-        with self.assertRaises(ValidationError):
-            WeeklyReportSettings.model_validate({**definition(grain="weekly"), "relationship_roles": valid})
-        with self.assertRaises(ValidationError):
-            WeeklyReportSettings.model_validate({**definition(grain="weekly"), "forecast_outcome": outcome})
+        weekly = WeeklyReportSettings.model_validate({**definition(grain="weekly"), "relationship_roles": valid})
+        self.assertEqual(weekly.relationship_roles.model_dump(), valid)
+        self.assertEqual(weekly.lag.minimum, 1)
+        outlook = WeeklyReportSettings.model_validate({**definition(grain="weekly"), "forecast_outcome": outcome})
+        self.assertEqual(outlook.forecast_outcome.model_dump(), outcome)
+        self.assertFalse(outlook.include_relationships)
         with self.assertRaises(ValidationError):
             definition(relationship_roles=valid, forecast_outcome=valid["inputs"][0])
         with self.assertRaises(ValidationError):

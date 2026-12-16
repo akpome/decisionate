@@ -7,9 +7,9 @@ import { TriangleAlert, X } from "lucide-react"
 import { useId, type ReactNode } from "react"
 import { retainRelationshipRoles, type ReportMetricKey, type RelationshipRoles } from "./pair-directions"
 
-export function ReportRelationshipRoles({ metrics, datasets, roles, grain, children, onChange }: {
+export function ReportRelationshipRoles({ metrics, datasets, roles, grain, legacyCorrelations = false, children, onChange }: {
   metrics: ReportMetricKey[]; datasets: CatalogDataset[]
-  grain: string; children?: ReactNode
+  grain: string; legacyCorrelations?: boolean; children?: ReactNode
   roles?: RelationshipRoles; onChange: (roles: RelationshipRoles) => void
 }) {
   const { t } = useDecisionateText()
@@ -62,7 +62,7 @@ export function ReportRelationshipRoles({ metrics, datasets, roles, grain, child
         </ul>}
       </div>
     </div>
-    <p role="status" className="text-sm text-gray-600">{t(!outcome ? "No forecast or correlation selected."
+    <p role="status" className="text-sm text-gray-600">{t(!outcome ? legacyCorrelations ? "Saved relationship settings are still in use." : "No forecast or correlation selected."
       : grain === "daily" ? "Forecast: next 7 days." : grain === "weekly" ? "Forecast: next 4 weeks."
       : "No forecast for this grouping. Choose daily or weekly for a forecast.")}{outcome && " "}{outcome && t(inputs.length ? "Correlation is on." : "No inputs selected for correlation.")}</p>
     {children}

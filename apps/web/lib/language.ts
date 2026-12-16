@@ -839,6 +839,7 @@ const frenchLandingTranslations: Record<string, string> = {
   "Choose an outcome first": "Choisissez d'abord un résultat",
   "Select a metric from another dataset first": "Sélectionnez d'abord un indicateur d'un autre jeu de données",
   "No forecast or correlation selected.": "Aucune prévision ni corrélation sélectionnée.",
+  "Saved relationship settings are still in use.": "Les paramètres de relation enregistrés sont toujours utilisés.",
   "Forecast: next 7 days.": "Prévision : 7 prochains jours.",
   "Forecast: next 4 weeks.": "Prévision : 4 prochaines semaines.",
   "No forecast for this grouping. Choose daily or weekly for a forecast.": "Aucune prévision pour ce regroupement. Choisissez un regroupement quotidien ou hebdomadaire pour obtenir une prévision.",

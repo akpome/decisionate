@@ -31,12 +31,13 @@ test("report readiness names the missing input and supports all three report mod
   assert.equal(reportSetupIssue({ ...one, scope: "single" }, false, 0), "")
   const savedWithoutCorrelation = definition({ include_relationships: false, filters: {}, lag: {} })
   assert.match(reportSetupIssue(savedWithoutCorrelation, false, 0), /Minimum historical observations/)
-  assert.equal(reportSetupIssue(savedWithoutCorrelation, true, 0), "")
+  assert.match(reportSetupIssue(savedWithoutCorrelation, true, 0), /Minimum historical observations/)
+  assert.equal(reportSetupIssue({ ...savedWithoutCorrelation, relationship_roles: undefined }, true, 0), "")
   assert.match(reportSetupIssue(definition({ metrics: [{ dataset_id: 1 }, { dataset_id: 2 }] }), false, 0), /date column/)
   assert.match(reportSetupIssue(definition({ metrics: Array.from({ length: 26 }, (_, dataset_id) => ({ dataset_id, date_column: "date" })) }), false, 0), /25 metrics/)
 })
 
-test("Compare metrics ignores correlation settings until both roles are assigned; weekly keeps its current flow", () => {
+test("role-based reports ignore correlation settings until both roles are assigned, and legacy weekly timing still works", () => {
   const noRoles = definition({ relationship_roles: undefined })
   assert.equal(reportSetupIssue(noRoles, false, 0), "")
   assert.match(defaultReportQuestion(noRoles, false), /What changed/)

@@ -47,8 +47,8 @@ function Finding({ item, report, actions, onReview, busy }: { item: Intelligence
   </article>
 }
 
-export function WeeklyIntelligenceReport({ report, snapshot, onReview, busy }: {
-  report: BusinessReport; snapshot: ReactNode; onReview?: (findingId: string) => void; busy: boolean
+export function WeeklyIntelligenceReport({ report, snapshot, outlook, forecast, onReview, busy }: {
+  report: BusinessReport; snapshot: ReactNode; outlook?: ReactNode; forecast?: ReactNode; onReview?: (findingId: string) => void; busy: boolean
 }) {
   const intelligence = report.intelligence!
   const single = report.definition.scope === "single"
@@ -63,6 +63,7 @@ export function WeeklyIntelligenceReport({ report, snapshot, onReview, busy }: {
       <p className="break-words text-sm leading-7">{intelligence.summary}</p>
       <p className="text-xs text-gray-500">{intelligence.narrative_source === "rules" ? "Evidence-based summary" : "AI-selected summary from verified evidence"} / {intelligence.reporting_timezone}</p>
     </section>
+    {outlook}
     <section className={section} aria-label="Priority intelligence findings"><h3 className={heading}>What deserves attention</h3>
       {intelligence.findings.length === 0 && <p className="text-sm text-gray-600">No supported priority change was identified. Review the coverage below.</p>}
       {intelligence.findings.slice(0, count).map(finding)}
@@ -77,6 +78,7 @@ export function WeeklyIntelligenceReport({ report, snapshot, onReview, busy }: {
     <section className={section} aria-label="Business performance snapshot"><h3 className={heading}>Business performance</h3>
       {(report.definition.dimension_filters || []).map(selection => <p key={selection.dataset_id} className="break-words text-sm text-gray-600"><span className="font-medium">{report.metrics.find(metric => metric.dataset_id === selection.dataset_id)?.dataset_label || `Dataset ${selection.dataset_id}`}</span> / {dimensionFilterLabel(selection)}</p>)}
       {snapshot}</section>
+    {forecast}
     {!single && <section className={section} aria-label="Cross-dataset investigations"><h3 className={heading}>Connections worth investigating</h3>
       {!intelligence.investigations.length && <p className="text-sm text-gray-600">No eligible relationship was investigated for these changes. No cause has been identified.</p>}
       {intelligence.investigations.map(item => <article key={item.relationship_id} className="min-w-0 space-y-2">

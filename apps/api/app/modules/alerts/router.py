@@ -674,6 +674,8 @@ def build_weekly_report_digest(
         if db is not None:
             attach_ingestion_quality(cross_report, db, workspace_id)
         cross_report["intelligence"] = build_intelligence(cross_report)
+        if cross_report.get("outcome_forecast"):
+            cross_report["intelligence"]["include_forecast_actions"] = preference.include_recommendations
         if db is not None:
             attach_continuity(cross_report, db, workspace_id)
         if not preference.include_recommendations:

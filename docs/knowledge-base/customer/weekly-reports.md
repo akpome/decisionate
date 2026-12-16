@@ -16,8 +16,9 @@ setup and Report preview; Business Analysis uses Build analysis and Analysis pre
    removes it from the setup, not from your workspace. One dataset is enough
    to monitor its metrics and targets. Add a second dataset when you want to
    check relationships across sources.
-2. Check the reporting timezone, seasonal setting, weekly targets and any
-   relationship pairs to test. In Report details, edit the name or add a
+2. Check the reporting timezone, seasonal setting and weekly targets. To include
+   an outlook, choose the outcome and optional inputs under Forecast and
+   correlation metrics. In Report details, edit the name or add a
    Business question. If it is blank, the report asks what changed last week
    and what needs attention next.
 3. Select Preview report. In Report preview, check coverage and findings, then
@@ -62,9 +63,37 @@ does not offer new decision creation or email delivery. Detailed metric charts,
 relationship evidence, decision progress and source quality remain available.
 
 A saved business analysis offers Copy selection to Weekly Reports. This is an
-editable copy, not a live link. Non-weekly timing choices reset to same-period
-comparison, with a default maximum of 12 weeks; a three-day lag is not converted
-to three weeks. Preview and save the independent weekly setup before use.
+editable copy, not a live link. It can carry the outcome and inputs, but does
+not carry report-period targets. A non-weekly maximum delay resets to the
+weekly default of 12 weeks; a three-day lag is not converted to three weeks.
+Preview and save the independent weekly setup before use.
+
+## How do I forecast an outcome in Weekly Reports?
+
+1. Open Weekly Reports > Report setup and check the metrics under Datasets and
+   metrics. Below your datasets, find Forecast and correlation metrics. Under
+   Outcome / revenue metric to forecast, choose the result you want to project,
+   such as orders. One dataset is enough for a forecast.
+2. To test relationships, use Input / expense metrics to select metrics from
+   other datasets. Only choose expenses you have a clear reason to expect will
+   directly affect that outcome. Once an input is selected, set Maximum delay
+   in weeks under Relationship analysis. Each selected input is compared with
+   the later outcome. Removing all inputs keeps the forecast but stops these
+   tests.
+3. Click Preview report and read Four-week outlook. Open View forecast details
+   for observed and projected values. The forecast begins after the last
+   completed Monday-Sunday week in your reporting timezone. It needs at least
+   16 consecutive weeks, including the report week, with a usable measurement
+   on every day. Record zero-activity days as zeros instead of leaving gaps.
+4. If two or more inputs have enough separate predictive value, the report
+   shows modeled contribution percentages and may suggest a small test. A
+   same-budget spending test names the expense to cut, the expense to raise
+   and the weekly amount to move. These are predictions, not sales attribution
+   or proof of cause and effect. Nothing is spent automatically.
+5. Choose Save changes to keep the outlook settings for subsequent weekly
+   reports. The email includes the outlook when configured. It includes spending
+   suggestions only when recommendations are enabled and the evidence supports
+   them. This does not change weekly targets or delivery settings.
 
 ## Send or schedule the weekly report
 
@@ -208,9 +237,10 @@ the current preferences and ask support to review delivery history first.
 
 ## Can I monitor weekly metrics without correlation?
 
-Yes. Choose metrics from one dataset, or add several datasets and turn off
-Enable correlation analysis. You can also remove individual relationship
-pairs without removing their metrics. The selected metrics
+Yes. Choose metrics from one or several datasets and leave Input / expense
+metrics empty. You can still choose an outcome to forecast. Older weekly
+setups that used relationship pairs keep those settings until you turn them
+off or select an outcome and save the new setup. The selected metrics
 still receive weekly values, previous-week comparisons and daily and whole-week
 unusual-change checks where history supports them. A one-dataset weekly report
 can be emailed when that dataset has usable metrics in the latest completed week.
