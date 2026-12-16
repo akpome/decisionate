@@ -18,6 +18,8 @@ import { forecastWeekEnd, forecastWeekFrame, type ForecastChartRow } from "../li
 interface ForecastChartProps {
   data: ForecastChartRow[]
   weekly?: boolean
+  fillHeight?: boolean
+  formatValue?: (value: number) => string
 }
 
 type ForecastTooltipPayload = {
@@ -33,6 +35,7 @@ type ForecastTooltipProps = {
   label?: string | number
   payload?: ForecastTooltipPayload[]
   weekly?: boolean
+  formatValue: (value: number) => string
 }
 
 function periodLabel(period: string, weekly: boolean) {
@@ -83,6 +86,7 @@ function ForecastTooltip({
   label,
   payload,
   weekly = false,
+  formatValue,
 }: ForecastTooltipProps) {
   const visiblePayload = (
     payload ?? []
@@ -126,9 +130,7 @@ function ForecastTooltip({
             </span>
 
             <span className="font-semibold text-gray-900">
-              {formatChartNumber(
-                item.value
-              )}
+              {formatValue(Number(item.value))}
             </span>
           </div>
         ))}
@@ -167,6 +169,8 @@ function ForecastCurve({ rows, valueKey, color, dash, weekly }: {
 export function ForecastChart({
   data,
   weekly = false,
+  fillHeight = false,
+  formatValue = formatChartNumber,
 }: ForecastChartProps) {
   const { t } = useDecisionateText()
 
@@ -175,7 +179,7 @@ export function ForecastChart({
       <div
         role="status"
         aria-live="polite"
-        className="flex h-[350px] items-center justify-center rounded-lg border bg-white"
+        className={`flex items-center justify-center rounded-lg border bg-white ${fillHeight ? "h-full" : "h-[350px]"}`}
       >
         <p className="text-sm text-gray-500">
           {t("No forecast data available")}
@@ -185,7 +189,7 @@ export function ForecastChart({
   }
 
   const chartDescription =
-    getForecastChartDescription(data, weekly)
+    getForecastChartDescription(data, weekly, formatValue)
   const lastActual = data.filter(row => row.historicalValue !== null).at(-1)
   const firstForecast = data.find(row => row.forecastValue !== null)
   const frame = weekly ? forecastWeekFrame(data) : null
@@ -196,8 +200,8 @@ export function ForecastChart({
   ] as const
 
   return (
-    <div>
-      <div className="mb-4 flex flex-wrap items-start gap-x-6 gap-y-2 text-sm text-gray-600">
+    <div className={fillHeight ? "flex h-full min-h-0 min-w-0 flex-col" : "min-w-0"}>
+      <div className={`mb-4 flex shrink-0 flex-wrap items-start gap-x-6 gap-y-2 text-sm text-gray-600 ${fillHeight ? "pr-12" : ""}`}>
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--decisionate-brand-primary)]" />
           <span>{t("Historical")}{weekly && lastActual && <small className="block">{t("Last week recorded")}: {periodLabel(lastActual.period, true)}</small>}</span>
@@ -210,7 +214,7 @@ export function ForecastChart({
       </div>
 
       <div
-        className="h-[350px] min-w-0"
+        className={fillHeight ? "min-h-0 min-w-0 flex-1" : "h-[350px] min-w-0"}
         role="img"
         aria-label={chartDescription}
       >
@@ -264,7 +268,7 @@ export function ForecastChart({
 
           <Tooltip
             content={
-              <ForecastTooltip weekly={weekly} />
+              <ForecastTooltip weekly={weekly} formatValue={formatValue} />
             }
             cursor={{
               stroke: "#d1d5db",
@@ -287,6 +291,7 @@ export function ForecastChart({
 function getForecastChartDescription(
   data: ForecastChartRow[],
   weekly: boolean,
+  formatValue: (value: number) => string,
 ) {
   const firstPeriod = data[0].period
   const lastStart = data[data.length - 1].period
@@ -304,11 +309,7 @@ function getForecastChartDescription(
 
   return `Forecast chart across ${data.length} period${
     data.length === 1 ? "" : "s"
-  } from ${firstPeriod} to ${lastPeriod}. Latest historical value is ${formatForecastChartValue(
-    latestHistoricalValue
-  )}. Latest forecast value is ${formatForecastChartValue(
-    latestForecastValue
-  )}.`
+  } from ${firstPeriod} to ${lastPeriod}. Latest historical value is ${latestHistoricalValue === null ? "unknown" : formatValue(latestHistoricalValue)}. Latest forecast value is ${latestForecastValue === null ? "unknown" : formatValue(latestForecastValue)}.`
 }
 
 function getLatestSeriesValue(
@@ -328,10 +329,4 @@ function getLatestSeriesValue(
   }
 
   return null
-}
-
-function formatForecastChartValue(
-  value: number | null,
-) {
-  return value === null ? "unknown" : formatChartNumber(value)
 }

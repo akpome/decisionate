@@ -21,6 +21,7 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
       import { RelationshipEvidence } from "./features/relationships/relationship-detail";
       import { ForecastChart } from "./features/dashboard/components/forecast-chart";
       import { makeForecastChartRows } from "./features/dashboard/lib/forecast-chart-data";
+      import { OutcomeForecast } from "./features/reports/report-outcome-forecast";
 
       const point = [{ period: "2026-01-01", value: 10 }, { period: "2026-01-08", value: 15 }];
       const metric = { id: "1:orders", dataset_label: "Shop", metric_key: "orders", label: "Orders", unit: "count",
@@ -34,6 +35,11 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
       });
       createRoot(document.querySelector("#charts")).render(<>
         <div id="forecast"><ForecastChart data={forecast} weekly /></div>
+        <div id="report-forecast"><OutcomeForecast forecast={{ status: "ready", grain: "weekly",
+          metric: { ...metric, label: "Revenue", currency: "CAD" }, recent_average: 1081.25, forecast_average: 1102.1,
+          observations: 104, validation_periods: 16, history_end: "2026-12-07",
+          history: forecast.filter(row => row.historicalValue !== null).map(row => ({ period: row.period, value: row.historicalValue })),
+          points: forecast.filter(row => row.forecastValue !== null).map(row => ({ period: row.period, value: row.forecastValue })) }} /></div>
         <div id="lines">
         <MetricTrends report={{ metrics: [metric] }} />
         <ImpactChart analysis={{ estimate: {}, outcome: metric, summary: "Practice", grain: "weekly",
@@ -74,7 +80,10 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
       : route.fulfill({ contentType: "text/html", body: `<!doctype html>
         <style>.h-80 { height: 320px } .h-60 { height: 240px } #charts { max-width: 900px }
           #forecast [role="img"] { height: 350px }
-          .relative { position: relative } .absolute.inset-0 { position: absolute; inset: 0 }
+          .relative { position: relative } .absolute { position: absolute } .fixed { position: fixed } .inset-0 { inset: 0 }
+          .flex { display: flex } .flex-col { flex-direction: column } .flex-1 { flex: 1 1 0% } .shrink-0 { flex-shrink: 0 }
+          .min-h-0 { min-height: 0 } .h-full { height: 100% } .w-full { width: 100% } .z-10 { z-index: 10 }
+          .top-2 { top: 8px } .right-2 { right: 8px }
           #gauge > div { width: min(100%, 208px) } #gauge .relative { aspect-ratio: 44 / 27 }
           :root { --color-gray-100: #f3f4f6; --color-gray-400: #9ca3af; --color-emerald-600: #059669; --color-rose-600: #e11d48;
             --decisionate-brand-primary: #2563eb; --decisionate-brand-accent: #0d9488; --decisionate-brand-accent-text: #115e59 }
@@ -115,46 +124,57 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
     })
     await waitForDrawnCharts(900)
     await waitForDrawnBars(900)
+    const verifyForecast = async (forecast, expected) => {
+      await forecast.getByText("Last week recorded: 2026-12-07 to 2026-12-13", { exact: true }).waitFor()
+      await forecast.getByText("First week projected: 2026-12-14 to 2026-12-20", { exact: true }).waitFor()
+      const actual = forecast.locator('circle.recharts-line-dot[fill="var(--decisionate-brand-primary)"]')
+      const projected = forecast.locator('circle.recharts-line-dot[fill="var(--decisionate-brand-accent)"]')
+      await projected.nth(2).waitFor()
+      assert.equal(await actual.count(), 4)
+      assert.equal(await projected.count(), 3)
+      const actualCurve = forecast.locator("path.forecast-curve-historicalValue")
+      const projectedCurve = forecast.locator("path.forecast-curve-forecastValue")
+      await projectedCurve.waitFor({ state: "attached" })
+      const boundary = await actualCurve.evaluate(path => {
+        const { x, y } = path.getPointAtLength(path.getTotalLength())
+        return { x, y }
+      })
+      const projectedStart = await projectedCurve.evaluate(path => {
+        const { x, y } = path.getPointAtLength(0)
+        return { x, y }
+      })
+      const actualCenter = Number(await actual.last().getAttribute("cx"))
+      const forecastCenter = Number(await projected.first().getAttribute("cx"))
+      assert.ok(boundary.x > actualCenter, "solid line covers the last recorded week")
+      assert.ok(Math.abs(boundary.x - forecastCenter) < 0.1, "dashes start at the first forecast date")
+      assert.ok(Math.hypot(boundary.x - projectedStart.x, boundary.y - projectedStart.y) < 0.1)
+      const actualPath = await actualCurve.getAttribute("d")
+      assert.match(actualPath, /C/)
+      assert.equal(actualPath.match(/M/g).length, 2, "the missing week must break the curve")
+      assert.equal(await actualCurve.getAttribute("stroke-dasharray"), null)
+      assert.equal(await projectedCurve.getAttribute("stroke-dasharray"), "6 4")
+      const ticks = await forecast.locator(".recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value").allTextContents()
+      assert.ok(ticks.includes("2026-12-07") && ticks.includes("2026-12-14"), ticks.join(", "))
+      assert.ok(ticks.every(tick => /^\d{4}-\d{2}-\d{2}$/.test(tick)))
+      const tooltip = forecast.locator(".recharts-tooltip-wrapper")
+      await actual.last().hover()
+      await tooltip.getByText("2026-12-07 to 2026-12-13", { exact: true }).waitFor({ state: "visible" })
+      assert.equal(await tooltip.getByText("Forecast", { exact: true }).count(), 0)
+      await projected.first().hover()
+      await tooltip.getByText("2026-12-14 to 2026-12-20", { exact: true }).waitFor({ state: "visible" })
+      assert.equal(await tooltip.getByText("Forecast", { exact: true }).count(), 1)
+      assert.equal(await tooltip.getByText("Historical", { exact: true }).count(), 0)
+      await tooltip.getByText(expected, { exact: true }).waitFor({ state: "visible" })
+    }
     const forecast = page.locator("#forecast")
-    await forecast.getByText("Last week recorded: 2026-12-07 to 2026-12-13", { exact: true }).waitFor()
-    await forecast.getByText("First week projected: 2026-12-14 to 2026-12-20", { exact: true }).waitFor()
-    const actual = forecast.locator('circle.recharts-line-dot[fill="var(--decisionate-brand-primary)"]')
-    const projected = forecast.locator('circle.recharts-line-dot[fill="var(--decisionate-brand-accent)"]')
-    await projected.nth(2).waitFor()
-    assert.equal(await actual.count(), 4)
-    assert.equal(await projected.count(), 3)
-    const actualCurve = forecast.locator("path.forecast-curve-historicalValue")
-    const projectedCurve = forecast.locator("path.forecast-curve-forecastValue")
-    await projectedCurve.waitFor({ state: "attached" })
-    const boundary = await actualCurve.evaluate(path => {
-      const { x, y } = path.getPointAtLength(path.getTotalLength())
-      return { x, y }
-    })
-    const projectedStart = await projectedCurve.evaluate(path => {
-      const { x, y } = path.getPointAtLength(0)
-      return { x, y }
-    })
-    const actualCenter = Number(await actual.last().getAttribute("cx"))
-    const forecastCenter = Number(await projected.first().getAttribute("cx"))
-    assert.ok(boundary.x > actualCenter, "solid line covers the last recorded week")
-    assert.ok(Math.abs(boundary.x - forecastCenter) < 0.1, "dashes start at the first forecast date")
-    assert.ok(Math.hypot(boundary.x - projectedStart.x, boundary.y - projectedStart.y) < 0.1)
-    const actualPath = await actualCurve.getAttribute("d")
-    assert.match(actualPath, /C/)
-    assert.equal(actualPath.match(/M/g).length, 2, "the missing week must break the curve")
-    assert.equal(await actualCurve.getAttribute("stroke-dasharray"), null)
-    assert.equal(await projectedCurve.getAttribute("stroke-dasharray"), "6 4")
-    const ticks = await forecast.locator(".recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value").allTextContents()
-    assert.ok(ticks.includes("2026-12-07") && ticks.includes("2026-12-14"), ticks.join(", "))
-    assert.ok(ticks.every(tick => /^\d{4}-\d{2}-\d{2}$/.test(tick)))
-    const tooltip = forecast.locator(".recharts-tooltip-wrapper")
-    await actual.last().hover()
-    await tooltip.getByText("2026-12-07 to 2026-12-13", { exact: true }).waitFor({ state: "visible" })
-    assert.equal(await tooltip.getByText("Forecast", { exact: true }).count(), 0)
-    await projected.first().hover()
-    await tooltip.getByText("2026-12-14 to 2026-12-20", { exact: true }).waitFor({ state: "visible" })
-    assert.equal(await tooltip.getByText("Forecast", { exact: true }).count(), 1)
-    assert.equal(await tooltip.getByText("Historical", { exact: true }).count(), 0)
+    const reportForecast = page.locator("#report-forecast")
+    await verifyForecast(forecast, "1,101.79")
+    await verifyForecast(reportForecast, /^CA\$1,101\.79$/)
+    await reportForecast.getByRole("button", { name: "View Revenue forecast full screen" }).click()
+    const fullscreen = reportForecast.getByRole("dialog", { name: "Revenue forecast full screen chart" })
+    await verifyForecast(fullscreen, /^CA\$1,101\.79$/)
+    await page.keyboard.press("Escape")
+    await fullscreen.waitFor({ state: "hidden" })
     const gauge = page.getByRole("img", { name: "Orders reached 125% of target" })
     assert.equal(await gauge.locator("path.recharts-sector").count(), 7)
     assert.ok(await gauge.getByText("125%", { exact: true }).isVisible())
@@ -163,6 +183,8 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
     await waitForDrawnCharts(390)
     await waitForDrawnBars(390)
     assert.ok((await forecast.locator(".recharts-wrapper").boundingBox()).width <= 390)
+    await reportForecast.locator("path.forecast-curve-forecastValue").waitFor({ state: "attached" })
+    assert.ok((await reportForecast.locator(".recharts-wrapper").boundingBox()).width <= 390)
     // A narrow gauge (including print) scales its single static viewBox instead of cropping the dial.
     await page.locator("#gauge").evaluate(element => { element.style.width = "138px" })
     assert.equal((await gauge.locator("svg").boundingBox()).width, 138)

@@ -81,7 +81,9 @@ Preview and save the independent weekly setup before use.
    the later outcome. Removing all inputs keeps the forecast but stops these
    tests.
 3. Click Preview report and read Four-week outlook. Open View forecast details
-   for observed and projected values. The forecast begins after the last
+   for observed and projected values. The chart uses week-start dates, and
+   the tooltip shows each full week. The dashed line starts at the first
+   projected week. The forecast begins after the last
    completed Monday-Sunday week in your reporting timezone. It needs at least
    16 consecutive weeks, including the report week, with a usable measurement
    on every day. Record zero-activity days as zeros instead of leaving gaps.

@@ -17,7 +17,10 @@ of predictive value when the evidence supports it. It does not divide revenue
 among channels. If no reliable shares are available, the report explains why.
 When the evidence supports a test, Next steps describes the change to try and
 when to check the outcome. A test is not part of the baseline forecast.
-Choose View forecast details for the chart and underlying evidence.
+Choose View forecast details for the chart and underlying evidence. For
+weekly forecasts, the axis shows the start date and the tooltip shows the
+full week. The solid curve switches to dashes at the first projected week,
+including on shared reports.
 
 Decisions and outcomes appears beside this review flow. Create decision opens
 the decision form on the Business Analysis result with the report evidence; it does not implement the action or

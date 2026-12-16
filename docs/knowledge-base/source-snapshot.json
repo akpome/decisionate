@@ -1,9 +1,10 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-16",
-  "base_git_revision": "4fb48c04e7663f7dd52716c966b72b7cbf150882",
+  "base_git_revision": "7c092caea1bcd873cddcf5cb9a0e5ef57555742a",
   "referenced_sources_modified_in_worktree": [
-    "apps/web/features/dashboard/components/forecast-chart.tsx"
+    "apps/web/features/dashboard/components/forecast-chart.tsx",
+    "apps/web/features/reports/report-outcome-forecast.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -183,7 +184,7 @@
     "apps/web/features/dashboard/components/dashboard-chart.tsx": "97943215ecaca923fda415b325841ca4d92f47b448ea26a9cab3ba98e941c233",
     "apps/web/features/dashboard/components/dashboard-date-inputs.tsx": "4753647b3f53e3b0d0177b23e117830254a606f09afb1fa9f2ef7623b8dff350",
     "apps/web/features/dashboard/components/dataset-selector.tsx": "a97f7c821526304760e3cff731ab56c05c586cc40f2551f3294765b565e7e90b",
-    "apps/web/features/dashboard/components/forecast-chart.tsx": "0aebe8a3a32ff317563cf38b20dd19f033de0555143681dc8a1959ca3c1a0e0c",
+    "apps/web/features/dashboard/components/forecast-chart.tsx": "42ad244ea2a4e357f8674f42567610079e193ee5c75e2fccaf2df2f848f0f24e",
     "apps/web/features/dashboard/components/forecast-next-step.tsx": "94d0d237aa25e9f5c51e2fbd59d1f201041421b58c7d45e6921d581266c323f4",
     "apps/web/features/dashboard/components/target-gauge.tsx": "ea0c92bf0fb43369b62aaf1362b683803f626682707eb5253a6d92459d1157de",
     "apps/web/features/dashboard/date-window.ts": "1ce1ffd58285c1c2c749cba3c0f7a77b68e6ecc904c9fbd909bc660569501d61",
@@ -261,7 +262,7 @@
     "apps/web/features/reports/report-metric-picker.tsx": "de8afde5b29fd87aa4cc2f3c0544cef67258aa41e2ebba8f994902b8a8a25061",
     "apps/web/features/reports/report-metric-trends.tsx": "7447b6357339d14d8c3c9e61cb91956bcf295c7c0408f97055cfafab8f9ca5ff",
     "apps/web/features/reports/report-navigation.ts": "90ad645a701c581db449d49193d8e0a7188680bca557dfc0a36b78a142de245a",
-    "apps/web/features/reports/report-outcome-forecast.tsx": "4b1c2053d587c916831bbf109f74e920ae6fca74a9c24b47ff43974c90a09e5e",
+    "apps/web/features/reports/report-outcome-forecast.tsx": "9d8854d70699b98ab1a2eaa460ba5dc3ce5f4a13c4d938fb037ee77bd8fbfe17",
     "apps/web/features/reports/report-page.tsx": "0cd7f1f6da2d9d495af2085b8201623704f7271cc77b9ff3d37453918607911a",
     "apps/web/features/reports/report-pair-directions.tsx": "554eb696575052991f6e5ee5ccc5fb79c1ca2ec62346fb6330cd09d8feea6592",
     "apps/web/features/reports/report-relationship-roles.tsx": "a2e29bf057772635ac0389ae7d016e1aa55a87d663bb4e92e00de4979e398982",
@@ -322,13 +323,13 @@
     "customer/dimension-filters.md": "eb13f59b365e29c70ac8cc074c16d9553699415207c197c7d3cb8b0ebea0b5e0",
     "customer/dashboards.md": "727b173d3458470b3203ccdd5acee44546fb353bc0cc8ad838b453469ffe7f3c",
     "customer/reports-build.md": "ba51f4c71e68ea266b371e5ee4c5d2a47350ff0748220e5602d2a26274f32d60",
-    "customer/reports-read-save.md": "65ff6f245bea26b52d5b9112e624980458db4a0d7142c638527bfeca9eb77f2f",
+    "customer/reports-read-save.md": "3bee519e5fe5bca5b6f819632bd33cd843bfa03a244d610e5a6dec730e19f899",
     "customer/relationship-evidence.md": "ee53bb2b1d4bd5fcbafdc22d3ebeedce95002467835de31aed30aa3d3e2106de",
     "customer/lag-observations.md": "8001929978f4040b3f95c347805469a4ef21d968dd4bb7a9de374e21a077fb5a",
     "customer/relationship-monitors.md": "e2ffff5586008da722e9b2fbe119e4371cb102dc61f015e8c16a485a8fc22b82",
     "customer/anomalies-seasonality.md": "c1cde9db6c04d4e0b8c2ab46a2606b039a12f8e8c55743ccb351acccf07ab799",
     "customer/forecasts.md": "1c6a9a511a9cf872332f25e565162a84ee8680caf06a9235c84a7edd97cc05c0",
-    "customer/weekly-reports.md": "b089b01a10b05e2022361cd1cef94b0b5cc92e7b50362cfe8a4d5b1c959d2add",
+    "customer/weekly-reports.md": "3f9f43cc896dcb4a78791118decd2a89b335dbc4ac76aa0e93f4684cd88fe6fc",
     "customer/email-branding.md": "b9d50b88154eb6cf223a312197b0b30dd47482cde51de0daa559e1c19d73aead",
     "customer/decisions-outcomes.md": "d8872c0ce1d3039c163055813192e96c4ce688a633ab23a485a7e6ba44d2e971",
     "customer/ai-interpretation.md": "ec4d7ff6983dd87256b5ef72c26f7105da195f0ba27a92c75d14805dea886682",

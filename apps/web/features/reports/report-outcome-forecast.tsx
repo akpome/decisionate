@@ -1,7 +1,7 @@
 "use client"
 
-import { DashboardTrendChart, FullscreenChartArea } from "@/features/dashboard/components/dashboard-chart"
-import { dashboardChartPalette } from "@/features/dashboard/lib/chart-palette"
+import { FullscreenChartArea } from "@/features/dashboard/components/dashboard-chart"
+import { ForecastChart } from "@/features/dashboard/components/forecast-chart"
 import { formatReportValue } from "./types"
 import { contributionPercent as percent, spendingShiftAdvice } from "./forecast-takeaways"
 
@@ -21,13 +21,7 @@ export type ReportOutcomeForecast = { metric: Metric; grain: string } & ({ statu
   history: Point[]; points: Point[]; recent_average: number; forecast_average: number; regression?: Regression
 })
 
-const compact = new Intl.NumberFormat("en", { maximumFractionDigits: 2, notation: "compact" })
-const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" })
 const amount = (value: number, metric: Metric) => formatReportValue(value, metric.currency)
-const forecastSeries = [
-  { dataKey: "actual", label: "Observed", color: "var(--decisionate-brand-primary)" },
-  { dataKey: "projected", label: "Forecast", color: dashboardChartPalette[1], dash: "6 4", dot: { r: 3 } },
-]
 
 function InputContributions({ model, outcome, period, includeActions }: { model: Regression; outcome: Metric; period: string; includeActions: boolean }) {
   const shift = includeActions && model.status === "ready" ? spendingShiftAdvice(model, outcome, period) : null
@@ -57,8 +51,8 @@ export function OutcomeForecast({ forecast, includeActions = true }: { forecast:
   const title = `${metric.label} forecast`
   const period = forecast.grain === "daily" ? "day" : "week"
   const chart = forecast.status === "ready" ? [
-    ...forecast.history.map(point => ({ period: point.period, actual: point.value })),
-    ...forecast.points.map(point => ({ period: point.period, projected: point.value })),
+    ...forecast.history.map(({ period, value }) => ({ period, historicalValue: value, forecastValue: null })),
+    ...forecast.points.map(({ period, value }) => ({ period, historicalValue: null, forecastValue: value })),
   ] : []
   return <section id="report-outcome-forecast" tabIndex={-1} aria-label={title} className="min-w-0 space-y-4 border-t border-gray-200 pt-5">
     <div><h3 className="break-words text-lg font-semibold">{title}</h3>{metric.dataset_label && <p className="break-words text-xs text-gray-600">{metric.dataset_label}{(metric.currency || metric.unit) && ` / ${metric.currency || metric.unit}`}</p>}</div>
@@ -66,10 +60,7 @@ export function OutcomeForecast({ forecast, includeActions = true }: { forecast:
       <p className="text-sm text-gray-700">The baseline projects an average of <strong>{amount(forecast.forecast_average, metric)}</strong> per {period} over {forecast.points.length} {period}s, compared with {amount(forecast.recent_average, metric)} per {period} in the last {forecast.points.length} observed {period}s. It uses history through the {period} {period === "week" ? "starting " : "of "}{forecast.history_end}, without assuming any changes to your inputs.</p>
       <figure aria-label={`${title} chart`} className="min-w-0">
         <FullscreenChartArea title={title} ariaLabel={`${title}: observed and projected values`} className="h-80 min-w-0 sm:h-96">
-          <DashboardTrendChart rows={chart} series={forecastSeries} chartType="line" xKey="period" xLabel={period === "week" ? "Week starting" : "Date"}
-            xTickFormatter={value => shortDate.format(new Date(`${value}T00:00:00Z`))} yAxisWidth={55} yTickFormatter={value => compact.format(value)}
-            animate={false} responsive tooltip={{ labelFormatter: value => period === "week" ? `Week starting ${value}` : String(value),
-              formatter: value => amount(Number(value), metric), isAnimationActive: false }} />
+          <ForecastChart data={chart} weekly={forecast.grain === "weekly"} fillHeight formatValue={value => amount(value, metric)} />
         </FullscreenChartArea>
       </figure>
       <details className="space-y-2 text-sm text-gray-700"><summary className="cursor-pointer font-medium">Forecast values</summary>
