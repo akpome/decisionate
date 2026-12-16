@@ -2423,7 +2423,7 @@
         "apps/web/app/dashboard/datasets/join/page.tsx",
         "apps/api/app/modules/datasets/services/merges.py",
         "apps/web/features/datasets/components/dataset-merge-panel.tsx",
-        "apps/web/features/datasets/components/merge-value-dictionary.tsx",
+        "apps/web/features/datasets/components/merge-value-mapping.tsx",
         "apps/web/features/datasets/components/dataset-join-panel.tsx"
       ],
       "related": [

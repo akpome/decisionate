@@ -10,11 +10,12 @@ const input = "mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg
 export const dimensionValueLabel = (value: string | null) => value === null ? "Missing" : value === "" ? "Empty string" : value
 export const dimensionFilterLabel = (value: DimensionFilter) => `${value.column}: ${value.values.map(dimensionValueLabel).join(", ")}`
 
-export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, onChange, disabled = false, deferLoad = false, embedded = false, singleValue = false, fixedColumn, groupPicker, groupMetric, emptyFallback, valueLabel }: {
+export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, onChange, disabled = false, deferLoad = false, embedded = false, singleValue = false, fixedColumn, groupPicker, groupMetric, emptyFallback, valueLabel, allowMissing = true }: {
   datasetId: number; userId: string; workspaceId?: string; value?: DimensionFilter
   onChange: (value: DimensionFilter | undefined) => void; disabled?: boolean; deferLoad?: boolean; embedded?: boolean; singleValue?: boolean
   fixedColumn?: string
   valueLabel?: string
+  allowMissing?: boolean
   groupMetric?: string
   emptyFallback?: ReactNode
   groupPicker?: {
@@ -81,6 +82,7 @@ export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, 
   const valuesAvailable = currentOptions || singleValue && options.datasetScope === datasetScope && options.valueColumn === column
   const loadedValues = valuesAvailable ? options.values : []
   const visible = [...new Set(groupPicker ? [...loadedValues, ...selectedValues] : [...selectedValues, ...loadedValues])]
+    .filter(item => allowMissing || item !== null)
   const savedMultiple = singleValue && selectedValues.length > 1
   const columnGrid = column && !groupPicker ? singleValue || fixedColumn
     ? "@min-[28rem]:grid-cols-[repeat(2,minmax(0,1fr))_auto]"

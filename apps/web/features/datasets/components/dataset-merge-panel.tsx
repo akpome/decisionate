@@ -6,7 +6,7 @@ import { Layers2, LoaderCircle, Plus, RefreshCw, X } from "lucide-react"
 import { useDecisionateText } from "@/app/use-decisionate-language"
 import { SearchableSelect } from "@/components/searchable-select"
 import { getDatasetJoinMetadata, saveMergedDataset, type DatasetJoinMetadata, type DatasetMergeColumn, type DatasetMergeSource, type DatasetMergeValueMapping, type DatasetSummary, type MergedDataset } from "@/lib/api"
-import { MergeValueDictionary } from "./merge-value-dictionary"
+import { MergeValueMapping } from "./merge-value-mapping"
 
 const input = "mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 text-sm text-gray-950"
 const button = "inline-flex min-h-10 items-center gap-2 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
@@ -84,7 +84,7 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
   const ready = !!dates.left && !!dates.right && pairs.every(pair => pair.left_column && pair.right_column)
   const available = (side: Side) => (metadata?.[side].columns || []).filter(column => column !== dates[side])
   const canAdd = pairs.length < Math.min(498, available("left").length, available("right").length)
-  const mappings = pairs.reduce((count, pair) => count + (pair.value_dictionary?.length ?? 0), 0)
+  const mappings = pairs.reduce((count, pair) => count + (pair.value_mappings?.length ?? 0), 0)
 
   function changed() {
     setResult(null)
@@ -94,19 +94,19 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
   function changeDate(side: Side, column: string) {
     setDates(current => ({ ...current, [side]: column }))
     const field = `${side}_column` as const
-    setPairs(current => current.map(pair => pair[field] === column ? { ...pair, [field]: "", value_dictionary: undefined } : pair))
+    setPairs(current => current.map(pair => pair[field] === column ? { ...pair, [field]: "", value_mappings: undefined } : pair))
     changed()
   }
 
   function changePair(key: number, field: "left_column" | "right_column" | "output_name", value: string) {
     setPairs(current => current.map(pair => pair.key === key ? {
-      ...pair, [field]: value, value_dictionary: field === "output_name" ? pair.value_dictionary : undefined,
+      ...pair, [field]: value, value_mappings: field === "output_name" ? pair.value_mappings : undefined,
     } : pair))
     changed()
   }
 
-  function changeDictionary(key: number, entries: DatasetMergeValueMapping[]) {
-    setPairs(current => current.map(pair => pair.key === key ? { ...pair, value_dictionary: entries } : pair))
+  function changeMappings(key: number, entries: DatasetMergeValueMapping[]) {
+    setPairs(current => current.map(pair => pair.key === key ? { ...pair, value_mappings: entries } : pair))
     changed()
   }
 
@@ -119,9 +119,9 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
       const source = (side: Side) => ({ dataset_id: Number(ids[side]), date_column: dates[side], date_order: orders[side] })
       setResult(await saveMergedDataset({
         left: source("left"), right: source("right"), date_name: outputNames[0],
-        columns: pairs.map(({ left_column, right_column, output_name, value_dictionary }) => ({
+        columns: pairs.map(({ left_column, right_column, output_name, value_mappings }) => ({
           left_column, right_column, output_name: output_name?.trim() || undefined,
-          value_dictionary: value_dictionary?.length ? value_dictionary : undefined,
+          value_mappings: value_mappings?.length ? value_mappings : undefined,
         })),
       }, userId, workspaceId))
     } catch (error) {
@@ -185,13 +185,13 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
             <X size={16} aria-hidden="true" />
           </button>
           {metadata.left.dimension_columns?.includes(pair.left_column) && metadata.right.dimension_columns?.includes(pair.right_column) &&
-            pair.left_column && pair.right_column && <MergeValueDictionary key={JSON.stringify([pair.left_column, pair.right_column])}
+            pair.left_column && pair.right_column && <MergeValueMapping key={JSON.stringify([pair.left_column, pair.right_column])}
               sources={{
                 left: { id: Number(ids.left), name: metadata.left.file_name, column: pair.left_column },
                 right: { id: Number(ids.right), name: metadata.right.file_name, column: pair.right_column },
-              }} userId={userId} workspaceId={workspaceId} entries={pair.value_dictionary ?? []}
-              remaining={Math.min(200 - (pair.value_dictionary?.length ?? 0), 1000 - mappings)}
-              disabled={busy} onChange={entries => changeDictionary(pair.key, entries)} />}
+              }} userId={userId} workspaceId={workspaceId} entries={pair.value_mappings ?? []}
+              remaining={Math.min(200 - (pair.value_mappings?.length ?? 0), 1000 - mappings)}
+              disabled={busy} onChange={entries => changeMappings(pair.key, entries)} />}
         </fieldset>)}
         <button type="button" disabled={!dates.left || !dates.right || !canAdd} className={button}
           onClick={() => { const pair = emptyPair(nextKey.current++); setPairs(current => [...current, pair]); changed() }}>

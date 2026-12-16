@@ -4645,11 +4645,11 @@ def save_merged_dataset(request: Request, payload: DatasetMergeRequest):
 
             def merge_columns(dataset, date_column, pair_columns):
                 frame = load_dataframe_from_dataset(dataset, apply_metric_selection=False)
-                mapped_columns = {column for column, pair in zip(pair_columns, payload.columns) if pair.value_dictionary}
+                mapped_columns = {column for column, pair in zip(pair_columns, payload.columns) if pair.value_mappings}
                 if mapped_columns and not mapped_columns <= {
                     item["column"] for item in dimension_columns(dataset, normalize_dataset_details_dataframe(frame))
                 }:
-                    raise ValueError("Value dictionaries require a dimension column in both datasets.")
+                    raise ValueError("Value mapping requires a dimension column in both datasets.")
                 # Release unpaired columns before reading the second source.
                 # Preserve duplicate headers for the merge validator to reject.
                 return frame.loc[:, frame.columns.isin([date_column, *pair_columns])]

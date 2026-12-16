@@ -94,7 +94,7 @@ test("Datasets opens a saved join's settings and saves a separate dataset withou
   }
 })
 
-test("merging sets date order, maps dimension values from both sources, and opens the saved dataset", { timeout: 30_000 }, async () => {
+test("merging sets date order, maps dimension values to labels in the other source, and opens the saved dataset", { timeout: 30_000 }, async () => {
   const bundle = await bundleWorkspace('<DatasetJoinWorkspace mode="merge" />')
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   try {
@@ -115,9 +115,9 @@ test("merging sets date order, maps dimension values from both sources, and open
         datasets: datasets.map(item => ({ ...item, dataset_id: item.id })),
       } })
       if (url.pathname === "/api/datasets/1/dimensions" && url.searchParams.get("column") === "channel")
-        return route.fulfill({ json: { columns: [{ column: "channel" }], values: ["Web", "Retail"], next_offset: null } })
+        return route.fulfill({ json: { columns: [{ column: "channel" }], values: ["Web", "Online Store", "Retail"], next_offset: null } })
       if (url.pathname === "/api/datasets/2/dimensions" && url.searchParams.get("column") === "segment")
-        return route.fulfill({ json: { columns: [{ column: "segment" }], values: ["Online Store", null], next_offset: null } })
+        return route.fulfill({ json: { columns: [{ column: "segment" }], values: ["Online", null], next_offset: null } })
       if (url.pathname === "/api/datasets/merge") {
         requests.push([request.method(), request.postDataJSON()])
         return route.fulfill({ json: { id: 3, file_name: "merged-sales.parquet", row_count: 50, column_count: 4, missing_date_rows: 1 } })
@@ -142,21 +142,21 @@ test("merging sets date order, maps dimension values from both sources, and open
     await first.getByLabel("Combined column name").fill("source_dataset")
     assert.ok(await create.isDisabled())
     await first.getByLabel("Combined column name").fill("Net sales")
-    assert.equal(await first.getByText("Value dictionary", { exact: true }).count(), 0)
+    assert.equal(await first.getByText("Value mapping", { exact: true }).count(), 0)
     await page.getByRole("button", { name: "Add column pair" }).click()
     const second = page.getByRole("group", { name: "Pair 2", exact: true })
     await select(second, "First dataset column", "channel")
     await select(second, "Second dataset column", "segment")
-    await second.getByText("Value dictionary", { exact: true }).click()
+    await second.getByText("Value mapping", { exact: true }).click()
     await select(second, "Original value", "Web")
-    await second.getByLabel("Merged value", { exact: true }).fill("Online")
+    assert.ok(await second.getByRole("button", { name: "Add mapping" }).isDisabled())
+    await select(second, "Target value", "Online")
     await second.getByRole("button", { name: "Add mapping" }).click()
-    await second.getByLabel("Mapping source").selectOption("right")
+    assert.ok(await second.getByLabel("Mapping source").isDisabled())
     await select(second, "Original value", "Online Store")
-    await second.getByLabel("Merged value", { exact: true }).fill("Online")
     await second.getByRole("button", { name: "Add mapping" }).click()
     assert.equal(await second.getByRole("row").count(), 3)
-    await second.getByText("Value dictionary (2)", { exact: true }).click()
+    await second.getByText("Value mapping (2)", { exact: true }).click()
     await create.click()
     const result = page.getByRole("region", { name: "Merged dataset saved" })
     await result.waitFor()
@@ -170,7 +170,7 @@ test("merging sets date order, maps dimension values from both sources, and open
       columns: [{ left_column: "sales", right_column: "total", output_name: "Net sales" }, {
         left_column: "channel", right_column: "segment", value_dictionary: [
           { side: "left", source_value: "Web", output_value: "Online" },
-          { side: "right", source_value: "Online Store", output_value: "Online" },
+          { side: "left", source_value: "Online Store", output_value: "Online" },
         ],
       }],
     }]])

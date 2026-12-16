@@ -7,7 +7,7 @@ import pandas as pd
 from pandas.api.types import is_bool_dtype, is_numeric_dtype
 
 from app.infrastructure.ingestion_limits import check_dataframe_size, check_table_shape
-from app.modules.datasets.schemas import DatasetMergeRequest, DatasetMergeSource
+from app.modules.datasets.schemas import DatasetMergeRequest, DatasetMergeSource, DatasetMergeValueMapping
 from app.modules.datasets.services.dimension_filters import dimension_value
 
 SOURCE_DATASET = "source_dataset"
@@ -63,15 +63,27 @@ def _pair_types(left: pd.Series, right: pd.Series) -> tuple[pd.Series, pd.Series
     return left.astype("string"), right.astype("string")
 
 
-def _map_dimension(series: pd.Series, dictionary: dict[str | None, str], label: str, column: str) -> pd.Series:
+def _dimension_tokens(series: pd.Series) -> pd.Series:
     values = series.astype(object).map(dimension_value).astype(object)
-    values = values.where(values.notna(), None)
-    if dictionary:
-        if not dictionary.keys() <= set(values.unique()):
-            raise ValueError(f"A mapped value in {label} ({column}) is no longer present. Check the value dictionary.")
-        # Map from the original tokens once; a replacement must not trigger another rule.
-        values = values.map(dictionary).where(lambda result: result.notna(), values)
-    return values.astype("string")
+    return values.where(values.notna(), None)
+
+
+def _map_dimension_pair(
+    left: pd.Series, right: pd.Series, mappings: list[DatasetMergeValueMapping],
+) -> tuple[pd.Series, pd.Series]:
+    from_left = mappings[0].side == "left"
+    source, target = (left, right) if from_left else (right, left)
+    source_values, target_values = _dimension_tokens(source), _dimension_tokens(target)
+    replacements = {item.source_value: item.output_value for item in mappings}
+    if not replacements.keys() <= set(source_values.unique()):
+        raise ValueError("A mapped source value is no longer present. Check the value mapping.")
+    if not set(replacements.values()) <= set(target_values.unique()):
+        raise ValueError("Choose a target value that exists in the other dataset.")
+
+    # Only rewrite the source side; matching rows keep the target's original label.
+    mapped = source_values.map(replacements).where(lambda values: values.notna(), source_values).astype("string")
+    unchanged = target_values.astype("string")
+    return (mapped, unchanged) if from_left else (unchanged, mapped)
 
 
 def build_merged_dataset(
@@ -97,13 +109,10 @@ def build_merged_dataset(
     missing_dates = int(left_columns[date_name].isna().sum() + right_columns[date_name].isna().sum())
 
     for name, pair in zip(output_names, payload.columns):
-        if pair.value_dictionary:
-            left_columns[name] = _map_dimension(left[pair.left_column], {
-                item.source_value: item.output_value for item in pair.value_dictionary if item.side == "left"
-            }, left_name, pair.left_column)
-            right_columns[name] = _map_dimension(right[pair.right_column], {
-                item.source_value: item.output_value for item in pair.value_dictionary if item.side == "right"
-            }, right_name, pair.right_column)
+        if pair.value_mappings:
+            left_columns[name], right_columns[name] = _map_dimension_pair(
+                left[pair.left_column], right[pair.right_column], pair.value_mappings,
+            )
         else:
             left_columns[name], right_columns[name] = _pair_types(left[pair.left_column], right[pair.right_column])
     # Categoricals retain the real dataset names without holding a string per row.

@@ -23,12 +23,15 @@ up rows that share a date.
    column from the second. Enter Combined column name to rename the output;
    leave it blank to use the first source's column name. Choose Add column pair
    for each additional field. Columns not paired are not copied.
-4. For a pair of dimension columns, open Value dictionary when the same
-   category has different labels. Under Mapping source choose the dataset,
-   select its Original value, enter the Merged value, and choose Add mapping.
-   For example, map Web in one source and Online Store in the other to Online.
-   You can select the same source and original value again to update its
-   mapping. Unmapped values keep their original labels.
+4. For a pair of dimension columns, open Value mapping when the same
+   category has different labels. Under Mapping source choose the dataset
+   whose labels you want to change in the merge. Select its Original value,
+   then under Target value choose an existing value from the other dataset.
+   Choose Add mapping. For example, map Web in the first dataset to Online
+   in the second dataset. You can select the same original value again to
+   update its mapping. The target dataset's labels are kept, and unmapped
+   values keep their original labels. Remove the pair's mappings before
+   switching which dataset to map from.
 5. Choose Create merged dataset, then Open merged dataset. Check that the row
    count equals both inputs added together. The source_dataset column holds
    the original dataset name on every row. To compare sources on a dashboard,

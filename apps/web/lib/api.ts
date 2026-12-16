@@ -3828,7 +3828,7 @@ export type DatasetMergeSource = {
 }
 
 export type DatasetMergeValueMapping = { side: "left" | "right"; source_value: string | null; output_value: string }
-export type DatasetMergeColumn = { left_column: string; right_column: string; output_name?: string; value_dictionary?: DatasetMergeValueMapping[] }
+export type DatasetMergeColumn = { left_column: string; right_column: string; output_name?: string; value_mappings?: DatasetMergeValueMapping[] }
 export type MergedDataset = { id: number; file_name: string; row_count: number; column_count: number; missing_date_rows: number }
 
 export async function saveMergedDataset(
@@ -3839,7 +3839,10 @@ export async function saveMergedDataset(
   const response = await apiFetch(`${API_URL}/datasets/merge`, {
     method: "POST",
     headers: await workspaceJsonHeaders(userId, workspaceId),
-    body: JSON.stringify(payload),
+    // Keep requests compatible while web and API deployments roll out independently.
+    body: JSON.stringify({
+      ...payload, columns: payload.columns.map(({ value_mappings, ...pair }) => ({ ...pair, value_dictionary: value_mappings })),
+    }),
   })
   if (!response.ok) await throwApiError(response, "Failed to merge datasets")
   const result: MergedDataset = await response.json()
