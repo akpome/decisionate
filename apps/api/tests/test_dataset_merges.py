@@ -69,6 +69,21 @@ class MergeTests(unittest.TestCase):
         merged, _ = build_merged_dataset(left, right, "online.csv", "shop.csv", merge_request())
         self.assertEqual(merged["sku"].tolist(), ["007", "007", "7", "10", "099"])
 
+    def test_mapping_skus_keeps_other_paired_columns_as_is(self):
+        left, right = frames()
+        left["sku"] = ["WEB-07", "WEB-07", "BOOK-01"]
+        right["code"] = ["SHOP-07", "BOOK-01"]
+        left["product"] = ["Tumbler", "Tumbler", "Books"]
+        right["item"] = ["Glass cup", "Book"]
+        merged, _ = build_merged_dataset(left, right, "online.csv", "shop.csv", merge_request(columns=[
+            {"left_column": "sku", "right_column": "code", "value_mappings": [
+                {"left_value": "WEB-07", "right_value": "SHOP-07", "output_value": "CUP-07"},
+            ]},
+            {"left_column": "product", "right_column": "item"},
+        ]))
+        self.assertEqual(merged["sku"].tolist(), ["CUP-07", "CUP-07", "CUP-07", "BOOK-01", "BOOK-01"])
+        self.assertEqual(merged["product"].tolist(), ["Tumbler", "Tumbler", "Glass cup", "Book", "Books"])
+
     def test_mapping_uses_existing_target_values_without_changing_target_rows(self):
         pair = {"left_column": "channel", "right_column": "sales_channel", "output_name": "Channel"}
         left, right = frames()

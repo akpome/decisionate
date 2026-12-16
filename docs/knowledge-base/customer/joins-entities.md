@@ -23,10 +23,15 @@ up rows that share a date.
    column from the second. Enter Combined column name to rename the output;
    leave it blank to use the first source's column name. Choose Add column pair
    for each additional field. Columns not paired are not copied.
-4. After selecting both columns in a dimension pair, Value mapping displays
-   the unique values that are not already in both columns. Exact matches,
-   such as Bottle and Books, keep their labels and are not offered for
-   mapping. Choose one from First dataset
+4. Keep original values is the default for each dimension pair. This puts both
+   columns into one output column without matching or renaming their values.
+   Choose Map values only for a pair that needs it. For example, map different
+   codes in the SKU pair and leave product names and other pairs set to
+   Keep original values. If the same SKUs are already used in both datasets,
+   keep the original values for that pair too.
+   Value mapping displays the unique values that are not already in both
+   columns. Exact matches keep their labels and are not offered for mapping.
+   Choose one from First dataset
    value and one from Second dataset value. For longer lists, use Search values
    or Load more values. The Shared value defaults to both values separated by
    an underscore, such as Tumbler_Glass cup. Keep it or rename it to Cup, then

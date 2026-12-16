@@ -93,18 +93,18 @@ test("Datasets opens a saved join's settings and saves a separate dataset withou
   }
 })
 
-test("the merge draft shows only unmatched values and keeps custom edits through focus revalidation", { timeout: 30_000 }, async () => {
+test("merge can map one pair, keep other values as-is, and preserve the draft on focus", { timeout: 30_000 }, async () => {
   const bundle = await bundleWorkspace('<DatasetJoinWorkspace mode="merge" />')
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
-  let accessGate, releaseAccess, role = "owner", metadataReads = 0
+  let accessGate, releaseAccess, role = "owner", metadataReads = 0, colorReads = 0
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
     page.setDefaultTimeout(5_000)
     const requests = [], errors = []
     page.on("pageerror", error => errors.push(error.message))
     const datasets = [
-      { id: 1, file_name: "online.csv", columns: ["date", "sales", "product"], dimension_columns: ["product"], default_date_column: "date" },
-      { id: 2, file_name: "store.csv", columns: ["day", "total", "item"], dimension_columns: ["item"], default_date_column: "day" },
+      { id: 1, file_name: "online.csv", columns: ["date", "sales", "product", "color"], dimension_columns: ["product", "color"], default_date_column: "date" },
+      { id: 2, file_name: "store.csv", columns: ["day", "total", "item", "colour"], dimension_columns: ["item", "colour"], default_date_column: "day" },
     ]
     await page.route(`${base}/**`, async route => {
       const request = route.request(), url = new URL(request.url())
@@ -120,6 +120,7 @@ test("the merge draft shows only unmatched values and keeps custom edits through
         return route.fulfill({ json: { datasets: datasets.map(item => ({ ...item, dataset_id: item.id })) } })
       }
       if (/^\/api\/datasets\/[12]\/dimensions$/.test(url.pathname)) {
+        if (["color", "colour"].includes(url.searchParams.get("column"))) colorReads++
         const left = url.pathname.includes("/1/")
         const column = left ? "product" : "item"
         if (url.searchParams.get("column") !== column || url.searchParams.get("paired_dataset_id") !== (left ? "2" : "1") ||
@@ -137,7 +138,7 @@ test("the merge draft shows only unmatched values and keeps custom edits through
       }
       if (url.pathname === "/api/datasets/merge") {
         requests.push([request.method(), request.postDataJSON()])
-        return route.fulfill({ json: { id: 3, file_name: "merged-sales.parquet", row_count: 50, column_count: 4, missing_date_rows: 1 } })
+        return route.fulfill({ json: { id: 3, file_name: "merged-sales.parquet", row_count: 50, column_count: 5, missing_date_rows: 1 } })
       }
       return route.fulfill({ status: 404, json: { detail: "No fixture for this request" } })
     })
@@ -166,6 +167,9 @@ test("the merge draft shows only unmatched values and keeps custom edits through
     await select(second, "Second dataset column", "item")
     const leftValues = second.getByRole("group", { name: "First dataset value", exact: true })
     const rightValues = second.getByRole("group", { name: "Second dataset value", exact: true })
+    assert.ok(await second.getByRole("radio", { name: "Keep original values" }).isChecked())
+    assert.equal(await leftValues.count(), 0)
+    await second.getByRole("radio", { name: "Map values" }).check()
     await leftValues.getByRole("radio", { name: "Tumbler" }).waitFor()
     await rightValues.getByRole("radio", { name: "Glass cup" }).waitFor()
     for (const list of [leftValues, rightValues]) {
@@ -211,23 +215,44 @@ test("the merge draft shows only unmatched values and keeps custom edits through
     await leftValues.getByRole("radio", { name: "Tumbler" }).check()
     await rightValues.getByRole("radio", { name: "Glass cup" }).check()
     assert.equal(await shared.inputValue(), "Cup", "Reselecting a saved pair shows its saved label")
-    await second.getByText("Value mapping (1)", { exact: true }).click()
+    await second.getByRole("radio", { name: "Keep original values" }).check()
+    await leftValues.waitFor({ state: "detached" })
+    await page.getByRole("button", { name: "Add column pair" }).click()
+    const third = page.getByRole("group", { name: "Pair 3", exact: true })
+    await select(third, "First dataset column", "color")
+    await select(third, "Second dataset column", "colour")
+    assert.ok(await third.getByRole("radio", { name: "Keep original values" }).isChecked())
+    assert.equal(await third.getByRole("group", { name: "First dataset value", exact: true }).count(), 0)
+
     await create.click()
     const result = page.getByRole("region", { name: "Merged dataset saved" })
     await result.waitFor()
     assert.match(await result.textContent(), /1 row kept without a date/)
     assert.equal(await result.getByRole("link", { name: "Open merged dataset" }).getAttribute("href"), "/datasets/3")
     assert.ok(await create.isDisabled())
-    assert.deepEqual(requests, [["POST", {
+    const expected = {
       left: { dataset_id: 1, date_column: "date", date_order: "month_first" },
       right: { dataset_id: 2, date_column: "day", date_order: "day_first" },
       date_name: "Sold on",
-      columns: [{ left_column: "sales", right_column: "total", output_name: "Net sales" }, {
-        left_column: "product", right_column: "item", value_dictionary: [
-          { left_value: "Tumbler", right_value: "Glass cup", output_value: "Cup" },
-        ],
-      }],
-    }]])
+      columns: [
+        { left_column: "sales", right_column: "total", output_name: "Net sales" },
+        { left_column: "product", right_column: "item" },
+        { left_column: "color", right_column: "colour" },
+      ],
+    }
+    assert.deepEqual(requests, [["POST", expected]])
+
+    await second.getByRole("radio", { name: "Map values" }).check()
+    await row.waitFor()
+    await create.click()
+    await result.waitFor()
+    assert.deepEqual(requests[1], ["POST", {
+      ...expected,
+      columns: [expected.columns[0], {
+        ...expected.columns[1], value_dictionary: [{ left_value: "Tumbler", right_value: "Glass cup", output_value: "Cup" }],
+      }, expected.columns[2]],
+    }])
+    assert.equal(colorReads, 0)
     role = "member"
     await Promise.all([page.waitForResponse(response => accessRead(response.request())), focus()])
     await page.getByText("This shared workspace is read-only.", { exact: false }).waitFor()

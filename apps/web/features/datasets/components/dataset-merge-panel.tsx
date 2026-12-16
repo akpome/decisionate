@@ -12,8 +12,8 @@ const input = "mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg
 const button = "inline-flex min-h-10 items-center gap-2 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
 const sides = ["left", "right"] as const
 type Side = typeof sides[number]
-type ColumnPair = DatasetMergeColumn & { key: number }
-const emptyPair = (key: number): ColumnPair => ({ key, left_column: "", right_column: "", output_name: "" })
+type ColumnPair = DatasetMergeColumn & { key: number; mapValues: boolean }
+const emptyPair = (key: number): ColumnPair => ({ key, left_column: "", right_column: "", output_name: "", mapValues: false })
 
 export function DatasetMergePanel({ datasets, userId, workspaceId }: {
   datasets: DatasetSummary[]; userId: string; workspaceId?: string
@@ -84,7 +84,8 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
   const ready = !!dates.left && !!dates.right && pairs.every(pair => pair.left_column && pair.right_column)
   const available = (side: Side) => (metadata?.[side].columns || []).filter(column => column !== dates[side])
   const canAdd = pairs.length < Math.min(498, available("left").length, available("right").length)
-  const mappings = pairs.reduce((count, pair) => count + (pair.value_mappings?.length ?? 0), 0)
+  const mappings = pairs.reduce((count, pair) => count + (pair.mapValues ? pair.value_mappings?.length ?? 0 : 0), 0)
+  const overMappingLimit = mappings > 1000
 
   function changed() {
     setResult(null)
@@ -94,13 +95,16 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
   function changeDate(side: Side, column: string) {
     setDates(current => ({ ...current, [side]: column }))
     const field = `${side}_column` as const
-    setPairs(current => current.map(pair => pair[field] === column ? { ...pair, [field]: "", value_mappings: undefined } : pair))
+    setPairs(current => current.map(pair => pair[field] === column
+      ? { ...pair, [field]: "", mapValues: false, value_mappings: undefined }
+      : pair))
     changed()
   }
 
   function changePair(key: number, field: "left_column" | "right_column" | "output_name", value: string) {
     setPairs(current => current.map(pair => pair.key === key ? {
-      ...pair, [field]: value, value_mappings: field === "output_name" ? pair.value_mappings : undefined,
+      ...pair, [field]: value,
+      ...(field === "output_name" ? {} : { mapValues: false, value_mappings: undefined }),
     } : pair))
     changed()
   }
@@ -110,8 +114,13 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
     changed()
   }
 
+  function changeValueMode(key: number, mapValues: boolean) {
+    setPairs(current => current.map(pair => pair.key === key ? { ...pair, mapValues } : pair))
+    changed()
+  }
+
   async function save() {
-    if (!ready || duplicateName || pending.current || result) return
+    if (!ready || duplicateName || overMappingLimit || pending.current || result) return
     pending.current = true
     setBusy(true)
     setSaveError("")
@@ -119,9 +128,9 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
       const source = (side: Side) => ({ dataset_id: Number(ids[side]), date_column: dates[side], date_order: orders[side] })
       setResult(await saveMergedDataset({
         left: source("left"), right: source("right"), date_name: outputNames[0],
-        columns: pairs.map(({ left_column, right_column, output_name, value_mappings }) => ({
+        columns: pairs.map(({ left_column, right_column, output_name, mapValues, value_mappings }) => ({
           left_column, right_column, output_name: output_name?.trim() || undefined,
-          value_mappings: value_mappings?.length ? value_mappings : undefined,
+          value_mappings: mapValues && value_mappings?.length ? value_mappings : undefined,
         })),
       }, userId, workspaceId))
     } catch (error) {
@@ -184,14 +193,23 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
             title={t("Remove column pair")} aria-label={`${t("Remove column pair")} ${index + 1}`} className={`${button} w-10 justify-center px-0`}>
             <X size={16} aria-hidden="true" />
           </button>
-          {metadata.left.dimension_columns?.includes(pair.left_column) && metadata.right.dimension_columns?.includes(pair.right_column) &&
-            pair.left_column && pair.right_column && <MergeValueMapping key={JSON.stringify([pair.left_column, pair.right_column])}
+          {metadata.left.dimension_columns?.includes(pair.left_column) && metadata.right.dimension_columns?.includes(pair.right_column) && <>
+            <fieldset className="col-span-full flex min-w-0 flex-wrap gap-x-5 gap-y-1">
+              <legend className="text-xs font-medium text-gray-600">{t("Value handling")}</legend>
+              {([false, true] as const).map(mapValues => <label key={String(mapValues)} className="flex min-h-9 items-center gap-2 text-sm text-gray-700">
+                <input type="radio" name={`${dateNameId}-value-mode-${pair.key}`} checked={pair.mapValues === mapValues}
+                  onChange={() => changeValueMode(pair.key, mapValues)} />
+                {t(mapValues ? "Map values" : "Keep original values")}
+              </label>)}
+            </fieldset>
+            {pair.mapValues && <MergeValueMapping key={JSON.stringify([pair.left_column, pair.right_column])}
               sources={{
                 left: { id: Number(ids.left), name: metadata.left.file_name, column: pair.left_column },
                 right: { id: Number(ids.right), name: metadata.right.file_name, column: pair.right_column },
               }} userId={userId} workspaceId={workspaceId} entries={pair.value_mappings ?? []}
               remaining={Math.min(200 - (pair.value_mappings?.length ?? 0), 1000 - mappings)}
               disabled={busy} onChange={entries => changeMappings(pair.key, entries)} />}
+          </>}
         </fieldset>)}
         <button type="button" disabled={!dates.left || !dates.right || !canAdd} className={button}
           onClick={() => { const pair = emptyPair(nextKey.current++); setPairs(current => [...current, pair]); changed() }}>
@@ -200,7 +218,8 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
       </fieldset>
       <p className="text-sm text-gray-600">{t("Dates use YYYY-MM-DD, oldest first. Rows without dates appear last.")}</p>
       {ready && duplicateName && <p role="alert" className="text-sm text-red-700">{t("Use a different name for each output column. source_dataset is reserved.")}</p>}
-      <button type="submit" disabled={busy || !ready || duplicateName || !!result}
+      {overMappingLimit && <p role="alert" className="text-sm text-red-700">{t("A merge can contain at most 1,000 value mappings.")}</p>}
+      <button type="submit" disabled={busy || !ready || duplicateName || overMappingLimit || !!result}
         className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[var(--decisionate-brand-primary)] px-4 text-sm font-medium text-[var(--decisionate-brand-primary-surface-text)] disabled:opacity-50">
         {busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <Layers2 size={16} aria-hidden="true" />}
         {t(busy ? "Merging datasets..." : "Create merged dataset")}
