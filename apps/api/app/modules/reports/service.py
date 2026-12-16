@@ -18,6 +18,7 @@ from .anomalies import anomaly_summary, detect_report_metric, historical_start
 from .decision_drafts import is_report_decision_draft
 from .relationships import compute_report_pair, direction_lookup, normalize_pair_directions, report_pairs, report_test_count
 from .outcome_forecast import HORIZONS, MAX_INPUTS, build_outcome_forecast, forecast_window
+from .spending_shift import is_expense_total
 from .schemas import MINIMUM_REPORT_OBSERVATIONS
 from .impact import evaluate_impact, impact_facts, is_impact_report
 from app.modules.decisions.duplicates import canonical_decisions
@@ -315,7 +316,12 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
             needed = {outcome_id, *input_ids} if 2 <= len(input_ids) <= MAX_INPUTS else {outcome_id}
             forecast_series = prepare_report_series(frames, [item for item in usable if metric_id(item) in needed],
                                                     {**actual_definition, "date_range": forecast_history})
-        outcome_forecast = build_outcome_forecast(forecast_series, outcome_id, input_ids, metadata, actual_definition, forecast_history)
+        forecast_metadata = dict(metadata)
+        for key in input_ids:
+            if key in metadata:
+                metric = metadata[key]
+                forecast_metadata[key] = {**metric, "expense_total": is_expense_total(metric, frame_policy(frames[metric["dataset_id"]][1]))}
+        outcome_forecast = build_outcome_forecast(forecast_series, outcome_id, input_ids, forecast_metadata, actual_definition, forecast_history)
     # Older impact snapshots may still contain correlation finding selections.
     requested = definition.get("included_findings") if relationships else None
     if requested is not None:
@@ -428,6 +434,8 @@ def report_analysis_facts(report):
             outlook["input_model"] = {key: model[key] for key in ("status", "reason", "error_reduction_percent",
                                       "validation_periods") if key in model}
             if model["status"] == "ready":
+                if shift := model.get("spending_shift"):
+                    outlook["input_model"]["spending_shift"] = shift
                 outlook["input_model"]["inputs"] = [
                     {"metric": item["metric"], "lag": item["lag"], "predictive_share_percent": item["share"],
                      **({"candidate_test": item["scenario"]} if "scenario" in item else {})}

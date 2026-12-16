@@ -24,6 +24,32 @@ save a completed decision automatically. Existing decisions and unfinished
 drafts remain accessible. Preview only / Not saved distinguishes an unsaved
 calculation from a saved report. Saving, deciding and emailing remain separate actions.
 
+## How can I shift spending between expenses in Compare metrics?
+
+Open Business Analysis > Compare metrics. Add the outcome dataset and the
+sources for at least two separate expenses. Select the metrics and dates, then
+choose daily or weekly grouping. Under Outcome / revenue metric to forecast,
+choose the result you want to increase. Select the spending totals under
+Input / expense metrics and choose Preview analysis. Read Next steps, or choose
+View forecast details and look for Same-budget spending test.
+
+The model looks for an expense with both a higher predictive share and a
+consistently better estimated response per unit of spending than the expense
+to cut. When several pairs qualify, it shows one pair with the largest
+modeled improvement within the test limits. A share is not a percentage of sales caused by an expense. The test
+moves the same whole-currency amount each way, capped at 5% of either
+expense's recent average and kept within both historical ranges. The averages
+use the last seven days or four completed weeks. For example, moving $5 from
+$200 to $100 per week means cutting the first by 2.5% and raising the second
+by 5%. Total weekly spending stays $300.
+
+Only test the proposed change if the expenses do not overlap. Hold other
+changes steady and review actual results after both indicated delays. Nothing
+is spent automatically. Unknown or different currencies, too little usable
+history or an unclear advantage can rule out a transfer. Do not use the shares
+to invent one. Older saved snapshots do not gain a new calculation; preview
+the setup again to check it against the current data.
+
 ## Read a business-change result
 
 A report built with Business impact analysis starts with a direct answer, its

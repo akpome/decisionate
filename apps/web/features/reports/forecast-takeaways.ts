@@ -3,6 +3,23 @@ import { formatReportValue } from "./types"
 
 export const contributionPercent = (value: number) => `${value > 0 && value < .05 ? "<0.1" : value.toFixed(1)}%`
 
+type Metric = ReportOutcomeForecast["metric"]
+type ReadyModel = Extract<Extract<ReportOutcomeForecast, { status: "ready" }>["regression"], { status: "ready" }>
+const inputName = (m: Metric) => m.dataset_label ? `${m.label} (${m.dataset_label})` : m.label
+
+export function spendingShiftAdvice(model: ReadyModel, outcome: Metric, period: string) {
+  const shift = model.spending_shift
+  if (!shift) return null
+  if (shift.status === "unavailable") return shift.reason
+  const { decrease, increase } = shift
+  const donor = model.inputs.find(i => i.metric.id === decrease.id)
+  const receiver = model.inputs.find(i => i.metric.id === increase.id)
+  if (!donor || !receiver) return null
+  const money = (n: number) => formatReportValue(n, shift.currency)
+  const delay = Math.max(decrease.lag, increase.lag)
+  return `If these expenses do not overlap and your goal is higher ${outcome.label}, test moving ${money(shift.amount)} per ${period}: reduce ${inputName(donor.metric)} by ${contributionPercent(decrease.percent)} (from ${money(decrease.before)} to ${money(decrease.after)}) and increase ${inputName(receiver.metric)} by ${contributionPercent(increase.percent)} (from ${money(increase.before)} to ${money(increase.after)}). Total spending stays the same. If you maintain this split and other factors stay steady, the modeled direct difference is about +${formatReportValue(shift.outcome_change, outcome.currency)} in ${outcome.label} per ${period} once both delays have passed (${delay} ${period}${delay === 1 ? "" : "s"}). Measure the actual result; this is not guaranteed or included in the baseline forecast.`
+}
+
 // Use the saved model results, not a new prediction: shared and reopened reports
 // should tell the same story even if the underlying datasets have since changed.
 export function forecastTakeaways(forecast: ReportOutcomeForecast, inputCount: number) {
@@ -22,9 +39,10 @@ export function forecastTakeaways(forecast: ReportOutcomeForecast, inputCount: n
   if (!model) return { outlook, contributions: inputCount === 1 ? "One input can be compared with the outcome, but no contribution percentages were calculated." : null, nextStep: monitor }
   if (model.status === "insufficient") return { outlook, contributions: `No reliable input shares: ${model.reason}`, nextStep: monitor }
 
-  const inputName = (m: typeof metric) => m.dataset_label ? `${m.label} (${m.dataset_label})` : m.label
   const shares = model.inputs.map(({ metric: input, share }) => `${inputName(input)}: ${contributionPercent(share)}`).join("; ")
   const contributions = `Share of the inputs' predictive value for ${metric.label}: ${shares}. These percentages are not shares of actual revenue or proof of cause.`
+  const shift = spendingShiftAdvice(model, metric, period)
+  if (shift) return { outlook, contributions, nextStep: model.spending_shift?.status === "ready" ? shift : `${shift} ${monitor}` }
   // Inputs are ranked by validated predictive contribution. A high share on its
   // own is not evidence that increasing (or decreasing) that input would help.
   const candidate = model.inputs.find(input => input.scenario)

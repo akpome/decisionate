@@ -156,7 +156,7 @@ GUIDES = {
                 ("Find the forecast", "In Analysis preview, read Forecast outlook under What matters. Click View forecast details for the sessions forecast, then open Forecast values for the dates. Weekly grouping projects four weeks."),
                 ("Change the horizon", "Click Build analysis. In Analysis settings, under Group results by select daily. Click Preview analysis for a seven-day forecast instead."),
                 ("Select multiple inputs", "Under Input / expense metrics, search for and select each relevant metric. Click outside to close the list. Set Maximum delay and click Preview analysis. Look for Modeled input contributions below the forecast."),
-                ("Use results carefully", "What matters summarizes supported input shares, not sales caused by each input. Read the first item in Next steps for a small test if one qualified. Its estimate is separate from the baseline forecast."),
+                ("Read Next steps", "With two separate expenses in the same currency, a Same-budget spending test can show what to cut and raise. Each percentage uses that expense's recent average. The shares are predictive, not sales attribution. No money is moved."),
             ], "A forecast needs consecutive outcome history. The report withholds contribution shares when the inputs do not improve predictions reliably."),
             ("Change the outcome or start a fresh report", "Business Analysis > Compare metrics", [
                 ("Open the comparison", "Under Saved reports, choose your saved report, or preview the search and web traffic exercise first."),

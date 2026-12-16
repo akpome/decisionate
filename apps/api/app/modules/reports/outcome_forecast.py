@@ -8,6 +8,7 @@ from statsmodels.regression.linear_model import OLS
 
 from app.modules.forecasting.services import build_calendar_forecast
 from app.modules.datasets.services.seasonal_baseline import historical_start
+from .spending_shift import spending_shift
 
 
 HORIZONS = {"daily": 7, "weekly": 4}
@@ -154,7 +155,7 @@ def assess_inputs(aligned, outcome, inputs, metadata, grain, horizon, maximum, c
             return limited("Recent outcome and lagged input records do not cover the same periods. Update the input data and preview again.")
         baseline_loss, model_loss = 0., 0.
         removed_loss = np.zeros(len(inputs))
-        signs = []
+        fold_slopes = []
         for holdout in folds:
             train = joint.loc[joint.index < holdout.index[0]]
             base = _errors(_fit(train, outcome, features), holdout, outcome, features).sum()
@@ -163,7 +164,7 @@ def assess_inputs(aligned, outcome, inputs, metadata, grain, horizon, maximum, c
             full = _errors(fit, holdout, outcome, all_features).sum()
             if not np.isfinite([base, full]).all() or full >= base:
                 return limited("The inputs did not improve predictions over the outcome-only benchmark in both later periods.")
-            signs.append(np.sign(fit[0].params[-len(inputs):]))
+            fold_slopes.append(fit[0].params[-len(inputs):] / fit[2][inputs].to_numpy())
             baseline_loss += base
             model_loss += full
             for i, key in enumerate(inputs):
@@ -183,7 +184,7 @@ def assess_inputs(aligned, outcome, inputs, metadata, grain, horizon, maximum, c
         share = {"metric": metric_summary(key, metadata), "lag": lags[key], "share": float(100 * gains[i] / gains.sum())}
         coefficient = float(coefficients[i])
         recent_values = aligned[key].iloc[-horizon:]
-        if gains[i] > 0 and recent_values.notna().all() and all(np.sign(coefficient) == sign[i] for sign in signs):
+        if gains[i] > 0 and recent_values.notna().all() and all(np.sign(coefficient) == np.sign(slopes[i]) for slopes in fold_slopes):
             recent = float(recent_values.mean())
             change = abs(recent) * .05 * np.sign(coefficient)
             effect = change * coefficient
@@ -191,5 +192,13 @@ def assess_inputs(aligned, outcome, inputs, metadata, grain, horizon, maximum, c
             if np.isfinite(effect) and effect > 0 and low <= min(recent, recent + change) <= max(recent, recent + change) <= high:
                 share.update(scenario={"input_change": float(change), "input_reference": recent, "outcome_change": float(effect)})
         shares.append(share)
-    return {"status": "ready", "observations": len(joint), "validation_periods": len(later),
+    shift = None
+    if sum(bool(metadata.get(key, {}).get("expense_total")) for key in inputs) >= 2:
+        # Differences in return per dollar need to exceed sampling noise as well
+        # as agree across fits. Undo predictor scaling for the covariance too.
+        scale = spread[inputs].to_numpy()
+        cov = model.get_robustcov_results(cov_type="HAC", maxlags=max(lags.values())).cov_params()
+        cov = cov[-len(inputs):, -len(inputs):] / np.outer(scale, scale)
+        shift = spending_shift(inputs, metadata, aligned, joint, horizon, gains, [*fold_slopes, coefficients], lags, cov)
+    return {"status": "ready", **({"spending_shift": shift} if shift else {}), "observations": len(joint), "validation_periods": len(later),
             "error_reduction_percent": float(100 * improvement), "inputs": sorted(shares, key=lambda item: -item["share"])}

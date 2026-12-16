@@ -2,12 +2,17 @@
 
 import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts"
 import { formatReportValue } from "./types"
-import { contributionPercent as percent } from "./forecast-takeaways"
+import { contributionPercent as percent, spendingShiftAdvice } from "./forecast-takeaways"
 
 type Metric = { id: string; label: string; dataset_label: string | null; unit: string | null; currency: string | null }
 type Point = { period: string; value: number }
+type ShiftSide = { id: string; before: number; after: number; percent: number; lag: number }
+type SpendingShift = { status: "unavailable"; reason: string } | {
+  status: "ready"; currency: string; amount: number; decrease: ShiftSide; increase: ShiftSide; outcome_change: number
+}
 type Regression = { status: "insufficient"; reason: string } | {
   status: "ready"; observations: number; validation_periods: number; error_reduction_percent: number
+  spending_shift?: SpendingShift
   inputs: { metric: Metric; lag: number; share: number; scenario?: { input_change: number; input_reference: number; outcome_change: number } }[]
 }
 export type ReportOutcomeForecast = { metric: Metric; grain: string } & ({ status: "unavailable"; reason: string } | {
@@ -20,6 +25,7 @@ const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric"
 const amount = (value: number, metric: Metric) => formatReportValue(value, metric.currency)
 
 function InputContributions({ model, outcome, period }: { model: Regression; outcome: Metric; period: string }) {
+  const shift = model.status === "ready" ? spendingShiftAdvice(model, outcome, period) : null
   return <section aria-label="Modeled input contributions" className="space-y-3 border-t border-gray-200 pt-4">
     <h4 className="text-base font-semibold">Modeled input contributions</h4>
     {model.status === "insufficient" ? <p className="text-sm text-amber-800">{model.reason} No contribution shares or spending suggestions were calculated.</p> : <>
@@ -29,11 +35,14 @@ function InputContributions({ model, outcome, period }: { model: Regression; out
         {model.inputs.map(({ metric, lag, share, scenario }) => <li key={metric.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 py-3 text-sm">
           <div className="min-w-0 break-words"><p className="font-medium">{metric.label}</p><p className="text-xs text-gray-600">{metric.dataset_label} / Leads by {lag} {period}{lag === 1 ? "" : "s"}</p></div>
           <span className="self-start font-semibold tabular-nums" aria-label={`${percent(share)} of modeled input contribution`}>{percent(share)}</span>
-          {scenario && <p className="col-span-2 break-words text-gray-700">Candidate test: {scenario.input_change > 0 ? "increase" : "decrease"} {metric.label} by 5%, from {amount(scenario.input_reference, metric)} to {amount(scenario.input_reference + scenario.input_change, metric)} per {period}. With the other inputs held steady, the model associates this change with about {amount(scenario.outcome_change, outcome)} more {outcome.label} in the affected {period}.</p>}
+          {model.spending_shift?.status !== "ready" && scenario && <p className="col-span-2 break-words text-gray-700">Candidate test: {scenario.input_change > 0 ? "increase" : "decrease"} {metric.label} by 5%, from {amount(scenario.input_reference, metric)} to {amount(scenario.input_reference + scenario.input_change, metric)} per {period}. With the other inputs held steady, the model associates this change with about {amount(scenario.outcome_change, outcome)} more {outcome.label} in the affected {period}.</p>}
         </li>)}
       </ul>
-      {model.inputs.some(item => item.scenario) ? <p className="text-sm text-gray-600">These tests aim for a higher outcome. Test one change at a time if that matches your goal. The estimates are not included in the baseline forecast, and a higher outcome does not necessarily mean more profit.</p> : <p className="text-sm text-gray-600">No small input change met the checks for a candidate test.</p>}
-      <details className="space-y-2 text-xs text-gray-600"><summary className="cursor-pointer font-medium">How the shares were calculated</summary><p>Multiple regression used {model.observations} matched periods, each input at a delay selected from earlier data, a time trend, calendar effects where supported, and the previous outcome. We measure how much prediction error rises when each input is left out, then divide the positive increases among the inputs to total 100%. Inputs that did not add unique predictive value receive zero.</p></details>
+      {shift && <div className="space-y-1 text-sm"><h5 className="font-semibold">Same-budget spending test</h5><p>{shift}</p></div>}
+      {model.spending_shift?.status !== "ready" && (model.inputs.some(item => item.scenario) ? <p className="text-sm text-gray-600">Each individual test changes only one input. Do not combine separate tests into a budget transfer. These estimates are not part of the baseline forecast and do not establish profit.</p> : <p className="text-sm text-gray-600">No small input change met the checks for a candidate test.</p>)}
+      <details className="space-y-2 text-xs text-gray-600"><summary className="cursor-pointer font-medium">How the shares were calculated</summary><p>Multiple regression used {model.observations} matched periods, each input at a delay selected from earlier data, a time trend, calendar effects where supported, and the previous outcome. We measure how much prediction error rises when each input is left out, then divide the positive increases among the inputs to total 100%. Inputs that did not add unique predictive value receive zero.</p>
+        {model.spending_shift && <p>For a spending test, the expense receiving money must have a higher predictive share and a consistently better estimated outcome per dollar. We compare one transfer at a time and show the strongest qualifying pair. We round the transfer down to whole currency units, stay within observed spending levels, and cap it at 5% of each expense's recent average. That cap limits the test size; it is not a prediction or an optimal budget split.</p>}
+      </details>
     </>}
   </section>
 }

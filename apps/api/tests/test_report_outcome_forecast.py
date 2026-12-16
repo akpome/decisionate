@@ -5,9 +5,43 @@ import numpy as np
 import pandas as pd
 
 from app.modules.reports.outcome_forecast import assess_inputs, build_outcome_forecast, forecast_window
+from app.modules.reports.spending_shift import is_expense_total, spending_shift
 
 
 class OutcomeForecastTests(TestCase):
+    def test_only_additive_spending_in_major_currency_units_is_eligible(self):
+        def metric(key, agg="sum"):
+            return {"metric_key": key, "aggregation": agg, "unit": "currency"}
+        for key in ["cost", "spend", "workshop_spend", "onsite_expenses"]:
+            self.assertTrue(is_expense_total(metric(key)))
+        for key in ["net_sales", "unit_cost", "cost_per_click", "cost_micros", "forecast_spend"]:
+            self.assertFalse(is_expense_total(metric(key)), key)
+        self.assertFalse(is_expense_total(metric("spend", "avg")))
+        self.assertTrue(is_expense_total(metric("cost", "policy"), {"descriptors": {"cost": {"aggregation": "SUM"}}}))
+
+    def test_shift_uses_own_percentage_base_and_can_withhold_an_unsafe_transfer(self):
+        keys = ["a", "b", "c"]
+        meta = {k: {"expense_total": k != "c", "currency": "CAD", "dataset_id": k, "metric_key": "spend"} for k in keys}
+        frame = pd.DataFrame({"a": [0, 220, 200, 200], "b": [0, 400, 100, 100], "c": [1, 3, 2, 2]})
+        def check(slopes=((1, 3, 10),) * 3, gains=(1, 2, 20), covariance=None):
+            return spending_shift(keys, meta, frame, frame, 2, gains, slopes, dict(a=1, b=3, c=1),
+                                  np.zeros((3, 3)) if covariance is None else covariance)
+        shift = check()
+        self.assertEqual((shift["amount"], shift["decrease"]["percent"], shift["increase"]["percent"]), (5, 2.5, 5.))
+        self.assertEqual((shift["decrease"]["after"], shift["increase"]["after"], shift["outcome_change"]), (195, 105, 10))
+        self.assertEqual(check(gains=(2, 1, 20))["status"], "unavailable")
+        self.assertEqual(check(slopes=((3, 1, 10), (1, 3, 10), (1, 3, 10)))["status"], "unavailable")
+        self.assertEqual(check(covariance=np.eye(3)*10)["status"], "unavailable")
+        meta["b"]["currency"] = "USD"
+        self.assertEqual(check()["status"], "unavailable")
+        meta["b"]["currency"] = None
+        self.assertEqual(check()["status"], "unavailable")
+        meta["b"]["currency"] = "CAD"
+        frame["b"] = [10, 100, 100, 100]
+        self.assertEqual(check()["status"], "unavailable")  # no historical room to increase
+        meta["b"]["expense_total"] = False
+        self.assertIsNone(check())
+
     def test_regression_withholds_shares_for_indistinguishable_inputs_or_failed_later_validation(self):
         rng = np.random.default_rng(3401)
         periods = pd.date_range("2024-01-01", periods=400)

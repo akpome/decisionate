@@ -48,7 +48,7 @@ test("New report starts a separate draft for either dataset count in the same bu
       const path = `/business-analysis${scope === "single" ? "/dataset" : ""}`
       const api = "/api/api/v2/business-reports"
       const window = { start: "2026-01-01", end: "2026-11-29" }
-      const datasets = (scope === "multi" ? ["Orders", "Ad spend", "Email sends"] : ["Orders", "Ad spend"]).map((label, index) => ({
+      const datasets = (scope === "multi" ? ["Orders", "Ad spend", "Email spend"] : ["Orders", "Ad spend"]).map((label, index) => ({
         dataset_id: index + 1, dataset_label: `${label}.csv`, connector: "csv", date_columns: ["date", "alternate_date"],
         availability: { date: window, alternate_date: window },
         metrics: [{ dataset_id: index + 1, metric_key: "value", label, unit: "count", aggregation: "sum" }],
@@ -68,8 +68,11 @@ test("New report starts a separate draft for either dataset count in the same bu
           history: [{ period: "2026-11-28", value: 23 }, { period: "2026-11-29", value: 25 }],
           points: Array.from({ length: 7 }, (_, index) => ({ period: `2026-12-0${index + 1}`, value: 25 + index })),
           regression: definition.relationship_roles ? { status: "ready", error_reduction_percent: 18.2, validation_periods: 14, observations: 80,
+            spending_shift: { status: "ready", amount: 5, currency: "CAD", outcome_change: 1.5,
+              decrease: { id: "3:value", before: 200, after: 195, percent: 2.5, lag: 1 },
+              increase: { id: "2:value", before: 100, after: 105, percent: 5, lag: 2 } },
             inputs: [{ metric: { id: "2:value", label: "Ad spend" }, lag: 2, share: 64, scenario: { input_reference: 100, input_change: 5, outcome_change: 2 } },
-              { metric: { id: "3:value", label: "Email sends" }, lag: 1, share: 36 }] } : undefined } : undefined
+              { metric: { id: "3:value", label: "Email spend" }, lag: 1, share: 36 }] } : undefined } : undefined
         const metrics = definition.metrics.map((reference, index) => {
           const { dataset_label, metrics: [selected] } = datasets.find(item => item.dataset_id === reference.dataset_id)
           const values = identity.report_id === "old" || scope === "single" ? [20, 18, 25] : [[20, 18, null], [null, null, 8], [0, 0, 0]][index]
@@ -184,7 +187,7 @@ test("New report starts a separate draft for either dataset count in the same bu
         assert.equal(await outcome.inputValue(), "1:value")
         const choices = roles.getByRole("listbox", { name: "Input / expense metrics" })
         const spend = choices.getByRole("option", { name: "Ad spend (Ad spend.csv)" })
-        const email = choices.getByRole("option", { name: "Email sends (Email sends.csv)" })
+        const email = choices.getByRole("option", { name: "Email spend (Email spend.csv)" })
         await inputs.fill("advertising")
         assert.equal(await choices.getByRole("option").count(), 0)
         await inputs.fill("spend")
@@ -228,11 +231,11 @@ test("New report starts a separate draft for either dataset count in the same bu
       await forecast.getByText("Forecast values", { exact: true }).click()
       assert.equal(await forecast.getByRole("row").count(), 8)
       if (scope === "multi") {
-        assert.match(await takeaways.innerText(), /Ad spend: 64.0%; Email sends: 36.0%/)
-        assert.match(await takeaways.getByRole("listitem").first().innerText(), /Test one change: increase Ad spend/)
+        assert.match(await takeaways.innerText(), /Ad spend: 64.0%; Email spend: 36.0%/)
+        assert.match(await takeaways.getByRole("listitem").first().innerText(), /reduce Email spend by 2.5%.*increase Ad spend by 5.0%/)
         const attribution = forecast.getByRole("region", { name: "Modeled input contributions" })
         await attribution.getByText("64.0%", { exact: true }).waitFor()
-        assert.ok(await attribution.getByText(/Candidate test: increase Ad spend by 5%/).isVisible())
+        assert.ok(await attribution.getByRole("heading", { name: "Same-budget spending test" }).isVisible())
         assert.deepEqual(submitted.relationship_roles, { outcome: { dataset_id: 1, metric_key: "value" }, inputs: [
           { dataset_id: 2, metric_key: "value" }, { dataset_id: 3, metric_key: "value" },
         ] })
@@ -260,7 +263,8 @@ test("New report starts a separate draft for either dataset count in the same bu
         await page.goto(`${base}/share/report?token=${"test".repeat(8)}`)
         const sharedTrend = page.getByRole("figure", { name: "Actual metric comparison" })
         await sharedTrend.locator("path.recharts-line-curve").first().waitFor()
-        assert.match(await takeaways.innerText(), /Ad spend: 64.0%; Email sends: 36.0%/)
+        assert.match(await takeaways.innerText(), /Ad spend: 64.0%; Email spend: 36.0%/)
+        assert.match(await takeaways.getByRole("listitem").first().innerText(), /reduce Email spend by 2.5%.*increase Ad spend by 5.0%/)
         assert.ok(await sharedTrend.getByRole("button", { name: "Actual", exact: true }).isVisible())
       }
       assert.deepEqual(mutations, Array.from({ length: scope === "multi" ? 2 : 1 }, () => ({ method: "POST", path: `${api}/jobs` })))

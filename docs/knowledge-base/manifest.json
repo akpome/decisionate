@@ -1521,6 +1521,7 @@
         "apps/web/features/reports/report-workflow.ts",
         "apps/web/features/reports/report-takeaways.tsx",
         "apps/web/features/reports/forecast-takeaways.ts",
+        "apps/api/app/modules/reports/spending_shift.py",
         "apps/web/features/reports/analysis-jobs.ts",
         "apps/api/app/modules/reports/router.py",
         "apps/api/app/modules/reports/jobs.py",
@@ -1532,6 +1533,10 @@
         "relationship-evidence"
       ],
       "direct_questions": {
+        "How can I shift spending between expenses in Compare metrics?": [
+          "How can I shift spending between expenses in Compare metrics?",
+          "Which expense should I reduce to increase spending on another?"
+        ],
         "Save and update": [
           "How do I use Saved reports?",
           "How to use Saved reports?",

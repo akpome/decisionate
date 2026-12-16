@@ -93,6 +93,16 @@ class BusinessReportEngineTests(unittest.TestCase):
         self.assertEqual([row["predictive_share_percent"] for row in brief["input_model"]["inputs"]],
                          [row["share"] for row in regression["inputs"]])
         self.assertEqual(brief["input_model"]["inputs"][0]["candidate_test"], regression["inputs"][0]["scenario"])
+        shift = regression["spending_shift"]
+        self.assertEqual(shift["status"], "ready")
+        self.assertEqual((shift["decrease"]["id"], shift["increase"]["id"]), ("3:expense", "1:spend"))
+        self.assertEqual(brief["input_model"]["spending_shift"], shift)
+        self.assertAlmostEqual(shift["outcome_change"], shift["amount"] * (3 - 2))
+        for side, direction in (("decrease", -1), ("increase", 1)):
+            before, after = (shift[side][key] for key in ("before", "after"))
+            self.assertAlmostEqual(after - before, direction * shift["amount"])
+            self.assertAlmostEqual(100 * shift["amount"] / before, shift[side]["percent"])
+            self.assertLessEqual(shift[side]["percent"], 5.)
         self.assertEqual(regression["status"], "ready")
         self.assertGreater(regression["error_reduction_percent"], 95)
         self.assertEqual([(item["metric"]["id"], item["lag"]) for item in regression["inputs"]], [("1:spend", 2), ("3:expense", 3)])
