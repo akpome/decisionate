@@ -160,12 +160,13 @@ select a year of dates or daily grouping. More historical data may be needed.
 1. Decide what needs to match. For "Did ad spend and orders move together?",
    use Compare metrics with the two original sources. Choose a date column on
    each, filters such as region and the same grouping. No join is required.
-2. To put selected measures on one dashboard by date, use its Compare data
-   control. Select the sources, metrics and dates. Check their overlap and map
+2. To put selected measures on one dashboard by date, open Datasets > Join
+   datasets. Select the sources, metrics and dates. Create the join and select
+   it under Dataset on the dashboard. Check their overlap and map
    each chart to the intended metric before reading totals. A missing month in
    one file does not mean that business did nothing that month.
-3. For "Which records belong to the same customer or product?", open Entity
-   Matching. Select the source datasets, customer or product, identifier and
+3. For "Which records belong to the same customer or product?", open Datasets >
+   Entity Matching. Select the source datasets, customer or product, identifier and
    date columns, and measures to include. Prefer a shared customer identifier
    or SKU to names that two different people or products might share.
 4. Preview matches and inspect uncertain groups before approving them. Save

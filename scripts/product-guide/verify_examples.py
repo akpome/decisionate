@@ -180,15 +180,16 @@ class PracticeExamplesTest(unittest.TestCase):
                 "Under Scale, select Actual", "click Share link", "Under Recipients", "click Send email",
             )),
             ("customers", "Align sales on a dashboard by month", (
-                "Under Dataset, select square-product-lines.csv", "click Compare data", "check shopify-product-lines.csv",
-                "set Date column to date", "Metrics or columns to include", "Click Join selected data",
+                "Under Source datasets, select square-product-lines.csv", "shopify-product-lines.csv",
+                "set Date column to date", "Metrics or columns to include", "Click Create joined dataset",
+                "click Open joined dataset", "Use Dashboard", "Open Dashboard", "Under Dataset, select the saved joined dataset",
             )),
         ):
             for guide in (guides[chapter], guides["start-here"]):
                 with self.subTest(guide=guide["id"], exercise=title):
                     slide_text, = ["\n".join(texts) for slide in manuscript(guide["id"]).slides
                                    if title in (texts := [shape.text for shape in slide.shapes if shape.has_text_frame])]
-                    navigation = ("Dashboards > General Business Overview",)
+                    navigation = ("Datasets > Join datasets",) if chapter == "customers" else ("Dashboards > General Business Overview",)
                     if steps[0].startswith("Under Dataset"):
                         navigation += ("Use Dashboard", "Open Dashboard")
                     positions = [slide_text.index(label) for label in (*navigation, *steps)]

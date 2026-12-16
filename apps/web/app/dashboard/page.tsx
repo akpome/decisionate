@@ -12,12 +12,10 @@ import {
   useUser,
 } from "@clerk/nextjs"
 import Link from "next/link"
-import dynamic from "next/dynamic"
 import { DatasetSelector } from "@/features/dashboard/components/dataset-selector"
 import { dashboardCalendarDate, dashboardDateRange, type DashboardDateRange } from "@/features/dashboard/date-window"
 import { DashboardDateInputs } from "@/features/dashboard/components/dashboard-date-inputs"
 import { DashboardSelectionRow } from "@/features/dashboard/components/dashboard-selection-row"
-import { getJoinedFilterSources, JoinedSourceFilter } from "@/features/dashboard/components/joined-source-filter"
 import { dashboardViewOptions, resolveDashboardTemplate, type DashboardTemplate } from "@/features/dashboard/lib/dashboard-template"
 import { CompareGroupsEditor, DashboardGroupChart, isJoinedSourceDimension, useDashboardGroupSeries } from "@/features/dashboard/components/compare-groups"
 import { DashboardTrendChart, FullscreenChartArea, indexDashboardChartRows } from "@/features/dashboard/components/dashboard-chart"
@@ -32,7 +30,7 @@ import {
   formatMetricLabel,
 } from "@/features/dashboard/components/metric-selector"
 
-import { correlationRequest, getDatasetJoinCache, joinDatasets, type DatasetAnomaliesResponse, type DatasetJoinResult, type DatasetSummary, type DashboardPreferencePayload, type OrganizationRecord, type OrganizationWorkspaceRecord, getDatasetAnomalies, getDatasetDetails, getDatasetShareStatus, getDatasets, getDatasetPreference, getDashboardPreference, getMyOrganization, getOrganizationWorkspaces, updateDatasetPreference } from "@/lib/api";
+import { correlationRequest, getDatasetJoinCache, type DatasetAnomaliesResponse, type DatasetJoinResult, type DatasetSummary, type DashboardPreferencePayload, type OrganizationRecord, type OrganizationWorkspaceRecord, getDatasetAnomalies, getDatasetDetails, getDatasetShareStatus, getDatasets, getDatasetPreference, getDashboardPreference, getMyOrganization, getOrganizationWorkspaces, updateDatasetPreference } from "@/lib/api";
 import { ShareEmailModal, type ShareEmailResult } from "@/features/sharing/share-email-modal"
 import {
   useActiveWorkspace,
@@ -100,11 +98,6 @@ import {
 } from "lucide-react"
 
 import { ResponsiveContainer } from "recharts"
-
-const DatasetJoinPanel = dynamic(() =>
-  import("@/features/dashboard/components/dataset-join-panel")
-    .then(module => module.DatasetJoinPanel)
-)
 
 /* =========================
    Types
@@ -497,8 +490,6 @@ export default function DashboardPage() {
   const [dashboardEditMode, setDashboardEditMode] =
     useState(false)
   const [showMemberMetricControls, setShowMemberMetricControls] = useState(false)
-  const [showJoinPanel, setShowJoinPanel] =
-    useState(false)
   const [showDatasetPanel, setShowDatasetPanel] =
     useState(false)
   const [showFiltersPanel, setShowFiltersPanel] =
@@ -860,23 +851,17 @@ export default function DashboardPage() {
       }
       dashboardDatasetHydrationRef.current = ""
       setJoinedDatasetResult(null)
-      setShowJoinPanel(false)
       setDashboardError("")
       setDashboardErrorRetryMode(null)
       setShareEnabled(false)
       clearShareStatus()
     }, [clearShareStatus])
 
-  const handleDatasetSelectionChange = useCallback(async (
-    datasetId: number | undefined,
-    deletedDatasetId?: number
-  ) => {
+  const handleDatasetSelectionChange = useCallback(async (datasetId: number | undefined) => {
     const selectionRequest = ++datasetSelectionRequestRef.current
     const previousDatasetId = selectedDatasetId
     const previousDashboardDatasetIds = dashboardDatasetIds
-    const nextDashboardDatasetIds = Object.fromEntries(
-      Object.entries(dashboardDatasetIds).filter(([, id]) => id !== deletedDatasetId)
-    )
+    const nextDashboardDatasetIds = { ...dashboardDatasetIds }
 
     if (datasetId) {
       nextDashboardDatasetIds[selectedDashboard] = datasetId
@@ -905,10 +890,8 @@ export default function DashboardPage() {
       setDatasetPreferenceError("")
     } catch (error) {
       if (selectionRequest !== datasetSelectionRequestRef.current) return
-      if (!deletedDatasetId) {
-        setSelectedDatasetId(previousDatasetId)
-        setDashboardDatasetIds(previousDashboardDatasetIds)
-      }
+      setSelectedDatasetId(previousDatasetId)
+      setDashboardDatasetIds(previousDashboardDatasetIds)
       setDashboardError(getErrorMessage(error, "Unable to save your selected dataset."))
       setDashboardErrorRetryMode(null)
     }
@@ -916,86 +899,6 @@ export default function DashboardPage() {
     activeWorkspaceId, clearSelectedDashboard, dashboardDatasetIds,
     selectedDashboard, selectedDatasetId, userId,
   ])
-
-  const handleJoinedDatasetResult = useCallback(
-    (result: DatasetJoinResult | null, deletedDatasetId?: number) => {
-      setJoinedDatasetResult(result)
-      if (result) {
-        setShowJoinPanel(true)
-        if (result.derived_dataset) {
-          setDatasets(current => [
-            result.derived_dataset as DatasetSummary,
-            ...current.filter(
-              datasetSummary =>
-                datasetSummary.id !== result.derived_dataset?.id
-            ),
-          ])
-        }
-      } else if (deletedDatasetId) {
-        setDatasets(current =>
-          current.filter(
-            datasetSummary =>
-              datasetSummary.id !==
-              deletedDatasetId
-          )
-        )
-      }
-      const persistedDatasetIds = Array.from(
-        new Set(
-          (result
-              ? [result.derived_dataset_id ?? result.derived_dataset?.id]
-              : deletedDatasetId
-                ? [...(joinedDatasetResult?.dataset_ids ?? []), deletedDatasetId]
-                : []).filter(
-            (datasetId): datasetId is number =>
-              typeof datasetId === "number" &&
-              Number.isInteger(datasetId) &&
-              datasetId > 0
-          )
-        )
-      )
-      const nextDatasetId = result?.derived_dataset_id ?? result?.derived_dataset?.id ??
-        (deletedDatasetId && deletedDatasetId === selectedDatasetId
-          ? joinedDatasetResult?.dataset_ids.find(id => id !== deletedDatasetId && datasets.some(item => item.id === id && !isJoinedDataset(item))) ??
-            datasets.find(item => item.id !== deletedDatasetId && !isJoinedDataset(item))?.id
-          : undefined)
-      if (nextDatasetId || (deletedDatasetId && deletedDatasetId === selectedDatasetId)) {
-        void handleDatasetSelectionChange(nextDatasetId, deletedDatasetId)
-        setShowJoinPanel(Boolean(result))
-      }
-      persistedDatasetIds.forEach(datasetId => {
-        persistJoinedDataset(
-          getJoinedDatasetStorageKey(
-            activeWorkspaceId,
-            userId,
-            datasetId,
-            selectedDashboard
-          ),
-          result
-        )
-      })
-
-      const availableColumns = result
-        ? result.datasets
-          .filter(
-            column => column.column_type === "numeric"
-          )
-          .map(column => column.label)
-        : dataset?.metrics.map(
-          metric => metric.column
-        ) ?? []
-      const availableColumnSet = new Set(availableColumns)
-
-      setSelectedMetrics(current => {
-        const retained = current.filter(metric => availableColumnSet.has(metric))
-        return retained.length > 0 ? retained : availableColumns.slice(0, 1)
-      })
-    },
-    [
-      activeWorkspaceId, dataset, datasets, handleDatasetSelectionChange,
-      joinedDatasetResult, selectedDatasetId, selectedDashboard, userId,
-    ]
-  )
 
   useEffect(() => {
     const derivedDataset =
@@ -2735,57 +2638,6 @@ export default function DashboardPage() {
     try {
       setShareAction("share")
 
-      if (
-        !showGroupComparison &&
-        joinedDatasetResult &&
-        joinedDatasetResult.dataset_ids.length > 1
-      ) {
-        const cachedJoin =
-          await getDatasetJoinCache(
-            selectedDatasetId,
-            selectedDashboard,
-            userId,
-            activeWorkspaceId
-          )
-
-        if (!cachedJoin) {
-          const selections = Array.from(
-            new Map(
-              joinedDatasetResult.datasets.map(detail => [
-                detail.dataset_id,
-                {
-                  dataset_id: detail.dataset_id,
-                  date_column: detail.date_column,
-                  metric_columns: joinedDatasetResult.datasets.filter(item => item.dataset_id === detail.dataset_id).map(item => item.metric_column),
-                  dimension_filter: (() => {
-                    const sourceFilter = joinedDatasetResult.dimension_filters?.find(item => item.dataset_id === detail.dataset_id)
-                    return sourceFilter ? { column: sourceFilter.column, values: sourceFilter.values } : undefined
-                  })(),
-                },
-              ])
-            ).values()
-          )
-
-          await joinDatasets(
-            {
-              selections,
-              start_date:
-                joinedDatasetResult.start_date ??
-                dateRange.start,
-              end_date: joinedDatasetResult.end_date ?? dateRange.end,
-              period_filter:
-                joinedDatasetResult.period_filter,
-              aggregation: "monthly",
-              aggregation_type:
-                joinedDatasetResult.aggregation_type,
-              dashboard_key: selectedDashboard,
-            },
-            userId,
-            activeWorkspaceId
-          )
-        }
-      }
-
       if (!showGroupComparison) await saveDashboardViewPreference()
 
       const result = await correlationRequest<ShareEmailResult>(userId, "/share-emails", {
@@ -2884,28 +2736,9 @@ export default function DashboardPage() {
   const isSelectedDerivedDataset = isJoinedDataset(
     selectedDatasetRecord
   )
-  const sourceDatasets = datasets.filter(
-    datasetSummary => !isJoinedDataset(datasetSummary)
-  )
-  const joinPanelDatasetId = isSelectedDerivedDataset
-    ? joinedDatasetResult?.dataset_ids[0] ?? sourceDatasets[0]?.id
-    : selectedDatasetId
-  const canCompareDashboardData =
-    selectedDashboardNeedsDataset &&
-    Boolean(selectedDatasetId) &&
-    sourceDatasets.length > 1
-
   const filterLabel = templateProps.filterLabel
-  const joinedFilterSources = canManageWorkspaceData && dataset?.id === selectedDatasetId && dataset?.source_type === "joined"
-    ? getJoinedFilterSources(dataset.source_config, sourceDatasets) : []
-  const joinedSourceFilter = selectedDatasetId && userId && joinedFilterSources.length > 0
-    ? <JoinedSourceFilter datasetId={selectedDatasetId} sources={joinedFilterSources} userId={userId} workspaceId={activeWorkspaceId}
-        dashboardKey={selectedDashboard}
-        onJoined={result => { handleJoinedDatasetResult(result); setShowJoinPanel(false) }} />
-    : undefined
   const metricDimensionFilter = selectedDatasetId && userId
     ? <DatasetDimensionFilter key={dimensionContext} datasetId={selectedDatasetId} userId={userId} workspaceId={activeWorkspaceId}
-        emptyFallback={joinedSourceFilter}
         value={dimensionFilter} embedded disabled={loading} onChange={value => setDimensionSelection({ context: dimensionContext, value })} />
     : null
   function selectEditTab(active: boolean) {
@@ -2952,9 +2785,7 @@ export default function DashboardPage() {
         </div>
         <div className="min-w-0">
           {!showGroupComparison && !(canCompareGroups && dashboardEditMode) && !memberMetricsOpen && metricDimensionFilter}
-          {joinedDatasetResult && <button type="button" className="mt-2 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-blue-700 underline" onClick={() => setShowJoinPanel(current => !current)} aria-expanded={showJoinPanel}>
-            <Settings2 size={16} />Source dimension filters
-          </button>}
+          {canManageWorkspaceData && isSelectedDerivedDataset && <Link href={`/datasets/${selectedDatasetId}`} className="mt-2 inline-flex min-h-10 items-center text-sm font-medium text-blue-700 underline">Open dataset details</Link>}
         </div>
       </div>
     </section>
@@ -3046,28 +2877,6 @@ export default function DashboardPage() {
         </button>
       )}
 
-      {canManageWorkspaceData && (
-        <button
-          type="button"
-          onClick={() => setShowJoinPanel(current => !current)}
-          disabled={!canCompareDashboardData}
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--decisionate-brand-primary-ring)] bg-[var(--decisionate-brand-primary-soft)] px-3 text-xs font-semibold text-[var(--decisionate-brand-primary-text)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-          aria-expanded={showJoinPanel}
-          title={
-            canCompareDashboardData
-              ? "Compare this dashboard's datasets"
-              : "Compare data is available on dataset-based dashboards with at least two datasets."
-          }
-        >
-          <GitMerge size={14} />
-          {showJoinPanel
-            ? "Hide compare data"
-            : joinedDatasetResult
-              ? "Review joined data"
-              : "Compare data"}
-        </button>
-      )}
-
       </div>
     </div>
   )
@@ -3133,24 +2942,6 @@ export default function DashboardPage() {
           {primaryMetricFields}
           {memberMetricsOpen && metricDimensionFilter}
         </section>
-      )}
-
-      {showJoinPanel && (
-        <DatasetJoinPanel
-          key={`dataset-join-${activeWorkspaceId}-${selectedDashboard}-${selectedDatasetId ?? "none"}`}
-          datasets={sourceDatasets}
-          selectedDatasetId={joinPanelDatasetId}
-          joinedDatasetId={isSelectedDerivedDataset ? selectedDatasetId : undefined}
-          dashboardKey={selectedDashboard}
-          userId={userId}
-          workspaceId={activeWorkspaceId}
-          startDate={dateRange.start}
-          endDate={dateRange.end}
-          aggregation={aggregation}
-          aggregationType={aggregationType}
-          onJoinResult={handleJoinedDatasetResult}
-          persistedResult={joinedDatasetResult}
-        />
       )}
     </>
   )
@@ -3378,24 +3169,6 @@ export default function DashboardPage() {
                   : "Metric mapping reset to auto."
               )
             }}
-          />
-        )}
-
-        {showJoinPanel && selectedDashboardNeedsDataset && (
-          <DatasetJoinPanel
-            key={`dataset-join-${activeWorkspaceId}-${selectedDashboard}-${selectedDatasetId ?? "none"}`}
-            datasets={sourceDatasets}
-            selectedDatasetId={joinPanelDatasetId}
-            joinedDatasetId={isSelectedDerivedDataset ? selectedDatasetId : undefined}
-            dashboardKey={selectedDashboard}
-            userId={userId}
-            workspaceId={activeWorkspaceId}
-            startDate={dateRange.start}
-            endDate={dateRange.end}
-            aggregation={aggregation}
-            aggregationType={aggregationType}
-            onJoinResult={handleJoinedDatasetResult}
-            persistedResult={joinedDatasetResult}
           />
         )}
       </>

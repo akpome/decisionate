@@ -20,7 +20,7 @@ test("match by one identity column and see the named measures side by side by so
     define: { "process.env": JSON.stringify({ NEXT_PUBLIC_API_URL: `${base}/api` }) },
     stdin: { resolveDir: web, loader: "tsx", contents: `
       import { createRoot } from "react-dom/client";
-      import EntityMatchingPage from "./app/dashboard/entity-matching/page";
+      import EntityMatchingPage from "./app/dashboard/datasets/entity-matching/page";
       createRoot(document.querySelector("#root")).render(<EntityMatchingPage />);
     ` },
     plugins: [{ name: "matching-fixtures", setup(builder) {
@@ -41,7 +41,7 @@ test("match by one identity column and see the named measures side by side by so
       const url = new URL(route.request().url())
       switch (url.pathname) {
         case "/fixture.js": return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
-        case "/entity-matching": return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
+        case "/datasets/entity-matching": return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
         case "/api/organizations/workspaces": return route.fulfill({ json: [{ owner_user_id: "owner", role: "owner" }] })
         case "/api/datasets/": return route.fulfill({ json: datasets })
         case "/api/datasets/entity-matching/metadata": return route.fulfill({ json: { datasets: url.searchParams.getAll("dataset_ids").map(id => {
@@ -73,7 +73,7 @@ test("match by one identity column and see the named measures side by side by so
       }
     })
 
-    await page.goto(`${base}/entity-matching?for=product_sales`)
+    await page.goto(`${base}/datasets/entity-matching?for=product_sales`)
     await page.getByRole("button", { name: "Remove dataset: warehouse.csv" }).click()
     const picker = page.getByRole("combobox", { name: "Datasets", exact: true })
     await picker.fill("online")

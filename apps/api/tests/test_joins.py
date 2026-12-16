@@ -1,4 +1,5 @@
 import unittest
+import json
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -181,6 +182,29 @@ class FilteredJoinCopyTests(unittest.TestCase):
             self.assertNotEqual(filtered_id, original_id)
             self.assertEqual(filtered.json()["rows"], [{"period": "2026-01-01", "Sales · revenue": 5, "Ads · spend": 20}])
             self.assertEqual(filtered.json()["end_date"], "2026-01-31")
+            remove.assert_not_called()
+            standalone_payload = {**payload, "dashboard_key": None}
+            require_manager.side_effect = HTTPException(403, "Workspace data manager required.")
+            self.assertEqual(client.post("/datasets/join/save", json=standalone_payload).status_code, 403)
+            require_manager.side_effect = None
+            standalone = client.post("/datasets/join/save", json=standalone_payload)
+            self.assertEqual(standalone.status_code, 200, standalone.text)
+            standalone_id = standalone.json()["derived_dataset_id"]
+            self.assertNotIn(standalone_id, [original_id, filtered_id])
+            self.assertEqual(standalone.json()["rows"], original.json()["rows"])
+            new_filter = [{**payload["selections"][0], "dimension_filter": change["dimension_filter"]}, payload["selections"][1]]
+            new_join = client.post("/datasets/join/save", json={**standalone_payload, "selections": new_filter})
+            self.assertEqual(new_join.status_code, 200, new_join.text)
+            another_id = new_join.json()["derived_dataset_id"]
+            self.assertNotIn(another_id, [original_id, filtered_id, standalone_id])
+            self.assertEqual(new_join.json()["rows"], filtered.json()["rows"])
+            with sessions() as db:
+                self.assertEqual(db.query(DatasetJoinCache).count(), 1)
+                self.assertEqual(json.loads(db.query(DatasetJoinCache).one().result)["derived_dataset_id"], filtered_id)
+                self.assertEqual(db.get(Dataset, standalone_id).file_path, "join-3.parquet")
+                config = json.loads(db.get(Dataset, another_id).source_config)
+                self.assertTrue(config["standalone_join"])
+                self.assertEqual(config["join_definition"]["selections"][0]["dimension_filter"], change["dimension_filter"])
             remove.assert_not_called()
 
         with sessions() as db:

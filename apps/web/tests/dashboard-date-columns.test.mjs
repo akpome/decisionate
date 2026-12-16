@@ -114,9 +114,9 @@ test("all dataset layouts share one aligned selector and chart toolbars do not d
 })
 
 test("joined source date and dimension controls share an aligned row before metric selection", () => {
-  const join = readFileSync(new URL("../features/dashboard/components/dataset-join-panel.tsx", import.meta.url), "utf8")
-  assert.match(join, /@min-\[28rem\]:grid-cols-\[minmax\(0,1fr\)_minmax\(0,3fr\)\]/)
-  assert.match(join, /htmlFor=\{`join-date-column-\$\{item.dataset_id\}`\}/)
-  assert.match(join, /embedded disabled=\{joining \|\| resetting \|\| loadingMetadata\}/)
+  const join = readFileSync(new URL("../features/datasets/components/dataset-join-panel.tsx", import.meta.url), "utf8")
+  assert.match(join, /sm:grid-cols-2/)
+  assert.match(join, /<label[^>]+>\{t\("Date column"\)\}/)
+  assert.match(join, /<fieldset disabled=\{loading\}/)
   assert.ok(join.indexOf("<DatasetDimensionFilter") < join.indexOf('{t("Metrics or columns to include")}'))
 })

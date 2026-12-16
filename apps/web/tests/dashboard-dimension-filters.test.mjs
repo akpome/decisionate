@@ -148,17 +148,17 @@ test("saved view cleaning preserves exact filters, explicit clear and rejects in
   }
   assert.throws(() => cleanDashboardPreference({ groupComparison: { ...groupComparison, metric: "" } }), /group comparison is invalid/)
 })
-test("all dataset dashboard layouts share the control, joined source filters and export scope", () => {
+test("all dataset dashboard layouts share display filters and export scope; source filters live in Datasets", () => {
   const page = readFileSync(new URL("../app/dashboard/page.tsx", import.meta.url), "utf8")
   assert.match(page, /selectedDashboardNeedsDataset && selectedDatasetId && userId/)
-  assert.match(page, /Source dimension filters/)
+  assert.doesNotMatch(page, /JoinedSourceFilter|DatasetJoinPanel/)
   assert.ok((page.match(/\{dimensionControls\}/g) || []).length >= 2)
   assert.match(page, /dimensionFilter: dimensionFilter\?\.values\.length \? dimensionFilter/)
   assert.match(page, /if \(dimensionBlocked\) return null/)
-  const join = readFileSync(new URL("../features/dashboard/components/dataset-join-panel.tsx", import.meta.url), "utf8")
+  const join = readFileSync(new URL("../features/datasets/components/dataset-join-panel.tsx", import.meta.url), "utf8")
   assert.match(join, /DatasetDimensionFilter/)
-  assert.match(join, /dimension_filter: existing\?\.dimension_filter/)
-  assert.match(join, /persistedResult\.dimension_filters/)
+  assert.match(join, /dimension_filter: saved\?\.dimension_filter/)
+  assert.match(join, /join_definition/)
   const registry = readFileSync(new URL("../features/dashboards/dashboard-registry.tsx", import.meta.url), "utf8")
   assert.match(registry, /Filter: \{filterLabel\}/)
 })

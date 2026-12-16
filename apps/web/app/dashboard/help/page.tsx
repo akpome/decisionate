@@ -437,19 +437,19 @@ const referenceChapters: ReferenceChapter[] = [
       {
         title: "Create a joined analysis",
         steps: [
-          "Open Compare data on a dataset dashboard with at least two available source datasets.",
+          "Open Datasets > Join datasets and select two to five original datasets under Source datasets.",
           "Choose the datasets, source metrics, and date columns used for normalization. Each source has its own dimension filter; choose its Unique values before joining if you need a segment-specific comparison.",
-          "Review the source selections and choose Join selected data. Decisionate normalizes the selected date columns into comparable periods.",
+          "Set Start date and End date if needed, choose how to aggregate the numeric values and select Create joined dataset. Only months shared by the selected sources are saved.",
           "Check whether the normalized source periods actually overlap before interpreting joined values.",
-          "Review the joined metric selector and chart mappings. Metrics from both datasets should be available where the dashboard supports them.",
+          "Open joined dataset to check the result. Select it under Dataset on a dashboard, then review the metric selections and chart mappings.",
         ],
       },
       {
-        title: "Reset a joined analysis",
+        title: "Review or remove a saved join",
         steps: [
-          "Use Reset joined data after a join has been created.",
-          "This releases the joined analysis context. Review the restored dataset and metric selections before continuing.",
-          "Re-select the original dataset or metric if the dashboard asks for a new selection after reset.",
+          "Open the result from Datasets and select Review join settings to reuse its source selections, dates and filters.",
+          "Create a new joined dataset with different settings without changing the original join. Delete an unwanted joined dataset from the Datasets list.",
+          "To match the same customers or products instead of matching months, open Datasets > Entity Matching. Preview the matches before saving a linked dataset.",
         ],
       },
     ],

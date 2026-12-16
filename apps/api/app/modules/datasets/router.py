@@ -864,7 +864,7 @@ def materialize_joined_dataset_record(
     result: dict,
     user_id: str,
     workspace_id: str,
-    dashboard_key: str,
+    dashboard_key: str | None,
     definition: dict,
     previous_result: dict | None = None,
 ):
@@ -907,7 +907,10 @@ def materialize_joined_dataset_record(
                 )
             except (TypeError, ValueError, json.JSONDecodeError):
                 candidate_config = {}
-            if candidate_config.get("join_definition") == definition:
+            # Legacy dashboard caches can replace their own materialized result,
+            # but must not update an independent dataset saved from Datasets.
+            if (candidate_config.get("standalone_join", False) == (dashboard_key is None)
+                    and candidate_config.get("join_definition") == definition):
                 existing_derived_dataset = candidate
                 break
 
@@ -927,6 +930,7 @@ def materialize_joined_dataset_record(
             "file_format": "parquet",
             "stored_file_format": "parquet",
             "dashboard_key": dashboard_key,
+            **({"standalone_join": True} if dashboard_key is None else {}),
             "derived_from_dataset_ids": result["dataset_ids"],
             "join_definition": definition,
             "join_metric_sources": {
@@ -4712,6 +4716,13 @@ async def join_datasets(
     return await _join_datasets(request, payload)
 
 
+@router.post("/join/save")
+async def save_joined_dataset(request: Request, payload: DatasetJoinRequest):
+    require_workspace_data_manager(request)
+    return await _join_datasets(request, payload.model_copy(update={"dashboard_key": None, "aggregation": "monthly"}),
+                                standalone=True)
+
+
 @router.post("/{dataset_id}/join/filtered-copy")
 async def create_filtered_join_copy(request: Request, dataset_id: int, payload: FilteredJoinCopyRequest):
     require_workspace_data_manager(request)
@@ -4739,7 +4750,7 @@ async def create_filtered_join_copy(request: Request, dataset_id: int, payload: 
     )
 
 
-async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, preserve_previous=False):
+async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, preserve_previous=False, standalone=False):
     clean_dataset_ids = [
         selection.dataset_id
         for selection in payload.selections
@@ -4762,6 +4773,11 @@ async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, prese
     try:
         dataset_frames = []
         for selection in payload.selections:
+            if standalone:
+                source = load_dataset(db, selection.dataset_id)
+                verify_dataset_owner(source, user_id, workspace_id)
+                if source.source_type == "joined":
+                    raise HTTPException(422, "Choose the original datasets, not an existing joined dataset.")
             dataset, dataframe = load_dataframe(
                 db,
                 selection.dataset_id,
@@ -4799,10 +4815,10 @@ async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, prese
             end_date=str(payload.end_date) if payload.end_date else None,
         )
 
-        if payload.dashboard_key:
-            dashboard_key = clean_dashboard_share_key(
-                payload.dashboard_key
-            )
+        if payload.dashboard_key or standalone:
+            if standalone and not result["rows"]:
+                raise ValueError("No shared months match these selections. Review the date range and source filters.")
+            dashboard_key = None if standalone else clean_dashboard_share_key(payload.dashboard_key)
             definition = build_join_definition(
                 [
                     selection.model_dump()
@@ -4817,7 +4833,7 @@ async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, prese
                 end_date=str(payload.end_date) if payload.end_date else None,
             )
 
-            cache = (
+            cache = None if standalone else (
                 db.query(DatasetJoinCache)
                 .filter(
                     DatasetJoinCache.user_id == user_id,
@@ -4849,31 +4865,29 @@ async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, prese
                 {} if preserve_previous else previous_result,
             )
 
-            source_fingerprint = build_dataset_source_fingerprint(
-                [frame[0] for frame in dataset_frames]
-            )
-            if not cache:
-                cache = DatasetJoinCache(
-                    user_id=user_id,
-                    workspace_id=workspace_id,
-                    dashboard_key=dashboard_key,
-                    created_at=utc_now(),
-                )
-                db.add(cache)
+            if not standalone:
+                if not cache:
+                    cache = DatasetJoinCache(
+                        user_id=user_id,
+                        workspace_id=workspace_id,
+                        dashboard_key=dashboard_key,
+                        created_at=utc_now(),
+                    )
+                    db.add(cache)
 
-            cache.dataset_ids = build_join_cache_dataset_ids_json(
-                result["dataset_ids"]
-            )
-            cache.definition = build_join_cache_definition_json(
-                definition
-            )
-            cache.result = json.dumps(
-                result,
-                default=str,
-                sort_keys=True,
-            )
-            cache.source_fingerprint = source_fingerprint
-            cache.updated_at = utc_now()
+                cache.dataset_ids = build_join_cache_dataset_ids_json(
+                    result["dataset_ids"]
+                )
+                cache.definition = build_join_cache_definition_json(
+                    definition
+                )
+                cache.result = json.dumps(
+                    result,
+                    default=str,
+                    sort_keys=True,
+                )
+                cache.source_fingerprint = build_dataset_source_fingerprint([frame[0] for frame in dataset_frames])
+                cache.updated_at = utc_now()
 
             db.commit()
             new_derived_committed = True

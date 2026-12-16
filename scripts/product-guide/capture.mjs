@@ -120,7 +120,8 @@ const bundle = await build({
     import { WeeklyEmailSettings } from "./features/alerts/weekly-email-settings"
     import { SampleDatasets } from "./features/datasets/components/sample-datasets"
     import Relationships from "./app/dashboard/relationships/page"
-    import EntityMatching from "./app/dashboard/entity-matching/page"
+    import EntityMatching from "./app/dashboard/datasets/entity-matching/page"
+    import { DatasetJoinWorkspace } from "./features/datasets/components/dataset-join-workspace"
     import Connections from "./app/dashboard/connections/page"
     import Dashboards from "./app/dashboard/dashboards/page"
     import Dashboard from "./app/dashboard/page"
@@ -135,7 +136,8 @@ const bundle = await build({
       "/dashboards": <Dashboards />,
       "/dashboard": <Dashboard />,
       "/relationships": <Relationships />,
-      "/entity-matching": <EntityMatching />,
+      "/datasets/entity-matching": <EntityMatching />,
+      "/datasets/join": <DatasetJoinWorkspace />,
       "/connections": <Connections />,
       "/decisions": <Decisions />,
       "/help": <Help />,
@@ -219,7 +221,8 @@ await page.route("**/*", async route => {
     ...source, status: source.declared_status, environment_configured: true,
   })) })
   if (api === "/datasets/join/metadata") return json({
-    datasets: url.searchParams.getAll("dataset_ids").map(Number).map(id => ({ ...catalog[id - 1], file_name: catalog[id - 1].dataset_label })),
+    datasets: url.searchParams.getAll("dataset_ids").map(Number).map(id => ({ ...catalog[id - 1], file_name: catalog[id - 1].dataset_label,
+      date_range: records.get(id).range })),
   })
   if (api === "/datasets/relationships/preview") {
     const definition = route.request().postDataJSON()
@@ -604,7 +607,13 @@ try {
   }
 
   await capture("matching", async () => {
-  await goto("/entity-matching")
+  await goto("/datasets/join")
+  await choose("Source datasets", "square-product-lines.csv")
+  await role("combobox", "Source datasets").press("Escape")
+  await choose("Source datasets", "shopify-product-lines.csv")
+  await role("combobox", "Source datasets").press("Escape")
+  await shot("join-datasets", role("button", "Create joined dataset"))
+  await goto("/datasets/entity-matching")
   await select("Entity type", "product")
   await role("button", "Remove dataset: square-store-daily.csv").click()
   await role("button", "Remove dataset: search-console-daily.csv").click()

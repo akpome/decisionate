@@ -103,13 +103,12 @@ test("browser-stored joins respect the selected dataset and cancelled restore ef
 })
 
 function harness(overrides = {}) {
-  const requests = [], persisted = []
+  const requests = []
   const context = { ...defaults, selectedDatasetId: 30, selectedDashboard: "business", userId: "owner", activeWorkspaceId: "workspace",
     datasets: [{ id: 1 }, { id: 2 }, joined.derived_dataset], joinedDatasetResult: joined,
     dashboardDatasetIds: { business: 30, sales: 2 }, datasetSelectionRequestRef: { current: 0 },
     dashboardPreferenceSaveQueueRef: { current: Promise.resolve() }, dashboardDatasetHydrationRef: { current: "loaded" },
-    dataset: { metrics: [{ column: "revenue" }] }, selectedMetrics: [], showJoinPanel: true,
-    isJoinedDataset: item => item.source_type === "joined",
+    dataset: { metrics: [{ column: "revenue" }] }, selectedMetrics: [],
     setDataset: value => { context.dataset = value }, setTargets() {}, setDashboardTitle() {}, setDashboardSubtitle() {},
     defaultDashboardTitle: "Business", defaultDashboardSubtitle: "",
     setLoading: value => { context.loading = value }, setDashboardError: value => { context.error = value }, setDashboardErrorRetryMode() {},
@@ -117,16 +116,13 @@ function harness(overrides = {}) {
     setSelectedDatasetId: value => { context.selectedDatasetId = value },
     setDashboardDatasetIds: value => { context.dashboardDatasetIds = value },
     setJoinedDatasetResult: value => { context.joinedDatasetResult = value },
-    setShowJoinPanel: value => { context.showJoinPanel = value }, setDatasetLoadRetryKey: update => { context.retries = update(context.retries ?? 0) },
+    setDatasetLoadRetryKey: update => { context.retries = update(context.retries ?? 0) },
     setDatasetPreferenceError() {}, getErrorMessage: error => error.message,
     updateDatasetPreference: async (...args) => requests.push(args),
-    setDatasets: update => { context.datasets = update(context.datasets) }, setStartDate() {},
     setSelectedMetrics: update => { context.selectedMetrics = typeof update === "function" ? update(context.selectedMetrics) : update },
-    getJoinedDatasetStorageKey: (workspace, user, id, dashboard) => `${workspace}:${user}:${id}:${dashboard}`,
-    persistJoinedDataset: (...args) => persisted.push(args), ...overrides }
-  context.initialJoinedDatasetResult = context.joinedDatasetResult
-  const handlers = compile(`const joinedDatasetResult = initialJoinedDatasetResult;\nconst clearSelectedDashboard = ${callback("clearSelectedDashboard")};\nconst handleDatasetSelectionChange = ${callback("handleDatasetSelectionChange")};\nconst handleJoinedDatasetResult = ${callback("handleJoinedDatasetResult")};\n({ handleDatasetSelectionChange, handleJoinedDatasetResult })`, context)
-  return { context, requests, persisted, ...handlers }
+    ...overrides }
+  const handleDatasetSelectionChange = compile(`const clearSelectedDashboard = ${callback("clearSelectedDashboard")};\n(${callback("handleDatasetSelectionChange")})`, context)
+  return { context, requests, handleDatasetSelectionChange }
 }
 
 test("switching away from a join clears only its active view and keeps the generated dataset available", async () => {
@@ -134,46 +130,19 @@ test("switching away from a join clears only its active view and keeps the gener
   await h.handleDatasetSelectionChange(1)
   assert.equal(h.context.selectedDatasetId, 1)
   assert.equal(h.context.joinedDatasetResult, null)
-  assert.equal(h.context.showJoinPanel, false)
   assert.equal(h.context.datasets.length, 3)
   assert.equal(h.context.dashboardDatasetIds.sales, 2)
   assert.equal(h.requests[0][0], 1)
   assert.equal(h.requests[0][5], "workspace")
 })
 
-test("creating a join selects and persists its generated dataset without writing join state under its sources", async () => {
-  const h = harness({ selectedDatasetId: 1 })
-  h.handleJoinedDatasetResult(joined)
-  await flush()
+test("a standalone join is selected and saved as a regular dashboard dataset", async () => {
+  const h = harness({ selectedDatasetId: 1, joinedDatasetResult: null })
+  await h.handleDatasetSelectionChange(30)
   assert.equal(h.context.selectedDatasetId, 30)
   assert.equal(h.context.dashboardDatasetIds.business, 30)
-  assert.equal(h.context.showJoinPanel, true)
-  assert.deepEqual(h.persisted, [["workspace:owner:30:business", joined]])
+  assert.equal(h.requests[0][0], 30)
   assert.equal(h.context.datasets.filter(item => item.id === 30).length, 1)
-})
-
-test("editing join settings does not remove its generated dataset; a confirmed reset returns to an original source", async () => {
-  const editing = harness()
-  editing.handleJoinedDatasetResult(null)
-  assert.equal(editing.context.datasets.length, 3)
-  assert.equal(editing.context.selectedDatasetId, 30)
-  const reset = harness({ dashboardDatasetIds: { business: 30, sales: 30, other: 2 } })
-  reset.handleJoinedDatasetResult(null, 30)
-  await flush()
-  assert.deepEqual(reset.context.datasets.map(item => item.id), [1, 2])
-  assert.equal(reset.context.selectedDatasetId, 1)
-  assert.deepEqual({ ...reset.context.dashboardDatasetIds }, { business: 1, other: 2 })
-  assert.ok(reset.persisted.every(([, value]) => value === null))
-})
-
-test("reset after editing removes the selected joined dataset even without its preview context", async () => {
-  const h = harness({ joinedDatasetResult: null, datasets: [{ id: 31, source_type: "joined" }, { id: 1 }, { id: 30, source_type: "joined" }],
-    dashboardDatasetIds: { business: 30, sales: 30 } })
-  h.handleJoinedDatasetResult(null, 30)
-  await flush()
-  assert.equal(h.context.selectedDatasetId, 1)
-  assert.deepEqual(h.context.datasets.map(item => item.id), [31, 1])
-  assert.deepEqual({ ...h.context.dashboardDatasetIds }, { business: 1 })
 })
 
 test("a failed earlier selection cannot restore the join after a newer dataset has been selected", async () => {
@@ -216,14 +185,4 @@ test("saving a dashboard view changes only the selected dataset, not all origina
   assert.equal(requests[0][7][1], views[1])
   assert.equal(requests[0][7][2], views[2])
   assert.equal(requests[0][7][30].business, current)
-})
-
-test("joined selections retain source-based review controls on both dashboard layouts", () => {
-  const scope = { isSelectedDerivedDataset: true, selectedDatasetId: 30, joinedDatasetResult: joined,
-    sourceDatasets: [{ id: 1 }, { id: 2 }], selectedDashboardNeedsDataset: true }
-  assert.equal(compile(variable("joinPanelDatasetId").initializer.getText(ast), scope), 1)
-  assert.equal(compile(variable("canCompareDashboardData").initializer.getText(ast), scope), true)
-  assert.equal(source.match(/selectedDatasetId=\{joinPanelDatasetId\}/g)?.length, 2)
-  assert.equal(source.match(/joinedDatasetId=\{isSelectedDerivedDataset \? selectedDatasetId : undefined\}/g)?.length, 2)
-  assert.doesNotMatch(source, /showJoinPanel && (?:selectedDashboardNeedsDataset && )?!isSelectedDerivedDataset/)
 })

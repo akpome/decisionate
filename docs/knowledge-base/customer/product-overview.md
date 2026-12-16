@@ -37,9 +37,9 @@ workspace owners or approved agency owners.
   predicted values and warnings before using them to plan.
 - [Datasets](/datasets): Choose Add data to upload a file or import from a
   supported link. Open a dataset row to inspect its dates, columns and metrics.
-- [Entity Matching](/entity-matching): Choose Customers or Products and the
-  fields that identify the same person or product across sources. Preview
-  matches, check uncertain links, then save a separate linked dataset.
+  Choose [Join datasets](/datasets/join) to save a monthly join, or
+  [Entity Matching](/datasets/entity-matching) to preview and save links between
+  records for the same customers or products.
 - [Connections](/connections): Choose Add under Connection sources. Finish
   account setup in Configure added connections, then sync or set a schedule.
 - [Settings](/settings): Manage the active workspace. Depending on access,
@@ -155,8 +155,8 @@ regularly:
   preview for Compare metrics. Choose Saved reports to reopen evidence. In
   Business impact, use Assessment setup, Assessment preview or Saved assessments.
   The five other Business Analysis tools use Saved comparisons for their own results.
-- In the [Dashboard](/dashboard), use Compare data to join dated summaries.
-  Use Review joined data to inspect or undo the join. Use Share link to enter
+- In the [Dashboard](/dashboard), select a saved join under Dataset to chart
+  it. Join datasets and Entity Matching are in Datasets. Use Share link to enter
   recipients, or Manage shared links to stop a single link. Save PDF exports
   the view where available. Dashboard sharing does not invite a workspace member.
 - In [Datasets](/datasets), Add data offers Upload file, Import link or

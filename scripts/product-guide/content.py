@@ -212,13 +212,13 @@ GUIDES = {
                 ("Map the steps", "Enter Enquiries under Step 1 and select enquiry_leads under its Count column. Enter Quotes under Step 2 and select quoted_leads. Click Add step, name it Sales and select closed_orders."),
                 ("Run and read", "Confirm that each step counts the same people and click Show results. Reached the final step compares each group's conversion percentage. Use the table to see the biggest drop, from Enquiries to Quotes."),
             ], "Independent website visits and shop orders don't form a matched funnel."),
-            ("Match shop and online products by SKU", "Entity Matching > Choose source datasets", [
+            ("Match shop and online products by SKU", "Datasets > Entity Matching", [
                 ("Choose the two product files", "Set Entity type to Products. Under Datasets, remove other selections with the X. Search for and select square-product-lines.csv, then shopify-product-lines.csv."),
                 ("Choose one identifier in each file", "For each dataset set Identity column to sku and Record date column to date. A product's SKU identifies it; its units and sales are not identifiers."),
                 ("Set the first total", "In Combine totals, enter Units sold under Total name. Select quantity under BOTH filenames. This puts the two stores' quantities into one measure."),
                 ("Add sales as a second measure", "Click Add another total, name it Net sales, then select net_sales for BOTH files. Confirm the same-unit and no-double-counting statement. Click Preview matches."),
             ], "Use separate totals for units and dollars. Neither total changes which SKUs match."),
-            ("Save the product match and check the totals", "Entity Matching > Match preview", [
+            ("Save the product match and check the totals", "Datasets > Entity Matching > Match preview", [
                 ("Check the preview", "Continue from Match shop and online products by SKU. Check that the selected identity column is sku for both files and that each has 32 rows."),
                 ("Resolve only uncertain identities", "An exact SKU needs no manual confirmation in Products mode. If Matches needing confirmation appears, confirm only identities you know are the same."),
                 ("Save the result", "Click Save linked history. In Saved linked history, expect 6 identities, 51 rows matched across sources and 13 unlinked source rows. Unlinked does not mean deleted."),
@@ -230,7 +230,7 @@ GUIDES = {
                 ("Inspect a product", "Select a product in the ranking. Compare the two stores, select a Trend source and inspect Recent source rows to see where the total came from."),
                 ("Rank by dollars instead", "Click Edit comparison. Under Rank products by choose Net sales. Confirm the records and click Show results again. Use Save comparison to keep a result."),
             ], "Square covers Jan 1 to Feb 1, 2025; Shopify covers Jan 2 to Feb 2. This exercise uses only their shared dates."),
-            ("Match customers who bought in store and online", "Entity Matching > Choose source datasets", [
+            ("Match customers who bought in store and online", "Datasets > Entity Matching", [
                 ("Select the purchase extracts", "Set Entity type to Customers. Under Datasets remove unrelated files, then search for and select store-member-purchases.csv and web-member-purchases.csv."),
                 ("Set the customer identity", "For each dataset choose email under Identity column and date under Record date column. Leave Combine totals blank: this exercise counts repeat purchases, not dollars."),
                 ("Preview and save", "Click Preview matches. Review the selected fields and groups. Click Save linked history, then Compare repeat purchases."),
@@ -242,12 +242,12 @@ GUIDES = {
                 ("Run the comparison", "Confirm that the records cover completed purchases and no purchase is duplicated across sources. Click Show results."),
                 ("Read the return journey", "Compare eligible buyers with repeat buyers. Check the first and next purchase sources: the sample return path is from store-member-purchases to web-member-purchases."),
             ], "Buyers without the full follow-up period are not counted as having failed to return."),
-            ("Align sales on a dashboard by month", BUSINESS_OVERVIEW, [
-                ("Open the dashboard and choose the dataset", f"{OPEN_OVERVIEW} Under Dataset, select square-product-lines.csv."),
-                ("Pick the comparison", "In the toolbar, click Compare data and check shopify-product-lines.csv. For both sources, set Date column to date and check net_sales under Metrics or columns to include."),
-                ("Run the join", "Click Join selected data. Compare the aligned result and check the number of overlapping periods."),
-                ("Review or undo", "Open Review joined data to see the settings. Choose Reset joined data to remove the generated dataset and return to the originals."),
-            ], "A dashboard join aligns time periods. Entity Matching compares identifiers like SKUs."),
+            ("Align sales on a dashboard by month", "Datasets > Join datasets", [
+                ("Choose two sources", "Under Source datasets, select square-product-lines.csv and shopify-product-lines.csv. For both sources, set Date column to date and keep only net_sales under Metrics or columns to include."),
+                ("Create and open the join", "Leave Start date and End date blank and keep Sum under Aggregate. Click Create joined dataset, check the shared months and click Open joined dataset."),
+                ("Chart the saved dataset", f"{OPEN_OVERVIEW} Under Dataset, select the saved joined dataset."),
+                ("Review or remove the join", "Open it from Datasets and click Review join settings to make a variant. Delete an unwanted joined dataset from the Datasets list."),
+            ], "Join datasets aligns time periods. Entity Matching compares identifiers like SKUs."),
         ],
     },
     "finance": {
@@ -453,6 +453,7 @@ WORKFLOW_SCREENS = {
                                          ("retention-results", "Check the repeat rate and follow-up window")],
     "Find where sales enquiries drop off": [("conversion", "Map counts to the sales steps"),
                                            ("conversion-results", "Read the drop-off and compare groups")],
+    "Align sales on a dashboard by month": [("join-datasets", "Choose source datasets, dates, aggregation and measures before creating the join")],
     "Match shop and online products by SKU": [("entity-matching", "Select the two product files and their identifiers"),
                                               ("entity-totals", "Set separate combined totals for units and sales")],
     "Rank linked products and inspect a sale": [("product-sales", "Find the linked products and sales measure")],

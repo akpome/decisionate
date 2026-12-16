@@ -29,7 +29,6 @@ import {
   RefreshCw,
   Settings,
   Target,
-  UsersRound,
   X,
   Wrench,
   Wallet,
@@ -192,11 +191,6 @@ const dashboardNavGroups: DashboardNavGroup[] = [
         icon: <Database size={18} />,
       },
       {
-        href: "/entity-matching",
-        label: "Entity Matching",
-        icon: <UsersRound size={18} />,
-      },
-      {
         href: "/connections",
         label: "Connections",
         icon: <Plug size={18} />,
@@ -254,7 +248,6 @@ const dashboardNavigationTranslationKeys: Record<
   Relationships: "relationships",
   Data: "data",
   Datasets: "datasets",
-  "Entity Matching": "entityMatching",
   Connections: "connections",
   Manage: "manage",
   Settings: "settings",

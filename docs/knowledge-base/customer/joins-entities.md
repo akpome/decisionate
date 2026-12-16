@@ -1,19 +1,25 @@
 # Joining periods and matching entities
 
-Dashboard joins, entity matching and relationship tests serve different purposes.
+Joins, entity matching and relationship tests serve different purposes.
 A join combines evidence on a key such as a normalized period. Entity matching
 groups records describing the same customer or product. Correlation studies
 whether metric values vary together; neither other operation proves causation.
 
-## Compare dashboard data
+## Join datasets by month
 
-Open Compare data on a dataset dashboard with at least two available sources.
-Choose datasets, source metrics and date columns, and apply each source's own
-dimension filter if needed. Join selected data normalizes dates into comparable
-periods. Check overlap, coverage, joined metric choices and mappings before
-interpreting the chart. After joining, use Review joined data to inspect the
-selection. Use Reset joined data in that panel to release the join and return
-to the original datasets.
+1. Open Datasets > Join datasets. Under Source datasets, select two to five
+   original datasets. For each source, set Date column and select the metrics
+   or columns to include. Add a source dimension filter if needed.
+2. Choose the numeric aggregation and enter Start date and End date if you
+   want to narrow the records. Choose Create joined dataset. It saves only
+   months shared by all selected sources and leaves the originals unchanged.
+3. Choose Open joined dataset to inspect the result. On a dashboard, select the
+   saved join under Dataset. Check the shared periods and chart mappings before
+   interpreting the result.
+4. To make a variant, open the joined dataset from Datasets and choose Review
+   join settings. Change the settings and create the join. To remove a saved
+   join, delete that dataset from the Datasets list; changing your draft or
+   changing the dashboard selection does not delete anything.
 
 No overlapping normalized dates, invalid date values or overly narrow filters
 can prevent a useful joined comparison. A join does not create missing business
@@ -45,7 +51,7 @@ email. For products, a shared SKU (product code) can link both sets of records.
 If you only want to compare ad spend with orders by date, use Business Analysis
 > Compare metrics instead. You do not need to match identities first.
 
-1. Open Entity Matching in the sidebar. Under Choose source datasets, choose
+1. Open Datasets > Entity Matching. Under Choose source datasets, choose
    Customers or Products in Entity type. Under Datasets, search for and select
    at least two sources. To drop a source, use the remove button beside its name.
 2. In Identity columns by dataset, choose one Identity column for each source
@@ -129,7 +135,7 @@ a public chatbot for matching; use authorized workspace controls.
 
 ## Does Entity Matching create a dataset?
 
-Yes. In Entity Matching, Preview matches lets you check the proposed links
+Yes. In Datasets > Entity Matching, Preview matches lets you check the proposed links
 without creating a dataset. Save linked history creates a separate dataset
 in Datasets. The originals stay unchanged, and every original row is kept.
 
@@ -141,7 +147,7 @@ rerun matching and save again to include newer source records.
 
 ## Combine totals across matched records
 
-Open Entity Matching and select at least two datasets under Datasets. Under
+Open Datasets > Entity Matching and select at least two source datasets. Under
 Combine totals, one total is ready for Customers or Products. Name it (for
 example, Units sold) and choose equivalent columns, such as quantity in the
 store file and units_sold in the online file. For Products, choose a column

@@ -40,7 +40,7 @@ function panel(overrides = {}) {
     joinedDatasetResult: null, dimensionContext: "workspace:1", dimensionFilter: { column: "region", values: ["East"] },
     dimensionData: { data: { id: 1 } }, allRows: [{ spend: 10 }], handleDateColumnChange() {}, setDimensionSelection() {},
     metricDimensionFilter: filter, showGroupComparison: false, canCompareGroups: true, dashboardEditMode: false,
-    memberMetricsOpen: false,
+    memberMetricsOpen: false, canManageWorkspaceData: true, isSelectedDerivedDataset: false,
     Settings2: icon, RefreshCw: icon, ...overrides,
   }).Panel
 }
@@ -111,18 +111,24 @@ test("Select Metrics shows the joined dataset's dimension filter and retains the
     return (${panels.initializer.getText(ast)})
   }`, {
     dimensionControls: null, canCompareGroups: true, dashboardEditMode: true, groupTabActive: false,
-    groupPreference: null, showJoinPanel: false, canConfigureWorkspace: true, t: text => text,
+    groupPreference: null, canConfigureWorkspace: true, t: text => text,
     joinedDatasetResult: { derived_dataset_id: 30 }, selectedDatasetId: 30, userId: "owner",
     activeWorkspaceId: "workspace", dimensionContext: "joined:30", loading: false, primaryMetricFields: null,
-    joinedSourceFilter: React.createElement("aside", null, "Source filter"),
     dimensionFilter: { column: "sales.csv · channel", values: ["Online"] }, metrics: [],
-    DatasetDimensionFilter: ({ datasetId, value, emptyFallback }) =>
-      React.createElement("output", null, `${datasetId}: ${value.column} = ${value.values[0]}; ${emptyFallback.props.children}`),
+    DatasetDimensionFilter: ({ datasetId, value }) =>
+      React.createElement("output", null, `${datasetId}: ${value.column} = ${value.values[0]}`),
   })
   const html = renderToStaticMarkup(React.createElement(Editor))
   assert.match(html, /aria-labelledby="dashboard-metrics-tab"/)
-  assert.match(html, /<output>30: sales\.csv · channel = Online; Source filter<\/output>/)
+  assert.match(html, /<output>30: sales\.csv · channel = Online<\/output>/)
   assert.match(source, /setDimensionSelection\(\{\s*context: datasetContext,\s*value: savedDashboardPreference\.dimensionFilter/)
+})
+
+test("the dashboard's join link opens the saved dataset without changing it", () => {
+  const Link = ({ children, ...props }) => React.createElement("a", props, children)
+  const options = { selectedDatasetId: 30, isSelectedDerivedDataset: true, showFiltersPanel: true, Link }
+  assert.match(renderToStaticMarkup(React.createElement(panel(options))), /href="\/datasets\/30"[^>]*>Open dataset details<\/a>/)
+  assert.doesNotMatch(renderToStaticMarkup(React.createElement(panel({ ...options, canManageWorkspaceData: false }))), /Open dataset details/)
 })
 
 test("workspace members see the dimension picker in their Select Metrics panel without changing targets", () => {

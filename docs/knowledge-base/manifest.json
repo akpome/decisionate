@@ -708,7 +708,7 @@
         "/business-analysis/retention",
         "/business-analysis/cash-flow",
         "/forecasts",
-        "/entity-matching",
+        "/datasets/entity-matching",
         "/settings"
       ],
       "sources": [
@@ -736,7 +736,7 @@
         "From a forecast to a cash plan": "/forecasts",
         "From a decision to its review": "/decisions",
         "From an internal report to something you can share": "/business-analysis",
-        "From separate files to a useful comparison": "/entity-matching",
+        "From separate files to a useful comparison": "/datasets",
         "From an agency invitation to working with a client": "/settings",
         "First analysis checklist": "/business-analysis"
       },
@@ -2381,9 +2381,10 @@
           "Does stacking rows add columns?",
           "Does this mean that after the 2 datasets are stacked, more columns would be created?"
         ],
-        "Compare dashboard data": [
+        "Join datasets by month": [
           "How do I use Compare data?",
           "How to use Compare data?",
+          "How do I join datasets?",
           "How do I join datasets on a dashboard?"
         ]
       },
@@ -2399,8 +2400,8 @@
         "Does Entity Matching use fuzzy AI matching?"
       ],
       "routes": [
-        "/dashboard",
-        "/entity-matching",
+        "/datasets/join",
+        "/datasets/entity-matching",
         "/datasets"
       ],
       "sources": [
@@ -2408,7 +2409,9 @@
         "apps/api/app/modules/datasets/services/joins.py",
         "apps/api/app/modules/datasets/services/entity_resolution.py",
         "apps/api/app/modules/datasets/services/entity_history.py",
-        "apps/web/app/dashboard/entity-matching/page.tsx"
+        "apps/web/app/dashboard/datasets/entity-matching/page.tsx",
+        "apps/web/app/dashboard/datasets/join/page.tsx",
+        "apps/web/features/datasets/components/dataset-join-panel.tsx"
       ],
       "related": [
         "dashboards",
@@ -2416,10 +2419,10 @@
         "dimension-filters"
       ],
       "section_routes": {
-        "Match customer or product identities": "/entity-matching",
-        "Does Entity Matching create a dataset?": "/entity-matching",
+        "Match customer or product identities": "/datasets/entity-matching",
+        "Does Entity Matching create a dataset?": "/datasets/entity-matching",
         "Combine sales from two datasets": "/datasets",
-        "Combine totals across matched records": "/entity-matching",
+        "Combine totals across matched records": "/datasets/entity-matching",
         "Does stacking rows add columns?": "/datasets"
       }
     },

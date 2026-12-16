@@ -52,7 +52,7 @@ test("the dashboard page removes Analysis controls, their content, state and bac
   assert.match(page, /includeAIAnalysis: false/)
   assert.match(page, /getDatasetAnomalies\(/)
   assert.match(page, /\{dimensionControls\}/)
-  assert.match(page, /<DatasetJoinPanel/)
+  assert.doesNotMatch(page, /<DatasetJoinPanel/)
   assert.match(page, /"Select Metrics"/)
 })
 

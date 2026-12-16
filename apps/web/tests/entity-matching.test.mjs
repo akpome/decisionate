@@ -5,7 +5,7 @@ import test from "node:test"
 import vm from "node:vm"
 
 const require = createRequire(import.meta.url), React = require("react"), ts = require("typescript")
-const source = readFileSync(new URL("../app/dashboard/entity-matching/page.tsx", import.meta.url), "utf8")
+const source = readFileSync(new URL("../app/dashboard/datasets/entity-matching/page.tsx", import.meta.url), "utf8")
 const ast = ts.createSourceFile("page.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
 const stateNames = []
 function walk(node) {

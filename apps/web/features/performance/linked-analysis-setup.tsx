@@ -62,7 +62,7 @@ export function LinkedAnalysisSetup({ value, onChange, context }: {
       <SearchableSelect label={product ? "Linked products" : "Linked customers"} value={value.source.dataset_id ? String(value.source.dataset_id) : null}
         onChange={chooseLinked} options={links.map(({ dataset }) => ({ value: String(dataset.id), label: dataset.file_name }))} loading={loading}
         placeholder={product ? "Choose linked products" : "Choose linked customers"} />
-      <Link className={`${command} w-fit`} href={`/entity-matching?for=${value.kind}`}>{product ? "Match product datasets" : "Match customer datasets"}</Link>
+      <Link className={`${command} w-fit`} href={`/datasets/entity-matching?for=${value.kind}`}>{product ? "Match product datasets" : "Match customer datasets"}</Link>
     </div>
     {error && <p role="alert" className="text-sm text-red-700">{error} <button type="button" className={command} onClick={() => { setLoading(true); setRevision(current => current + 1) }}>Retry</button></p>}
     {product && <label className="block max-w-md text-xs font-medium text-gray-600">Rank products by

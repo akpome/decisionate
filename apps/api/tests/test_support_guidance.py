@@ -155,8 +155,8 @@ class GuidanceTests(unittest.TestCase):
             ("Select Metrics", "/dashboard", "How do I choose metrics and add a target?", "Target metric"),
             ("Compare Groups", "/dashboard", "How do I compare groups on a dashboard?", "Dimension column"),
             ("dimension filters", "/dashboard", "Apply a dimension filter", "Unique values"),
-            ("Compare data", "/dashboard", "Compare dashboard data", "Join selected data"),
-            ("Entity Matching", "/entity-matching", "Match customer or product identities", "Entity Matching"),
+            ("Compare data", "/datasets/join", "Join datasets by month", "Create joined dataset"),
+            ("Entity Matching", "/datasets/entity-matching", "Match customer or product identities", "Entity Matching"),
             ("Business Analysis", "/business-analysis", "Build an analysis", "Preview analysis"),
             ("Compare metrics", "/business-analysis", "Build an analysis", "Preview analysis"),
             ("Multi-dataset report", "/business-analysis", "Build an analysis", "Outcome / revenue metric to forecast"),
@@ -203,10 +203,10 @@ class GuidanceTests(unittest.TestCase):
 
     def test_real_workflow_questions_answer_directly_with_the_current_controls(self):
         for question, route, steps in (
-            ("What the point of entity matching?", "/entity-matching", ("Identity columns by dataset", "Combine totals", "Entity summary by source", "Preview matches", "Save linked history")),
-            ("Does the entity matching create a dataset?", "/entity-matching", ("without creating a dataset", "creates a separate dataset", "originals stay unchanged")),
+            ("What the point of entity matching?", "/datasets/entity-matching", ("Identity columns by dataset", "Combine totals", "Entity summary by source", "Preview matches", "Save linked history")),
+            ("Does the entity matching create a dataset?", "/datasets/entity-matching", ("without creating a dataset", "creates a separate dataset", "originals stay unchanged")),
             ("How do I combine sales from two datasets?", "/datasets", ("Net sales", "Add data > Upload file", "distinct transactions", "not $200")),
-            ("How do I total units sold across matched products?", "/entity-matching", ("Add another total", "quantity", "units_sold", "Combined totals by match", "Missing source data")),
+            ("How do I total units sold across matched products?", "/datasets/entity-matching", ("Add another total", "quantity", "units_sold", "Combined totals by match", "Missing source data")),
             ("Which products sell best across my locations and website?", "/business-analysis/product-sales", ("Linked products", "Rank products by", "Trend source", "Save comparison")),
             ("How many first-time online buyers bought again in-store?", "/business-analysis/retention", ("Customers matched across sources", "Purchase ID", "Where customers bought again")),
             ("Does this mean that after the 2 datasets are stacked, more columns would be created?", "/datasets", ("Not if you align the columns first", "180 rows and still three columns")),
@@ -218,10 +218,10 @@ class GuidanceTests(unittest.TestCase):
             ("Can I combine revenue and costs from several datasets in Profitability?", "/business-analysis/profitability", ("Add revenue source", "Add cost source")),
             ("How do I delete a saved Business Analysis report?", "/business-analysis", ("Saved reports", "Delete saved report")),
             ("How do I email the weekly report to the workspace owner now?", "/weekly-reports", ("Email workspace owner", "usable data")),
-            ("Can I monitor weekly metrics without correlation?", "/weekly-reports", ("Choose metrics from one dataset", "Enable correlation analysis", "Save changes")),
+            ("Can I monitor weekly metrics without correlation?", "/weekly-reports", ("Choose metrics from one or several datasets", "leave Input / expense metrics empty", "Save changes")),
             ("Where are the guides for all the tools?", "/help", ("Browse all tool guides", "Search workflow guides")),
-            ("What does each link in Decisionate do?", "/help", ("[Dashboards](/dashboards): Choose a different view", "[Entity Matching](/entity-matching): Choose Customers or Products", "[Billing](/billing): Review the plan")),
-            ("Where are the tools that are not in the sidebar?", "/help", ("[Scheduled email](/alerts) is inside Weekly Reports", "Review joined data", "Client Workspaces")),
+            ("What does each link in Decisionate do?", "/help", ("[Dashboards](/dashboards): Choose a different view", "[Entity Matching](/datasets/entity-matching)", "[Billing](/billing): Review the plan")),
+            ("Where are the tools that are not in the sidebar?", "/help", ("[Scheduled email](/alerts) is inside Weekly Reports", "Join datasets and Entity Matching are in Datasets", "Client Workspaces")),
         ):
             with self.subTest(question=question):
                 result = guidance.answer_guidance(GuidanceRequest(question=question))

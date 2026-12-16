@@ -3785,21 +3785,19 @@ export async function getDatasetJoinMetadata(
   return response.json()
 }
 
-export async function joinDatasets(
+export async function saveJoinedDataset(
   payload: {
     selections: DatasetJoinSelection[]
     start_date?: string
     end_date?: string
     period_filter: ForecastPeriodFilter | "all"
-    aggregation: DashboardAggregation
     aggregation_type: DashboardValueAggregation
-    dashboard_key?: string
   },
   userId: string,
   workspaceId?: string
 ): Promise<DatasetJoinResult> {
   const response = await apiFetch(
-    `${API_URL}/datasets/join`,
+    `${API_URL}/datasets/join/save`,
     {
       method: "POST",
       headers: await workspaceJsonHeaders(
@@ -3817,20 +3815,6 @@ export async function joinDatasets(
     )
   }
 
-  return response.json()
-}
-
-export async function createFilteredJoinCopy(
-  datasetId: number, userId: string, workspaceId: string | undefined,
-  selection: { source_dataset_id: number; dimension_filter: DimensionFilter | null; dashboard_key: string },
-): Promise<DatasetJoinResult> {
-  const identity = cleanPositiveIntegerId(datasetId, "Dataset id")
-  const response = await apiFetch(`${API_URL}/datasets/${identity}/join/filtered-copy`, {
-    method: "POST",
-    headers: await workspaceJsonHeaders(userId, workspaceId),
-    body: JSON.stringify(selection),
-  }, datasetDetailsRequestTimeoutMs)
-  if (!response.ok) await throwApiError(response, "Could not create the filtered join")
   return response.json()
 }
 
@@ -3998,42 +3982,6 @@ export async function getDatasetJoinCache(
     await throwApiError(
       response,
       "Failed to load the joined dataset cache"
-    )
-  }
-
-  return response.json()
-}
-
-export async function deleteDatasetJoinCache(
-  datasetId: number,
-  dashboardKey: string,
-  userId: string,
-  workspaceId?: string
-): Promise<{ deleted: boolean; deleted_dataset_id?: number | null }> {
-  const params = new URLSearchParams({
-    dataset_id: String(
-      cleanPositiveIntegerId(
-        datasetId,
-        "Dataset id"
-      )
-    ),
-    dashboard: dashboardKey,
-  })
-  const response = await apiFetch(
-    `${API_URL}/datasets/join/cache?${params.toString()}`,
-    {
-      method: "DELETE",
-      headers: await workspaceHeaders(
-        userId,
-        workspaceId
-      ),
-    }
-  )
-
-  if (!response.ok) {
-    await throwApiError(
-      response,
-      "Failed to reset the joined dataset cache"
     )
   }
 

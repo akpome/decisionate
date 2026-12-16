@@ -3,7 +3,7 @@ export const workspaceRoutes = [
   { path: "/business-analysis", internal: "/dashboard/reports" },
   ...[
     "action-needed", "alerts", "billing", "budget-planner", "business-impact",
-    "connections", "dashboards", "datasets", "decisions", "entity-matching",
+    "connections", "dashboards", "datasets", "decisions",
     "forecasts", "help", "insights", "relationships", "settings", "white-label", "hosted-portal",
   ].map(segment => ({ path: `/${segment}`, internal: `/dashboard/${segment}` })),
 ]
@@ -22,6 +22,8 @@ export function internalWorkspacePathname(pathname: string) {
 }
 
 export function canonicalWorkspacePathname(pathname: string) {
+  const entityMatching = ["/entity-matching", "/dashboard/entity-matching"].find(path => isPathWithin(pathname, path))
+  if (entityMatching) return "/datasets/entity-matching" + pathname.slice(entityMatching.length)
   const weekly = ["/reports/weekly", "/business-analysis/weekly"].find(path => isPathWithin(pathname, path))
   if (weekly) {
     return "/weekly-reports" + pathname.slice(weekly.length)
