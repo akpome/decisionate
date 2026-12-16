@@ -137,22 +137,26 @@ function ForecastTooltip({
   )
 }
 
-function ForecastCurve({ rows, valueKey, color, dash }: {
+function ForecastCurve({ rows, valueKey, color, dash, weekly }: {
   rows: (ForecastChartRow & { time?: number })[]
   valueKey: "historicalValue" | "forecastValue"
   color: string
   dash?: string
+  weekly: boolean
 }) {
   const x = useXAxisScale()
   const y = useYAxisScale()
   if (!x || !y) return null
 
   const points = rows.map((row, index) => {
-    // The last actual anchors the dashed line visually but is not a forecast
-    // value. Dots and tooltips still come from the unmodified chart data.
-    const nextForecast = rows[index + 1]?.forecastValue
-    const value = valueKey === "forecastValue" && nextForecast != null && row.historicalValue !== null
-      ? row.historicalValue : row[valueKey]
+    // For weekly totals, keep the connecting stroke solid until the next
+    // Monday. This anchor affects only the curve, not dots or tooltip data.
+    let value = row[valueKey]
+    if (weekly && valueKey === "historicalValue" && rows[index - 1]?.historicalValue != null) {
+      value ??= row.forecastValue
+    } else if (!weekly && valueKey === "forecastValue" && rows[index + 1]?.forecastValue != null) {
+      value ??= row.historicalValue
+    }
     return value === null ? { x: null, y: null } : { x: x(row.time ?? row.period) ?? null, y: y(value) ?? null }
   })
 
@@ -268,7 +272,7 @@ export function ForecastChart({
             }}
           />
 
-          {series.map(item => <ForecastCurve key={item.key} rows={rows} valueKey={item.key} color={item.color} dash={item.dash} />)}
+          {series.map(item => <ForecastCurve key={item.key} rows={rows} valueKey={item.key} color={item.color} dash={item.dash} weekly={weekly} />)}
           {series.map(item => (
             <Line key={item.key} type="monotone" dataKey={item.key} name={item.name}
               stroke={item.color} strokeWidth={0} isAnimationActive={false}

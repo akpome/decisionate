@@ -135,7 +135,9 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
       return { x, y }
     })
     const actualCenter = Number(await actual.last().getAttribute("cx"))
-    assert.ok(Math.abs(boundary.x - actualCenter) < 0.1)
+    const forecastCenter = Number(await projected.first().getAttribute("cx"))
+    assert.ok(boundary.x > actualCenter, "solid line covers the last recorded week")
+    assert.ok(Math.abs(boundary.x - forecastCenter) < 0.1, "dashes start at the first forecast date")
     assert.ok(Math.hypot(boundary.x - projectedStart.x, boundary.y - projectedStart.y) < 0.1)
     const actualPath = await actualCurve.getAttribute("d")
     assert.match(actualPath, /C/)
@@ -151,6 +153,7 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
     assert.equal(await tooltip.getByText("Forecast", { exact: true }).count(), 0)
     await projected.first().hover()
     await tooltip.getByText("2026-12-14 to 2026-12-20", { exact: true }).waitFor({ state: "visible" })
+    assert.equal(await tooltip.getByText("Forecast", { exact: true }).count(), 1)
     assert.equal(await tooltip.getByText("Historical", { exact: true }).count(), 0)
     const gauge = page.getByRole("img", { name: "Orders reached 125% of target" })
     assert.equal(await gauge.locator("path.recharts-sector").count(), 7)

@@ -21,10 +21,10 @@ A projection is not a commitment that the business will achieve that outcome.
    using the projection to plan. Use Retry forecast if the request fails.
 
 With weekly grouping, the chart shows each week's start date, and the
-tooltip shows the full Monday-Sunday range. The solid line shows
-recorded values and joins the dashed forecast at the last recorded point.
-That point is still an actual value, not a forecast. Missing weeks are
-left blank.
+tooltip shows the full Monday-Sunday range. The solid line extends across
+the last recorded week and switches to dashes at the first projected
+Monday. The point on that Monday is a forecast for the week ahead.
+Missing weeks are left blank.
 The first projected week can be the one in progress, but a Spending Test
 cannot start in a week that has already begun.
 
