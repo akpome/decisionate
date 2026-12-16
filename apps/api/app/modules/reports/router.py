@@ -122,6 +122,12 @@ def generate(db, payload, user, workspace, progress=None):
         elif not payload.include_relationships:
             context = ("business report metric summaries and unusual changes only; relationship analysis was not requested. "
                        "Do not infer correlations or delays between metrics")
+        if result.get("outcome_forecast"):
+            context += (". The report displays its calculated forecast evidence and any limitations separately. "
+                        "Use them as context without repeating the figures. Input shares measure predictive value, "
+                        "not attributed sales, causal lift or profit. Never multiply shares by revenue. "
+                        "Only suggest input changes supplied as candidate tests; keep them separate from the baseline. "
+                        "If results are unavailable, respect the stated limitation.")
         result["ai_analysis"] = generate_structured_analysis(
             context=context,
             facts=report_analysis_facts(result),

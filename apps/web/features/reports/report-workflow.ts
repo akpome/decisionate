@@ -41,9 +41,9 @@ export function reportSetupIssue(definition: ReportDefinition, weekly: boolean, 
   return reportMetadataIssue(definition)
 }
 
-export function reportNextSteps(report: BusinessReport) {
+export function reportNextSteps(report: BusinessReport, forecastAction?: string | null) {
   const seen = new Set<string>()
-  return [...(report.ai_analysis?.recommendations || []), ...report.recommendations].filter(value => {
+  return [...(forecastAction ? [forecastAction] : []), ...(report.ai_analysis?.recommendations || []), ...report.recommendations].filter(value => {
     const key = value.trim().replace(/\s+/g, " ").toLowerCase()
     if (!key || seen.has(key)) return false
     seen.add(key)

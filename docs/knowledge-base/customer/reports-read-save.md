@@ -9,6 +9,15 @@ identical advice. More next steps preserves additional actions. Interpretation
 source and cautions keeps provider/fallback details and risks available.
 These are evidence-based suggestions, not measured profit or proof of causation.
 
+If you chose an outcome, read Forecast outlook under What matters. It compares
+the projected average per day or week with the preceding period average, without
+assuming a spending change. Input contributions shows each tested input's share
+of predictive value when the evidence supports it. It does not divide revenue
+among channels. If no reliable shares are available, the report explains why.
+Next steps puts a supported small test first, including the change to try and
+when to check the outcome. Its estimated effect is not part of the baseline.
+Choose View forecast details for the chart and underlying evidence.
+
 Decisions and outcomes appears beside this review flow. Create decision opens
 the decision form on the Business Analysis result with the report evidence; it does not implement the action or
 save a completed decision automatically. Existing decisions and unfinished

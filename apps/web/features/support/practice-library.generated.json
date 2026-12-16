@@ -6,8 +6,8 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "pdf": "decisionate-start-here-r25.pdf",
-      "pageCount": 112
+      "pdf": "decisionate-start-here-r26.pdf",
+      "pageCount": 113
     },
     {
       "id": "storefront",
@@ -30,8 +30,8 @@
       "id": "commerce",
       "title": "Online and mixed sales",
       "summary": "Single- and multi-dataset reporting, timing, alerts for unusual changes and return on spend.",
-      "pdf": "decisionate-commerce-r24.pdf",
-      "pageCount": 17,
+      "pdf": "decisionate-commerce-r25.pdf",
+      "pageCount": 18,
       "samples": "decisionate-commerce-samples.zip",
       "files": [
         "shopify-daily.csv",

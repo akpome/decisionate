@@ -153,10 +153,10 @@ GUIDES = {
                 ("Run and read", "Under Group results by, select weekly. Below the datasets, choose sessions under Outcome / revenue metric to forecast. Open Input / expense metrics and select clicks. Relationship analysis appears. Click Preview analysis."),
             ], "Search clicks and web sessions are not the same thing and cannot be used as a matched sales funnel."),
             ("Read the outcome forecast and input evidence", REPORT, [
-                ("Find the forecast", "After previewing the search traffic exercise, scroll to sessions forecast. Observed shows recorded sessions; Forecast projects the four weeks after the report's last completed week. Open Forecast values to see the dates."),
+                ("Find the forecast", "In Analysis preview, read Forecast outlook under What matters. Click View forecast details for the sessions forecast, then open Forecast values for the dates. Weekly grouping projects four weeks."),
                 ("Change the horizon", "Click Build analysis. In Analysis settings, under Group results by select daily. Click Preview analysis for a seven-day forecast instead."),
                 ("Select multiple inputs", "Under Input / expense metrics, search for and select each relevant metric. Click outside to close the list. Set Maximum delay and click Preview analysis. Look for Modeled input contributions below the forecast."),
-                ("Use results carefully", "Shares describe predictive value, not the share of sales an input caused. When shown, a Candidate test suggests a small change; its estimate is separate from the forecast."),
+                ("Use results carefully", "What matters summarizes supported input shares, not sales caused by each input. Read the first item in Next steps for a small test if one qualified. Its estimate is separate from the baseline forecast."),
             ], "A forecast needs consecutive outcome history. The report withholds contribution shares when the inputs do not improve predictions reliably."),
             ("Change the outcome or start a fresh report", "Business Analysis > Compare metrics", [
                 ("Open the comparison", "Under Saved reports, choose your saved report, or preview the search and web traffic exercise first."),
@@ -445,7 +445,7 @@ WORKFLOW_SCREENS = {
     "Forecast seasonal shop orders": [("forecast-setup", "Set the forecast dataset and metric")],
     "Review sales from one source": [("sales-report", "Review Shopify orders and net sales in one report")],
     "Compare search interest and web traffic": [("report-pair", "Select the input and outcome metrics")],
-    "Read the outcome forecast and input evidence": [("report-forecast", "Weekly outcome forecast from the sample report")],
+    "Read the outcome forecast and input evidence": [("report-outlook", "Read the forecast outlook and next step"), ("report-forecast", "Weekly outcome forecast from the sample report")],
     "Check a relationship between two metrics": [("relationships", "Select the outcome on the Relationships page")],
     "Compare recorded revenue per dollar": [("returns", "Map sales and spending columns"),
                                             ("returns-results", "Read recorded revenue for each dollar spent")],

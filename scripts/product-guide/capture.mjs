@@ -456,6 +456,7 @@ try {
   await role("button", "Preview analysis").click({ timeout: 30_000 })
   const outcomeChart = role("figure", "sessions forecast chart")
   await outcomeChart.locator("path.recharts-line-curve[stroke-dasharray='6 4']").waitFor({ state: "attached", timeout: 30_000 })
+  await shot("report-outlook", role("region", "Report takeaways").getByText("Forecast outlook:", { exact: true }))
   await shot("report-forecast", outcomeChart)
   for (const [file, metricLabel, first, last, group, name] of [
     ["service-tickets.csv", "tickets quantity", "2024-01-01", "2024-01-07", "daily", "file-format-report"],

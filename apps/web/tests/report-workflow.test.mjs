@@ -83,8 +83,32 @@ test("an optional question receives a valid purpose without changing user wordin
   assert.doesNotMatch(source, /Business question[^\n]+required/)
 })
 
+const reportTypes = load("../features/reports/types.ts", { "@/features/relationships/defaults": defaults, "./pair-directions": pairs })
+const forecastCopy = load("../features/reports/forecast-takeaways.ts", { "./types": reportTypes })
 const { ReportTakeaways } = load("../features/reports/report-takeaways.tsx", {
+  "./forecast-takeaways": forecastCopy,
   "./report-workflow": workflow, "@/features/ai/lib/analysis-copy": { getAIAnalysisProvenance: () => "Rules fallback" },
+})
+test("forecast summary separates revenue outlook, predictive shares and a qualified spending test", () => {
+  const metric = { label: "Net sales", currency: "CAD" }
+  const forecast = { metric, status: "ready", grain: "weekly", recent_average: 850, forecast_average: 800,
+    points: Array.from({ length: 4 }, () => ({ period: "2026-12-14" })) }
+  const inputs = [{ metric: { label: "Spend", dataset_label: "Search", currency: "CAD" }, share: 68, lag: 1 },
+    { metric: { label: "Spend", dataset_label: "Display", currency: "CAD" }, share: 32, lag: 2,
+      scenario: { input_change: -5, input_reference: 100, outcome_change: 12 } }]
+  const result = forecastCopy.forecastTakeaways({ ...forecast, regression: { status: "ready", inputs } }, 2)
+  assert.match(result.outlook, /CA\$800.00 per week for the 4 weeks starting 2026-12-14, down from the previous average of CA\$850.00/)
+  assert.match(result.contributions, /Spend \(Search\): 68.0%; Spend \(Display\): 32.0%/)
+  assert.match(result.contributions, /not shares of actual revenue/)
+  assert.match(result.nextStep, /decrease Spend \(Display\) from CA\$100.00 to CA\$95.00/)
+  assert.match(result.nextStep, /Net sales could be CA\$12.00 higher 2 weeks later/)
+  assert.match(forecastCopy.forecastTakeaways(forecast, 1).contributions, /no contribution percentages/)
+  assert.equal(forecastCopy.forecastTakeaways(forecast, 0).contributions, null)
+  assert.match(forecastCopy.forecastTakeaways({ ...forecast, regression: { status: "insufficient", reason: "Not enough shared history." } }, 2).contributions, /No reliable input shares: Not enough shared history/)
+  assert.match(forecastCopy.forecastTakeaways({ ...forecast, regression: { status: "ready", inputs: [inputs[0]] } }, 2).nextStep, /No input change qualified/)
+  const unavailable = forecastCopy.forecastTakeaways({ metric, status: "unavailable", reason: "Choose daily or weekly grouping." }, 2)
+  assert.match(unavailable.outlook, /No forecast for Net sales: Choose daily or weekly grouping/)
+  assert.equal(unavailable.nextStep, null)
 })
 test("next steps are deduplicated without inventing an impact amount or losing cautions", () => {
   const report = { recommendations: ["Check sales.", "Review costs.", "", "Ask the team.", "Check the source."], observations: ["Sales rose by 5%."],

@@ -1520,6 +1520,7 @@
         "apps/web/features/reports/report-workspace.tsx",
         "apps/web/features/reports/report-workflow.ts",
         "apps/web/features/reports/report-takeaways.tsx",
+        "apps/web/features/reports/forecast-takeaways.ts",
         "apps/web/features/reports/analysis-jobs.ts",
         "apps/api/app/modules/reports/router.py",
         "apps/api/app/modules/reports/jobs.py",

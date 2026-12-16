@@ -84,7 +84,8 @@ selected, the forecast is included even with no inputs or only one dataset.
    for the next seven days or weekly for the next four weeks. Continue down to
    Forecast and correlation metrics and select Outcome / revenue metric to forecast. The forecast starts
    after the last complete day or Monday-Sunday week through the report end date.
-3. Select Preview analysis. Find the chart named after the outcome, such as
+3. Select Preview analysis. Read Forecast outlook in What matters and the first
+   recommendation in Next steps. Choose View forecast details for the chart named after the outcome, such as
    Orders forecast. The solid line is observed data. The dashed line is the
    baseline projection without changes to your inputs. Open Forecast values to
    see the dates and figures. A historical report forecasts from its own end date.

@@ -419,6 +419,20 @@ def report_analysis_facts(report):
     facts["relationship_analysis"] = "not_requested" if report["definition"].get("include_relationships") is False or report["definition"].get("scope") == "single" or is_impact_report(report) else "included"
     if roles := report["definition"].get("relationship_roles"):
         facts["relationship_roles"] = roles
+    if forecast := report.get("outcome_forecast"):
+        outlook = {key: forecast[key] for key in ("metric", "status", "grain", "reason", "history_end",
+                  "forecast_average", "recent_average") if key in forecast}
+        if points := forecast.get("points"):
+            outlook.update(periods=len(points), first_period=points[0]["period"], last_period=points[-1]["period"])
+        if model := forecast.get("regression"):
+            outlook["input_model"] = {key: model[key] for key in ("status", "reason", "error_reduction_percent",
+                                      "validation_periods") if key in model}
+            if model["status"] == "ready":
+                outlook["input_model"]["inputs"] = [
+                    {"metric": item["metric"], "lag": item["lag"], "predictive_share_percent": item["share"],
+                     **({"candidate_test": item["scenario"]} if "scenario" in item else {})}
+                    for item in model["inputs"][:MAX_INPUTS]]
+        facts["outcome_forecast"] = outlook
     facts["findings"] = [] if is_impact_report(report) else [
         {key: value for key, value in item.items() if key != "evidence"}
         for item in report["findings"] if item["id"] in report["included_findings"]][:10]
@@ -451,6 +465,8 @@ def report_summary(report):
         return " ".join(item.get("business_summary") or relationship_summary(item, report.get("analysis_grain", report["grain"])) for item in findings[:2])
     if any(report.get(key, {}).get("anomaly_count") for key in ("anomaly_analysis", "weekly_anomaly_analysis")):
         return "Some selected results changed unusually. Check the unusual changes below before deciding what to do."
+    if (report.get("outcome_forecast") or {}).get("status") == "ready":
+        return "No historical change or relationship met the checks for this summary. The forecast is a separate projection, not an observed change."
     return "There is not enough comparable history to explain these results yet. Check the dates and missing-data notes below."
 
 
