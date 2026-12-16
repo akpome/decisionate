@@ -20,6 +20,7 @@ const fixtureModules = {
     export class ApiError extends Error {}
     export const getDatasetJoinMetadata = async () => ({ datasets: [] })
     export const getDatasetDimensions = async () => ({ columns: [] })
+    export const getDatasetDetails = async () => ({})
     export const getDatasets = async () => []
     export async function createDecision(body, user, workspace, key) {
       return (await fetch("/fixture/decisions", { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": key } })).json()
@@ -42,7 +43,7 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
       import { setActiveWorkspaceId } from "./lib/workspace-context";
       window.switchWorkspace = () => setActiveWorkspaceId("owner", "other-workspace");
       const forecast = { dataset_id: 1, file_name: "Shop sales", dimension_filter: {column: "store", values: ["North", "South"]},
-        forecast: { value_column: "revenue", date_column: "date", forecast_periods: ["2026-12-21"], forecast: [100] } };
+        forecast: { value_column: "revenue", date_column: "date", forecast_periods: ["2026-12-21", "2026-12-28"], forecast: [1102.1, 1110] } };
       const readOnly = new URLSearchParams(location.search).has("readonly");
       if (readOnly) forecast.forecast.value_column = "inventory";
       createRoot(document.querySelector("#root")).render(location.pathname === "/forecasts"
@@ -82,9 +83,9 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
           budgetJobs++
           const definition = route.request().postDataJSON()
           spendingPreview = { status: "ready", definition, outcome: { label: "revenue" }, checks: [], limitations: [],
-            allocations: [{name: "Option 1", current: 50, suggested: 60}], estimate: { additional_result: 20, lower: 10, upper: 30, usual_result: 100, suggested_result: 120 } }
-          if (definition.mode === "extra_spending") Object.assign(spendingPreview, { allocations: [], usual_result: 100, recommended_option: "Workshops",
-            scenarios: [{ name: "Workshops", current: 50, extra: 8, suggested: 58, suggested_result: 120, additional_result: 20, lower: 16, upper: 24, reason: null, contribution_after_cost: null }] })
+            allocations: [{name: "Option 1", current: 50, suggested: 60}], estimate: { additional_result: 195.3, lower: 190, upper: 200, usual_result: 1104.7, suggested_result: 1300 } }
+          if (definition.mode === "extra_spending") Object.assign(spendingPreview, { allocations: [], usual_result: 1104.7, recommended_option: "Workshops",
+            scenarios: [{ name: "Workshops", current: 50, extra: 8, suggested: 58, suggested_result: 1200, additional_result: 95.3, lower: 94, upper: 97, reason: null, contribution_after_cost: null }] })
           return route.fulfill({ json: { job_id: "budget-job" } })
         }
         case "/fixture/budget-plans/jobs/budget-job":
@@ -113,11 +114,11 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
       }
     })
     await page.goto(`${base}/forecasts?dataset=1`)
-    await page.getByLabel("Weekly goal for revenue").fill("120")
-    await page.getByText(/You need 20 more to reach your goal/).waitFor()
+    await page.getByLabel("Weekly goal for revenue").fill("2000")
+    await page.getByText(/You need 897\.9 more to reach your goal of 2,000/).waitFor()
     await page.getByRole("button", { name: "Create a decision from this forecast" }).click()
     const action = page.getByRole("form", { name: "Decision action" })
-    assert.match(await action.getByLabel("What result do you want?").inputValue(), /120/)
+    assert.match(await action.getByLabel("What result do you want?").inputValue(), /2,000/)
     await action.getByLabel("What will you change?").fill("Offer Saturday pickup.")
     await action.getByRole("button", { name: "Create decision" }).click()
     await page.getByRole("link", { name: "Open decision" }).waitFor()
@@ -129,7 +130,10 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     await page.getByRole("button", { name: "Test a different split" }).click()
     const budget = page.getByRole("region", { name: "Spending test" })
     await budget.getByRole("heading", { name: "Spending Tests", exact: true }).waitFor()
-    assert.equal(await page.getByLabel("Result goal for the whole plan (optional)").inputValue(), "120")
+    const fixedGoal = budget.getByLabel("Result goal for the whole plan (optional)")
+    assert.equal(await fixedGoal.inputValue(), "2000")
+    await fixedGoal.fill("1300")
+    await page.getByText(/You need 197\.9 more to reach your goal of 1,300/).waitFor()
     assert.equal(await page.getByLabel("Planning weeks").inputValue(), "1")
     await page.waitForFunction(() => document.querySelector('select option:checked[value="revenue"]'))
     assert.equal(await page.getByLabel("Result metric").inputValue(), "revenue")
@@ -167,10 +171,22 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     await budget.getByRole("button", { name: "Create Decision" }).click()
     await budget.getByRole("form", { name: "Spending test decision" }).getByRole("button", { name: "Create Decision" }).click()
     await budget.getByRole("link", { name: "Open decision" }).waitFor()
-    assert.match(spendingDecision.expected_outcome, /120/)
+    assert.match(spendingDecision.expected_outcome, /1,300/)
     assert.equal(page.url(), `${base}/forecasts?dataset=1`)
     await page.getByRole("button", { name: "Close spending test" }).click()
+    assert.equal(await page.getByLabel("Weekly goal for revenue").inputValue(), "1300")
+    await page.getByLabel("Weekly goal for revenue").fill("2000")
     await page.getByRole("button", { name: "Test extra spending" }).click()
+    await budget.getByLabel("Result goal for the whole plan", { exact: true }).fill("1200")
+    const latestGap = page.getByText(/You need 97\.9 more to reach your goal of 1,200/)
+    await latestGap.waitFor()
+    await budget.getByLabel("Planning weeks").fill("2")
+    await latestGap.waitFor({ state: "hidden" })
+    await budget.getByLabel("Planning weeks").fill("1")
+    await budget.getByLabel("Starts on Monday").fill("2026-12-28")
+    await page.getByText(/2026-12-28: 1,110\. You need 90 more to reach your goal of 1,200/).waitFor()
+    await budget.getByLabel("Starts on Monday").fill("2026-12-21")
+    await latestGap.waitFor()
     await budget.getByLabel("Maximum extra spend for this test").fill("15")
     await budget.getByLabel("Option 1 name").fill("Workshops")
     await budget.getByRole("combobox", { name: "Workshops dataset" }).click()
@@ -180,13 +196,15 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     await budget.getByRole("checkbox", { name: /considered other influences/ }).check()
     await budget.getByRole("button", { name: "Preview budget" }).click()
     await budget.getByText(/Test an extra .*8.00 on Workshops/).waitFor()
+    assert.ok(await latestGap.isVisible())
+    assert.equal(spendingPreview.definition.outcome_goal, 1200)
     assert.equal(spendingPreview.definition.options.length, 1)
     assert.equal(spendingPreview.definition.budget, 15)
     await budget.getByRole("button", { name: "Create Decision" }).click()
     await budget.getByRole("form", { name: "Spending test decision" }).getByRole("button", { name: "Create Decision" }).click()
     await budget.getByRole("link", { name: "Open decision" }).waitFor()
     assert.match(spendingDecision.action, /Increase Workshops by .*8.00 to .*58.00/)
-    assert.match(spendingDecision.expected_outcome, /120/)
+    assert.match(spendingDecision.expected_outcome, /1,200/)
     await page.goto(`${base}/forecasts?readonly`)
     await page.getByRole("button", { name: "Test a cash scenario" }).waitFor()
     assert.equal(await page.getByRole("button", { name: /create a decision|test a different split/i }).count(), 0)

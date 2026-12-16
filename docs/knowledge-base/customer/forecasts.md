@@ -56,6 +56,12 @@ not add the estimated improvement to the forecast: they are different models.
 If the preview supports a spending test, **Create Decision** saves the plan and
 links the decision to it.
 
+When you edit the test's result goal or start date, the forecast gap above
+the test uses the current settings. The gap is shown only for a one-week
+test using the same result and data selection as the forecast. The spending
+model's estimate at usual spending is a separate baseline and can differ
+from the forecast.
+
 ## How can I tell which expense to increase and by how much?
 
 1. Open **Forecasts**. Choose the sales, revenue or orders dataset and metric,

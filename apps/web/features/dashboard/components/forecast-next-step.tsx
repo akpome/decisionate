@@ -6,22 +6,27 @@ import { CalendarDays, Target, Wallet } from "lucide-react"
 import type { DashboardAggregation, DashboardValueAggregation, ForecastResponse } from "@/lib/api"
 import { BudgetPlanner } from "@/features/budget-planner/budget-planner"
 import { canPlanWeek, type ForecastGoal } from "@/features/budget-planner/forecast-goal"
-import { amount } from "@/features/budget-planner/types"
+import { amount, type BudgetDefinition } from "@/features/budget-planner/types"
 import { AnalysisActionForm } from "@/features/decisions/components/analysis-action-form"
 import { createForecastDecision } from "@/features/decisions/lib/forecast-decision"
 import { dimensionFilterLabel } from "@/features/datasets/components/dimension-filter"
 import { PerformanceWorkspace } from "@/features/performance/performance-workspace"
+import { sameDimensionFilter } from "../lib/use-dimension-data"
 
 type Props = {
   data: ForecastResponse; grouping: DashboardAggregation; aggregation: DashboardValueAggregation
   userId: string; workspaceId?: string; canManage: boolean; canDecide: boolean; useWeeklyTotals: () => void
 }
 const command = "inline-flex min-h-10 items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium disabled:opacity-50"
+type SpendingTest = {
+  launch: ForecastGoal
+  draft: Pick<BudgetDefinition, "outcome" | "outcome_goal" | "start_date" | "weeks">
+}
 
 export function ForecastNextStep({ data, grouping, aggregation, userId, workspaceId, canManage, canDecide, useWeeklyTotals }: Props) {
   const [goalText, setGoalText] = useState("")
   const [selected, setSelected] = useState("")
-  const [budgetGoal, setBudgetGoal] = useState<ForecastGoal>()
+  const [spendingTest, setSpendingTest] = useState<SpendingTest>()
   const [cashOpen, setCashOpen] = useState(false)
   const [decisionOpen, setDecisionOpen] = useState(false)
   const [decisionId, setDecisionId] = useState<number>()
@@ -31,8 +36,14 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
   const supportsSpendingTest = /^(?:(?:total|net|gross|service|store|online|in store|retail|number of|paid) )*(?:sales|revenue|orders|order count|sales amount|sales revenue|orders count)$/.test(name)
   const weekly = grouping === "weekly" && aggregation === "sum"
   const periods = (series.forecast_periods ?? []).flatMap((date, i) => Number.isFinite(series.forecast[i]) ? [{ date, value: series.forecast[i] }] : [])
-  const point = periods.find(item => item.date === selected) ?? periods.find(item => canPlanWeek(item.date)) ?? periods[0]
-  const goal = Number(goalText)
+  const draft = spendingTest?.draft
+  // Only compare a spending goal with a forecast for the same week and outcome.
+  const matchesForecast = !draft || (draft.weeks === 1 && draft.outcome.dataset_id === data.dataset_id
+    && draft.outcome.metric_key === series.value_column && draft.outcome.date_column === series.date_column
+    && sameDimensionFilter(draft.outcome.dimension_filter, data.dimension_filter))
+  const point = !matchesForecast ? undefined : draft ? periods.find(item => item.date === draft.start_date)
+    : periods.find(item => item.date === selected) ?? periods.find(item => canPlanWeek(item.date)) ?? periods[0]
+  const goal = Number(draft ? draft.outcome_goal : goalText)
   const validGoal = Number.isFinite(goal) && goal > 0 && goal <= 1e12
   const canTest = supportsSpendingTest && weekly && point && canPlanWeek(point.date)
   const goalWeek = canTest && validGoal ? point.date : undefined
@@ -54,7 +65,7 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
     {supportsSpendingTest && <div className="space-y-3">
       <h3 className="font-semibold">Could spending help you reach a goal?</h3>
       {!weekly ? <button type="button" className={command} onClick={useWeeklyTotals}>Use weekly totals to test a goal</button> : point && <>
-        {!budgetGoal && <div className="flex flex-wrap items-end gap-3">
+        {!spendingTest && <div className="flex flex-wrap items-end gap-3">
           <label className="grid gap-1 text-sm">Week starting<select className="h-10 rounded-md border px-2" value={point.date}
             onChange={event => { setSelected(event.target.value); setGoalText("") }}>
             {periods.map(item => <option key={item.date}>{item.date}</option>)}</select></label>
@@ -62,10 +73,11 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
             value={goalText} onChange={event => setGoalText(event.target.value)} /></label>
         </div>}
         <p aria-live="polite" className="break-words text-sm">Forecast for the week starting {point.date}: <strong>{amount(point.value)}</strong>{validGoal && (goal > point.value
-          ? `. You need ${amount(goal - point.value)} more to reach your goal.` : ". The forecast already meets your goal.")}</p>
-        {!budgetGoal && (canTest ? <div className="flex flex-wrap gap-3">{(["extra_spending", "fixed_split"] as const).map(mode => <button key={mode} type="button" className={command} disabled={!validGoal} onClick={() => {
-          setBudgetGoal({ outcome: { dataset_id: data.dataset_id, metric_key: series.value_column, date_column: series.date_column,
-            dimension_filter: data.dimension_filter ?? undefined, data_grain: "daily" }, outcome_goal: goal, start_date: point.date, weeks: 1, mode })
+          ? `. You need ${amount(goal - point.value)} more to reach your goal of ${amount(goal)}.` : `. The forecast already meets your goal of ${amount(goal)}.`)}</p>
+        {!spendingTest && (canTest ? <div className="flex flex-wrap gap-3">{(["extra_spending", "fixed_split"] as const).map(mode => <button key={mode} type="button" className={command} disabled={!validGoal} onClick={() => {
+          const launch: ForecastGoal = { outcome: { dataset_id: data.dataset_id, metric_key: series.value_column, date_column: series.date_column,
+            dimension_filter: data.dimension_filter ?? undefined, data_grain: "daily" }, outcome_goal: goal, start_date: point.date, weeks: 1, mode }
+          setSpendingTest({ launch, draft: launch })
         }}><Wallet size={16} />{mode === "extra_spending" ? "Test extra spending" : "Test a different split"}</button>)}</div> : <p className="text-sm">Spending tests start on a Monday within the next four weeks. Choose an upcoming forecast week or update your dataset.</p>)}
       </>}
     </div>}
@@ -83,9 +95,16 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
         setDecisionId(saved.id); setDecisionOpen(false)
       }} />}
 
-    {budgetGoal && <section aria-label="Spending test" className="border-t pt-5">
-      <BudgetPlanner forecastGoal={budgetGoal} userId={userId} workspaceId={workspaceId} canSave={canSave} canDecide={canDecide} />
-      <button type="button" className={command} onClick={() => setBudgetGoal(undefined)}>Close spending test</button>
+    {spendingTest && <section aria-label="Spending test" className="border-t pt-5">
+      <BudgetPlanner forecastGoal={spendingTest.launch} userId={userId} workspaceId={workspaceId} canSave={canSave} canDecide={canDecide}
+        onDefinitionChange={next => setSpendingTest(current => current && { ...current, draft: next })} />
+      <button type="button" className={command} onClick={() => {
+        if (point) {
+          setSelected(point.date)
+          setGoalText(validGoal ? String(goal) : "")
+        }
+        setSpendingTest(undefined)
+      }}>Close spending test</button>
     </section>}
     {cashOpen && <section aria-label="Cash scenario" className="border-t pt-5">
       <PerformanceWorkspace embedded kind="cashflow" userId={userId} workspaceId={workspaceId} canSave={canSave} canManage={canManage} canDecide={canDecide} />

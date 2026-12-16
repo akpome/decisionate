@@ -14,8 +14,9 @@ import { amount, blankSelection, budgetSetupIssue, budgetStartDateIssue, newBudg
 import styles from "./planner.module.css"
 
 type SavedPlans = { plans: { plan_id: string; name: string; created_at: string }[]; next_offset: number | null }
-export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecastGoal }: {
+export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecastGoal, onDefinitionChange }: {
   userId: string; workspaceId?: string; canSave: boolean; canDecide: boolean; forecastGoal?: ForecastGoal
+  onDefinitionChange?: (definition: BudgetDefinition) => void
 }) {
   const [definition, setDefinition] = useState<BudgetDefinition>(() => ({
     ...newBudgetDefinition(), ...forecastGoal, ...(forecastGoal?.mode === "extra_spending"
@@ -50,15 +51,15 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
       if (mounted.current && !signal?.aborted) {
         setDateWindow(window)
         setDatesError("")
-        // Fill only an unset date; never replace a forecast week or a date the user picked.
-        setDefinition(current => current.start_date ? current : { ...current, start_date: window.first_monday })
+        // An embedded test takes its date from Forecasts or from the test setup.
+        if (!forecastGoal) setDefinition(current => current.start_date ? current : { ...current, start_date: window.first_monday })
       }
       return window
     } catch {
       if (mounted.current && !signal?.aborted) setDatesError("Planning dates could not be loaded. Retry to check them.")
       return null
     }
-  }, [request])
+  }, [forecastGoal, request])
   useEffect(() => {
     mounted.current = true
     let current = true
@@ -72,6 +73,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
   }, [forecastGoal, loadDates, loadPlans])
   function change(next: BudgetDefinition) {
     active.current?.abort(); pending.current = false; requestKey.current = null; setBusy(false); setDefinition(next); setResult(null); setJobId(null); setDecision(null); setError("")
+    onDefinitionChange?.(next)
   }
   async function preview() {
     if (pending.current || !dateWindow) return
