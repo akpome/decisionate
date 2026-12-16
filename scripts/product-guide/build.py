@@ -28,7 +28,7 @@ from practice_data import MONDAY_ANCHOR, samples
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v4"
 GUIDE_REVISION = 15
-GUIDE_REVISIONS = {"start-here": 28, "commerce": 26, "storefront": 23, "source-formats": 16, "customers": 17, "finance": 16, "planning": 16}
+GUIDE_REVISIONS = {"start-here": 29, "commerce": 26, "storefront": 24, "source-formats": 16, "customers": 18, "finance": 16, "planning": 17}
 SCREENS = Path(__file__).with_name("screens")
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
@@ -112,6 +112,8 @@ def practice_readme(case, rows, extras):
             "", f"### {filename}", f"{len(records):,} rows; {min(dates)} to {max(dates)} ({date_key}).",
             f"Fields: {', '.join(records[0])}.",
         ]
+        if filename == "shopify-product-sku-aliases.csv":
+            content.append("This file uses WEB-01 for P-01 and repeats the sales in shopify-product-lines.csv. Use one Shopify export only.")
     if extras:
         content += ["", "## Other formats", *[f"- {filename}" for filename in extras],
                     "", "The CSV, Excel, JSON, Parquet and SQL examples repeat the same fictional tickets.",

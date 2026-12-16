@@ -215,6 +215,11 @@ def samples():
             "salesforce-referral-cohorts.csv": [row for row in funnel if row["lead_source"] == "Referral"],
             "square-product-lines.csv": physical,
             "shopify-product-lines.csv": online,
+            # Same transactions as the standard Shopify export, with a known SKU alias.
+            "shopify-product-sku-aliases.csv": [
+                dict(row, sku="WEB-01", product_name="Kitchen item 1 (web)") if row["sku"] == "P-01" else row
+                for row in online
+            ],
         },
         "finance": {
             "quickbooks-product-margin.csv": profit,

@@ -6,15 +6,15 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "pdf": "decisionate-start-here-r28.pdf",
-      "pageCount": 114
+      "pdf": "decisionate-start-here-r29.pdf",
+      "pageCount": 124
     },
     {
       "id": "storefront",
       "title": "Physical shops",
       "summary": "Dashboards, local visibility, unusual changes, forecasts and the impact of a staffing change.",
-      "pdf": "decisionate-storefront-r23.pdf",
-      "pageCount": 29,
+      "pdf": "decisionate-storefront-r24.pdf",
+      "pageCount": 30,
       "samples": "decisionate-storefront-samples.zip",
       "files": [
         "north-shop-door-counts.csv",
@@ -48,9 +48,9 @@
     {
       "id": "customers",
       "title": "Customers and sales",
-      "summary": "Repeat purchases, sales conversion, product matching and dataset joins.",
-      "pdf": "decisionate-customers-r17.pdf",
-      "pageCount": 19,
+      "summary": "Repeat purchases, sales conversion, dataset merges, monthly joins and identity matching.",
+      "pdf": "decisionate-customers-r18.pdf",
+      "pageCount": 26,
       "samples": "decisionate-customers-samples.zip",
       "files": [
         "square-customer-purchases.csv",
@@ -59,7 +59,8 @@
         "hubspot-enquiry-cohorts.csv",
         "salesforce-referral-cohorts.csv",
         "square-product-lines.csv",
-        "shopify-product-lines.csv"
+        "shopify-product-lines.csv",
+        "shopify-product-sku-aliases.csv"
       ]
     },
     {
@@ -81,9 +82,9 @@
     {
       "id": "planning",
       "title": "Planning and weekly review",
-      "summary": "Test extra overtime for a repair shop, compare a fixed budget split, and review weekly targets and decisions.",
-      "pdf": "decisionate-planning-r16.pdf",
-      "pageCount": 26,
+      "summary": "Test extra spending, compare a fixed budget split, and review weekly targets, forecasts, and decisions.",
+      "pdf": "decisionate-planning-r17.pdf",
+      "pageCount": 28,
       "rolling": [
         "service-budget-allocation-weekly.csv",
         "repair-shop-overtime-weekly.csv",

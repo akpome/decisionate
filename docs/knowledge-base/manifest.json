@@ -2355,6 +2355,13 @@
       "title": "Merging rows, joining periods and matching entities",
       "path": "customer/joins-entities.md",
       "direct_questions": {
+        "When should I use Merge, Join or Entity Matching?": [
+          "What is the difference between Merge and Entity Matching?",
+          "Can Merge datasets do entity matching?",
+          "Is Entity Matching only for customers and products?",
+          "When should I merge instead of joining datasets?",
+          "What is the difference between merging, joining and matching datasets?"
+        ],
         "Match customer or product identities": [
           "How do I use Entity Matching?",
           "How to use Entity Matching?",
@@ -2387,6 +2394,9 @@
           "How do I union all two datasets?",
           "How is merging different from joining datasets?",
           "How do I map dimension values when merging datasets?",
+          "Can I map SKU values and keep the other columns unchanged?",
+          "Can I merge two columns without mapping their values?",
+          "Why are matching values missing from the value mapping lists?",
           "How are merged datasets sorted by date?"
         ],
         "Join datasets by month": [
@@ -2432,6 +2442,7 @@
         "dimension-filters"
       ],
       "section_routes": {
+        "When should I use Merge, Join or Entity Matching?": "/datasets",
         "Match customer or product identities": "/datasets/entity-matching",
         "Does Entity Matching create a dataset?": "/datasets/entity-matching",
         "Combine sales from two datasets": "/datasets/merge",

@@ -223,7 +223,9 @@ class GuidanceTests(unittest.TestCase):
             ("Can I monitor weekly metrics without correlation?", "/weekly-reports", ("Choose metrics from one or several datasets", "leave Input / expense metrics empty", "Save changes")),
             ("Where are the guides for all the tools?", "/help", ("Browse all tool guides", "Search workflow guides")),
             ("What does each link in Decisionate do?", "/help", ("[Dashboards](/dashboards): Choose a different view", "[Entity Matching](/datasets/entity-matching)", "[Billing](/billing): Review the plan")),
-            ("Where are the tools that are not in the sidebar?", "/help", ("[Scheduled email](/alerts) is inside Weekly Reports", "Join datasets and Entity Matching are in Datasets", "Client Workspaces")),
+            ("Where are the tools that are not in the sidebar?", "/help", ("[Scheduled email](/alerts) is inside Weekly Reports", "Merge datasets, Join datasets and Entity Matching are in Datasets", "Client Workspaces")),
+            ("What is the difference between Merge and Entity Matching?", "/datasets", ("one longer table", "shared identity", "Only months present")),
+            ("Can I map SKU values and keep the other columns unchanged?", "/datasets/merge", ("Keep original values", "Exact matches", "Shared value", "source_dataset")),
         ):
             with self.subTest(question=question):
                 result = guidance.answer_guidance(GuidanceRequest(question=question))

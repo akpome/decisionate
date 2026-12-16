@@ -157,7 +157,7 @@ regularly:
   Business impact, use Assessment setup, Assessment preview or Saved assessments.
   The five other Business Analysis tools use Saved comparisons for their own results.
 - In the [Dashboard](/dashboard), select a saved join under Dataset to chart
-  it. Join datasets and Entity Matching are in Datasets. Use Share link to enter
+  it. Merge datasets, Join datasets and Entity Matching are in Datasets. Use Share link to enter
   recipients, or Manage shared links to stop a single link. Save PDF exports
   the view where available. Dashboard sharing does not invite a workspace member.
 - In [Datasets](/datasets), Add data offers Upload file, Import link or

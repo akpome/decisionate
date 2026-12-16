@@ -74,6 +74,12 @@ Save the report to keep its targets and results. Shared reports show the
 saved assessment. Copy selection to Weekly Reports does not copy these targets:
 set Weekly target separately for the last completed week.
 
+To practise, open Datasets > Sample datasets > Physical shops and click Add to
+workspace for north-shop-door-counts.csv. Add it to Compare metrics and select
+date and store_visits. Set Start to 2026-11-23 and End to 2026-11-29, with
+Group results by set to weekly. Enter a Report target of 1000 and choose At
+least. Preview analysis shows 1,200 visits and Target met under Metric targets.
+
 ## Set up relationship analysis
 
 1. Open Business Analysis > Compare metrics. Use

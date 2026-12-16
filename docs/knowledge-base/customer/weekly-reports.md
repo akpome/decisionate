@@ -267,6 +267,12 @@ affects supported unusual-change baselines, not proof that two metrics are relat
    380 orders and CAD 11,780 in net sales, so both targets are met. No second
    file or relationship check is needed. Stop at preview to practise without
    replacing a workspace's saved weekly report or changing email delivery.
+5. To practise forecasting with the same file, return to Report setup and
+   select orders under Outcome / revenue metric to forecast. Leave Input /
+   expense metrics empty and click Preview report. In Four-week outlook,
+   click View forecast details and open Forecast values to see one projected
+   order total per week. The weekly target and forecast answer different
+   questions: what happened in the completed week, and what may happen next.
 
 ## Why did saving my weekly report not send an email?
 

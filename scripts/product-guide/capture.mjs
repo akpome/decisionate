@@ -44,6 +44,7 @@ const files = [
   ["north-shop-staffing-orders.csv", "date", ["orders"], []],
   ["lightspeed-r-lake-orders.csv", "date", ["orders"], []],
   ["shopify-daily.csv", "date", ["orders", "net_sales"], []],
+  ["shopify-product-sku-aliases.csv", "date", ["quantity", "net_sales"], ["sku", "product_name", "currency"]],
 ]
 const packs = new Map(library.guides.flatMap(guide => (guide.files ?? []).map(file => [file, guide.id])))
 const sampleFilename = filename => filename.replace(/-2026-11-29(?=\.csv$)/, "")
@@ -121,6 +122,7 @@ const bundle = await build({
     import { SampleDatasets } from "./features/datasets/components/sample-datasets"
     import Relationships from "./app/dashboard/relationships/page"
     import EntityMatching from "./app/dashboard/datasets/entity-matching/page"
+    import DatasetDetails from "./app/dashboard/datasets/[id]/page"
     import { DatasetJoinWorkspace } from "./features/datasets/components/dataset-join-workspace"
     import Connections from "./app/dashboard/connections/page"
     import Dashboards from "./app/dashboard/dashboards/page"
@@ -138,6 +140,8 @@ const bundle = await build({
       "/relationships": <Relationships />,
       "/datasets/entity-matching": <EntityMatching />,
       "/datasets/join": <DatasetJoinWorkspace />,
+      "/datasets/merge": <DatasetJoinWorkspace mode="merge" />,
+      "/datasets/99": <DatasetDetails />,
       "/connections": <Connections />,
       "/decisions": <Decisions />,
       "/help": <Help />,
@@ -167,6 +171,7 @@ await mkdir(output, { recursive: true })
 const page = await chrome.newPage({ viewport: { width: 1200, height: 680 }, colorScheme: "light" })
 const pageErrors = []
 const jobResults = new Map()
+let mergedDataset
 const reference = (dataset_id, metric_key) => ({ dataset_id, metric_key, date_column: "date", aggregation: "sum" })
 const reviewDecision = { id: 7, title: "Add staff at North Shop", action: "Add staff at North Shop", status: "planned", recommendation_context: "{}" }
 const outcome = reference(18, "orders")
@@ -193,6 +198,19 @@ await page.route("**/*", async route => {
     selected_dataset_id: 1, dashboard_preferences: { 1: { startDate: dates.start, endDate: dates.end } },
   })
   if (api === "/datasets/join/cache") return json(null)
+  if (api === "/datasets/merge") {
+    const definition = route.request().postDataJSON()
+    const sources = [definition.left, definition.right].map(({ dataset_id: id }) => ({
+      file: catalog[id - 1].dataset_label, id, pack: "customers",
+    }))
+    mergedDataset = {
+      ...calculate("merge", definition, sources), id: 99, source_type: "merged",
+      file_name: "merged-square-product-lines-shopify-product-sku-aliases.parquet",
+      created_at: "2026-11-30T00:00:00Z",
+    }
+    return json(mergedDataset)
+  }
+  if (api === "/datasets/99/details") return json(mergedDataset)
   if (api === "/datasets/1/share/status") return json({ enabled: false })
   if (api.endsWith("/share-emails/links")) return json({ items: [], next_offset: null })
   if (api === "/datasets/1/anomalies") return json({ metrics: [] })
@@ -270,8 +288,12 @@ await page.route("**/*", async route => {
   if (datasetId) {
     const item = catalog[Number(datasetId) - 1]
     const column = url.searchParams.get("column")
+    const paired = records.get(Number(url.searchParams.get("paired_dataset_id")))
+    const shared = new Set(paired?.data.map(row => row[url.searchParams.get("paired_column")]))
+    const search = url.searchParams.get("search")?.toLowerCase() ?? ""
     const values = item.dimension_columns.includes(column)
-      ? [...new Set(records.get(Number(datasetId)).data.map(row => row[column]))].slice(0, 100)
+      ? [...new Set(records.get(Number(datasetId)).data.map(row => row[column]))]
+        .filter(value => !shared.has(value) && value.toLowerCase().includes(search)).slice(0, 100)
       : []
     return json(subresource === "dimensions" ? {
       columns: item.dimension_columns.map(column => ({ column })),
@@ -479,6 +501,7 @@ try {
     await goto("/business-analysis")
     await addDataset("north-shop-door-counts.csv")
     await page.getByRole("checkbox", { name: /^store visits/ }).check()
+    await field(/report target.*store visits/i).fill("1000")
     await fill("Report name", "North Shop visits")
     await fill("Start", "2026-11-23")
     await fill("End", "2026-11-29")
@@ -486,6 +509,9 @@ try {
     await shot("report-visits-setup", field("Start"))
     await role("button", "Preview analysis").click()
     await shot("report-visits", page.getByText("1,200", { exact: true }).first())
+    const targets = role("region", "Metric targets")
+    assert.equal(await targets.getByText("Target met", { exact: true }).count(), 1)
+    await shot("report-visits-target", targets.getByText("Target met"))
   })
   await capture("impact", async () => {
   await goto("/business-analysis/impact")
@@ -538,6 +564,25 @@ try {
   await shot("weekly-preview", role("heading", "Weekly targets"))
   await goto("/alerts")
   await shot("weekly-email", field("Delivery day"))
+  })
+  await capture("weekly-outlook", async () => {
+    await goto("/weekly-reports")
+    await addDataset("weekly-shop-targets-2026-11-29.csv")
+    await page.getByRole("checkbox", { name: /^orders/ }).check()
+    await role("region", "Forecast and correlation metrics").getByLabel("Outcome / revenue metric to forecast")
+      .selectOption({ label: "orders (weekly-shop-targets-2026-11-29.csv)" })
+    await role("button", "Preview report").click()
+    await role("region", "Four-week outlook").getByRole("button", { name: "View forecast details" }).click()
+    const forecast = role("region", "orders forecast")
+    await forecast.getByText("Forecast values", { exact: true }).click()
+    assert.equal(await forecast.getByRole("row").count(), 5)
+    const viewport = page.viewportSize()
+    try {
+      await page.setViewportSize({ ...viewport, height: 740 })
+      await shot("weekly-outlook", forecast)
+    } finally {
+      await page.setViewportSize(viewport)
+    }
   })
 
   for (const [path, label, dataset, name] of [
@@ -606,6 +651,46 @@ try {
     })
   }
 
+  await capture("merge", async () => {
+    const setup = async shopify => {
+      await goto("/datasets/merge")
+      await choose("First dataset", "square-product-lines.csv")
+      await choose("Second dataset", shopify)
+    }
+    const addPair = async (number, column) => {
+      if (number > 1) await role("button", "Add column pair").click()
+      const pair = role("group", "Pair " + number)
+      for (const label of ["First dataset column", "Second dataset column"]) {
+        await pair.getByRole("combobox", { name: label, exact: true }).click()
+        await page.getByRole("listbox").getByRole("option", { name: column, exact: true }).click()
+      }
+      return pair
+    }
+    await setup("shopify-product-lines.csv")
+    const plainSku = await addPair(1, "sku")
+    await addPair(2, "product_name")
+    await addPair(3, "quantity")
+    await addPair(4, "net_sales")
+    assert.ok(await plainSku.getByRole("radio", { name: "Keep original values" }).isChecked())
+    await shot("merge-keep-values", role("group", "Pair 3").getByRole("combobox", { name: "First dataset column" }))
+    await setup("shopify-product-sku-aliases.csv")
+    const sku = await addPair(1, "sku")
+    await sku.getByRole("radio", { name: "Map values", exact: true }).check()
+    await sku.getByText("P-01", { exact: true }).click()
+    await sku.getByText("WEB-01", { exact: true }).click()
+    assert.equal(await field("Shared value").inputValue(), "P-01_WEB-01")
+    assert.equal(await sku.getByText("P-02", { exact: true }).count(), 0)
+    await fill("Shared value", "P-01")
+    await role("button", "Add mapping").click()
+    await shot("merge-map-sku", field("Shared value"))
+    await addPair(2, "product_name")
+    await addPair(3, "quantity")
+    await addPair(4, "net_sales")
+    await role("button", "Create merged dataset").click()
+    await role("link", "Open merged dataset").click()
+    await role("cell", "Kitchen item 1 (web)").first().waitFor()
+    await shot("merge-records", role("row", /Kitchen item 1 \(web\)/).first())
+  })
   await capture("matching", async () => {
   await goto("/datasets/join")
   await choose("Source datasets", "square-product-lines.csv")

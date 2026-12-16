@@ -11,7 +11,7 @@ GUIDES = {
         "slides": [
             ("Choose a practice exercise", "Help & Support > Step-by-step product guides > Browse chapter guides", [
                 ("Open a chapter", "Use Physical shops for store comparisons or Online and mixed sales for reports, relationships and recorded advertising returns."),
-                ("Pick what to practise", "Customers and sales covers repeat buying and enquiry conversion. Money and cash covers product margins and payments."),
+                ("Pick what to practise", "Customers and sales covers merging sales rows, matching shoppers and products, and sales conversion. Money and cash covers margins and payments."),
                 ("Plan or monitor", "Use Planning and weekly review for budgets and weekly targets. Use Connections and source formats for connection practice."),
                 ("Find the files", "Open the chapter's Add the sample datasets slide. It lists the exact files you need for each exercise."),
             ], "Start in the sidebar. On small screens, choose a Business Analysis tab under Analysis tool."),
@@ -47,10 +47,10 @@ GUIDES = {
         "slides": [
             ("Count visits to North Shop", REPORT, [
                 ("Start with one file", "Click New report if another analysis is open. Click Add dataset, search for north-shop-door-counts.csv and select it."),
-                ("Choose the count", "Under Date column select date. Check store_visits. Enter North Shop visits under Report name."),
+                ("Choose the count and target", "Under Date column select date. Check store_visits. Set Report target (optional) to 1,000 and choose At least. Enter North Shop visits under Report name."),
                 ("Set the week", "In Analysis settings set Start to 2026-11-23, End to 2026-11-29 and Group results by to weekly. Click Preview analysis."),
-                ("Check the total", "In Analysis preview, find the store visits metric card below Decisions and outcomes. It shows 1,200 visits, up 200 (20%) from 1,000 the previous week."),
-            ], "This fixed-date sample counts entries through the door, not individual people. Keep this report open for the next step."),
+                ("Check the total and target", "In Analysis preview find Metric targets. The actual 1,200 visits met the 1,000 target. The store visits metric card also shows 200 more visits (20%) than the previous week."),
+            ], "This target applies to the full selected date range, not to each chart point. The data counts door entries, not individual people."),
             ("Add orders to the same report", REPORT, [
                 ("Keep the visits selection", "From the visits preview click Build analysis. Click Add dataset, search for lightspeed-x-north-orders.csv and select it."),
                 ("Select orders", "On the Lightspeed file set Date column to date and check orders. Keep store_visits checked in the first file."),
@@ -192,12 +192,13 @@ GUIDES = {
     },
     "customers": {
         "title": "Customers and sales",
-        "summary": "Repeat purchases, sales conversion, product matching and dataset joins.",
+        "summary": "Repeat purchases, sales conversion, dataset merges, monthly joins and identity matching.",
         "sample_setup": [
             ("Customer retention", "square-customer-purchases.csv"),
             ("Repeat buying across two sources", "store-member-purchases.csv and web-member-purchases.csv"),
             ("Sales conversion", "hubspot-enquiry-cohorts.csv or salesforce-referral-cohorts.csv"),
-            ("Product matching or dashboard join", "square-product-lines.csv and shopify-product-lines.csv"),
+            ("Product matching, merge or join", "square-product-lines.csv and shopify-product-lines.csv"),
+            ("Merge with a different SKU", "square-product-lines.csv and shopify-product-sku-aliases.csv (instead of the standard Shopify file)"),
         ],
         "slides": [
             ("Count customers who bought again", "Business Analysis > Customer retention", [
@@ -212,6 +213,30 @@ GUIDES = {
                 ("Map the steps", "Enter Enquiries under Step 1 and select enquiry_leads under its Count column. Enter Quotes under Step 2 and select quoted_leads. Click Add step, name it Sales and select closed_orders."),
                 ("Run and read", "Confirm that each step counts the same people and click Show results. Reached the final step compares each group's conversion percentage. Use the table to see the biggest drop, from Enquiries to Quotes."),
             ], "Independent website visits and shop orders don't form a matched funnel."),
+            ("Choose Merge, Join or Entity Matching", "Datasets", [
+                ("Merge: put like records in one table", "Click Merge datasets for two dated datasets with fields you can pair. Keep original values by default, or map selected labels you know are equivalent."),
+                ("Join: line up measures by month", "Click Join datasets to bring different measures side by side for months shared by two to five sources. It does not stack the original transactions."),
+                ("Entity Matching: link the same identity", "Click Entity Matching and choose Customers or Products. Use an identifier such as email or SKU for linked history and tools such as repeat purchases across stores."),
+                ("Keep the examples separate", "The standard Shopify file and its SKU-alias version contain the same sales. Use one or the other with Square, never both together."),
+            ], "Merge can standardize known labels manually. It does not discover identities or remove duplicate sales."),
+            ("Stack store and online sales by SKU", "Datasets > Merge datasets", [
+                ("Choose both files and their dates", "Choose square-product-lines.csv under First dataset and shopify-product-lines.csv under Second dataset. Set Date column to date for each. The sample dates are year-first."),
+                ("Pair the SKUs without remapping", "Choose sku under First dataset column and Second dataset column. Leave Combined column name blank and Value handling on Keep original values."),
+                ("Keep the other sales fields", "Click Add column pair for product_name, quantity and net_sales. Select the same field from each file. Leave their names unchanged and keep original values for the product names."),
+                ("Create the merge", "Click Create merged dataset. The result has 64 rows: 32 per source. Click Open merged dataset to check dates and source_dataset."),
+            ], "Identical SKUs already share one column. No value mappings are needed to report on those SKUs."),
+            ("Map only the SKU that differs", "Datasets > Merge datasets", [
+                ("Use the alias version instead", "Choose square-product-lines.csv first and shopify-product-sku-aliases.csv second. Use date for both. The alias version records P-01 as WEB-01; it is not extra sales."),
+                ("Pair SKUs and turn on mapping", "Select sku from both sources. Under Value handling choose Map values. P-02, P-03 and P-04 match exactly and are not listed for mapping."),
+                ("Select the known equivalent codes", "Select P-01 from the first list and WEB-01 from the second. Replace the suggested Shared value with P-01, then click Add mapping."),
+                ("Keep other values and save", "Add pairs for product_name, quantity and net_sales. Keep original values for product_name. Click Create merged dataset, then Open merged dataset."),
+            ], "Do not map P-00 and P-05: they are different products. Mapping a SKU does not rewrite the product name."),
+            ("Check the merged sales records", "Datasets", [
+                ("Open the saved merge", "Find the new Merged dataset row from the preceding exercise and open it. Use the alias merge if you want to check the SKU mapping."),
+                ("Check both sources remain", "Check for 64 rows. In the preview, the source_dataset column shows whether each row came from Square or the Shopify file."),
+                ("Check the label and the chronology", "Dates run from 2025-01-01 to 2025-02-02. In the alias merge, the first rows for P-01 keep their own names: Kitchen item 1 and Kitchen item 1 (web)."),
+                ("Report on the combined table", "In Business Analysis > Compare metrics click Add dataset and pick the merged file. Set Date column to date and check net_sales. In Analysis settings set Start to 2025-01-01 and End to 2025-02-02, then click Preview analysis."),
+            ], "Mapping changes the selected value labels, not the number of rows or the original files."),
             ("Match shop and online products by SKU", "Datasets > Entity Matching", [
                 ("Choose the two product files", "Set Entity type to Products. Under Datasets, remove other selections with the X. Search for and select square-product-lines.csv, then shopify-product-lines.csv."),
                 ("Choose one identifier in each file", "For each dataset set Identity column to sku and Record date column to date. A product's SKU identifies it; its units and sales are not identifiers."),
@@ -247,7 +272,7 @@ GUIDES = {
                 ("Create and open the join", "Leave Start date and End date blank and keep Sum under Aggregate. Click Create joined dataset, check the shared months and click Open joined dataset."),
                 ("Chart the saved dataset", f"{OPEN_OVERVIEW} Under Dataset, select the saved joined dataset."),
                 ("Review or remove the join", "Open it from Datasets and click Review join settings to make a variant. Delete an unwanted joined dataset from the Datasets list."),
-            ], "Join datasets aligns time periods. Entity Matching compares identifiers like SKUs."),
+            ], "Use Join for monthly measures side by side. Use Merge when you need every original transaction row."),
         ],
     },
     "finance": {
@@ -294,12 +319,12 @@ GUIDES = {
     },
     "planning": {
         "title": "Planning and weekly review",
-        "summary": "Test extra overtime for a repair shop, compare a fixed budget split, and review weekly targets and decisions.",
+        "summary": "Test extra spending, compare a fixed budget split, and review weekly targets, forecasts, and decisions.",
         "rolling": ["service-budget-allocation-weekly.csv", "repair-shop-overtime-weekly.csv", "weekly-shop-targets.csv", "weekly-shop-operations.csv"],
         "sample_setup": [
             ("Budget Allocation", "service-budget-allocation-weekly.csv"),
             ("Forecast: test extra spending", "repair-shop-overtime-weekly.csv"),
-            ("Weekly targets", "weekly-shop-targets.csv"),
+            ("Weekly targets and forecast", "weekly-shop-targets.csv"),
             ("Weekly delivery test", "weekly-shop-targets.csv and weekly-shop-operations.csv"),
         ],
         "sample_note": "The imported filenames include the week-ending date. Select the most recent copy in your analysis.",
@@ -369,9 +394,15 @@ GUIDES = {
                 ("Run the preview", "In Weekly settings choose UTC under Reporting timezone. Check the last completed Monday-Sunday dates. Click Preview report. In Report preview, read Weekly targets."),
                 ("Check your result", "With All rows, the sample week has 380 orders and CAD 11,780 in net sales. Both targets should show as met. Review daily coverage before drawing conclusions."),
             ], "One dataset is enough. Cross-dataset relationships need a second source; targets and coverage do not."),
+            ("Forecast the next four weeks in Weekly Reports", "Weekly Reports > Report setup", [
+                ("Reuse the weekly target setup", "Keep the dated weekly-shop-targets file and orders selected. Below the selected datasets find Forecast and correlation metrics."),
+                ("Select one outcome", "Under Outcome / revenue metric to forecast, choose orders from the dated file. Leave Input / expense metrics empty. No relationship analysis will run."),
+                ("Read the forecast", "Click Preview report. Read Four-week outlook, then click View forecast details and open Forecast values for the four week-start dates and values."),
+                ("Optionally test a related input", "In Report setup click Add dataset and choose the matching weekly-shop-operations file. Select date and check staffing_cost. Add it under Input / expense metrics, set Maximum delay (weeks) and preview again."),
+            ], "Use only relevant inputs. Multiple inputs may show modeled contributions and a spending test when supported. Neither is sales attribution."),
             ("Test weekly report delivery", "Weekly Reports > Report setup", [
                 ("Optionally add a second source", "Return to Report setup. Keep the targets. For a second source click Add dataset, search weekly-shop-operations, click the matching dated file, choose date and check staffing_cost."),
-                ("Recalculate", "Clear Enable correlation analysis if you only want to monitor the numbers. Click Preview report and confirm both sources have usable data for the completed week."),
+                ("Recalculate", "For totals only, remove the selections under Input / expense metrics and clear the outcome selection. Click Preview report and confirm the selected sources have usable data."),
                 ("Save only in a test workspace", "In Report preview, click Save changes to replace the current weekly setup. Automatic owner delivery is enabled by default unless explicitly paused."),
                 ("Check delivery separately", "Email workspace owner sends the current saved report when coverage and delivery checks pass. Scheduled email manages additional recipients and tests. Do not send practice results to customers."),
             ], "Saving changes does not immediately send the report. A preview does not change your saved schedule."),
@@ -433,7 +464,8 @@ WORKFLOW_SCREENS = {
     "Add practice files to your workspace": [("sample-storefront", "Open a sample topic and add a file")],
     "Review a recorded decision": [("decisions", "Find the decision to review")],
     "Count visits to North Shop": [("report-picker", "Find a dataset to add"), ("report-visits-setup", "Set the week and choose the shop visits metric"),
-                                  ("report-visits", "Read the total and previous week")],
+                                  ("report-visits", "Read the total and previous week"),
+                                  ("report-visits-target", "Check whether visits reached the report target")],
     "Compare orders across shop locations": [("dashboard-library", "Open General Business Overview"),
                                              ("dashboard-filters", "Set the date column under Filters"),
                                              ("dashboard-groups", "Choose the metric and group values")],
@@ -454,6 +486,9 @@ WORKFLOW_SCREENS = {
     "Find where sales enquiries drop off": [("conversion", "Map counts to the sales steps"),
                                            ("conversion-results", "Read the drop-off and compare groups")],
     "Align sales on a dashboard by month": [("join-datasets", "Choose source datasets, dates, aggregation and measures before creating the join")],
+    "Stack store and online sales by SKU": [("merge-keep-values", "Pair the columns and keep their original values")],
+    "Map only the SKU that differs": [("merge-map-sku", "Map P-01 and WEB-01 to a shared SKU")],
+    "Check the merged sales records": [("merge-records", "Check dates, product names and the source of each row")],
     "Match shop and online products by SKU": [("entity-matching", "Select the two product files and their identifiers"),
                                               ("entity-totals", "Set separate combined totals for units and sales")],
     "Rank linked products and inspect a sale": [("product-sales", "Find the linked products and sales measure")],
@@ -468,6 +503,7 @@ WORKFLOW_SCREENS = {
     "Read the overtime result and record a test": [("overtime-results", "Check the extra cost and estimated orders")],
     "Preview a weekly target report": [("weekly", "Set weekly targets below each selected metric"),
                                        ("weekly-preview", "Read the targets against the actual week")],
+    "Forecast the next four weeks in Weekly Reports": [("weekly-outlook", "Check the next four weeks of projected orders")],
     "Set the email schedule and check a test": [("weekly-email", "Review the automatic email schedule")],
     "Connect an account safely": [("connections", "Add an available connection source")],
     "Add and inspect a file-format sample": [("file-format-report", "Review daily ticket counts from one file")],

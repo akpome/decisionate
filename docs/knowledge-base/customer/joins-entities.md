@@ -6,6 +6,27 @@ A join combines evidence on a key such as a normalized period. Entity matching
 groups records describing the same customer or product. Correlation studies
 whether metric values vary together; neither other operation proves causation.
 
+## When should I use Merge, Join or Entity Matching?
+
+- **Merge datasets** makes one longer table from two sources with equivalent
+  fields. It works for sales, service records, and other data, not just
+  customers and products. Stack store and web sales, for example, so that both
+  feed one Net sales column. If the same product is known as P-01 and WEB-01,
+  you can give those two SKU values one label without changing product names
+  or removing sales rows. If the values already agree, no mapping is needed.
+- **Join datasets** puts different measures side by side for shared months.
+  Use it for charts comparing store visits and orders without treating visits
+  as order rows. Only months present in all selected sources are saved.
+- **Entity Matching** links records that describe the same customer or product.
+  Use it for questions such as "Did this customer buy again in another store?"
+  or "How many units did this product sell across both systems?" It saves a
+  shared identity for linked rows. It does not match Decisionate user accounts.
+
+Matching values in Merge is enough when your goal is a consistent label in a
+single column. Use Entity Matching when the analysis needs linked identities,
+unmatched records, or a summary by matched customer or product and source.
+Find all three tools in Datasets.
+
 ## Merge datasets by stacking rows
 
 Use this when two datasets describe the same kind of record, for example online
@@ -51,6 +72,12 @@ Numeric pairs stay numeric when both inputs are numeric; mixed types are saved
 as text. Pair fields with the same meaning and units. A merge does not convert
 currencies or remove duplicate sales; overlapping records are kept. The
 original datasets are unchanged, and the saved merge is a snapshot.
+
+To practice, open Datasets > Sample datasets and find Customers and sales.
+Choose Add to workspace for square-product-lines.csv and one Shopify file.
+Use shopify-product-lines.csv to practice keeping original SKUs, or
+shopify-product-sku-aliases.csv to map P-01 and WEB-01 to P-01. The alias file
+contains the same Shopify sales, so do not include both Shopify files.
 
 ## Join datasets by month
 

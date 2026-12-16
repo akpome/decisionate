@@ -430,9 +430,9 @@ const referenceChapters: ReferenceChapter[] = [
   },
   {
     id: "reference-joins",
-    title: "6. Joining and merging datasets",
+    title: "6. Merging, joining, and matching datasets",
     summary:
-      "Joins combine datasets for dashboard analysis when their dates or periods can be normalized. The result can expose metrics and columns from both sources while remaining scoped to the active workspace.",
+      "In Datasets, use Merge datasets to stack equivalent records, Join datasets to put different measures side by side for shared months, or Entity Matching to link records for the same customer or product.",
     howTos: [
       {
         title: "Create a joined analysis",
@@ -458,12 +458,13 @@ const referenceChapters: ReferenceChapter[] = [
           "Open Datasets > Merge datasets. Select two different datasets under First dataset and Second dataset.",
           "For each source, choose Date column and the correct Numeric date order. The Combined date column name defaults to date.",
           "Under Column pairs, choose one equivalent field from each source. Enter Combined column name to rename the output, or leave it blank to keep the first column's name. Choose Add column pair for each additional field.",
-          "Keep original values is the default for each dimension pair. Choose Map values only for pairs you want to reconcile, such as SKUs, and keep the other pairs unchanged. Choose one unmatched value from each list, keep or rename the suggested Shared value, then choose Add mapping.",
+          "Keep original values is the default for each dimension pair. Choose Map values only for pairs you want to reconcile, such as SKUs, and keep the other pairs unchanged. Values already in both files are retained. Choose one unmatched value from each list, keep or rename the suggested Shared value, then choose Add mapping.",
           "Choose Create merged dataset, then Open merged dataset. Dates use YYYY-MM-DD and sort oldest first, with blank dates last. Every row is kept, even when dates repeat. Use source_dataset to see where a row came from.",
         ],
       },
     ],
     notes: [
+      "For a worked SKU merge, open the Customers and sales PDF above and add the files from Datasets > Sample datasets. Use only one of its two Shopify product-line files; they contain the same sales.",
       "A join is an analysis operation, not proof that one source caused movement in another.",
       "A join can fail when normalized periods do not overlap or when the date columns contain incompatible or invalid values.",
       "Use Business Analysis for multi-metric, multi-dataset analysis and saved report snapshots. Use Relationships for a saved two-metric monitor instead of repeatedly rebuilding an ad hoc dashboard join.",

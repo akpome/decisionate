@@ -17,8 +17,10 @@ from pptx.enum.shapes import MSO_SHAPE_TYPE
 from app.modules.budget_planner.schemas import BudgetDefinition
 from app.modules.budget_planner.service import build_plan
 from app.modules.correlation.catalog import metric_catalog, prepare_series
+from app.modules.datasets.schemas import DatasetMergeRequest
 from app.modules.datasets.services.entity_history import build_linked_entity_history
 from app.modules.datasets.services.entity_resolution import build_entity_resolution
+from app.modules.datasets.services.merges import build_merged_dataset
 from app.modules.forecasting.services import generate_forecast
 from app.modules.performance.growth_schemas import definition_adapter
 from app.modules.performance.growth_service import calculate_growth
@@ -59,6 +61,31 @@ def manuscript(chapter):
 
 
 class PracticeExamplesTest(unittest.TestCase):
+    def test_stack_store_and_online_sales_with_or_without_sku_aliases(self):
+        square, store = uploaded("customers", "square-product-lines.csv")
+        for filename, mappings in (
+            ("shopify-product-lines.csv", []),
+            ("shopify-product-sku-aliases.csv",
+             [{"left_value": "P-01", "right_value": "WEB-01", "output_value": "P-01"}]),
+        ):
+            with self.subTest(file=filename):
+                shopify, online = uploaded("customers", filename, 2)
+                request = DatasetMergeRequest(
+                    left=SOURCE, right={**SOURCE, "dataset_id": 2},
+                    columns=[{"left_column": column, "right_column": column, "value_mappings": mappings if column == "sku" else []}
+                             for column in ("sku", "product_name", "quantity", "net_sales")],
+                )
+                merged, missing = build_merged_dataset(store, online, square.file_name, shopify.file_name, request)
+                self.assertEqual(missing, 0)
+                self.assertEqual(merged["source_dataset"].value_counts().to_dict(), {square.file_name: 32, shopify.file_name: 32})
+                self.assertTrue(merged["date"].is_monotonic_increasing)
+                self.assertEqual((merged["date"].iloc[0], merged["date"].iloc[-1]), ("2025-01-01", "2025-02-02"))
+                self.assertAlmostEqual(merged["net_sales"].sum(), store["net_sales"].sum() + online["net_sales"].sum())
+                self.assertEqual(set(merged["sku"]), {"P-00", "P-01", "P-02", "P-03", "P-04", "P-05"})
+                names = merged.loc[merged["sku"] == "P-01", "product_name"]
+                self.assertEqual(len(names), 14)
+                self.assertEqual(set(names), {"Kitchen item 1", "Kitchen item 1 (web)"} if mappings else {"Kitchen item 1"})
+
     def test_published_pdfs_have_each_page_and_link_to_the_sample_library(self):
         manifest = json.loads(MANIFEST.read_text())
         for guide in [*manifest["guides"], manifest["ownerWorkbook"]]:
@@ -391,12 +418,15 @@ class PracticeExamplesTest(unittest.TestCase):
                 definition = ReportDefinition(name="North Shop visits", business_question="How many visits were recorded?",
                                               scope=scope, metrics=metrics[:count], grain="weekly",
                                               date_range=dict(start="2026-11-23", end="2026-11-29"),
+                                              metric_targets=[dict(dataset_id=1, metric_key="store_visits", value=1000, direction="at_least")],
                                               include_relationships=False)
                 report = build_report({i: frames[i] for i in range(1, count + 1)}, definition.model_dump(mode="json"))
                 self.assertEqual(report["status"], "ready")
                 visits = report["metrics"][0]
                 self.assertEqual((visits["previous_value"], visits["change_percent"]), (1000, 20))
                 self.assertEqual([m["value"] for m in report["metrics"]], [1200, 442][:count])
+                target, = report["metric_target_assessments"]
+                self.assertEqual((target["actual"], target["value"], target["status"]), (1200, 1000, "met"))
                 if count == 2:
                     self.assertEqual(report["metrics"][1]["previous_value"], 447)
         # Add to workspace imports the individual CSV, not the chapter ZIP.

@@ -6,12 +6,15 @@ from datetime import date, timedelta
 
 from app.modules.budget_planner.schemas import BudgetDefinition
 from app.modules.budget_planner.service import build_plan
-from app.modules.datasets.schemas import DatasetRelationshipRequest
+from app.modules.datasets.schemas import DatasetMergeRequest, DatasetRelationshipRequest
+from app.modules.datasets.services.merges import build_merged_dataset
 from app.modules.datasets.services.relationships import build_dataset_relationship
+from app.modules.datasets.services.serialization import dataframe_to_json_records
 from app.modules.forecasting.services import generate_forecast
 from app.modules.performance.growth_schemas import definition_adapter
 from app.modules.performance.growth_service import calculate_growth
 from app.modules.performance.service import calculate
+from app.modules.reports.intelligence import build_intelligence
 from app.modules.reports.schemas import ReportDefinition, WeeklyReportSettings
 from app.modules.reports.service import build_report
 from app.modules.reports.metric_targets import assess_weekly_targets
@@ -23,6 +26,16 @@ def main(fixture):
     inputs = {item["id"]: uploaded(item["pack"], item["file"], item["id"]) for item in fixture["datasets"]}
     definition = fixture["definition"]
     kind = fixture["kind"]
+    if kind == "merge":
+        request = DatasetMergeRequest.model_validate(definition)
+        left, left_frame = inputs[request.left.dataset_id]
+        right, right_frame = inputs[request.right.dataset_id]
+        frame, missing_dates = build_merged_dataset(left_frame, right_frame, left.file_name, right.file_name, request)
+        numeric_columns = frame.select_dtypes("number").columns.tolist()
+        return dict(row_count=len(frame), column_count=len(frame.columns), missing_date_rows=missing_dates,
+                    columns=frame.columns.tolist(), date_columns=[request.date_name], numeric_columns=numeric_columns,
+                    metrics=[{"column": column, "total": float(frame[column].sum())} for column in numeric_columns],
+                    preview=dataframe_to_json_records(frame.head(10)))
     if kind == "relationship":
         return build_dataset_relationship(list(inputs.values()), DatasetRelationshipRequest.model_validate(definition).model_dump())
     if kind == "forecast":
@@ -50,6 +63,8 @@ def main(fixture):
         result = (calculate if definition["kind"] in ("return", "profit") else calculate_growth)(inputs, policy)
     result["definition"] = definition
     result["generated_at"] = "2026-11-30T12:00:00Z"
+    if kind == "weekly":
+        result["intelligence"] = build_intelligence(result)
     return result
 
 
