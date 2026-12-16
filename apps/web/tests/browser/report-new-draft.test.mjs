@@ -10,7 +10,7 @@ const modules = {
   "next/link": "export default function Link(props) { return <a {...props} /> }",
   "next/dynamic": `import { lazy, Suspense } from "react";
     export default function dynamic(load) {
-      if (!load.toString().includes("OutcomeForecast")) return () => null;
+      if (!/OutcomeForecast|MetricTrends/.test(load.toString())) return () => null;
       const Component = lazy(async () => ({ default: await load() }));
       return props => <Suspense fallback={null}><Component {...props} /></Suspense>;
     }`,
@@ -25,7 +25,9 @@ function bundleReportWorkspace() {
     stdin: { resolveDir: web, loader: "tsx", contents: `
       import { createRoot } from "react-dom/client";
       import { ReportWorkspace } from "./features/reports/report-workspace";
-      createRoot(document.querySelector("#root")).render(<ReportWorkspace userId="owner" canManage canSave weekly={location.pathname === "/weekly-reports"} />);
+      import SharedReportPage from "./app/share/report/page";
+      createRoot(document.querySelector("#root")).render(location.pathname === "/share/report" ? <SharedReportPage />
+        : <ReportWorkspace userId="owner" canManage canSave weekly={location.pathname === "/weekly-reports"} />);
     ` },
     plugins: [{ name: "report-fixtures", setup(builder) {
       builder.onResolve({ filter: /.*/ }, args => args.path in modules ? { path: args.path, namespace: "fixture" } : null)
@@ -68,18 +70,25 @@ test("New report starts a separate draft for either dataset count in the same bu
           regression: definition.relationship_roles ? { status: "ready", error_reduction_percent: 18.2, validation_periods: 14, observations: 80,
             inputs: [{ metric: { id: "2:value", label: "Ad spend" }, lag: 2, share: 64, scenario: { input_reference: 100, input_change: 5, outcome_change: 2 } },
               { metric: { id: "3:value", label: "Email sends" }, lag: 1, share: 36 }] } : undefined } : undefined
+        const metrics = definition.metrics.map((reference, index) => {
+          const { dataset_label, metrics: [selected] } = datasets.find(item => item.dataset_id === reference.dataset_id)
+          const values = identity.report_id === "old" || scope === "single" ? [20, 18, 25] : [[20, 18, null], [null, null, 8], [0, 0, 0]][index]
+          return { ...selected, id: `${reference.dataset_id}:value`, dataset_label, value: values.reduce((sum, value) => sum + (value ?? 0), 0),
+            warnings: [], change_percent: null, previous_value: null, observations: values.filter(value => value !== null).length, expected_periods: 3,
+            trend: values.map((value, index) => ({ period: `2026-11-${27 + index}`, value })) }
+        })
         return { definition, ...identity, name: definition.name, business_question: definition.business_question,
           status: "ready", generated_at: "2026-12-04T15:00:00Z", grain: definition.grain,
           window, previous_window: window, history_window: window, dataset_count: definition.metrics.length,
-          outcome_forecast: forecast, metrics: [], decisions: [], findings: [], included_findings: [], observations: [], contrasts: [], warnings: [], recommendations: [], limitations: [] }
+          outcome_forecast: forecast, metrics, decisions: [], findings: [], included_findings: [], observations: [], contrasts: [], warnings: [], recommendations: [], limitations: [] }
       }
       let submitted, documents = 0
       await page.route(`${base}/**`, route => {
         const request = route.request(), url = new URL(request.url())
         if (request.method() !== "GET") mutations.push({ method: request.method(), path: url.pathname })
-        if (url.pathname === path || url.pathname === "/business-analysis") {
-          documents++
-          return route.fulfill({ contentType: "text/html", body: '<!doctype html><style>.h-64 { height: 256px; }</style><main id="root"></main><script src="/fixture.js"></script>' })
+        if (url.pathname === path || url.pathname === "/business-analysis" || url.pathname === "/share/report") {
+          if (url.pathname !== "/share/report") documents++
+          return route.fulfill({ contentType: "text/html", body: '<!doctype html><style>.h-64 { height: 256px; } .h-80 { height: 320px; }</style><main id="root"></main><script src="/fixture.js"></script>' })
         }
         if (url.pathname === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
         if (url.pathname === "/api/organizations/me") return route.fulfill({ json: null })
@@ -90,6 +99,7 @@ test("New report starts a separate draft for either dataset count in the same bu
         if (url.pathname === api) return route.fulfill({ json: [{ report_id: "old", name: old.name, created_at: "2026-12-04" }] })
         if (url.pathname === `${api}/old`) return route.fulfill({ json: report(old, { report_id: "old" }) })
         if (url.pathname === `${api}/old/share`) return route.fulfill({ json: { share_enabled: true } })
+        if (url.pathname.startsWith("/api/public/reports/")) return route.fulfill({ json: { report: report(submitted, {}), branding: { name: "Practice" } } })
         if (url.pathname === `${api}/catalog`) return route.fulfill({ json: {
           datasets: datasets.filter(item => !url.searchParams.has("dataset_id") || item.dataset_id === Number(url.searchParams.get("dataset_id"))), next_offset: null,
         } })
@@ -110,6 +120,7 @@ test("New report starts a separate draft for either dataset count in the same bu
       const history = page.getByLabel("Saved reports", { exact: true })
       const preview = page.getByRole("button", { name: "Preview analysis", exact: true })
       await page.getByRole("heading", { name: old.name, exact: true }).waitFor()
+      await page.getByRole("figure", { name: "Indexed metric comparison" }).locator("path.recharts-line-curve").first().waitFor()
       await newReport.click()
       await name.waitFor()
       const firstName = await name.inputValue()
@@ -189,6 +200,9 @@ test("New report starts a separate draft for either dataset count in the same bu
       assert.equal(submitted.include_relationships, scope === "multi")
       assert.equal(submitted.lag.enabled, scope === "multi")
       assert.deepEqual(submitted.forecast_outcome, { dataset_id: 1, metric_key: "value" })
+      const trend = page.getByRole("figure", { name: scope === "multi" ? "Actual metric comparison" : "Indexed metric comparison" })
+      await trend.locator("path.recharts-line-curve").first().waitFor()
+      if (scope === "multi") assert.ok(await trend.getByRole("button", { name: "Indexed", exact: true }).isDisabled())
       const forecast = page.getByRole("region", { name: "Orders forecast", exact: true })
       await forecast.getByRole("heading", { name: "Orders forecast" }).waitFor()
       const chart = forecast.getByRole("figure", { name: "Orders forecast chart" })
@@ -223,6 +237,12 @@ test("New report starts a separate draft for either dataset count in the same bu
       assert.equal(await name.inputValue(), secondName)
       await history.selectOption("old")
       await page.getByRole("heading", { name: old.name, exact: true }).waitFor()
+      if (scope === "multi") {
+        await page.goto(`${base}/share/report?token=${"test".repeat(8)}`)
+        const sharedTrend = page.getByRole("figure", { name: "Actual metric comparison" })
+        await sharedTrend.locator("path.recharts-line-curve").first().waitFor()
+        assert.ok(await sharedTrend.getByRole("button", { name: "Actual", exact: true }).isVisible())
+      }
       assert.deepEqual(mutations, Array.from({ length: scope === "multi" ? 2 : 1 }, () => ({ method: "POST", path: `${api}/jobs` })))
       assert.deepEqual(errors, [])
       await page.close()

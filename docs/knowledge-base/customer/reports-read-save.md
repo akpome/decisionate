@@ -75,9 +75,12 @@ Reopening a snapshot does not run a detector that was disabled when it was creat
 
 ## Indexed and actual metric comparison
 
-The combined chart identifies each selected dataset/metric with a colored line.
-It opens in Indexed. Switch to Actual beside the chart title for original
-values on one numeric scale, with each metric's units in the legend and tooltip.
+The combined chart identifies each plotted dataset/metric with a colored line.
+It opens in Indexed when there is a shared positive baseline. If there is no
+shared positive baseline, the report opens in Actual automatically and explains
+why Indexed cannot be selected. When both scales are available, switch beside
+the chart title. Actual shows original values on one numeric scale, with each
+metric's units in the legend and tooltip.
 Different units are not directly comparable, and a large-valued metric can
 visually flatten smaller-valued metrics. Switching the scale changes only the
 chart, not the calculations, KPI cards, saved evidence or selected metrics.
@@ -92,7 +95,9 @@ advertising return. Missing periods remain gaps. Zero, negative or unavailable
 baselines can prevent indexing; warnings should not be removed by inventing
 positive values or assigning unrelated baseline dates.
 Actual can still plot available zero and negative values, or metrics without a
-shared positive baseline. Missing observations remain gaps in either view.
+shared positive baseline. Missing observations remain gaps in either view;
+isolated measurements are shown as points. If there are no usable measurements,
+check the selected dates, date columns and filters.
 
 ## Save and update
 

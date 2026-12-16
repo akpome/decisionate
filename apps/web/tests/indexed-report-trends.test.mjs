@@ -111,6 +111,7 @@ const { MetricTrends, IndexedTrendTooltip } = load("../features/reports/report-m
   recharts: {
     LineChart: props => { recorded.charts.push(props); return React.createElement("svg", null, props.children) },
     Line: props => { recorded.lines.push(props); return React.createElement("path", { "data-indexed-line": props.name, stroke: props.stroke }) },
+    Dot: props => React.createElement("circle", props),
     ReferenceLine: props => { recorded.references.push(props); return null },
     CartesianGrid: () => null, Tooltip: () => null, XAxis: () => null, YAxis: props => { recorded.axes.push(props); return null },
   },
@@ -231,14 +232,25 @@ test("actual-only large values survive index overflow and no-data reports remain
   assert.match(empty, /Chart scale/)
 })
 
-test("unavailable indexed comparisons retain all original summaries and an explicit limitation", () => {
-  const html = render([metric(1, [0, 0]), metric(2, [0, 0])])
-  assert.equal(recorded.charts.length, 0)
+test("missing a shared positive baseline opens a Recharts plot in Actual instead of hiding the chart", () => {
+  const html = render([metric(1, [0, 0]), metric(2, [-2, -4])])
+  assert.equal(recorded.charts.length, 1)
   assert.equal((html.match(/<article/g) || []).length, 2)
-  assert.match(html, /An indexed comparison is unavailable/)
-  assert.match(html, /Metrics not indexed/)
-  assert.match(html, /Not indexed: no positive baseline value/)
-  assert.match(html, /Original metric values remain above/)
+  assert.match(html, /Actual metric comparison/)
+  assert.match(html, /Showing actual values because the metrics have no shared positive baseline period/)
+  assert.equal(recorded.controls[0].value, "actual")
+  assert.equal(recorded.controls[0].indexedAvailable, false)
+  assert.equal(recorded.lines[1].dataKey(recorded.charts[0].data[1]), -4)
+})
+
+test("long reports mark isolated observations without drawing across missing dates", () => {
+  const values = Array.from({ length: 30 }, () => 20)
+  values[11] = values[13] = null
+  render([metric(1, values)])
+  const dot = recorded.lines[0].dot
+  assert.equal(dot({ index: 12, cx: 20, cy: 40 }).props.r, 2)
+  assert.equal(dot({ index: 5, cx: 20, cy: 40 }), null)
+  assert.equal(recorded.lines[0].connectNulls, false)
 })
 
 test("a one-period report has visible points, and metric warnings and numerical overflow remain explicit", () => {

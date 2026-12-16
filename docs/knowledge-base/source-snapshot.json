@@ -1,10 +1,11 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-12",
-  "base_git_revision": "69db20ad6734877947e99d9d2141b00435e6669a",
+  "base_git_revision": "5d99514dd3efad7635d8bb28ca3555583a234e11",
   "referenced_sources_modified_in_worktree": [
     "apps/web/app/dashboard/help/page.tsx",
-    "apps/web/features/support/practice-library.generated.json"
+    "apps/web/features/reports/chart-scale-control.tsx",
+    "apps/web/features/reports/report-metric-trends.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -146,7 +147,7 @@
     "apps/web/app/dashboard/decisions/page.tsx": "f1086ea16c13974acc384d14090de10054f1bc6ba92243e9dd885c5be99e3758",
     "apps/web/app/dashboard/entity-matching/page.tsx": "4c624200bcbf90ba2e0299614a798ec84e116bd36ed4b620aca147cceb76f914",
     "apps/web/app/dashboard/forecasts/page.tsx": "0c3e5fd71d17cb7617a7a6239ebc3068cc05068e0f66a74c6660382e81d4cc0e",
-    "apps/web/app/dashboard/help/page.tsx": "3ad8ea74413bd19080528c08cb58c19cb80a54b271df81b31575096d3d220bbd",
+    "apps/web/app/dashboard/help/page.tsx": "4fd03f9f605ea7b6842b4d93507cd149cd4fa6d0566ba9b76f82cd5c306510cc",
     "apps/web/app/dashboard/page.tsx": "1c3404c5b2ee74e0b03b036c65772ae225792399d64ec557af7023182e77779c",
     "apps/web/app/dashboard/relationships/page.tsx": "0e3998034ecc3a782fdd71fd19e0fbc27da806bc8f71847b02e82d5e32565c8e",
     "apps/web/app/dashboard/reports/combined/page.tsx": "3ef973956705f169c5d3b7d137bead3794cbe92859bfb798fbcee7cf3d2ae8b1",
@@ -227,7 +228,7 @@
     "apps/web/features/relationships/direction-options.ts": "6786125a035dc7bdb951c61c9c767fb76d71feb687f0078f2ea1169fd0fc1ef3",
     "apps/web/features/reports/analysis-jobs.ts": "2e5feeb8a65773aa5ff39314c946368fb261fa319b263ff8615b3e2a716ede72",
     "apps/web/features/reports/analysis-tools.tsx": "4d1683866f3e66aa5751b1cbb0a4d28e41f95d11fd6115d0447425337740272c",
-    "apps/web/features/reports/chart-scale-control.tsx": "5af7222680a440832f2548d4619a751d8ab5f22ccc38a4f2c0b59361ad1a2053",
+    "apps/web/features/reports/chart-scale-control.tsx": "f6fc52fd06e8a1824576d3ef8783104c4b2516cf16ef342aef305ee42ababb1b",
     "apps/web/features/reports/decision-review.ts": "ea8307835a0560555c0c34c70d6ff18db66c3f124811d532e2342d1356a32b1a",
     "apps/web/features/reports/historical-relationship-evidence.tsx": "11e35472b80a799bd7ed54fc762d225ab515d815c6cd39f61e1612688645fc1e",
     "apps/web/features/reports/impact-builder-state.ts": "de05ec69848d28b92e02773fe7efd37c368744d7d08488d2c56489385db071b2",
@@ -248,7 +249,7 @@
     "apps/web/features/reports/report-dataset-adder.tsx": "f6ebf94a1601997cb8ae542461605508edd13a5aac2665c508138745f8c9252b",
     "apps/web/features/reports/report-evidence-sections.tsx": "1859764de16d9a6ccbdca4d11bf0ec589ae84bce86e5964dcd5e0be029a07171",
     "apps/web/features/reports/report-metric-picker.tsx": "dfdd8b97876a42870ddc2c8fc13b38aa9c5312c673136661d865a9571007992c",
-    "apps/web/features/reports/report-metric-trends.tsx": "a8054f0f86527652913cfeba6a39523271261135da26233658bd47c4c8e2c6c7",
+    "apps/web/features/reports/report-metric-trends.tsx": "4aeef1b9297b3c2e3b2a257c0fca8a574a52c46afd5ae93a646ec47965d9093c",
     "apps/web/features/reports/report-navigation.ts": "90ad645a701c581db449d49193d8e0a7188680bca557dfc0a36b78a142de245a",
     "apps/web/features/reports/report-outcome-forecast.tsx": "dbc3d67a49623aca1106a03b7eaec44e39e049143a885ef1ec699629eccbb793",
     "apps/web/features/reports/report-page.tsx": "0cd7f1f6da2d9d495af2085b8201623704f7271cc77b9ff3d37453918607911a",
@@ -311,7 +312,7 @@
     "customer/dimension-filters.md": "eb13f59b365e29c70ac8cc074c16d9553699415207c197c7d3cb8b0ebea0b5e0",
     "customer/dashboards.md": "727b173d3458470b3203ccdd5acee44546fb353bc0cc8ad838b453469ffe7f3c",
     "customer/reports-build.md": "8aaf0503e99c3bc6ae24a6143ba476254a2a831955537602f22d090c5edaf353",
-    "customer/reports-read-save.md": "a9d4c3be46bf74e3fe58d0289e8ec4ee61970b7a0759d954789b27a7b92d6fbc",
+    "customer/reports-read-save.md": "b018f4a0a403ec078b4a8e60632c84b6c94a3384ad7289695413f6bd02c05ede",
     "customer/relationship-evidence.md": "19eb888f89e67c6eb9160ec57cffc4ae8787cac95e8f3236c069ff8ee5a3f49d",
     "customer/lag-observations.md": "6e222ba1812cb553edfae2300f99c55ff306fce920e828c95954ea4b05cbf3cb",
     "customer/relationship-monitors.md": "e2ffff5586008da722e9b2fbe119e4371cb102dc61f015e8c16a485a8fc22b82",
@@ -322,7 +323,7 @@
     "customer/decisions-outcomes.md": "258e4bf98f548ff83cf8c0fe48d8d57916e4a96b069b2a5f1e363739b46ef837",
     "customer/ai-interpretation.md": "ec4d7ff6983dd87256b5ef72c26f7105da195f0ba27a92c75d14805dea886682",
     "customer/billing-credits.md": "c7a850c1039453350d091687c0c604cf6514959585c6153591215bb1f04cad6b",
-    "customer/sharing-exports.md": "23ae166a9520b0d2383dae6e5545708d42ab0a65eeab93ede6260e2c9365b190",
+    "customer/sharing-exports.md": "e794b53b059c112d80708d4e9133e347f7fb64f53d48edf86fc09bb4004a4a1c",
     "customer/troubleshooting-support.md": "9b4127c08bb8883e38d0ddc1b6f18e02a62cef46d87642f2128c3ae5499d5ee6",
     "customer/privacy-preferences.md": "59a03c678c139dde31d82e9351112916d67fe97f56b41d53fc0bc6aeefec1f41",
     "customer/joins-entities.md": "0427154a5f882bece52091fabd790884467fffd178374b2a28b1f2399103f19b",

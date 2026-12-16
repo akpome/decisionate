@@ -862,7 +862,7 @@ const frenchLandingTranslations: Record<string, string> = {
   "Chart legend": "Légende du graphique",
   "Metrics not indexed": "Indicateurs non indexés",
   "Not indexed: no positive baseline value in this reporting window.": "Non indexé : aucune valeur de référence positive dans cette période de rapport.",
-  "An indexed comparison is unavailable because the metrics have no shared positive baseline period. Original metric values remain above.": "La comparaison indexée est indisponible, car les indicateurs n'ont aucune période de référence positive commune. Les valeurs d'origine restent affichées ci-dessus.",
+  "Showing actual values because the metrics have no shared positive baseline period.": "Les valeurs réelles sont affichées, car les indicateurs n'ont aucune période de référence positive commune.",
   "Some values are outside the supported index range.": "Certaines valeurs dépassent la plage d'indices prise en charge.",
   "Percentage change unavailable": "Variation en pourcentage indisponible",
   "versus previous period": "par rapport à la période précédente",

@@ -65,8 +65,9 @@ In Business Analysis, preview a multi-dataset report or a single-dataset report,
 then choose Share link. Enter the recipients and choose Send email. If the preview
 has not been saved, the dialog explains that a saved copy will be shared.
 Recipients see the saved metric totals, chart, included relationship findings,
-anomaly checks and interpretation. The chart can switch between indexed and
-actual values. Opening the email does not recalculate the analysis. Private
+anomaly checks and interpretation. The chart can switch between Indexed and
+Actual when there is a shared positive baseline; otherwise it shows Actual.
+Opening the email does not recalculate the analysis. Private
 decision records, drafts, workspace settings and editing controls are not shared.
 This control is separate from scheduled weekly emails and business-impact assessments.
 

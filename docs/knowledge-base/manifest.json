@@ -1539,7 +1539,9 @@
         ],
         "Indexed and actual metric comparison": [
           "What does index 100 mean?",
-          "How do I switch a report chart between indexed and actual values?"
+          "How do I switch a report chart between indexed and actual values?",
+          "Why does Compare metrics show Actual instead of Indexed?",
+          "Why is Indexed unavailable in Compare metrics?"
         ],
         "Delete versus remove weekly settings": [
           "How do I delete a saved Business Analysis report?",

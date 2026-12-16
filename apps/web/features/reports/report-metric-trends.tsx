@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts"
+import { CartesianGrid, Dot, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis, type DotItemDotProps } from "recharts"
 import { useDecisionateText } from "@/app/use-decisionate-language"
 import { formatReportValue, type BusinessReport } from "./types"
 import { indexedMetricTrends, type IndexedTrendRow, type IndexedTrendSeries } from "./indexed-trends"
@@ -29,6 +29,18 @@ function SeriesSwatch({ series }: { series: IndexedTrendSeries }) {
   return <span aria-hidden="true" className="mt-2 inline-block w-6 shrink-0 border-t-[3px]" style={{ borderColor: series.color, borderTopStyle: series.dash === "2 3" ? "dotted" : series.dash ? "dashed" : "solid" }} />
 }
 
+function trendDots(rows: IndexedTrendRow[], series: IndexedTrendSeries, scale: ChartScale) {
+  const key = scale === "indexed" ? "indexed" : "raw"
+  if ((key === "indexed" ? series.points : series.rawPoints) <= 24) return { r: 2 }
+  const isolated = new Set<number>()
+  for (let index = 0; index < rows.length; index++) {
+    if (rows[index][key][series.key] != null && rows[index - 1]?.[key][series.key] == null && rows[index + 1]?.[key][series.key] == null) isolated.add(index)
+  }
+  // An isolated value has no line segment when gaps are not connected.
+  return isolated.size ? ({ index, cx, cy }: DotItemDotProps) => isolated.has(index)
+    ? <Dot cx={cx} cy={cy} r={2} fill={series.color} /> : null : false
+}
+
 export function IndexedTrendTooltip({ active, row, series, scale = "indexed" }: { active: boolean; row?: IndexedTrendRow; series: IndexedTrendSeries[]; scale?: ChartScale }) {
   const { t } = useDecisionateText()
   if (!active || !row) return null
@@ -46,9 +58,11 @@ export function IndexedTrendTooltip({ active, row, series, scale = "indexed" }: 
 
 export function MetricTrends({ report }: { report: BusinessReport }) {
   const { t } = useDecisionateText()
-  const [scale, setScale] = useState<ChartScale>("indexed")
+  const [preferredScale, setScale] = useState<ChartScale>("indexed")
   const data = useMemo(() => indexedMetricTrends(report.metrics), [report.metrics])
   const rows = useMemo(() => new Map(data.rows.map(row => [row.period, row])), [data.rows])
+  const indexedAvailable = data.plotted.length > 0
+  const scale = indexedAvailable ? preferredScale : "actual"
   const plotted = scale === "indexed" ? data.plotted : data.actual
   const title = t(scale === "indexed" ? "Indexed metric comparison" : "Actual metric comparison")
   return <section className="min-w-0 space-y-5" aria-label={t("Metric comparisons")}>
@@ -67,8 +81,9 @@ export function MetricTrends({ report }: { report: BusinessReport }) {
     </div>
     <figure className="min-w-0 space-y-4 border-t border-gray-200 pt-5" aria-label={title}>
       <figcaption className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-base font-semibold">{title}</h3><ChartScaleControl value={scale} onChange={setScale} /></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-base font-semibold">{title}</h3><ChartScaleControl value={scale} onChange={setScale} indexedAvailable={indexedAvailable} /></div>
         {scale === "indexed" ? data.baselinePeriod && <p className="text-sm text-gray-600">{t("Indexed scale: {date} = 100 for every plotted metric. Values are indexed, not original units.").replace("{date}", data.baselinePeriod)}</p> : <p className="text-sm text-gray-600">{t("Actual scale: original values, not indexed. Each line's units are shown in the legend; different units are not directly comparable.")}</p>}
+        {!indexedAvailable && data.actual.length > 0 && <p className="text-xs text-gray-600">{t("Showing actual values because the metrics have no shared positive baseline period.")}</p>}
       </figcaption>
       {plotted.length > 0 ? <>
         <div className="h-80 min-w-0 sm:h-96" role="group" aria-label={`${title}: ${plotted.map(item => item.label).join("; ")}.${scale === "indexed" ? ` ${data.baselinePeriod} = 100.` : ""}`}>
@@ -78,13 +93,13 @@ export function MetricTrends({ report }: { report: BusinessReport }) {
             <YAxis width={60} domain={["auto", "auto"]} stroke="var(--color-gray-400)" tickFormatter={value => (Math.abs(Number(value)) >= 1e12 ? scientificFormat : axisFormat).format(Number(value))} tick={{ fontSize: 11, fill: "var(--color-gray-600)" }} label={{ value: t(scale === "indexed" ? "Index" : "Actual value"), angle: -90, position: "insideLeft", style: { fontSize: 11, fill: "var(--color-gray-600)" } }} />
             {scale === "indexed" && <ReferenceLine y={100} stroke="var(--color-gray-500)" strokeDasharray="4 4" ifOverflow="extendDomain" label={{ value: "100", position: "insideTopRight", style: { fontSize: 11, fill: "var(--color-gray-600)" } }} />}
             <Tooltip filterNull={false} isAnimationActive={false} wrapperStyle={{ pointerEvents: "auto", zIndex: 20 }} content={({ active, label }) => <IndexedTrendTooltip active={active} row={rows.get(String(label))} series={plotted} scale={scale} />} />
-            {plotted.map(item => <Line key={item.key} type="linear" dataKey={(row: IndexedTrendRow) => row[scale === "indexed" ? "indexed" : "raw"][item.key]} name={item.label} stroke={item.color} strokeDasharray={item.dash} strokeWidth={2} dot={(scale === "indexed" ? item.points : item.rawPoints) <= 24 ? { r: 2 } : false} connectNulls={false} isAnimationActive={false} />)}
+            {plotted.map(item => <Line key={item.key} type="linear" dataKey={(row: IndexedTrendRow) => row[scale === "indexed" ? "indexed" : "raw"][item.key]} name={item.label} stroke={item.color} strokeDasharray={item.dash} strokeWidth={2} dot={trendDots(data.rows, item, scale)} connectNulls={false} isAnimationActive={false} />)}
           </LineChart>
         </div>
         <ul aria-label={t("Chart legend")} className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {plotted.map(item => <li key={item.key} className="flex min-w-0 items-start gap-2 text-xs"><SeriesSwatch series={item} /><div className="min-w-0"><p className="break-words font-medium">{item.label}</p><p className="mt-1 break-words text-gray-500">{scale === "indexed" ? t("100 = {value} on {date}").replace("{value}", originalTrendValue(item.baseline, item.metric.currency)).replace("{date}", data.baselinePeriod ?? "") : `${item.metric.currency || item.metric.unit} / ${item.metric.aggregation}`}</p>{scale === "indexed" && item.overflow > 0 && <p className="mt-1 text-amber-800">{t("Some values are outside the supported index range.")}</p>}</div></li>)}
         </ul>
-      </> : <p role="status" className="border-l-2 border-amber-500 py-2 pl-3 text-sm text-amber-900">{t(scale === "indexed" ? "An indexed comparison is unavailable because the metrics have no shared positive baseline period. Original metric values remain above." : "No actual values are available in this reporting window.")}</p>}
+      </> : <p role="status" className="border-l-2 border-amber-500 py-2 pl-3 text-sm text-amber-900">{t("No actual values are available in this reporting window.")}</p>}
       {scale === "indexed" && data.excluded.length > 0 && <ul aria-label={t("Metrics not indexed")} className="space-y-2 text-xs text-amber-900">{data.excluded.map(item => <li key={item.key} className="break-words"><span className="font-medium">{item.label}</span>: {t("Not indexed: no positive baseline value in this reporting window.")}</li>)}</ul>}
     </figure>
   </section>
