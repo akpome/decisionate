@@ -1,10 +1,9 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-16",
-  "base_git_revision": "a6221d5a1743ce3556989d889855721b038083b4",
+  "base_git_revision": "4ec4733cf29559f1730781af4381354a7c71dac5",
   "referenced_sources_modified_in_worktree": [
-    "apps/web/features/dashboard/components/forecast-chart.tsx",
-    "apps/web/features/dashboard/lib/forecast-chart-data.ts"
+    "apps/web/features/dashboard/components/forecast-chart.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -184,7 +183,7 @@
     "apps/web/features/dashboard/components/dashboard-chart.tsx": "97943215ecaca923fda415b325841ca4d92f47b448ea26a9cab3ba98e941c233",
     "apps/web/features/dashboard/components/dashboard-date-inputs.tsx": "4753647b3f53e3b0d0177b23e117830254a606f09afb1fa9f2ef7623b8dff350",
     "apps/web/features/dashboard/components/dataset-selector.tsx": "a97f7c821526304760e3cff731ab56c05c586cc40f2551f3294765b565e7e90b",
-    "apps/web/features/dashboard/components/forecast-chart.tsx": "6841e68e26743f5237d0374a156a0d86469c2d62378c7c26eb0734b0fcc07508",
+    "apps/web/features/dashboard/components/forecast-chart.tsx": "03337538d85b7443283f6f451bec3366f665ec51c8bd6bff2afdf7bb99479ae7",
     "apps/web/features/dashboard/components/forecast-next-step.tsx": "94d0d237aa25e9f5c51e2fbd59d1f201041421b58c7d45e6921d581266c323f4",
     "apps/web/features/dashboard/components/target-gauge.tsx": "ea0c92bf0fb43369b62aaf1362b683803f626682707eb5253a6d92459d1157de",
     "apps/web/features/dashboard/date-window.ts": "1ce1ffd58285c1c2c749cba3c0f7a77b68e6ecc904c9fbd909bc660569501d61",
@@ -328,7 +327,7 @@
     "customer/lag-observations.md": "8001929978f4040b3f95c347805469a4ef21d968dd4bb7a9de374e21a077fb5a",
     "customer/relationship-monitors.md": "e2ffff5586008da722e9b2fbe119e4371cb102dc61f015e8c16a485a8fc22b82",
     "customer/anomalies-seasonality.md": "c1cde9db6c04d4e0b8c2ab46a2606b039a12f8e8c55743ccb351acccf07ab799",
-    "customer/forecasts.md": "2740f741fae66796a89839d07de1b5aedd33cdb12a7bce0ae4a75d723eb8c1a5",
+    "customer/forecasts.md": "e89dfa8569fbb0c79583d6caf8d8d915afc5bb4b6ffccd036d79e31d87e42166",
     "customer/weekly-reports.md": "b089b01a10b05e2022361cd1cef94b0b5cc92e7b50362cfe8a4d5b1c959d2add",
     "customer/email-branding.md": "b9d50b88154eb6cf223a312197b0b30dd47482cde51de0daa559e1c19d73aead",
     "customer/decisions-outcomes.md": "d8872c0ce1d3039c163055813192e96c4ce688a633ab23a485a7e6ba44d2e971",

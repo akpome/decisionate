@@ -6,8 +6,10 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  ReferenceLine,
+  Curve,
   Tooltip,
+  useXAxisScale,
+  useYAxisScale,
 } from "recharts"
 
 import { useDecisionateText } from "@/app/use-decisionate-language"
@@ -135,6 +137,37 @@ function ForecastTooltip({
   )
 }
 
+function WeeklyForecastCurve({ rows, valueKey, color, dash }: {
+  rows: NonNullable<ReturnType<typeof forecastWeekFrame>>["rows"]
+  valueKey: "historicalValue" | "forecastValue"
+  color: string
+  dash?: string
+}) {
+  const x = useXAxisScale()
+  const y = useYAxisScale()
+  if (!x || !y) return null
+
+  // Extend each observed run to its week boundaries without adding tooltip
+  // points. Break the curve at gaps and do not borrow values across series.
+  const points = rows.flatMap((row, index) => {
+    const value = row[valueKey]
+    if (value === null) return []
+    const previous = rows[index - 1]
+    const next = rows[index + 1]
+    const begins = previous?.end !== row.start || previous[valueKey] === null
+    const ends = next?.start !== row.end || next[valueKey] === null
+    const height = y(value) ?? null
+    return [
+      ...(begins ? [{ x: null, y: null }, { x: x(row.start) ?? null, y: height }] : []),
+      { x: x(row.center) ?? null, y: height },
+      ...(ends ? [{ x: x(row.end) ?? null, y: height }] : []),
+    ]
+  })
+
+  return <Curve className={`forecast-week-${valueKey}`} type="monotoneX" points={points}
+    stroke={color} strokeWidth={3} strokeDasharray={dash} fill="none" pointerEvents="none" />
+}
+
 export function ForecastChart({
   data,
   weekly = false,
@@ -162,7 +195,7 @@ export function ForecastChart({
   const frame = weekly ? forecastWeekFrame(data) : null
   const weekFormatter = new Intl.DateTimeFormat(language, { month: "short", day: "numeric", timeZone: "UTC" })
   const series = [
-    { key: "historicalValue", name: t("Historical"), color: "var(--decisionate-brand-primary)" },
+    { key: "historicalValue", name: t("Historical"), color: "var(--decisionate-brand-primary)", dash: undefined },
     { key: "forecastValue", name: t("Forecast"), color: "var(--decisionate-brand-accent)", dash: "6 4" },
   ] as const
 
@@ -247,28 +280,13 @@ export function ForecastChart({
             }}
           />
 
+          {frame && series.map(item => <WeeklyForecastCurve key={item.key} rows={frame.rows} valueKey={item.key} color={item.color} dash={item.dash} />)}
           {series.map(item => (
             <Line key={item.key} type="monotone" dataKey={item.key} name={item.name}
-              stroke={item.color} strokeWidth={frame ? 0 : 3} strokeDasharray={"dash" in item ? item.dash : undefined}
+              stroke={item.color} strokeWidth={frame ? 0 : 3} strokeDasharray={item.dash}
+              isAnimationActive={frame ? false : "auto"}
               dot={{ r: 3, strokeWidth: 0, fill: item.color }} activeDot={{ r: 5 }} connectNulls={false} />
           ))}
-          {frame?.rows.flatMap((row, index) => series.flatMap(item => {
-            const value = row[item.key]
-            if (value === null) return []
-            const previous = frame.rows[index - 1]
-            const before = previous?.end === row.start ? previous[item.key] : null
-            const strokeDasharray = "dash" in item ? item.dash : undefined
-            return [
-              <ReferenceLine key={`${item.key}-${row.period}`} className={`forecast-week-${item.key}`}
-                segment={[{ x: row.start, y: value }, { x: row.end, y: value }]}
-                stroke={item.color} strokeWidth={3} strokeDasharray={strokeDasharray} />,
-              ...(before !== null && before !== value ? [
-                <ReferenceLine key={`${item.key}-step-${row.period}`}
-                  segment={[{ x: row.start, y: before }, { x: row.start, y: value }]}
-                  stroke={item.color} strokeWidth={3} strokeDasharray={strokeDasharray} />,
-              ] : []),
-            ]
-          }))}
         </LineChart>
       </div>
     </div>
