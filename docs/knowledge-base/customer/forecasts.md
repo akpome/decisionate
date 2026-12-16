@@ -37,8 +37,8 @@ and enter your **Weekly goal**. For example, if 100 orders are forecast and you
 want 120, the gap is 20 orders. It is not a prediction that extra spending will
 deliver those orders.
 
-Below the chart, in **Plan your next move**, choose **Test a spending split**
-for a Monday within the next four weeks. The Budget Allocation form opens on
+Below the chart, in **Plan your next move**, choose **Test a different split**
+for a Monday within the next four weeks. The Spending Scenarios form opens on
 Forecasts with the outcome dataset, metric, date column, segment, week and goal
 already selected. Check **Records contain** against the source file, enter a
 total budget and at least two spending options you expect to directly affect

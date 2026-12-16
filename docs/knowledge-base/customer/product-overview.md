@@ -25,7 +25,7 @@ workspace owners or approved agency owners.
 - [Business Analysis](/business-analysis): Choose Compare metrics, Business
   impact or one of the other analysis tabs. Set up the analysis, then preview
   it before saving or creating a decision.
-- [Budget Allocation](/budget-planner): Choose the result to improve and separate
+- [Spending Scenarios](/budget-planner): Choose the result to improve and separate
   spending options. Enter a budget and preview a possible future mix. It does
   not change real spending.
 - [Weekly Reports](/weekly-reports): Pick what to track in Report setup,
@@ -127,11 +127,12 @@ from the Analysis tool dropdown.
 Use these separate pages when you want to plan ahead or check the same numbers
 regularly:
 
-- [Budget Allocation](/budget-planner): "How should I split a future budget?"
+- [Spending Scenarios](/budget-planner): "Could a different spending split improve orders?"
   Choose a result such as orders and at least two spending options. With at
   least 104 complete matching weeks and enough evidence, it suggests a mix to
   test at the same total budget and estimates the possible difference. It does
-  not rate past ad returns or change budgets for you.
+  not rate past ad returns or change budgets for you. To test adding spending
+  instead, open Forecasts and choose Test extra spending.
 - [Forecasts](/forecasts): "What might monthly orders look like next?" Choose
   a metric with usable dated history and the right grouping. The projection
   continues patterns in that history. Check the warnings, particularly if the

@@ -325,7 +325,7 @@ revenue, or keep platform-reported returns separate without declaring a winner.
 Compare metrics in Business Analysis can show which spending series moves with
 revenue, including observed timing when supported. A higher correlation is not
 more revenue per dollar and does not prove one platform caused more sales.
-Budget Allocation is for future spending scenarios; it is not a substitute for
+Spending Scenarios is for testing future spending choices; it is not a substitute for
 measuring the return on past spending. Ask Decisionate can explain these choices,
 but cannot determine your winning channel from chat or inspect your account.
 

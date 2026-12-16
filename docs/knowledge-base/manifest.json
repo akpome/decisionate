@@ -528,7 +528,7 @@
     },
     {
       "id": "budget-planner",
-      "title": "Budget Allocation: where to spend for better results",
+      "title": "Spending Scenarios: what to test before changing spending",
       "path": "customer/budget-planner.md",
       "audience": "customer",
       "topics": [
@@ -580,26 +580,37 @@
       },
       "direct_questions": {
         "Interpret the allocation and uncertainty": [
+          "How do I read the bars in Spending Scenarios?",
           "How do I read the bars in Budget Allocation?",
           "What are the gray and green bars in Budget Allocation?"
         ],
-        "Why does the Budget Allocation example move CAD 751.33?": [
+        "Why does the Spending Scenarios example move CAD 751.33?": [
+          "Why does the Spending Scenarios example move CAD 751.33?",
           "Why does the Budget Allocation example move CAD 751.33?",
           "Why does the Budget Planner example move CAD 751.33?",
           "Why is the 20% budget limit based on historical spend instead of the gray bars?"
         ],
-        "How do I try Budget Allocation with sample data?": [
+        "How do I try Spending Scenarios with sample data?": [
+          "How do I try Spending Scenarios with sample data?",
           "How do I try Budget Allocation with sample data?",
           "How do I use the Budget Planner practice dataset?"
         ],
-        "What happened to Budget Planner?": [
+        "Where did Budget Allocation go?": [
+          "Where did Budget Allocation go?",
+          "What happened to Budget Allocation?",
           "What happened to Budget Planner?",
           "Could the same budget deliver a better result?"
         ],
         "Can I plan spending by campaign, region or product instead of ad platform?": [
           "Can the planner optimize my inventory orders or product assortment?"
         ],
+        "Why will Spending Scenarios not recommend a mix for my new business?": [
+          "Why will Budget Allocation not recommend a mix for my new business?",
+          "Can six months of monthly history support a budget recommendation?",
+          "What if all channels increased spending together?"
+        ],
         "How to compare advertising spend and get a budget recommendation": [
+          "How do I use Spending Scenarios?",
           "How do I use Budget Allocation?",
           "How do I use Budget Planner?",
           "How to use Budget Planner?",
@@ -610,7 +621,6 @@
           "How can I get a recommendation for dividing my advertising budget between channels?",
           "how can decisionate make recommedation for me on how to get the most value for my advertising spend, with Google ads and meta ads",
           "how do i get recommendation on what i should spend money on meta ads or google ads with respect to my shopify store",
-          "How do I use the Budget Allocation?",
           "Which tool can I use to decide where to spend next month?"
         ]
       }
@@ -1787,6 +1797,7 @@
         ],
         "How do I test whether my spending split could close a forecast gap?": [
           "How do I test whether my spending split could close a forecast gap?",
+          "How do I use a forecast in Spending Scenarios?",
           "How do I use a forecast in Budget Allocation?",
           "What can I do if my sales forecast is below target?"
         ],

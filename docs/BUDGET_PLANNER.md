@@ -1,4 +1,4 @@
-# Budget Allocation
+# Spending Scenarios
 
 Route: `/budget-planner` (unchanged). API: `/api/v2/budget-plans`.
 This is a bounded observational budget-scenario tool, not a causal attribution

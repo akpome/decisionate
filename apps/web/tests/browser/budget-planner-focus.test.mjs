@@ -32,7 +32,7 @@ const fixtureModules = {
     }`,
 }
 
-test("Forecast interventions and decisions stay on the page; Budget Allocation preserves setup on focus and isolates workspaces", { timeout: 40_000 }, async () => {
+test("Forecast interventions and decisions stay on the page; Spending Scenarios preserves setup on focus and isolates workspaces", { timeout: 40_000 }, async () => {
   const bundle = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     stdin: { resolveDir: web, loader: "tsx", contents: `
@@ -126,9 +126,9 @@ test("Forecast interventions and decisions stay on the page; Budget Allocation p
     assert.equal(decision.metric_column, "revenue")
     assert.match(decision.recommendation_text, /store: North, South/)
     assert.ok(decision.review_date > decision.planned_start_date)
-    await page.getByRole("button", { name: "Test a spending split" }).click()
+    await page.getByRole("button", { name: "Test a different split" }).click()
     const budget = page.getByRole("region", { name: "Spending test" })
-    await budget.getByRole("heading", { name: "Budget Allocation", exact: true }).waitFor()
+    await budget.getByRole("heading", { name: "Spending Scenarios", exact: true }).waitFor()
     assert.equal(await page.getByLabel("Result goal for the whole plan (optional)").inputValue(), "120")
     assert.equal(await page.getByLabel("Planning weeks").inputValue(), "1")
     await page.waitForFunction(() => document.querySelector('select option:checked[value="revenue"]'))
@@ -189,7 +189,7 @@ test("Forecast interventions and decisions stay on the page; Budget Allocation p
     assert.match(spendingDecision.expected_outcome, /120/)
     await page.goto(`${base}/forecasts?readonly`)
     await page.getByRole("button", { name: "Test a cash scenario" }).waitFor()
-    assert.equal(await page.getByRole("button", { name: /create a decision|test a spending split/i }).count(), 0)
+    assert.equal(await page.getByRole("button", { name: /create a decision|test a different split/i }).count(), 0)
 
     await page.goto(`${base}/budget-planner`)
     await page.getByLabel("Plan name").fill("Holiday test")

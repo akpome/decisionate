@@ -27,15 +27,16 @@ class GuidanceTests(unittest.TestCase):
                      "1,200 visits and 442 orders", "not a customer conversion rate"):
             self.assertIn(text, " ".join(result.answer.split()))
 
-    def test_budget_allocation_rename_and_practice_walkthrough(self):
+    def test_spending_scenarios_rename_and_practice_walkthrough(self):
         def ask(question):
             return guidance.answer_guidance(GuidanceRequest(question=question))
 
-        current = ask("How do I use Budget Allocation?")
-        previous = ask("How do I use Budget Planner?")
+        current = ask("How do I use Spending Scenarios?")
         self.assertEqual(current.sources[0].route, "/budget-planner")
-        self.assertEqual(previous.sources[0].chunk_id, current.sources[0].chunk_id)
-        practice = ask("How do I try Budget Allocation with sample data?")
+        self.assertIn("Open Spending Scenarios", current.answer)
+        for previous in ("Budget Allocation", "Budget Planner"):
+            self.assertEqual(ask(f"How do I use {previous}?").sources[0].chunk_id, current.sources[0].chunk_id)
+        practice = ask("How do I try Spending Scenarios with sample data?")
         for instruction in ("service-budget-allocation-weekly.csv", "Add to workspace",
                             "Complete weekly totals (Monday dates)", "Preview budget", "CAD 751.33"):
             self.assertIn(instruction, practice.answer)
@@ -44,7 +45,7 @@ class GuidanceTests(unittest.TestCase):
         for question, route, details in (
             ("Why does the dashboard KPI gauge show more than 100 percent?", "/dashboard",
              ("latest plotted period", "125%", "needle ends at 100%")),
-            ("How do I read the bars in Budget Allocation?", "/budget-planner",
+            ("How do I read the bars in Spending Scenarios?", "/budget-planner",
              ("Recent mix at this budget", "Suggested test", "full plan budget")),
         ):
             with self.subTest(question=question):
@@ -98,7 +99,7 @@ class GuidanceTests(unittest.TestCase):
                     ("Customer retention", ("a customer ID and a purchase ID", "second purchase", "too early to judge")),
                     ("Sales conversion", ("100 enquiries, 70 quotes and 20 sales", "conversion rates", "aren't a sales funnel")),
                     ("Cash flow planning", ("expected receipts and payments", "weekly balances", "does not verify your bank balance")),
-                    ("Budget Allocation", ("104 complete matching weeks", "same total budget", "does not rate past ad returns")),
+                    ("Spending Scenarios", ("104 complete matching weeks", "same total budget", "does not rate past ad returns")),
                     ("Forecasts", ("usable dated history", "continues patterns", "Check the warnings")),
                     ("Weekly Reports", ("optional targets", "last week's totals", "not a forecast")),
                     ("Relationships", ("two dated metrics from different datasets", "coefficient and observed delay", "enough matching data")),
@@ -171,7 +172,7 @@ class GuidanceTests(unittest.TestCase):
             ("Customer retention", "/business-analysis/retention", "How do I use Customer retention?", "Time to buy again"),
             ("Sales conversion", "/business-analysis/conversion", "How do I use Sales conversion?", "Add step"),
             ("Cash flow planning", "/business-analysis/cash-flow", "How do I use Cash flow planning?", "Preview cash plan"),
-            ("Budget Allocation", "/budget-planner", "How to compare advertising spend and get a budget recommendation", "Preview budget"),
+            ("Spending Scenarios", "/budget-planner", "How to compare advertising spend and get a budget recommendation", "Preview budget"),
             ("Weekly Reports", "/weekly-reports", "Configure weekly analysis and sending separately", "Save changes"),
             ("weekly targets", "/weekly-reports", "Check weekly targets", "Weekly target (optional)"),
             ("Scheduled email", "/alerts", "Set up scheduled weekly email", "Save email settings"),

@@ -733,7 +733,6 @@ try {
   await page.getByRole("checkbox", { name: /^These spending options/ }).check()
   await page.getByRole("checkbox", { name: /^I have considered/ }).check()
   await role("button", "Preview budget").click({ timeout: 30_000 })
-  await page.locator(".recharts-bar-rectangle path").first().waitFor({ state: "attached", timeout: 30_000 })
   await shot("overtime-results", page.getByText("Usual spend", { exact: true }))
   })
   await capture("budget", async () => {

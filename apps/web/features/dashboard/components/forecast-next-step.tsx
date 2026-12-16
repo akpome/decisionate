@@ -66,7 +66,7 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
         {!budgetGoal && (canTest ? <div className="flex flex-wrap gap-3">{(["extra_spending", "fixed_split"] as const).map(mode => <button key={mode} type="button" className={command} disabled={!validGoal} onClick={() => {
           setBudgetGoal({ outcome: { dataset_id: data.dataset_id, metric_key: series.value_column, date_column: series.date_column,
             dimension_filter: data.dimension_filter ?? undefined, data_grain: "daily" }, outcome_goal: goal, start_date: point.date, weeks: 1, mode })
-        }}><Wallet size={16} />{mode === "extra_spending" ? "Test extra spending" : "Test a spending split"}</button>)}</div> : <p className="text-sm">Spending tests start on a Monday within the next four weeks. Choose an upcoming forecast week or update your dataset.</p>)}
+        }}><Wallet size={16} />{mode === "extra_spending" ? "Test extra spending" : "Test a different split"}</button>)}</div> : <p className="text-sm">Spending tests start on a Monday within the next four weeks. Choose an upcoming forecast week or update your dataset.</p>)}
       </>}
     </div>}
 
