@@ -788,6 +788,7 @@ const frenchLandingTranslations: Record<string, string> = {
   "First dataset value": "Valeur du premier jeu de données",
   "Second dataset value": "Valeur du deuxième jeu de données",
   "Clear selection": "Effacer la sélection",
+  "No values to map.": "Aucune valeur à associer.",
   "Shared value": "Valeur commune",
   "This original value is already mapped to a different shared value.": "Cette valeur d'origine est déjà associée à une autre valeur commune.",
   "Add mapping": "Ajouter une correspondance",

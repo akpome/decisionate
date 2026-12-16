@@ -17,7 +17,7 @@ from datetime import date
 from datetime import datetime
 from datetime import timedelta
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.error import HTTPError
 from urllib.error import URLError
 from urllib.parse import urlparse
@@ -292,7 +292,7 @@ from app.modules.datasets.services.connector_range_sync import (
     RANGE_SYNC_KEY, RANGE_SYNC_JOB_TYPE, MAX_UNCHUNKED_SYNC_DAYS,
     range_sync_pending, new_range_sync, next_range_sync_chunk, advance_range_sync,
 )
-from app.modules.datasets.services.dimension_filters import DimensionFilter, DimensionFilterError, apply_dimension_filter, dimension_columns, dimension_options
+from app.modules.datasets.services.dimension_filters import DimensionFilter, DimensionFilterError, apply_dimension_filter, dimension_columns, dimension_options, dimension_tokens
 from app.modules.datasets.services.dashboard_groups import (
     DashboardGroupRequest, dashboard_group_series_for_dataset, joined_dashboard_dimension_options,
 )
@@ -10741,13 +10741,29 @@ def dataset_dimensions(
     column: str | None = Query(None, min_length=1, max_length=200),
     search: str = Query("", max_length=200), offset: int = Query(0, ge=0),
     group_metric: str | None = Query(None, max_length=200),
+    paired_dataset_id: Annotated[int | None, Query(ge=1)] = None,
+    paired_column: Annotated[str | None, Query(min_length=1, max_length=200)] = None,
 ):
     user_id = get_user_id(request)
     workspace_id = get_workspace_id(request, user_id)
     with SessionLocal() as db:
-        dataset, frame = _load_owned_dataset_dataframe(db, dataset_id, user_id, workspace_id, apply_metric_selection=False)
-        frame = normalize_dataset_details_dataframe(frame)
         try:
+            if paired_dataset_id is not None or paired_column is not None:
+                require_workspace_data_manager(request)
+                if not column or not paired_dataset_id or not paired_column or dataset_id == paired_dataset_id or group_metric is not None:
+                    raise ValueError("Choose a dimension column from each of two different datasets.")
+                dataset, paired = (load_dataset(db, identity) for identity in (dataset_id, paired_dataset_id))
+                for source in (dataset, paired):
+                    verify_dataset_owner(source, user_id, workspace_id)
+                # Compare against the entire opposite column before applying search and paging.
+                paired_frame = normalize_dataset_details_dataframe(load_dataframe_from_dataset(paired, apply_metric_selection=False))
+                excluded = set(dimension_tokens(paired, paired_frame, paired_column).dropna().unique())
+                excluded.add(None)
+                del paired_frame
+                frame = normalize_dataset_details_dataframe(load_dataframe_from_dataset(dataset, apply_metric_selection=False))
+                return dimension_options(dataset, frame, column, search, offset, exclude_values=excluded)
+            dataset, frame = _load_owned_dataset_dataframe(db, dataset_id, user_id, workspace_id, apply_metric_selection=False)
+            frame = normalize_dataset_details_dataframe(frame)
             if group_metric is not None and dataset.source_type == "joined":
                 return joined_dashboard_dimension_options(db, dataset, frame, group_metric, column, search, offset)
             return dimension_options(dataset, frame, column, search, offset)

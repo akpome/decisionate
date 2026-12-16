@@ -458,7 +458,7 @@ const referenceChapters: ReferenceChapter[] = [
           "Open Datasets > Merge datasets. Select two different datasets under First dataset and Second dataset.",
           "For each source, choose Date column and the correct Numeric date order. The Combined date column name defaults to date.",
           "Under Column pairs, choose one equivalent field from each source. Enter Combined column name to rename the output, or leave it blank to keep the first column's name. Choose Add column pair for each additional field.",
-          "When both selected columns are dimensions, Value mapping shows their unique values in two lists. Choose one from each list. The Shared value defaults to both values separated by an underscore. Keep it or rename it, then choose Add mapping. For example, change Tumbler_Glass cup to Cup. Use Search values or Load more values for longer lists.",
+          "When both selected columns are dimensions, Value mapping shows only values not already in both columns. Exact matches such as Bottle and Books keep their labels. Choose one value from each list, keep or rename the suggested Shared value, then choose Add mapping. Use Search values or Load more values for longer lists.",
           "Choose Create merged dataset, then Open merged dataset. Dates use YYYY-MM-DD and sort oldest first, with blank dates last. Every row is kept, even when dates repeat. Use source_dataset to see where a row came from.",
         ],
       },

@@ -93,7 +93,7 @@ test("Datasets opens a saved join's settings and saves a separate dataset withou
   }
 })
 
-test("the merge draft keeps its unique values, default label and custom edits through focus revalidation", { timeout: 30_000 }, async () => {
+test("the merge draft shows only unmatched values and keeps custom edits through focus revalidation", { timeout: 30_000 }, async () => {
   const bundle = await bundleWorkspace('<DatasetJoinWorkspace mode="merge" />')
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   let accessGate, releaseAccess, role = "owner", metadataReads = 0
@@ -119,15 +119,21 @@ test("the merge draft keeps its unique values, default label and custom edits th
         metadataReads++
         return route.fulfill({ json: { datasets: datasets.map(item => ({ ...item, dataset_id: item.id })) } })
       }
-      if (url.pathname === "/api/datasets/1/dimensions" && url.searchParams.get("column") === "product") {
-        const nextPage = url.searchParams.get("offset") === "2"
-        return route.fulfill({ json: { columns: [{ column: "product" }], values: nextPage ? ["Books"] : ["Tumbler", "Bottle"],
-          next_offset: nextPage ? null : 2 } })
-      }
-      if (url.pathname === "/api/datasets/2/dimensions" && url.searchParams.get("column") === "item") {
+      if (/^\/api\/datasets\/[12]\/dimensions$/.test(url.pathname)) {
+        const left = url.pathname.includes("/1/")
+        const column = left ? "product" : "item"
+        if (url.searchParams.get("column") !== column || url.searchParams.get("paired_dataset_id") !== (left ? "2" : "1") ||
+            url.searchParams.get("paired_column") !== (left ? "item" : "product")) {
+          return route.fulfill({ status: 422, json: { detail: "Expected both paired dimension columns" } })
+        }
+        const products = ["Tumbler", "Bottle", "Thermos", "Books", "Notebook"]
+        const items = ["Glass cup", "Bottle", "Mug", "Books"]
+        const own = left ? products : items, opposite = left ? items : products
         const query = url.searchParams.get("search")?.toLowerCase() ?? ""
-        return route.fulfill({ json: { columns: [{ column: "item" }], values: ["Glass cup", "Bottle", "Books"].filter(value => value.toLowerCase().includes(query)),
-          next_offset: null } })
+        const matches = own.filter(value => !opposite.includes(value) && value.toLowerCase().includes(query))
+        const offset = Number(url.searchParams.get("offset") || 0)
+        return route.fulfill({ json: { columns: [{ column }], values: matches.slice(offset, offset + 2),
+          next_offset: offset + 2 < matches.length ? offset + 2 : null } })
       }
       if (url.pathname === "/api/datasets/merge") {
         requests.push([request.method(), request.postDataJSON()])
@@ -162,21 +168,26 @@ test("the merge draft keeps its unique values, default label and custom edits th
     const rightValues = second.getByRole("group", { name: "Second dataset value", exact: true })
     await leftValues.getByRole("radio", { name: "Tumbler" }).waitFor()
     await rightValues.getByRole("radio", { name: "Glass cup" }).waitFor()
-    assert.equal(await leftValues.getByRole("radio", { name: "Books" }).count(), 0)
+    for (const list of [leftValues, rightValues]) {
+      assert.equal(await list.getByRole("radio", { name: /Bottle|Books/ }).count(), 0)
+    }
     await leftValues.getByRole("button", { name: "Load more values" }).click()
-    await leftValues.getByRole("radio", { name: "Books" }).waitFor()
+    await leftValues.getByRole("radio", { name: "Notebook" }).waitFor()
     assert.equal(await leftValues.getByRole("radio").count(), 3)
-    await leftValues.getByRole("radio", { name: "Bottle" }).check()
+    await leftValues.getByRole("radio", { name: "Thermos" }).check()
     assert.equal(await leftValues.getByRole("radio").first().isChecked(), false)
-    await rightValues.getByRole("searchbox", { name: "Search unique values" }).fill("glass")
-    await rightValues.getByRole("radio", { name: "Bottle" }).waitFor({ state: "hidden" })
+    const search = rightValues.getByRole("searchbox", { name: "Search unique values" })
+    await search.fill("Bottle")
+    await rightValues.getByText("No matching values.").waitFor()
+    await search.fill("glass")
+    await rightValues.getByRole("radio", { name: "Mug" }).waitFor({ state: "hidden" })
     await leftValues.getByRole("radio", { name: "Tumbler" }).check()
     assert.ok(await second.getByRole("button", { name: "Add mapping" }).isDisabled())
     await rightValues.getByRole("radio", { name: "Glass cup" }).check()
     const shared = second.getByLabel("Shared value", { exact: true })
     assert.equal(await shared.inputValue(), "Tumbler_Glass cup")
-    await leftValues.getByRole("radio", { name: "Bottle" }).check()
-    assert.equal(await shared.inputValue(), "Bottle_Glass cup")
+    await leftValues.getByRole("radio", { name: "Thermos" }).check()
+    assert.equal(await shared.inputValue(), "Thermos_Glass cup")
     await leftValues.getByRole("radio", { name: "Tumbler" }).check()
     await shared.fill("Cup")
 

@@ -79,9 +79,16 @@ def _map_equivalent_values(
     left_values, right_values = _dimension_tokens(left), _dimension_tokens(right)
     left_names = {item.left_value: item.output_value for item in mappings}
     right_names = {item.right_value: item.output_value for item in mappings}
-    if not left_names.keys() <= set(left_values.unique()) or not right_names.keys() <= set(right_values.unique()):
+    left_unique, right_unique = set(left_values.unique()), set(right_values.unique())
+    if not left_names.keys() <= left_unique or not right_names.keys() <= right_unique:
         raise ValueError("A paired value is no longer present in its dataset. Check the value mapping.")
+    _check_unmatched_values(left_unique, right_unique, left_names.keys(), right_names.keys())
     return _replace_tokens(left_values, left_names), _replace_tokens(right_values, right_names)
+
+
+def _check_unmatched_values(left, right, left_selected, right_selected):
+    if not right.isdisjoint(left_selected) or not left.isdisjoint(right_selected):
+        raise ValueError("Values already present in both columns are kept unchanged and cannot be mapped.")
 
 
 def _map_legacy_values(
@@ -91,10 +98,12 @@ def _map_legacy_values(
     source, target = (left, right) if from_left else (right, left)
     source_values, target_values = _dimension_tokens(source), _dimension_tokens(target)
     replacements = {item.source_value: item.output_value for item in mappings}
-    if not replacements.keys() <= set(source_values.unique()):
+    source_unique, target_unique = set(source_values.unique()), set(target_values.unique())
+    if not replacements.keys() <= source_unique:
         raise ValueError("A mapped source value is no longer present. Check the value mapping.")
-    if not set(replacements.values()) <= set(target_values.unique()):
+    if not set(replacements.values()) <= target_unique:
         raise ValueError("Choose a target value that exists in the other dataset.")
+    _check_unmatched_values(source_unique, target_unique, replacements.keys(), replacements.values())
 
     # Only rewrite the source side; matching rows keep the target's original label.
     mapped = _replace_tokens(source_values, replacements)

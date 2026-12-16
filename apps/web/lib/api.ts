@@ -6841,7 +6841,7 @@ export async function removeOrganizationMember(
 
 export async function getDatasetDimensions(
   datasetId: number, userId: string, workspaceId?: string,
-  options: { column?: string; search?: string; offset?: number; signal?: AbortSignal; groupMetric?: string } = {},
+  options: { column?: string; search?: string; offset?: number; signal?: AbortSignal; groupMetric?: string; pairedDataset?: { id: number; column: string } } = {},
 ): Promise<DimensionOptions> {
   const identity = cleanPositiveIntegerId(datasetId, "Dataset id")
   const query = new URLSearchParams()
@@ -6849,6 +6849,10 @@ export async function getDatasetDimensions(
   if (options.search) query.set("search", options.search)
   if (options.offset) query.set("offset", String(options.offset))
   if (options.groupMetric !== undefined) query.set("group_metric", options.groupMetric)
+  if (options.pairedDataset) {
+    query.set("paired_dataset_id", String(cleanPositiveIntegerId(options.pairedDataset.id, "Paired dataset id")))
+    query.set("paired_column", options.pairedDataset.column)
+  }
   const response = await apiFetch(`${API_URL}/datasets/${identity}/dimensions?${query}`, {
     signal: options.signal, headers: await workspaceHeaders(userId, workspaceId),
   })

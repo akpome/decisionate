@@ -10,13 +10,14 @@ const input = "mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg
 export const dimensionValueLabel = (value: string | null) => value === null ? "Missing" : value === "" ? "Empty string" : value
 export const dimensionFilterLabel = (value: DimensionFilter) => `${value.column}: ${value.values.map(dimensionValueLabel).join(", ")}`
 
-export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, onChange, disabled = false, deferLoad = false, embedded = false, singleValue = false, fixedColumn, groupPicker, groupMetric, emptyFallback, valueLabel, allowMissing = true, showValueList = false }: {
+export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, onChange, disabled = false, deferLoad = false, embedded = false, singleValue = false, fixedColumn, groupPicker, groupMetric, emptyFallback, valueLabel, allowMissing = true, showValueList = false, pairedDataset }: {
   datasetId: number; userId: string; workspaceId?: string; value?: DimensionFilter
   onChange: (value: DimensionFilter | undefined) => void; disabled?: boolean; deferLoad?: boolean; embedded?: boolean; singleValue?: boolean
   fixedColumn?: string
   valueLabel?: string
   allowMissing?: boolean
   showValueList?: boolean
+  pairedDataset?: { id: number; column: string }
   groupMetric?: string
   emptyFallback?: ReactNode
   groupPicker?: {
@@ -35,8 +36,9 @@ export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, 
   const [loading, setLoading] = useState(!deferLoad || Boolean(value))
   const [error, setError] = useState("")
   const selectedColumn = fixedColumn ?? value?.column
+  const pairedId = pairedDataset?.id, pairedColumn = pairedDataset?.column
   const datasetScope = JSON.stringify([datasetId, userId, workspaceId, groupMetric])
-  const scope = JSON.stringify([datasetScope, selectedColumn, search])
+  const scope = JSON.stringify([datasetScope, selectedColumn, search, ...(pairedId === undefined ? [] : [pairedId, pairedColumn])])
   const currentOptions = options.scope === scope
   const hasCatalog = options.datasetScope === datasetScope
   const columns = hasCatalog ? options.columns : []
@@ -59,9 +61,12 @@ export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, 
     async function load() {
       setLoading(true); setError("")
       try {
-        const result = await getDatasetDimensions(datasetId, userId, workspaceId, { column: selectedColumn, search, offset, signal, groupMetric })
+        const result = await getDatasetDimensions(datasetId, userId, workspaceId, {
+          column: selectedColumn, search, offset, signal, groupMetric,
+          pairedDataset: pairedId !== undefined && pairedColumn !== undefined ? { id: pairedId, column: pairedColumn } : undefined,
+        })
           .catch(async failure => {
-            if (!selectedColumn || signal.aborted || !(failure instanceof ApiError) || failure.status !== 422) throw failure
+            if (pairedId !== undefined || !selectedColumn || signal.aborted || !(failure instanceof ApiError) || failure.status !== 422) throw failure
             // A saved filter may refer to a column that is now a metric.
             const catalog = await getDatasetDimensions(datasetId, userId, workspaceId, { signal, groupMetric })
             if (catalog.columns.some(item => item.column === selectedColumn)) throw failure
@@ -77,7 +82,7 @@ export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, 
     }
     const timer = setTimeout(() => void load(), search ? 200 : 0)
     return () => { clearTimeout(timer); controller.abort() }
-  }, [datasetId, userId, workspaceId, selectedColumn, search, offset, version, activated, scope, datasetScope, groupMetric])
+  }, [datasetId, userId, workspaceId, selectedColumn, search, offset, version, activated, scope, datasetScope, groupMetric, pairedId, pairedColumn])
 
   const selectedValues = value?.column === column ? value?.values ?? [] : []
   const valuesAvailable = currentOptions || singleValue && !showValueList && options.datasetScope === datasetScope && options.valueColumn === column
@@ -92,6 +97,7 @@ export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, 
   const errorFeedback = error && <div className="flex min-w-0 items-start gap-2 text-xs text-red-700"><p role="alert" className="min-w-0 flex-1 break-words">{error}</p><button type="button" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-gray-300" title={t("Retry dimension values")} aria-label={t("Retry dimension values")} onClick={() => setVersion(current => current + 1)}><RefreshCw size={15} /></button></div>
   if (showValueList && fixedColumn && singleValue) {
     const label = valueLabel ?? t("Unique values")
+    const emptyLabel = pairedId !== undefined && !search ? "No values to map." : "No matching values."
     return <fieldset ref={fieldset} disabled={disabled} aria-label={label} className="min-w-0 space-y-2">
       <legend className="text-xs font-medium text-gray-700">{label}</legend>
       <div className="relative"><Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-3 text-gray-400" />
@@ -108,7 +114,7 @@ export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, 
           </label>
         </li>)}
         {!visible.length && !error && <li><p role="status" className="p-2 text-xs text-gray-500">
-          {t(loading ? "Loading dimensions..." : unavailableColumn ? "This column is no longer available as a dimension." : "No matching values.")}
+          {t(loading ? "Loading dimensions..." : unavailableColumn ? "This column is no longer available as a dimension." : emptyLabel)}
         </p></li>}
       </ul>
       <div className="flex min-h-10 flex-wrap items-center gap-x-4">

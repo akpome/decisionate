@@ -24,11 +24,13 @@ up rows that share a date.
    leave it blank to use the first source's column name. Choose Add column pair
    for each additional field. Columns not paired are not copied.
 4. After selecting both columns in a dimension pair, Value mapping displays
-   both lists of unique values automatically. Choose one from First dataset
+   the unique values that are not already in both columns. Exact matches,
+   such as Bottle and Books, keep their labels and are not offered for
+   mapping. Choose one from First dataset
    value and one from Second dataset value. For longer lists, use Search values
    or Load more values. The Shared value defaults to both values separated by
    an underscore, such as Tumbler_Glass cup. Keep it or rename it to Cup, then
-   choose Add mapping. Bottle and Books keep their labels without a mapping. To
+   choose Add mapping. To
    change a mapping, reselect the same two values and choose Update mapping.
    This relabels rows in the merge only; it does not deduplicate them or
    change either source.

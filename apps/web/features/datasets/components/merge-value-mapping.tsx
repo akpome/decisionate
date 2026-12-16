@@ -73,6 +73,7 @@ function MappingEditor({ sources, userId, workspaceId, entries, remaining, disab
             setSharedValueOverride(null)
           }}
           fixedColumn={sources[side].column} valueLabel={valueLabel(side)}
+          pairedDataset={sources[side === "left" ? "right" : "left"]}
           allowMissing={false} singleValue showValueList embedded disabled={disabled} />
       </div>)}
     </div>

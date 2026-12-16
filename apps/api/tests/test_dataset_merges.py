@@ -71,14 +71,16 @@ class MergeTests(unittest.TestCase):
 
     def test_mapping_uses_existing_target_values_without_changing_target_rows(self):
         pair = {"left_column": "channel", "right_column": "sales_channel", "output_name": "Channel"}
+        left, right = frames()
+        right["sales_channel"] = ["Online Store", "Retail"]
         mappings = [
             {"side": "left", "source_value": "Web", "output_value": "Retail"},
-            {"side": "left", "source_value": "Online", "output_value": "Web"},
+            {"side": "left", "source_value": "Online", "output_value": "Online Store"},
             {"side": "left", "source_value": None, "output_value": "Retail"},
         ]
-        merged, _ = build_merged_dataset(*frames(), "online.csv", "shop.csv",
+        merged, _ = build_merged_dataset(left, right, "online.csv", "shop.csv",
                                         merge_request(columns=[{**pair, "value_mappings": mappings}]))
-        self.assertEqual(merged["Channel"].tolist(), ["Retail", "Web", "Web", "Retail", "Retail"])
+        self.assertEqual(merged["Channel"].tolist(), ["Retail", "Online Store", "Online Store", "Retail", "Retail"])
         with self.assertRaises(ValidationError):
             merge_request(columns=[{**pair, "value_mappings": [mappings[0], mappings[0]]}])
         with self.assertRaisesRegex(ValidationError, "one mapping direction"):
@@ -105,6 +107,13 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(merged.loc[merged["product"] == "Cup", "source_dataset"].tolist(), ["online.csv", "shop.csv"])
         self.assertEqual(left["product"].tolist(), ["Tumbler", "Bottle", "Books"])
         self.assertEqual(right["item"].tolist(), ["Glass cup", "Bottle", "Books"])
+        for blocked_rule in (
+            {**rule, "left_value": "Bottle"}, {**rule, "right_value": "Books"},
+            {"side": "left", "source_value": "Bottle", "output_value": "Glass cup"},
+        ):
+            with self.subTest(blocked_rule=blocked_rule), self.assertRaisesRegex(ValueError, "kept unchanged"):
+                build_merged_dataset(left, right, "online.csv", "shop.csv",
+                                     merge_request(columns=[{**pair, "value_mappings": [blocked_rule]}]))
         with self.assertRaisesRegex(ValidationError, "the same shared value"):
             merge_request(columns=[{**pair, "value_mappings": [rule, {
                 **rule, "right_value": "Bottle", "output_value": "Dishware",
@@ -190,7 +199,7 @@ class MergeRouteTests(unittest.TestCase):
         self.assertIn("channel", metadata[0]["dimension_columns"])
         self.assertIn("sales_channel", metadata[1]["dimension_columns"])
         self.assertNotIn("sales", metadata[0]["dimension_columns"])
-        mappings = [{"left_value": "Online", "right_value": "Web", "output_value": "Digital"}]
+        mappings = [{"left_value": "Online", "right_value": "Retail", "output_value": "Digital"}]
         with self.assertRaises(HTTPException) as error:
             router.save_merged_dataset(self.request, merge_request(columns=[{
                 "left_column": "sales", "right_column": "total", "value_mappings": mappings,
@@ -202,9 +211,40 @@ class MergeRouteTests(unittest.TestCase):
         with self.session() as db:
             result = db.get(Dataset, saved["id"])
             frame = pd.read_parquet(result.file_path)
-            self.assertEqual(frame["channel"].fillna("").tolist(), ["Web", "Digital", "Digital", "Retail", ""])
+            self.assertEqual(frame["channel"].fillna("").tolist(), ["Web", "Digital", "Web", "Digital", ""])
             self.assertEqual(frame["Sold on"].dropna().tolist(), ["2026-03-04", "2026-03-04", "2026-03-04", "2026-03-31"])
             self.assertEqual(json.loads(result.source_config)["merge_definition"]["columns"][0]["value_mappings"], mappings)
+
+    def test_mapping_candidates_exclude_shared_values_before_search_and_paging(self):
+        common = [f"Common {index:03}" for index in range(120)]
+        exclusive = [f"Left {index:03}" for index in range(102)]
+        pd.DataFrame({"channel": [*common, *exclusive, None]}).to_parquet(self.paths[0])
+        pd.DataFrame({"sales_channel": [*common, "Retail", None]}).to_parquet(self.paths[1])
+
+        def options(dataset_id, column, paired_id=None, paired_column=None, *, search="", offset=0):
+            return router.dataset_dimensions(self.request, dataset_id, column=column, search=search, offset=offset,
+                                             group_metric=None, paired_dataset_id=paired_id, paired_column=paired_column)
+
+        first = options(1, "channel", 2, "sales_channel")
+        self.assertEqual(first["values"], exclusive[:100])
+        self.assertEqual(first["next_offset"], 100)
+        second = options(1, "channel", 2, "sales_channel", offset=100)
+        self.assertEqual(second["values"], exclusive[100:])
+        self.assertIsNone(second["next_offset"])
+        self.assertEqual(options(2, "sales_channel", 1, "channel")["values"], ["Retail"])
+        self.assertEqual(options(1, "channel", 2, "sales_channel", search="common")["values"], [])
+        self.assertIn("Common 000", options(1, "channel")["values"])
+
+    def test_paired_dimension_reads_authorize_both_sources_before_loading(self):
+        with self.session() as db:
+            db.get(Dataset, 2).workspace_id = "other"
+            db.commit()
+        with patch.object(router, "load_dataframe_from_dataset") as load:
+            with self.assertRaises(HTTPException) as error:
+                router.dataset_dimensions(self.request, 1, column="channel", search="", offset=0, group_metric=None,
+                                          paired_dataset_id=2, paired_column="sales_channel")
+            self.assertEqual(error.exception.status_code, 403)
+            load.assert_not_called()
 
     def test_denies_read_only_and_foreign_sources_without_reading_files(self):
         with patch.object(router, "load_dataframe_from_dataset") as load:

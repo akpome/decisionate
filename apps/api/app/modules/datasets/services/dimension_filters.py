@@ -60,14 +60,14 @@ def dimension_columns(dataset, frame):
             and frame[field["column"]].head(100).map(is_scalar).all()]
 
 
-def dimension_options(dataset, frame, column=None, search="", offset=0, limit=100):
+def dimension_options(dataset, frame, column=None, search="", offset=0, limit=100, *, exclude_values=()):
     columns = dimension_columns(dataset, frame)
     if column is None:
         return {"columns": columns, "values": [], "next_offset": None}
     if column not in {item["column"] for item in columns}:
         raise DimensionFilterError("The selected dimension column is unavailable")
     # Keep missing tokens as None instead of allowing pandas to coerce them to NaN.
-    values = list(dict.fromkeys(map(dimension_value, frame[column])))
+    values = [value for value in dict.fromkeys(map(dimension_value, frame[column])) if value not in exclude_values]
     if search:
         values = [value for value in values if search.casefold() in
                   ("Missing" if value is None else "Empty string" if value == "" else value).casefold()]
