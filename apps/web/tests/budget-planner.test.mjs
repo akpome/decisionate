@@ -78,7 +78,7 @@ test("new plans have independent empty setup and unconfirmed business assumption
   assert.equal(second.business_context_confirmed, false)
 })
 
-function render(result, step = 0, canSave = true, canDecide = true) {
+function render(result, step = 0, canSave = true, canDecide = true, forecastGoal) {
   let index = 0
   const hooks = { ...React, useState(initial) { const at = index++; const state = at === 1 ? result : at === 2 ? step : typeof initial === "function" ? initial() : initial; return [state, () => {}] } }
   const { BudgetPlanner } = module("budget-planner.tsx", {
@@ -90,13 +90,20 @@ function render(result, step = 0, canSave = true, canDecide = true) {
     "@/components/searchable-select": { SearchableSelect: () => null },
     "@/features/reports/analysis-jobs": { waitForAnalysis: async () => {}, analysisPhaseLabel: value => value },
   })
-  return renderToStaticMarkup(React.createElement(BudgetPlanner, { userId: "owner", canSave, canDecide }))
+  return renderToStaticMarkup(React.createElement(BudgetPlanner, { userId: "owner", canSave, canDecide, forecastGoal }))
 }
 const ready = { status: "ready", checks: ["Passed"], limitations: ["Not proof of causation"], definition: { name: "Budget test", weeks: 4, start_date: "2026-11-02", budget: 10000, currency: "CAD" }, outcome: { label: "orders" }, allocations: [{ name: "Channel A", current: 5000, suggested: 6000 }], estimate: { additional_result: 100, lower: 10, upper: 190 } }
 test("setup has one preview command and no early save or decision command", () => {
   const html = render(null)
   assert.match(html, /Preview budget/)
   assert.doesNotMatch(html, /Save plan|Create Decision/)
+})
+test("both spending modes explain which expenses qualify before the user picks a source", () => {
+  for (const forecastGoal of [undefined, { mode: "extra_spending" }]) {
+    const html = render(null, 0, true, true, forecastGoal)
+    assert.match(html, /<section aria-label="Spending options" aria-describedby="budget-spending-warning"/)
+    assert.match(html, /id="budget-spending-warning"[^>]*>.*?directly affect the selected outcome.*?office rent usually does not.*?cannot prove.*?Option 1 name.*?Preview budget/s)
+  }
 })
 test("unsupported evidence withholds allocations and decision creation", () => {
   const html = render({ ...ready, status: "needs_evidence" }, 1)

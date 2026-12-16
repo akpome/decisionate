@@ -41,7 +41,8 @@ Below the chart, in **Plan your next move**, choose **Test a spending split**
 for a Monday within the next four weeks. The Budget Allocation form opens on
 Forecasts with the outcome dataset, metric, date column, segment, week and goal
 already selected. Check **Records contain** against the source file, enter a
-total budget and at least two spending options, confirm the assumptions, then
+total budget and at least two spending options you expect to directly affect
+the selected outcome, confirm the assumptions, then
 choose **Preview budget**. Compare both spending estimates with the goal. Do
 not add the estimated improvement to the forecast: they are different models.
 If the preview supports a spending test, **Create Decision** saves the plan and
@@ -59,7 +60,9 @@ links the decision to it.
    spending currency, you can enter the share left after variable costs, before
    the expense being tested.
 4. Name the expense and select its dataset, spending metric, date column and
-   daily or weekly record type. Test one expense on its own or use **Add spending
+   daily or weekly record type. Only include expenses you have a clear reason
+   to expect will directly affect the chosen outcome, such as ad spend for
+   online orders. Test one expense on its own or use **Add spending
    option** to compare up to six. Include other relevant business influences,
    confirm the assumptions, then choose **Preview budget**. The model needs
    at least 104 complete matching weeks for the outcome and spending records.

@@ -6,8 +6,10 @@ You choose how much to spend. Budget Allocation (formerly Budget Planner) compar
 
 1. Open Budget Allocation in the sidebar. In Set up budget, select the dataset,
    metric and date column under Result to improve, such as store revenue or orders.
-2. Under Spending options, choose one amount per option. For example, use
-   Google Ads spend and Meta Ads spend with Shopify revenue as the result.
+2. Under Spending options, include only expenses you have a clear reason to
+   expect will directly affect the selected outcome. For example, Google Ads
+   and Meta Ads may affect Shopify orders; office rent usually does not. The
+   model cannot prove cause and effect. Choose one amount per option.
    Use Add spending option for another source or a distinct channel in the
    same dataset. Do not include a total and a channel already included in it.
 3. Enter the total budget, Currency, Starts on Monday and Planning weeks. The

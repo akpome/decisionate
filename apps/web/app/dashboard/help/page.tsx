@@ -118,7 +118,7 @@ const faqItems = [
   },
   {
     question: "How can I compare where to spend my budget?",
-    answer: "Open Budget Allocation under Analysis. Choose a result, spending options, total budget and planning weeks. Options can come from different datasets or different dimension values in one dataset. Preview first: the planner needs at least 104 complete matching weeks and recent data, and withholds allocations when the evidence is weak. Supported previews compare the same budget using the recent mix and a suggested test. Save the plan before creating a decision. These are model-based estimates, not proven causal effects or automatic spending changes.",
+    answer: "Open Budget Allocation under Analysis. Choose a result, spending options, total budget and planning weeks. Only include expenses you have a clear reason to expect will directly affect that result. Options can come from different datasets or different dimension values in one dataset. Preview first: the planner needs at least 104 complete matching weeks and recent data, and withholds allocations when the evidence is weak. Supported previews compare the same budget using the recent mix and a suggested test. Save the plan before creating a decision. These are model-based estimates, not proven causal effects or automatic spending changes.",
   },
   {
     question: "Does Entity Matching create an analysis dataset?",
@@ -529,7 +529,7 @@ const referenceChapters: ReferenceChapter[] = [
       {
         title: "Plan future spending",
         steps: [
-          "Open Budget Allocation in the sidebar. Choose one result, the spending options, the total budget and the planning period. Options may come from separate datasets or dimension values in one dataset.",
+          "Open Budget Allocation in the sidebar. Choose one result, the spending options, the total budget and the planning period. Only include expenses you have a clear reason to expect will directly affect the result. Options may come from separate datasets or dimension values in one dataset.",
           "Preview budget checks whether there are at least 104 complete matching weeks and recent enough data. Weak evidence withholds an allocation instead of inventing a spending split.",
           "On Results, gray is Recent mix at this budget and green is Suggested test. Both use the total plan budget as their scale. Read the currency amounts beside the bars and the separate Allowed range before saving. Choose Create Decision to record a test. The planner does not change real budgets.",
         ],

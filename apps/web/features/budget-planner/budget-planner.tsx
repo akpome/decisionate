@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { ArrowLeft, Check, LoaderCircle, Plus, Play, RefreshCw, Save, Target, Trash2, X } from "lucide-react"
+import { ArrowLeft, Check, LoaderCircle, Plus, Play, RefreshCw, Save, Target, Trash2, TriangleAlert, X } from "lucide-react"
 import { correlationRequest } from "@/lib/api"
 import { SearchableSelect } from "@/components/searchable-select"
 import { MetricBar } from "@/components/charts/metric-bar"
@@ -154,7 +154,11 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
           <label className="sm:max-w-sm">{extra ? "Result goal for the whole plan" : "Result goal for the whole plan (optional)"}<input type="number" required={extra} min="0" max="1000000000000" step="any" value={definition.outcome_goal ?? ""} onChange={event => change({ ...definition, outcome_goal: event.target.value ? Number(event.target.value) : undefined })} /></label>
           {extra && /sales|revenue/i.test(definition.outcome.metric_key) && <label className="sm:max-w-sm">Share of extra revenue left after variable costs, before this expense (%, optional)<input type="number" min="0" max="100" step="any" value={definition.contribution_margin_pct ?? ""} onChange={event => change({ ...definition, contribution_margin_pct: event.target.value ? Number(event.target.value) : null })} /></label>}
         </section>
-        <section className="border-t pt-5"><h2>Spending options</h2>
+        <section aria-label="Spending options" aria-describedby="budget-spending-warning" className="border-t pt-5"><h2>Spending options</h2>
+          <p id="budget-spending-warning" className="mt-2 flex items-start gap-2 text-sm text-amber-900">
+            <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+            <span>Only include expenses you have a clear reason to expect will directly affect the selected outcome. For example, an ad campaign may affect online orders; office rent usually does not. The model cannot prove that spending caused the result.</span>
+          </p>
           {definition.options.map((option, index) => <div key={index} className="space-y-4 border-b py-5">
             <div className="flex items-end gap-3"><label className="min-w-0 flex-1">Option {index + 1} name<input required maxLength={80} value={option.name} onChange={event => change({ ...definition, options: definition.options.map((item, at) => at === index ? { ...item, name: event.target.value } : item) })} /></label>
               <button type="button" disabled={definition.options.length <= (extra ? 1 : 2)} title={`Remove ${option.name}`} aria-label={`Remove ${option.name}`} onClick={() => change({ ...definition, options: definition.options.filter((_, at) => at !== index) })}><Trash2 size={16} /></button></div>
