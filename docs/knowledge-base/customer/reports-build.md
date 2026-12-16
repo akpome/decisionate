@@ -20,9 +20,10 @@ To compare more sources, repeat Add dataset and select their metrics.
 
 Set the report dates and grouping, then preview before saving. With metrics
 from only one dataset, correlation is hidden and no relationship tests run.
-With metrics from at least two datasets, choose an outcome and input under
-Datasets and metrics to reveal the correlation settings. Preview without
-assigning both roles to get totals and trends only.
+After selecting metrics and dates, continue down to Forecast and correlation metrics.
+Leave the outcome blank for totals and trends, or choose an outcome for a daily
+or weekly forecast. To add correlation, select an input from another dataset.
+Relationship analysis then appears directly below your selections.
 Remove dataset clears that source's choices without deleting the dataset. Anomaly detection has Detect unusual changes
 checked by default; clear it to skip the detection calculations.
 The seasonal-business choice is under a separate Business context section and
@@ -58,12 +59,12 @@ saved are still available under Saved reports.
 1. Open Business Analysis > Compare metrics. Use
    Add dataset to add at least two original datasets, then choose dated metrics,
    the date range and grouping. Both sources need usable data in matching periods.
-2. Under Datasets and metrics, find Forecast and correlation metrics. Under Outcome metric to forecast, choose a result such
+2. Below the datasets and settings, find Forecast and correlation metrics. Under Outcome metric to forecast, choose a result such
    as Shopify orders. Open the Input / expense metrics dropdown, search or browse,
    and select one or more measures from other datasets, such as Meta spend and
    Google Ads cost. Click a selected option again or use its X button to remove it. Other selected
    metrics still appear in the report but are not tested for correlation. Once
-   both roles are assigned, Relationship analysis appears in Analysis settings.
+   both roles are assigned, Relationship analysis appears directly below your selections; there is no enable checkbox.
 3. Set Maximum delay under Delay to check, then choose Preview analysis. Each
    input is tested separately against the outcome one or more calendar periods
    later. Compare the correlation, observed delay and matched observations.
@@ -79,9 +80,9 @@ selected, the forecast is included even with no inputs or only one dataset.
 
 1. Open Business Analysis > Compare metrics. In Build analysis, add a dataset,
    select its result under Datasets and metrics, and check the Date column.
-2. Under Forecast and correlation metrics, set Outcome metric to forecast.
-   Set Start and End in Analysis settings. Under Group results by, choose daily
-   for the next seven days or weekly for the next four weeks. The forecast starts
+2. Set Start and End in Analysis settings. Under Group results by, choose daily
+   for the next seven days or weekly for the next four weeks. Continue down to
+   Forecast and correlation metrics and select Outcome metric to forecast. The forecast starts
    after the last complete day or Monday-Sunday week through the report end date.
 3. Select Preview analysis. Find the chart named after the outcome, such as
    Orders forecast. The solid line is observed data. The dashed line is the
@@ -105,7 +106,7 @@ for comparisons but does not include a forecast chart.
 ## Where did correlation settings go? Is Reports a decision review?
 
 With metrics from two or more datasets, assign an outcome and at least one input
-under Datasets and metrics. Relationship analysis then shows the correlation
+in Forecast and correlation metrics below the datasets. Relationship analysis then shows the correlation
 method, minimum historical observations and maximum delay. Leave the input roles
 unassigned to review metrics without
 correlation. Choose **Business
@@ -416,10 +417,10 @@ business change. Existing saved reports keep their original workflow.
    seasonal activity is under the separate Business context section, above
    Anomaly detection, and remains selectable when detection is off. It affects
    anomaly checks when they run; it does not adjust correlations or prove matching seasonality.
-6. In Datasets and metrics, find Forecast and correlation metrics. Choose one
+6. Continue down to Forecast and correlation metrics. Choose one
    Outcome metric to forecast for daily or weekly grouping. To test relationships,
    use the Input / expense metrics dropdown to select measures from other datasets and set Maximum delay in
-   Analysis settings. Without both roles, you can preview trends and totals without correlation.
+   Relationship analysis directly below. Without both roles, you can preview trends and totals without correlation.
 7. Choose Preview analysis. Review the results and any missing-data warnings
    before choosing Save report. Use Create decision if you want to record
    a change and follow up on it.

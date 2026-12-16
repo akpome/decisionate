@@ -87,10 +87,10 @@ test("single and combined reports never count or render hidden relationship test
       reportTestCount: () => { assert.equal(relationships, true); return 3900 } })
     assert.equal(count, !expected ? 0 : weekly ? 3900 : definition.lag.maximum)
   }
-  assert.match(source, /\{showRelationshipSettings && <section aria-label="Relationship analysis"/)
+  assert.match(source, /showRelationshipSettings && <section aria-label="Relationship analysis"/)
   assert.match(source, /checked=\{relationships\}[^\n]+Enable correlation analysis/)
   assert.match(source, /\{weekly && <label[^\n]+Enable correlation analysis/)
-  assert.match(source, /\{relationships && <div className="mt-3 space-y-3"/)
+  assert.match(source, /\{relationships && <div/)
   assert.match(source, /\{reportRelationships && <ReportRelationshipFindings/)
 })
 

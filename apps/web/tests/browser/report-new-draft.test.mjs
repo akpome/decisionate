@@ -148,13 +148,26 @@ test("New report starts a separate draft for either dataset count in the same bu
       }
       const result = page.getByRole("heading", { name: firstName, exact: true })
       const analysisSettings = page.getByRole("region", { name: "Analysis settings" })
-      const relationshipSettings = analysisSettings.getByRole("region", { name: "Relationship analysis" })
-      const roles = page.getByRole("region", { name: "Datasets and metrics" }).getByRole("region", { name: "Forecast and correlation metrics" })
+      const roles = page.getByRole("region", { name: "Forecast and correlation metrics" })
+      const relationshipSettings = roles.getByRole("region", { name: "Relationship analysis" })
       const outcome = roles.getByLabel("Outcome metric to forecast")
+      const inputs = roles.getByRole("combobox", { name: "Input / expense metrics" })
+      assert.ok(await inputs.isDisabled())
+      // The same forward order must work on mobile, desktop and with a keyboard.
+      for (const [before, after] of [[page.getByRole("checkbox", { name: /^Orders/ }), outcome], [analysisSettings, outcome], [outcome, inputs], [inputs, preview]]) {
+        assert.ok(await before.evaluate((node, next) => Boolean(node.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING), await after.elementHandle()))
+      }
       if (scope === "single") {
         await page.getByRole("button", { name: "Remove dataset: Ad spend.csv" }).click()
         assert.equal(await correlation.count(), 0)
         await outcome.selectOption("1:value")
+        assert.ok(await inputs.isDisabled())
+        assert.ok(await roles.getByRole("status").getByText(/Forecast: next 7 days/).isVisible())
+        await page.getByLabel("Group results by").selectOption("weekly")
+        await roles.getByText(/Forecast: next 4 weeks/).waitFor()
+        await page.getByLabel("Group results by").selectOption("monthly")
+        await roles.getByText(/No forecast for this grouping/).waitFor()
+        await page.getByLabel("Group results by").selectOption("daily")
         assert.equal(await relationshipSettings.count(), 0)
       } else {
         assert.equal(await analysisSettings.getByLabel("Outcome metric").count(), 0)
@@ -169,7 +182,6 @@ test("New report starts a separate draft for either dataset count in the same bu
         assert.deepEqual(submitted.forecast_outcome, { dataset_id: 1, metric_key: "value" })
         await page.getByRole("tab", { name: "Build analysis" }).click()
         assert.equal(await outcome.inputValue(), "1:value")
-        const inputs = roles.getByRole("combobox", { name: "Input / expense metrics" })
         const choices = roles.getByRole("listbox", { name: "Input / expense metrics" })
         const spend = choices.getByRole("option", { name: "Ad spend (Ad spend.csv)" })
         const email = choices.getByRole("option", { name: "Email sends (Email sends.csv)" })
@@ -180,6 +192,7 @@ test("New report starts a separate draft for either dataset count in the same bu
         assert.equal(await spend.getAttribute("aria-selected"), "true")
         assert.equal(await correlation.count(), 0)
         assert.ok(await relationshipSettings.getByLabel("Correlation method").isVisible())
+        assert.ok(await roles.getByText(/Correlation is on/).isVisible())
         await inputs.press("Escape")
         await roles.getByRole("button", { name: "Remove metric: Ad spend (Ad spend.csv)" }).click()
         assert.equal(await relationshipSettings.count(), 0)

@@ -192,6 +192,25 @@ body {
   background-color: var(--decisionate-brand-primary-soft);
 }
 
+/* In Compare metrics the next step follows the sources in page and keyboard order. */
+[data-compare-setup] .report-builder-section {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+}
+[data-compare-setup] .report-builder-scroll {
+  flex: none;
+  overflow: visible;
+  scrollbar-gutter: auto;
+}
+@container (min-width: 48rem) {
+  [data-compare-setup] .report-source-list {
+    max-height: 36rem;
+    overflow-y: auto;
+    overscroll-behavior: auto;
+  }
+}
+
 :root[data-theme="dark"] .bg-white {
   background-color: var(--decisionate-app-surface);
 }

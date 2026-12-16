@@ -8,9 +8,9 @@ quarterly grouping. It is not automatically a two-day conversion delay.
 ## Choose the outcome and inputs
 
 After selecting metrics from two or more datasets in Compare metrics, find
-Forecast and correlation metrics under Datasets and metrics. Choose one Outcome metric to forecast and
+Forecast and correlation metrics below your dataset and date selections. Choose one Outcome metric to forecast and
 use the Input / expense metrics dropdown to select one or more metrics from other datasets. This reveals
-Relationship analysis in Analysis settings. Without both roles, Preview analysis
+Relationship analysis directly below the selected inputs; correlation is automatic. Without both roles, Preview analysis
 still reports totals, trends and any enabled unusual-change checks. If the outcome
 is selected, daily or weekly grouping also shows its forecast when history is available.
 

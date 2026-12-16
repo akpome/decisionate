@@ -101,7 +101,7 @@ test("saved relationship insights remain accessible without entering the selecte
 test("single dataset reports hide cross-source controls but can be copied to Weekly Reports", () => {
   const source = read("../features/reports/report-workspace.tsx")
   assert.match(source, /const showRelationshipSettings = !definition.impact && datasetCount >= 2/)
-  assert.match(source, /\{showRelationshipSettings && <section aria-label="Relationship analysis"/)
+  assert.match(source, /showRelationshipSettings && <section aria-label="Relationship analysis"/)
   assert.match(source, /!weekly && !impactPage && canManage && report.report_id && <Link href=\{`\/weekly-reports\?copy=/)
   assert.doesNotMatch(source, /saveWeeklyTemplate\(/)
 })
