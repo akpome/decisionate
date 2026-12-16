@@ -5,12 +5,12 @@ import { SearchableSelect } from "@/components/searchable-select"
 import { DatasetDimensionFilter } from "@/features/datasets/components/dimension-filter"
 import type { CatalogDataset } from "@/features/relationships/types"
 import { correlationRequest } from "@/lib/api"
-import { blankSelection, type Selection } from "./types"
+import { blankSelection, recordGrains, type RecordGrain, type Selection } from "./types"
 
 type Catalog = { datasets: CatalogDataset[]; next_offset: number | null }
 
-export function SourcePicker({ label, value, onChange, userId, workspaceId, spending = false }: {
-  label: string; value: Selection; onChange: (value: Selection) => void; userId: string; workspaceId?: string; spending?: boolean
+export function SourcePicker({ label, value, onChange, userId, workspaceId, spending = false, recordGrainBySource = false }: {
+  label: string; value: Selection; onChange: (value: Selection) => void; userId: string; workspaceId?: string; spending?: boolean; recordGrainBySource?: boolean
 }) {
   const [search, setSearch] = useState("")
   const [offset, setOffset] = useState(0)
@@ -49,7 +49,7 @@ export function SourcePicker({ label, value, onChange, userId, workspaceId, spen
     <div className="grid gap-4 md:grid-cols-2">
       <SearchableSelect label={`${label} dataset`} options={page.datasets.map(item => ({ value: String(item.dataset_id), label: item.dataset_label }))}
         value={value.dataset_id ? String(value.dataset_id) : null} selectedLabel={current?.dataset_label} placeholder="Choose a dataset" loading={loading}
-        onSearchChange={text => { setSearch(text); setOffset(0) }} onChange={id => { setError(""); onChange({ ...blankSelection(), dataset_id: Number(id) }) }}
+        onSearchChange={text => { setSearch(text); setOffset(0) }} onChange={id => { setError(""); onChange({ ...blankSelection(value.data_grain), dataset_id: Number(id) }) }}
         footer={page.next_offset !== null && <button type="button" disabled={loading} onClick={() => setOffset(page.next_offset!)}>Load more datasets</button>} />
       <label>{spending ? "Spending metric" : "Result metric"}<select value={value.metric_key} disabled={!current} onChange={event => onChange({ ...value, metric_key: event.target.value, date_column: value.date_column || current?.date_columns[0] || "" })}>
         <option value="">Choose a metric</option>{metrics.map(metric => <option key={metric.metric_key} value={metric.metric_key}>{metric.label}</option>)}
@@ -60,9 +60,9 @@ export function SourcePicker({ label, value, onChange, userId, workspaceId, spen
         <label>Date column<select value={value.date_column} onChange={event => onChange({ ...value, date_column: event.target.value })}>
           <option value="">Choose a date column</option>{current?.date_columns.map(column => <option key={column}>{column}</option>)}
         </select></label>
-        <label>Records contain<select value={value.data_grain} onChange={event => onChange({ ...value, data_grain: event.target.value as Selection["data_grain"] })}>
-          <option value="daily">Daily totals</option><option value="weekly">Complete weekly totals (Monday dates)</option>
-        </select></label>
+        {recordGrainBySource && <label>{label} records contain<select value={value.data_grain ?? "daily"} onChange={event => onChange({ ...value, data_grain: event.target.value as RecordGrain })}>
+          {recordGrains.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+        </select></label>}
       </div>
       <DatasetDimensionFilter embedded singleValue={spending} datasetId={value.dataset_id} userId={userId} workspaceId={workspaceId} value={value.dimension_filter} onChange={dimension_filter => onChange({ ...value, dimension_filter })} />
     </div>}

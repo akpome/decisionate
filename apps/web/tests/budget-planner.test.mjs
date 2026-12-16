@@ -78,6 +78,18 @@ test("new plans have independent empty setup and unconfirmed business assumption
   assert.equal(second.business_context_confirmed, false)
 })
 
+test("one record grain updates the outcome, expenses and business influences without changing their selections", () => {
+  const initial = { ...completeDefinition(), controls: [{ ...selection, dataset_id: 4, metric_key: "promotions" }] }
+  initial.options[0].data_grain = "weekly"
+  assert.equal(helpers.sharedBudgetRecordGrain(initial), null)
+  const weekly = helpers.withBudgetRecordGrain(initial, "weekly")
+  assert.equal(helpers.sharedBudgetRecordGrain(weekly), "weekly")
+  assert.equal(weekly.controls[0].data_grain, "weekly")
+  assert.equal(weekly.controls[0].metric_key, "promotions")
+  assert.equal(weekly.options[0].name, initial.options[0].name)
+  assert.equal(initial.outcome.data_grain, "daily")
+})
+
 function render(result, step = 0, canSave = true, canDecide = true, forecastGoal) {
   let index = 0
   const hooks = { ...React, useState(initial) { const at = index++; const state = at === 1 ? result : at === 2 ? step : typeof initial === "function" ? initial() : initial; return [state, () => {}] } }

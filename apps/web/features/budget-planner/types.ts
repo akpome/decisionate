@@ -1,6 +1,7 @@
 import type { DimensionFilter } from "@/lib/api"
 
-export type Selection = { dataset_id: number; metric_key: string; date_column: string; dimension_filter?: DimensionFilter; data_grain: "daily" | "weekly" }
+export type RecordGrain = "daily" | "weekly"
+export type Selection = { dataset_id: number; metric_key: string; date_column: string; dimension_filter?: DimensionFilter; data_grain: RecordGrain }
 export type SpendingOption = Selection & { name: string; minimum?: number | null; maximum?: number | null }
 export type BudgetDateWindow = { first_monday: string; last_monday: string; timezone: string }
 export type BudgetDefinition = { name: string; mode?: "fixed_split" | "extra_spending"; contribution_margin_pct?: number | null; outcome: Selection; outcome_goal?: number | null; options: SpendingOption[]; controls: Selection[]; budget: number; currency: string; start_date: string; weeks: number; comparable_spend_confirmed: boolean; business_context_confirmed: boolean }
@@ -10,9 +11,24 @@ export type BudgetResult = { status: "ready" | "needs_evidence"; checks: string[
   outcome: { label: string; dataset_label: string; currency: string | null } | null;
   allocations: { name: string; current: number; suggested: number; minimum: number; maximum: number; recent_spend?: number; reason?: string }[];
   estimate: { usual_result?: number; suggested_result?: number; additional_result: number; lower: number; upper: number } | null }
-export const blankSelection = (): Selection => ({ dataset_id: 0, metric_key: "", date_column: "", data_grain: "daily" })
+export const recordGrains = [
+  { value: "daily", label: "Daily totals" },
+  { value: "weekly", label: "Complete weekly totals (Monday dates)" },
+] as const
+
+export const blankSelection = (data_grain: RecordGrain = "daily"): Selection => ({ dataset_id: 0, metric_key: "", date_column: "", data_grain })
 export function newBudgetDefinition(startDate = ""): BudgetDefinition {
   return { name: "Budget plan", outcome: blankSelection(), options: [1, 2].map(index => ({ ...blankSelection(), name: `Option ${index}` })), controls: [], budget: 0, currency: "CAD", start_date: startDate, weeks: 4, comparable_spend_confirmed: false, business_context_confirmed: false }
+}
+
+export function sharedBudgetRecordGrain(definition: BudgetDefinition): RecordGrain | null {
+  const grain = definition.outcome.data_grain ?? "daily"
+  return [...definition.options, ...definition.controls].every(source => (source.data_grain ?? "daily") === grain) ? grain : null
+}
+
+export function withBudgetRecordGrain(definition: BudgetDefinition, data_grain: RecordGrain): BudgetDefinition {
+  const setGrain = <T extends Selection>(source: T): T => ({ ...source, data_grain })
+  return { ...definition, outcome: setGrain(definition.outcome), options: definition.options.map(setGrain), controls: definition.controls.map(setGrain) }
 }
 
 export function budgetStartDateIssue(value: string, window?: BudgetDateWindow): string {

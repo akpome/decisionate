@@ -29,7 +29,7 @@ const fixtureModules = {
     export async function correlationRequest(user, path, init) {
       if (path.startsWith("/budget-plans") || path.startsWith("/performance-analyses")) return (await fetch("/fixture" + path, init)).json()
       return { datasets: [{ dataset_id: 1, dataset_label: "Shop sales", date_columns: ["date"],
-        metrics: ["revenue", "spend", "other_spend"].map(key => ({ metric_key: key, label: key, unit: "currency", aggregation: "sum" })) }], next_offset: null }
+        metrics: ["revenue", "spend", "other_spend", "promotions"].map(key => ({ metric_key: key, label: key, unit: "currency", aggregation: "sum" })) }], next_offset: null }
     }`,
 }
 
@@ -65,7 +65,7 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     page.on("pageerror", error => errors.push(error.message))
     let accessGate, planLoads = 0, budgetJobs = 0
     let dateWindow = { first_monday: "2026-12-21", last_monday: "2027-01-11", timezone: "UTC" }
-    let decision, spendingPreview, spendingDecision, cashPreview
+    let decision, spendingPreview, spendingDecision, cashPreview, mixedPlan
     const base = "https://decisionate.test"
     const holdAccess = () => { accessGate = new Promise(resolve => { releaseAccess = resolve }) }
     await page.route(`${base}/**`, async route => {
@@ -76,7 +76,9 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
           return route.fulfill({ json: [{ owner_user_id: "owner", role: "owner" }, { owner_user_id: "other-workspace", role: "member" }] })
         case "/fixture/budget-plans":
           planLoads++
-          return route.fulfill({ json: { plans: [], next_offset: null } })
+          return route.fulfill({ json: { plans: mixedPlan ? [{ plan_id: "mixed", name: "Mixed records", created_at: "2026-12-15" }] : [], next_offset: null } })
+        case "/fixture/budget-plans/mixed":
+          return route.fulfill({ json: mixedPlan })
         case "/fixture/budget-plans/date-window":
           return route.fulfill({ json: dateWindow })
         case "/fixture/budget-plans/jobs": {
@@ -138,6 +140,9 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     await page.waitForFunction(() => document.querySelector('select option:checked[value="revenue"]'))
     assert.equal(await page.getByLabel("Result metric").inputValue(), "revenue")
     assert.equal(await page.getByLabel("Total budget").inputValue(), "")
+    const records = budget.getByRole("combobox", { name: "Records contain", exact: true })
+    assert.equal(await budget.getByRole("combobox", { name: /records contain/i }).count(), 1)
+    await records.selectOption("weekly")
     await page.getByLabel("Total budget").fill("100")
     await page.getByRole("button", { name: "Test a cash scenario" }).click()
     const cash = page.getByRole("region", { name: "Cash scenario" })
@@ -163,11 +168,19 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     }
     await budget.getByLabel("Spending metric").nth(0).selectOption("spend")
     await budget.getByLabel("Spending metric").nth(1).selectOption("other_spend")
+    await budget.getByRole("button", { name: "Add business influence" }).click()
+    await budget.getByRole("combobox", { name: "Business influence 1 dataset" }).click()
+    await budget.getByRole("option", { name: "Shop sales" }).click()
+    await budget.getByLabel("Result metric").nth(1).selectOption("promotions")
+    assert.equal(await budget.getByRole("combobox", { name: /records contain/i }).count(), 1)
     await budget.getByRole("checkbox", { name: /spending options do not overlap/ }).check()
     await budget.getByRole("checkbox", { name: /considered other influences/ }).check()
     await budget.getByRole("button", { name: "Preview budget" }).click()
     await budget.getByText("The suggested split is estimated to reach your goal.", { exact: false }).waitFor()
     assert.deepEqual(spendingPreview.definition.outcome.dimension_filter.values, ["North", "South"])
+    assert.equal(spendingPreview.definition.outcome.data_grain, "weekly")
+    assert.deepEqual(spendingPreview.definition.options.map(item => item.data_grain), ["weekly", "weekly"])
+    assert.equal(spendingPreview.definition.controls[0].data_grain, "weekly")
     await budget.getByRole("button", { name: "Create Decision" }).click()
     await budget.getByRole("form", { name: "Spending test decision" }).getByRole("button", { name: "Create Decision" }).click()
     await budget.getByRole("link", { name: "Open decision" }).waitFor()
@@ -187,11 +200,15 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     await page.getByText(/2026-12-28: 1,110\. You need 90 more to reach your goal of 1,200/).waitFor()
     await budget.getByLabel("Starts on Monday").fill("2026-12-21")
     await latestGap.waitFor()
+    await records.selectOption("weekly")
     await budget.getByLabel("Maximum extra spend for this test").fill("15")
     await budget.getByLabel("Option 1 name").fill("Workshops")
     await budget.getByRole("combobox", { name: "Workshops dataset" }).click()
     await budget.getByRole("option", { name: "Shop sales" }).click()
     await budget.getByLabel("Spending metric").selectOption("spend")
+    await records.selectOption("mixed")
+    await budget.getByRole("combobox", { name: "Outcome records contain", exact: true }).selectOption("daily")
+    assert.equal(await budget.getByRole("combobox", { name: "Workshops records contain", exact: true }).inputValue(), "weekly")
     await budget.getByRole("checkbox", { name: /spending options do not overlap/ }).check()
     await budget.getByRole("checkbox", { name: /considered other influences/ }).check()
     await budget.getByRole("button", { name: "Preview budget" }).click()
@@ -200,6 +217,9 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     assert.equal(spendingPreview.definition.outcome_goal, 1200)
     assert.equal(spendingPreview.definition.options.length, 1)
     assert.equal(spendingPreview.definition.budget, 15)
+    assert.equal(spendingPreview.definition.outcome.data_grain, "daily")
+    assert.equal(spendingPreview.definition.options[0].data_grain, "weekly")
+    mixedPlan = { ...spendingPreview, plan_id: "mixed" }
     await budget.getByRole("button", { name: "Create Decision" }).click()
     await budget.getByRole("form", { name: "Spending test decision" }).getByRole("button", { name: "Create Decision" }).click()
     await budget.getByRole("link", { name: "Open decision" }).waitFor()
@@ -265,6 +285,12 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     await page.getByRole("button", { name: "Preview budget" }).click()
     await page.getByText("Estimated additional revenue").waitFor()
     assert.equal(spendingPreview.definition.start_date, "2026-12-28")
+    await page.getByRole("combobox", { name: "Saved plans" }).click()
+    await page.getByRole("option", { name: /Mixed records/ }).click()
+    await page.getByRole("button", { name: "1. Set up budget" }).click()
+    assert.equal(await page.getByRole("combobox", { name: "Records contain", exact: true }).inputValue(), "mixed")
+    assert.equal(await page.getByRole("combobox", { name: "Outcome records contain", exact: true }).inputValue(), "daily")
+    assert.equal(await page.getByRole("combobox", { name: "Workshops records contain", exact: true }).inputValue(), "weekly")
 
     holdAccess()
     await page.evaluate(() => window.switchWorkspace())

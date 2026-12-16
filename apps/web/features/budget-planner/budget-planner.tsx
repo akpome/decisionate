@@ -10,7 +10,7 @@ import { AnalysisUnavailableError, analysisPhaseLabel, waitForAnalysis, type Ana
 import { SourcePicker } from "./source-picker"
 import { ExtraSpendingResults } from "./extra-spending-results"
 import type { ForecastGoal } from "./forecast-goal"
-import { amount, blankSelection, budgetSetupIssue, budgetStartDateIssue, newBudgetDefinition, type BudgetDateWindow, type BudgetDefinition, type BudgetResult } from "./types"
+import { amount, blankSelection, budgetSetupIssue, budgetStartDateIssue, newBudgetDefinition, recordGrains, sharedBudgetRecordGrain, withBudgetRecordGrain, type BudgetDateWindow, type BudgetDefinition, type BudgetResult, type RecordGrain } from "./types"
 import styles from "./planner.module.css"
 
 type SavedPlans = { plans: { plan_id: string; name: string; created_at: string }[]; next_offset: number | null }
@@ -18,13 +18,17 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
   userId: string; workspaceId?: string; canSave: boolean; canDecide: boolean; forecastGoal?: ForecastGoal
   onDefinitionChange?: (definition: BudgetDefinition) => void
 }) {
-  const [definition, setDefinition] = useState<BudgetDefinition>(() => ({
-    ...newBudgetDefinition(), ...forecastGoal, ...(forecastGoal?.mode === "extra_spending"
-      ? { name: "Extra spending test", options: [{ ...blankSelection(), name: "Option 1" }] } : {}),
-  }))
+  const [definition, setDefinition] = useState<BudgetDefinition>(() => {
+    const initial = {
+      ...newBudgetDefinition(), ...forecastGoal, ...(forecastGoal?.mode === "extra_spending"
+        ? { name: "Extra spending test", options: [{ ...blankSelection(), name: "Option 1" }] } : {}),
+    }
+    return withBudgetRecordGrain(initial, initial.outcome.data_grain)
+  })
   const extra = definition.mode === "extra_spending"
   const [result, setResult] = useState<BudgetResult | null>(null)
   const [step, setStep] = useState(0)
+  const [recordGrainBySource, setRecordGrainBySource] = useState(false)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [phase, setPhase] = useState("")
@@ -118,7 +122,9 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
     }
     return savedPlan
   }
-  const picker = { userId, workspaceId }
+  const recordGrain = recordGrainBySource ? "mixed" : sharedBudgetRecordGrain(definition) ?? "mixed"
+  const picker = { userId, workspaceId, recordGrainBySource: recordGrain === "mixed" }
+  const newSource = () => blankSelection(definition.outcome.data_grain)
   const setupIssue = dateWindow ? budgetSetupIssue(definition, dateWindow) : datesError || "Checking available planning dates..."
   return <div className={styles.planner} aria-busy={busy}>
     {forecastGoal ? <h3 className="font-semibold">{extra ? "Extra spending test" : "Spending Tests"}</h3> : <>
@@ -128,9 +134,9 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
     </header>
     <div className="flex flex-wrap items-end gap-3 py-5">
       <div className="min-w-0 flex-1 sm:max-w-lg"><SearchableSelect label="Saved plans" options={saved.plans.map(item => ({ value: item.plan_id, label: `${item.name} (${item.created_at.slice(0, 10)})` }))} value={result?.plan_id || null} placeholder="Unsaved plan" disabled={busy}
-        onChange={id => void action(async () => { const data = await request<BudgetResult>(`/${id}`); if (mounted.current) { requestKey.current = null; setResult(data); setDefinition(data.definition); setJobId(null); setDecision(null); setStep(1) } })}
+        onChange={id => void action(async () => { const data = await request<BudgetResult>(`/${id}`); if (mounted.current) { requestKey.current = null; setResult(data); setDefinition(data.definition); setRecordGrainBySource(false); setJobId(null); setDecision(null); setStep(1) } })}
         footer={saved.next_offset !== null && <button disabled={busy} onClick={() => void action(() => loadPlans(saved.next_offset!))}>Load more plans</button>} /></div>
-      <button disabled={busy} onClick={() => { change(newBudgetDefinition(dateWindow?.first_monday)); setStep(0) }}><Plus size={16} />New plan</button>
+      <button disabled={busy} onClick={() => { change(newBudgetDefinition(dateWindow?.first_monday)); setRecordGrainBySource(false); setStep(0) }}><Plus size={16} />New plan</button>
       {result?.plan_id && canSave && <button disabled={busy} title="Delete saved plan" aria-label="Delete saved plan" onClick={() => {
         if (window.confirm("Delete this saved plan? Its linked decision will remain.")) void action(async () => { await request(`/${result.plan_id}`, { method: "DELETE" }); if (mounted.current) { setResult(null); setStep(0) }; await loadPlans() })
       }}><Trash2 size={16} /></button>}
@@ -150,6 +156,14 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
           <label>Starts on Monday<input type="date" required min={dateWindow?.first_monday} max={dateWindow?.last_monday} value={definition.start_date} onChange={event => change({ ...definition, start_date: event.target.value })} /></label>
           <label>Planning weeks<input type="number" required min={1} max={13} value={definition.weeks} onChange={event => change({ ...definition, weeks: Number(event.target.value) })} /></label>
         </div>
+        <label className="sm:max-w-sm">Records contain<select value={recordGrain} onChange={event => {
+          const value = event.target.value as RecordGrain | "mixed"
+          setRecordGrainBySource(value === "mixed")
+          if (value !== "mixed") change(withBudgetRecordGrain(definition, value))
+        }}>
+          {recordGrains.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+          <option value="mixed">Set by source (mixed formats)</option>
+        </select></label>
         <section className="space-y-4 border-t pt-5"><h2>Result to improve</h2><SourcePicker {...picker} label="Outcome" value={definition.outcome} onChange={outcome => change({ ...definition, outcome,
           outcome_goal: outcome.metric_key === definition.outcome.metric_key && outcome.dataset_id === definition.outcome.dataset_id ? definition.outcome_goal : undefined,
           contribution_margin_pct: outcome.metric_key === definition.outcome.metric_key && outcome.dataset_id === definition.outcome.dataset_id ? definition.contribution_margin_pct : undefined })} />
@@ -167,11 +181,11 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
             <SourcePicker {...picker} spending label={option.name} value={option} onChange={selection => change({ ...definition, options: definition.options.map((item, at) => at === index ? { ...item, ...selection, dimension_filter: selection.dimension_filter } : item) })} />
             {!extra && <details><summary>Spending limits (optional)</summary><div className="grid gap-4 pt-3 sm:grid-cols-2">{(["minimum", "maximum"] as const).map(bound => <label key={bound}>{bound === "minimum" ? "Minimum" : "Maximum"} for the entire plan<input type="number" min={0} step="0.01" value={option[bound] ?? ""} onChange={event => change({ ...definition, options: definition.options.map((item, at) => at === index ? { ...item, [bound]: event.target.value === "" ? undefined : Number(event.target.value) } : item) })} /></label>)}</div></details>}
           </div>)}
-          <button type="button" disabled={definition.options.length >= 6} className="mt-4" onClick={() => change({ ...definition, options: [...definition.options, { ...blankSelection(), name: `Option ${definition.options.length + 1}` }] })}><Plus size={16} />Add spending option</button>
+          <button type="button" disabled={definition.options.length >= 6} className="mt-4" onClick={() => change({ ...definition, options: [...definition.options, { ...newSource(), name: `Option ${definition.options.length + 1}` }] })}><Plus size={16} />Add spending option</button>
         </section>
         <section className="border-t pt-5"><h2>Other business influences</h2>
           {definition.controls.map((control, index) => <div key={index} className="space-y-3 border-b py-4"><SourcePicker {...picker} label={`Business influence ${index + 1}`} value={control} onChange={selection => change({ ...definition, controls: definition.controls.map((item, at) => at === index ? selection : item) })} /><button type="button" title="Remove business influence" aria-label={`Remove business influence ${index + 1}`} onClick={() => change({ ...definition, controls: definition.controls.filter((_, at) => at !== index) })}><Trash2 size={16} /></button></div>)}
-          <button type="button" disabled={definition.controls.length >= 3} onClick={() => change({ ...definition, controls: [...definition.controls, blankSelection()] })}><Plus size={16} />Add business influence</button>
+          <button type="button" disabled={definition.controls.length >= 3} onClick={() => change({ ...definition, controls: [...definition.controls, newSource()] })}><Plus size={16} />Add business influence</button>
         </section>
         <div className="space-y-3 border-t pt-5">
           <label className={styles.check}><input type="checkbox" checked={definition.comparable_spend_confirmed} onChange={event => change({ ...definition, comparable_spend_confirmed: event.target.checked })} />These spending options do not overlap.</label>

@@ -12,8 +12,12 @@ You choose how much to spend. Spending Tests compares two ways to use that same 
    model cannot prove cause and effect. Choose one amount per option.
    Use Add spending option for another source or a distinct channel in the
    same dataset. Do not include a total and a channel already included in it.
-3. Enter the total budget, Currency, Starts on Monday and Planning weeks. The
-   start date uses the reporting calendar. If an open draft's start date has
+3. Enter the total budget, Currency, Starts on Monday and Planning weeks. Set
+   Records contain once for the whole plan: Daily totals or Complete weekly
+   totals (Monday dates). It applies to the outcome, all spending options
+   and any other business influences. Choose Set by source (mixed formats)
+   only if the sources use different formats. The start date uses the
+   reporting calendar. If an open draft's start date has
    passed, choose a Monday in the updated range; the rest of the setup stays.
    Check both confirmations below Other business influences: the spending
    options do not overlap and you have considered other influences.
@@ -37,9 +41,9 @@ already spent, go to Business Analysis and choose Return on spend instead.
 ## How do I try Spending Tests with sample data?
 
 1. In the sidebar open **Datasets**, choose **Sample datasets**, then **Planning and weekly review**. Beside `service-budget-allocation-weekly.csv`, choose **Add to workspace**. The imported copy has a week-ending date in its name.
-2. Under **Analysis**, open **Spending Tests**. Choose **New plan** to start fresh. In **Set up budget**, name it Workshop test, enter **8000** for Total budget, select **CAD**, set Planning weeks to **4** and choose the next Monday under Starts on Monday.
-3. Under **Result to improve**, select the dated sample as the Outcome dataset. Choose **service orders** (`service_orders`) for Result metric and **date** for Date column. Set **Records contain** to **Complete weekly totals (Monday dates)**.
-4. Name the two spending options **Workshops** and **Partnerships**. For each, choose the same file, the same date column and the same weekly setting. Under Spending metric select **workshop_spend** for Workshops and **partner_spend** for Partnerships.
+2. Under **Analysis**, open **Spending Tests**. Choose **New plan** to start fresh. In **Set up budget**, name it Workshop test, enter **8000** for Total budget, select **CAD**, set Planning weeks to **4** and choose the next Monday under Starts on Monday. Set **Records contain** once to **Complete weekly totals (Monday dates)**.
+3. Under **Result to improve**, select the dated sample as the Outcome dataset. Choose **service orders** (`service_orders`) for Result metric and **date** for Date column.
+4. Name the two spending options **Workshops** and **Partnerships**. For each, choose the same file and date column. Under Spending metric select **workshop_spend** for Workshops and **partner_spend** for Partnerships.
 5. Leave the optional limits and other influences unchanged for this exercise. Check the two confirmations, then choose **Preview budget**. Gray shows your usual split scaled to CAD 8,000. Green shows the alternative to test: in this example CAD 751.33 moves from Partnerships to Workshops and the total stays CAD 8,000.
 6. **Save plan** keeps the preview. To track a real test, use **Create Decision** after saving and set a review date. Neither action moves money.
 

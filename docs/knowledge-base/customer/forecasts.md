@@ -48,7 +48,7 @@ deliver those orders.
 Below the chart, in **Plan your next move**, choose **Test a different split**
 for a Monday within the next four weeks. The Spending Tests form opens on
 Forecasts with the outcome dataset, metric, date column, segment, week and goal
-already selected. Check **Records contain** against the source file, enter a
+already selected. Set **Records contain** once for the whole test, enter a
 total budget and at least two spending options you expect to directly affect
 the selected outcome, confirm the assumptions, then
 choose **Preview budget**. Compare both spending estimates with the goal. Do
@@ -70,11 +70,13 @@ from the forecast.
    **Test extra spending**. This tests adding money without cutting another expense.
 3. Enter **Maximum extra spend for this test** and check the currency. The
    limit is what you can add over the entire plan, not what you currently spend.
-   Check the outcome, dates, goal and **Records contain**. For revenue in the
+   Check the outcome, dates and goal. Set **Records contain** once for all
+   sources. Choose **Set by source (mixed formats)** only if the sources
+   contain different types of totals. For revenue in the
    spending currency, you can enter the share left after variable costs, before
    the expense being tested.
-4. Name the expense and select its dataset, spending metric, date column and
-   daily or weekly record type. Only include expenses you have a clear reason
+4. Name the expense and select its dataset, spending metric and date column.
+   Only include expenses you have a clear reason
    to expect will directly affect the chosen outcome, such as ad spend for
    online orders. Test one expense on its own or use **Add spending
    option** to compare up to six. Include other relevant business influences,
@@ -110,12 +112,12 @@ repair orders next week?" It uses one expense, not a transfer between budgets.
    Under **Plan your next move**, choose next week's Monday, enter **108** as
    the weekly goal and click **Test extra spending**.
 3. Name the plan **Repair shop overtime**. Enter **100** as the maximum extra
-   spend, select **CAD** and keep **1** planning week. For the outcome, keep
-   **service orders** and **date**. Under **Records contain**, choose
-   **Complete weekly totals (Monday dates)**.
+   spend, select **CAD** and keep **1** planning week. Set **Records contain**
+   to **Complete weekly totals (Monday dates)**. For the outcome, keep
+   **service orders** and **date**.
 4. Name the first spending option **Overtime**. Select the same repair shop
-   dataset, **overtime spend**, **date** and **Complete weekly totals (Monday
-   dates)**. Leave all rows selected; do not add a second expense. Check the
+   dataset, **overtime spend** and **date**. Leave all rows selected; do not
+   add a second expense. Check the
    two spending and business-context confirmations and click **Preview budget**.
 5. Usual overtime is **CA$401.25** for the week. At that amount the spending
    model estimates **99.59 orders**. It suggests testing **CA$70.26 more**
