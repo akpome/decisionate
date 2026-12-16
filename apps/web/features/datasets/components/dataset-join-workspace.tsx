@@ -16,7 +16,7 @@ import { DatasetMergePanel } from "./dataset-merge-panel"
 export function DatasetJoinWorkspace({ fromId, mode = "join" }: { fromId?: number; mode?: "join" | "merge" }) {
   const { user } = useUser()
   const { activeWorkspaceId, workspaceVersion } = useActiveWorkspace(user?.id)
-  const access = useWorkspaceAccess(user?.id)
+  const access = useWorkspaceAccess(user?.id, { backgroundRefresh: true })
   return <CombinationWorkspace key={JSON.stringify([user?.id, activeWorkspaceId, workspaceVersion, fromId, mode])} fromId={fromId} mode={mode}
     userId={user?.id} email={user?.primaryEmailAddress?.emailAddress} workspaceId={activeWorkspaceId}
     allowed={access.canManageWorkspaceData} checkingAccess={access.loadingWorkspaceAccess} />

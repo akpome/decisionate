@@ -12,8 +12,6 @@ const fixtures = {
     export const useUser = () => ({ user, isLoaded: true })
     export const useAuth = () => ({ userId: user.id, isLoaded: true, isSignedIn: true })`,
   "next/link": "export default function Link(props) { return <a {...props} /> }",
-  "@/lib/use-active-workspace": 'export const useActiveWorkspace = () => ({ activeWorkspaceId: "owner", workspaceVersion: 1 })',
-  "@/lib/use-workspace-access": "export const useWorkspaceAccess = () => ({ canManageWorkspaceData: true, loadingWorkspaceAccess: false })",
 }
 
 function bundleWorkspace(markup) {
@@ -53,6 +51,7 @@ test("Datasets opens a saved join's settings and saves a separate dataset withou
       if (request.method() !== "GET") requests.push([request.method(), url.pathname, request.postDataJSON()])
       if (url.pathname === "/datasets/join") return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
       if (url.pathname === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
+      if (url.pathname === "/api/organizations/workspaces") return route.fulfill({ json: [{ owner_user_id: "owner", role: "owner" }] })
       if (url.pathname === "/api/datasets/") return route.fulfill({ json: [...sources, original] })
       if (url.pathname === "/api/datasets/join/metadata") return route.fulfill({ json: { datasets: url.searchParams.getAll("dataset_ids").map(value => {
         const id = Number(value), metric = id === 1 ? "sales" : "spend"
@@ -94,9 +93,10 @@ test("Datasets opens a saved join's settings and saves a separate dataset withou
   }
 })
 
-test("merging shows both unique-value lists when a dimension pair is selected and saves the shared value", { timeout: 30_000 }, async () => {
+test("the merge draft keeps its unique values, default label and custom edits through focus revalidation", { timeout: 30_000 }, async () => {
   const bundle = await bundleWorkspace('<DatasetJoinWorkspace mode="merge" />')
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
+  let accessGate, releaseAccess, role = "owner", metadataReads = 0
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
     page.setDefaultTimeout(5_000)
@@ -106,14 +106,19 @@ test("merging shows both unique-value lists when a dimension pair is selected an
       { id: 1, file_name: "online.csv", columns: ["date", "sales", "product"], dimension_columns: ["product"], default_date_column: "date" },
       { id: 2, file_name: "store.csv", columns: ["day", "total", "item"], dimension_columns: ["item"], default_date_column: "day" },
     ]
-    await page.route(`${base}/**`, route => {
+    await page.route(`${base}/**`, async route => {
       const request = route.request(), url = new URL(request.url())
       if (url.pathname === "/datasets/merge") return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
       if (url.pathname === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
+      if (url.pathname === "/api/organizations/workspaces") {
+        await accessGate
+        return route.fulfill({ json: [{ owner_user_id: "owner", role }] })
+      }
       if (url.pathname === "/api/datasets/") return route.fulfill({ json: datasets })
-      if (url.pathname === "/api/datasets/join/metadata" && url.searchParams.get("include_dimensions") === "true") return route.fulfill({ json: {
-        datasets: datasets.map(item => ({ ...item, dataset_id: item.id })),
-      } })
+      if (url.pathname === "/api/datasets/join/metadata" && url.searchParams.get("include_dimensions") === "true") {
+        metadataReads++
+        return route.fulfill({ json: { datasets: datasets.map(item => ({ ...item, dataset_id: item.id })) } })
+      }
       if (url.pathname === "/api/datasets/1/dimensions" && url.searchParams.get("column") === "product") {
         const nextPage = url.searchParams.get("offset") === "2"
         return route.fulfill({ json: { columns: [{ column: "product" }], values: nextPage ? ["Books"] : ["Tumbler", "Bottle"],
@@ -166,12 +171,35 @@ test("merging shows both unique-value lists when a dimension pair is selected an
     await rightValues.getByRole("searchbox", { name: "Search unique values" }).fill("glass")
     await rightValues.getByRole("radio", { name: "Bottle" }).waitFor({ state: "hidden" })
     await leftValues.getByRole("radio", { name: "Tumbler" }).check()
-    await rightValues.getByRole("radio", { name: "Glass cup" }).check()
     assert.ok(await second.getByRole("button", { name: "Add mapping" }).isDisabled())
-    await second.getByLabel("Shared value", { exact: true }).fill("Cup")
+    await rightValues.getByRole("radio", { name: "Glass cup" }).check()
+    const shared = second.getByLabel("Shared value", { exact: true })
+    assert.equal(await shared.inputValue(), "Tumbler_Glass cup")
+    await leftValues.getByRole("radio", { name: "Bottle" }).check()
+    assert.equal(await shared.inputValue(), "Bottle_Glass cup")
+    await leftValues.getByRole("radio", { name: "Tumbler" }).check()
+    await shared.fill("Cup")
+
+    const focus = () => page.evaluate(() => window.dispatchEvent(new Event("focus")))
+    const accessRead = request => new URL(request.url()).pathname === "/api/organizations/workspaces"
+    const readsBeforeFocus = metadataReads
+    accessGate = new Promise(resolve => { releaseAccess = resolve })
+    await Promise.all([page.waitForRequest(accessRead), focus()])
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    assert.equal(await shared.inputValue(), "Cup")
+    assert.ok(await leftValues.getByRole("radio", { name: "Tumbler" }).isChecked())
+    assert.ok(await rightValues.getByRole("radio", { name: "Glass cup" }).isChecked())
+    await Promise.all([page.waitForResponse(response => accessRead(response.request())), releaseAccess()])
+    assert.equal(await page.getByLabel("Combined date column name").inputValue(), "Sold on")
+    assert.equal(await shared.inputValue(), "Cup")
+    assert.equal(metadataReads, readsBeforeFocus)
+
     await second.getByRole("button", { name: "Add mapping" }).click()
     const row = second.getByRole("row").filter({ hasText: "Tumbler" })
     assert.deepEqual(await row.getByRole("cell").allTextContents(), ["Tumbler", "Glass cup", "Cup", ""])
+    await leftValues.getByRole("radio", { name: "Tumbler" }).check()
+    await rightValues.getByRole("radio", { name: "Glass cup" }).check()
+    assert.equal(await shared.inputValue(), "Cup", "Reselecting a saved pair shows its saved label")
     await second.getByText("Value mapping (1)", { exact: true }).click()
     await create.click()
     const result = page.getByRole("region", { name: "Merged dataset saved" })
@@ -189,8 +217,13 @@ test("merging shows both unique-value lists when a dimension pair is selected an
         ],
       }],
     }]])
+    role = "member"
+    await Promise.all([page.waitForResponse(response => accessRead(response.request())), focus()])
+    await page.getByText("This shared workspace is read-only.", { exact: false }).waitFor()
+    await create.waitFor({ state: "detached" })
     assert.deepEqual(errors, [])
   } finally {
+    releaseAccess?.()
     await browser.close()
   }
 })

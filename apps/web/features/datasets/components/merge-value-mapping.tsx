@@ -14,6 +14,16 @@ type MappingProps = {
 }
 const input = "mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 text-sm text-gray-950"
 const action = "inline-flex min-h-10 items-center gap-2 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+const maxSharedValueLength = 200
+
+function defaultSharedValue(left: string, right: string) {
+  const first = left.trim(), second = right.trim()
+  const budget = maxSharedValueLength - 1
+  if (first.length + second.length <= budget) return `${first}_${second}`
+  // Leave space for both source values when their combined label is long.
+  const prefix = first.slice(0, Math.max(Math.floor(budget / 2), budget - second.length)).replace(/[\uD800-\uDBFF]$/, "")
+  return `${prefix}_${second.slice(0, budget - prefix.length).replace(/[\uD800-\uDBFF]$/, "")}`
+}
 
 export function MergeValueMapping(props: MappingProps) {
   const { t } = useDecisionateText()
@@ -30,14 +40,17 @@ export function MergeValueMapping(props: MappingProps) {
 function MappingEditor({ sources, userId, workspaceId, entries, remaining, disabled, onChange }: MappingProps) {
   const { t } = useDecisionateText()
   const [selections, setSelections] = useState<Partial<Record<Side, DimensionFilter>>>({})
-  const [sharedValue, setSharedValue] = useState("")
+  const [sharedValueOverride, setSharedValueOverride] = useState<string | null>(null)
   const left = selections.left?.values[0], right = selections.right?.values[0]
-  const output = sharedValue.trim()
   const existing = entries.findIndex(entry => entry.left_value === left && entry.right_value === right)
+  const bothSelected = typeof left === "string" && typeof right === "string"
+  const sharedValue = sharedValueOverride ?? entries[existing]?.output_value ??
+    (bothSelected ? defaultSharedValue(left, right) : "")
+  const output = sharedValue.trim()
   const conflict = !!output && entries.some((entry, index) => index !== existing && entry.output_value !== output &&
     (entry.left_value === left || entry.right_value === right))
-  const ready = typeof left === "string" && left.length <= 1000 &&
-    typeof right === "string" && right.length <= 1000 && !!output && !conflict && (existing !== -1 || remaining > 0)
+  const ready = bothSelected && left.length <= 1000 && right.length <= 1000 &&
+    !!output && !conflict && (existing !== -1 || remaining > 0)
   const originalLabel = (value: string) => value === "" ? t(dimensionValueLabel(value)) : value
   const sides = ["left", "right"] as const
   const valueLabel = (side: Side) => t(side === "left" ? "First dataset value" : "Second dataset value")
@@ -47,7 +60,7 @@ function MappingEditor({ sources, userId, workspaceId, entries, remaining, disab
     const entry = { left_value: left, right_value: right, output_value: output }
     onChange(existing === -1 ? [...entries, entry] : entries.map((previous, index) => index === existing ? entry : previous))
     setSelections({})
-    setSharedValue("")
+    setSharedValueOverride(null)
   }
 
   return <div className="min-w-0 space-y-3 py-2">
@@ -55,15 +68,18 @@ function MappingEditor({ sources, userId, workspaceId, entries, remaining, disab
       {sides.map(side => <div key={side} className="min-w-0">
         <p className="mb-1 break-words text-sm font-medium text-gray-900">{sources[side].name}</p>
         <DatasetDimensionFilter datasetId={sources[side].id} userId={userId} workspaceId={workspaceId}
-          value={selections[side]} onChange={value => setSelections(current => ({ ...current, [side]: value }))}
+          value={selections[side]} onChange={value => {
+            setSelections(current => ({ ...current, [side]: value }))
+            setSharedValueOverride(null)
+          }}
           fixedColumn={sources[side].column} valueLabel={valueLabel(side)}
           allowMissing={false} singleValue showValueList embedded disabled={disabled} />
       </div>)}
     </div>
     <div className="flex max-w-lg flex-wrap items-end gap-2">
       <label className="min-w-40 flex-1 text-xs font-medium text-gray-600">{t("Shared value")}
-        <input className={input} maxLength={200} value={sharedValue}
-          onChange={event => setSharedValue(event.target.value)}
+        <input className={input} maxLength={maxSharedValueLength} value={sharedValue} disabled={disabled || !bothSelected}
+          onChange={event => setSharedValueOverride(event.target.value)}
           onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addMapping() } }} />
       </label>
       <button type="button" disabled={!ready || disabled} onClick={addMapping} className={action}>

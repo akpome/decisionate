@@ -1,10 +1,9 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-12",
-  "base_git_revision": "2d654e5e3eb92bac9ac3d19af400aa0db9f81e5e",
+  "base_git_revision": "c2d8ef907712fb275bdce95a7b14796265177ec9",
   "referenced_sources_modified_in_worktree": [
     "apps/web/app/dashboard/help/page.tsx",
-    "apps/web/features/datasets/components/dimension-filter.tsx",
     "apps/web/features/datasets/components/merge-value-mapping.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
@@ -150,7 +149,7 @@
     "apps/web/app/dashboard/decisions/new/page.tsx": "980f0bad30e7cfc3975d38f30d5dc887bbb608c6ef65c97122995369bb8bb69c",
     "apps/web/app/dashboard/decisions/page.tsx": "f1086ea16c13974acc384d14090de10054f1bc6ba92243e9dd885c5be99e3758",
     "apps/web/app/dashboard/forecasts/page.tsx": "0c3e5fd71d17cb7617a7a6239ebc3068cc05068e0f66a74c6660382e81d4cc0e",
-    "apps/web/app/dashboard/help/page.tsx": "e293926b8051b00bb38a3558e883c17e7fe0a82ea96064a47d79fd045a2f29a5",
+    "apps/web/app/dashboard/help/page.tsx": "e78d61b60144872f0a72b5226c6717d8a7d14df84f046433bf2d5639aa1b47bd",
     "apps/web/app/dashboard/page.tsx": "66ca082ea98368fc8b5074bea5e9b802d63bf3f3307d18dd444abbc603ab45b1",
     "apps/web/app/dashboard/relationships/page.tsx": "0e3998034ecc3a782fdd71fd19e0fbc27da806bc8f71847b02e82d5e32565c8e",
     "apps/web/app/dashboard/reports/combined/page.tsx": "3ef973956705f169c5d3b7d137bead3794cbe92859bfb798fbcee7cf3d2ae8b1",
@@ -198,7 +197,7 @@
     "apps/web/features/datasets/components/dataset-list.tsx": "7c753c4a8eb1739964aa73cc08cea3d5ed637c8c6f7f394818399238f887397c",
     "apps/web/features/datasets/components/dataset-merge-panel.tsx": "76ad196e66eecd7d6bdb2d5b05fd1d2223629067928cdc1581f2021c320bcfe5",
     "apps/web/features/datasets/components/dimension-filter.tsx": "b4d94984505d4c069ff44cca29f98352737143e51bb00f7461ec0168194333cb",
-    "apps/web/features/datasets/components/merge-value-mapping.tsx": "0a730ad92b1733b71ade89f61c8354a3df6bca00c05661eac042e43155788c3a",
+    "apps/web/features/datasets/components/merge-value-mapping.tsx": "d6b1f903ba4d6328f81ee064537d4f72a14e835bdb4f54665ddb56987a22e676",
     "apps/web/features/datasets/components/sample-datasets.tsx": "d9a109269b6d28017694552c734c2fe93621134f190aae1ab6d1eb1c4300fc3a",
     "apps/web/features/datasets/lib/metric-selection-save.ts": "f5e26dc649de82e84e657e8a6e8ecc0bd635a6a07bd43426f1a263d23777b1ec",
     "apps/web/features/datasets/lib/sample-files.ts": "4d96e89342b96f9d3786b31afb7e1ff6cb1f8ec60504fcda1f43b34da70fb6bb",
@@ -335,7 +334,7 @@
     "customer/sharing-exports.md": "e794b53b059c112d80708d4e9133e347f7fb64f53d48edf86fc09bb4004a4a1c",
     "customer/troubleshooting-support.md": "1ede6805ab4f1ab055ad3feceddea17b181a03d23ae2bd95b748cd147cc5d7ac",
     "customer/privacy-preferences.md": "59a03c678c139dde31d82e9351112916d67fe97f56b41d53fc0bc6aeefec1f41",
-    "customer/joins-entities.md": "feefb00a2cfe16aa8ff309ae7833ed77ea87724df4022968c125240a3f891327",
+    "customer/joins-entities.md": "482d7fa660a874e91de7d4834704cf1a441787d8bbfb7aa921a47b38a17773c9",
     "operator/architecture.md": "df658dbffd747e149576131d1e71a0b6606a74d3e66784eba050d37a9bde17f6",
     "operator/worker-verification.md": "0361853c7eeee8b3ee28d38e0a0899fd6be66452df559762be49172a321d3432",
     "operator/ai-configuration.md": "8d623c4fdf4cf50cb4f639d3f0b8e50568c25f211f238ff5ca00edd170811f05",
