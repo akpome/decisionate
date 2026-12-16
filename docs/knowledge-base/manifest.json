@@ -1849,6 +1849,8 @@
         "apps/api/app/modules/forecasting/services.py",
         "apps/api/app/modules/forecasting/router.py",
         "apps/web/app/dashboard/forecasts/page.tsx",
+        "apps/web/features/dashboard/components/forecast-chart.tsx",
+        "apps/web/features/dashboard/lib/forecast-chart-data.ts",
         "apps/web/features/dashboard/components/forecast-next-step.tsx",
         "apps/web/features/decisions/lib/forecast-decision.ts",
         "apps/web/features/budget-planner/forecast-goal.ts",

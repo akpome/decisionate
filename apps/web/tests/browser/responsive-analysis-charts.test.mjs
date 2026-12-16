@@ -19,12 +19,20 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
       import { GrowthResults } from "./features/performance/growth-results";
       import { PerformanceResults } from "./features/performance/performance-results";
       import { RelationshipEvidence } from "./features/relationships/relationship-detail";
+      import { ForecastChart } from "./features/dashboard/components/forecast-chart";
+      import { makeForecastChartRows } from "./features/dashboard/lib/forecast-chart-data";
 
       const point = [{ period: "2026-01-01", value: 10 }, { period: "2026-01-08", value: 15 }];
       const metric = { id: "1:orders", dataset_label: "Shop", metric_key: "orders", label: "Orders", unit: "count",
         aggregation: "sum", value: 25, previous_value: 20, change_percent: 25, observations: 2, expected_periods: 2, warnings: [], trend: point };
       const start = point[0].period, end = point[1].period;
+      const forecast = makeForecastChartRows({
+        historical: [{ date: "2026-11-30", orders: 950 }, { date: "2026-12-07", orders: 1250 }],
+        forecast: { date_column: "date", value_column: "orders", forecast: [1101.79, 1102.1, 1102.4],
+          forecast_periods: ["2026-12-14", "2026-12-21", "2026-12-28"] },
+      });
       createRoot(document.querySelector("#charts")).render(<>
+        <div id="forecast"><ForecastChart data={forecast} weekly /></div>
         <div id="lines">
         <MetricTrends report={{ metrics: [metric] }} />
         <ImpactChart analysis={{ estimate: {}, outcome: metric, summary: "Practice", grain: "weekly",
@@ -64,6 +72,7 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
       ? route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
       : route.fulfill({ contentType: "text/html", body: `<!doctype html>
         <style>.h-80 { height: 320px } .h-60 { height: 240px } #charts { max-width: 900px }
+          #forecast [role="img"] { height: 350px }
           .relative { position: relative } .absolute.inset-0 { position: absolute; inset: 0 }
           #gauge > div { width: min(100%, 208px) } #gauge .relative { aspect-ratio: 44 / 27 }
           :root { --color-gray-100: #f3f4f6; --color-gray-400: #9ca3af; --color-emerald-600: #059669; --color-rose-600: #e11d48;
@@ -105,6 +114,22 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
     })
     await waitForDrawnCharts(900)
     await waitForDrawnBars(900)
+    const forecast = page.locator("#forecast")
+    await forecast.getByText("Last week recorded: 2026-12-07 to 2026-12-13", { exact: true }).waitFor()
+    await forecast.getByText("First week projected: 2026-12-14 to 2026-12-20", { exact: true }).waitFor()
+    const actual = forecast.locator('circle.recharts-line-dot[fill="var(--decisionate-brand-primary)"]')
+    const projected = forecast.locator('circle.recharts-line-dot[fill="var(--decisionate-brand-accent)"]')
+    await projected.nth(2).waitFor()
+    assert.equal(await actual.count(), 2)
+    assert.equal(await projected.count(), 3)
+    assert.ok(Number(await actual.last().getAttribute("cx")) < Number(await projected.first().getAttribute("cx")))
+    const tooltip = forecast.locator(".recharts-tooltip-wrapper")
+    await actual.last().hover()
+    await tooltip.getByText("2026-12-07 to 2026-12-13", { exact: true }).waitFor({ state: "visible" })
+    assert.equal(await tooltip.getByText("Forecast", { exact: true }).count(), 0)
+    await projected.first().hover()
+    await tooltip.getByText("2026-12-14 to 2026-12-20", { exact: true }).waitFor({ state: "visible" })
+    assert.equal(await tooltip.getByText("Historical", { exact: true }).count(), 0)
     const gauge = page.getByRole("img", { name: "Orders reached 125% of target" })
     assert.equal(await gauge.locator("path.recharts-sector").count(), 7)
     assert.ok(await gauge.getByText("125%", { exact: true }).isVisible())
@@ -112,6 +137,7 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
     await page.setViewportSize({ width: 390, height: 844 })
     await waitForDrawnCharts(390)
     await waitForDrawnBars(390)
+    assert.ok((await forecast.locator(".recharts-wrapper").boundingBox()).width <= 390)
     // A narrow gauge (including print) scales its single static viewBox instead of cropping the dial.
     await page.locator("#gauge").evaluate(element => { element.style.width = "138px" })
     assert.equal((await gauge.locator("svg").boundingBox()).width, 138)

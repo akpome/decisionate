@@ -543,6 +543,8 @@ const frenchLandingTranslations: Record<string, string> = {
   "Saved assessments could not be loaded.": "Impossible de charger les évaluations enregistrées.",
   "Delete saved assessment": "Supprimer l'évaluation enregistrée",
   "Spending Tests": "Tests de dépenses",
+  "Last week recorded": "Dernière semaine observée",
+  "First week projected": "Première semaine prévue",
   "Could the same budget deliver a better result?": "Le même budget pourrait-il donner de meilleurs résultats ?",
   "Weekly Reports": "Rapports hebdomadaires",
   "Weekly targets": "Objectifs hebdomadaires",

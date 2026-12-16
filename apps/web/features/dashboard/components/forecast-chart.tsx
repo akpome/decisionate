@@ -7,18 +7,14 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
 } from "recharts"
 
 import { useDecisionateText } from "@/app/use-decisionate-language"
-
-type ForecastChartRow = Record<
-  string,
-  string | number | boolean | null | undefined
->
+import { forecastWeekEnd, type ForecastChartRow } from "../lib/forecast-chart-data"
 
 interface ForecastChartProps {
   data: ForecastChartRow[]
+  weekly?: boolean
 }
 
 type ForecastTooltipPayload = {
@@ -32,6 +28,12 @@ type ForecastTooltipProps = {
   active?: boolean
   label?: string | number
   payload?: ForecastTooltipPayload[]
+  weekly?: boolean
+}
+
+function periodLabel(period: string, weekly: boolean) {
+  const end = weekly && forecastWeekEnd(period)
+  return end ? `${period} to ${end}` : period
 }
 
 function formatChartNumber(
@@ -76,6 +78,7 @@ function ForecastTooltip({
   active,
   label,
   payload,
+  weekly = false,
 }: ForecastTooltipProps) {
   const visiblePayload = (
     payload ?? []
@@ -96,7 +99,7 @@ function ForecastTooltip({
   return (
     <div className="rounded-xl border bg-white p-3 text-sm shadow-lg">
       <p className="mb-2 font-medium text-gray-900">
-        {label}
+        {label == null ? "" : periodLabel(String(label), weekly)}
       </p>
 
       <div className="space-y-1.5">
@@ -131,8 +134,9 @@ function ForecastTooltip({
 
 export function ForecastChart({
   data,
+  weekly = false,
 }: ForecastChartProps) {
-  const { t } = useDecisionateText()
+  const { language, t } = useDecisionateText()
 
   if (!data.length) {
     return (
@@ -149,19 +153,22 @@ export function ForecastChart({
   }
 
   const chartDescription =
-    getForecastChartDescription(data)
+    getForecastChartDescription(data, weekly)
+  const lastActual = data.filter(row => row.historicalValue !== null).at(-1)
+  const firstForecast = data.find(row => row.forecastValue !== null)
+  const weekFormatter = weekly ? new Intl.DateTimeFormat(language, { month: "short", day: "numeric", timeZone: "UTC" }) : null
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-4 text-sm text-gray-600">
+      <div className="mb-4 flex flex-wrap items-start gap-x-6 gap-y-2 text-sm text-gray-600">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-[var(--decisionate-brand-primary)]" />
-          {t("Historical")}
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--decisionate-brand-primary)]" />
+          <span>{t("Historical")}{weekly && lastActual && <small className="block">{t("Last week recorded")}: {periodLabel(lastActual.period, true)}</small>}</span>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-[var(--decisionate-brand-accent)]" />
-          {t("Forecast")}
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--decisionate-brand-accent)]" />
+          <span>{t("Forecast")}{weekly && firstForecast && <small className="block">{t("First week projected")}: {periodLabel(firstForecast.period, true)}</small>}</span>
         </div>
       </div>
 
@@ -170,107 +177,103 @@ export function ForecastChart({
         role="img"
         aria-label={chartDescription}
       >
-        <ResponsiveContainer
-          width="100%"
-          height="100%"
-          minWidth={0}
-          minHeight={1}
-          initialDimension={{ width: 1, height: 1 }}
+        <LineChart
+          responsive
+          style={{ width: "100%", height: "100%" }}
+          data={data}
+          margin={{
+            top: 12,
+            right: 18,
+            left: 8,
+            bottom: 12,
+          }}
         >
-          <LineChart
-            data={data}
-            margin={{
-              top: 12,
-              right: 18,
-              left: 8,
-              bottom: 12,
+          <CartesianGrid
+            stroke="#e5e7eb"
+            strokeDasharray="3 3"
+            vertical={false}
+          />
+
+          <XAxis
+            dataKey="period"
+            axisLine={{
+              stroke: "#e5e7eb",
             }}
-          >
-            <CartesianGrid
-              stroke="#e5e7eb"
-              strokeDasharray="3 3"
-              vertical={false}
-            />
+            tick={{
+              fill: "#6b7280",
+              fontSize: 12,
+            }}
+            tickLine={false}
+            tickMargin={10}
+            minTickGap={24}
+            tickFormatter={weekFormatter ? (period: string) => {
+              const end = forecastWeekEnd(period)
+              return end ? weekFormatter.formatRange(new Date(period), new Date(end)) : period
+            } : undefined}
+          />
 
-            <XAxis
-              dataKey="period"
-              axisLine={{
-                stroke: "#e5e7eb",
-              }}
-              tick={{
-                fill: "#6b7280",
-                fontSize: 12,
-              }}
-              tickLine={false}
-              tickMargin={10}
-              minTickGap={24}
-            />
+          <YAxis
+            axisLine={false}
+            tick={{
+              fill: "#6b7280",
+              fontSize: 12,
+            }}
+            tickFormatter={
+              formatAxisNumber
+            }
+            tickLine={false}
+            width={64}
+          />
 
-            <YAxis
-              axisLine={false}
-              tick={{
-                fill: "#6b7280",
-                fontSize: 12,
-              }}
-              tickFormatter={
-                formatAxisNumber
-              }
-              tickLine={false}
-              width={64}
-            />
+          <Tooltip
+            content={
+              <ForecastTooltip weekly={weekly} />
+            }
+            cursor={{
+              stroke: "#d1d5db",
+              strokeDasharray: "4 4",
+            }}
+          />
 
-            <Tooltip
-              content={
-                <ForecastTooltip />
-              }
-              cursor={{
-                stroke: "#d1d5db",
-                strokeDasharray: "4 4",
-              }}
-            />
+          <Line
+            type="monotone"
+            dataKey="historicalValue"
+            name={t("Historical")}
+            stroke="var(--decisionate-brand-primary)"
+            strokeWidth={3}
+            dot={{ r: 3, strokeWidth: 0, fill: "var(--decisionate-brand-primary)" }}
+            activeDot={{
+              r: 5,
+            }}
+            connectNulls={false}
+          />
 
-            <Line
-              type="monotone"
-              dataKey="historicalValue"
-              name={t("Historical")}
-              stroke="var(--decisionate-brand-primary)"
-              strokeWidth={3}
-              dot={false}
-              activeDot={{
-                r: 5,
-              }}
-              connectNulls={false}
-            />
-
-            <Line
-              type="monotone"
-              dataKey="forecastValue"
-              name={t("Forecast")}
-              stroke="var(--decisionate-brand-accent)"
-              strokeWidth={3}
-              strokeDasharray="6 4"
-              dot={false}
-              activeDot={{
-                r: 5,
-              }}
-              connectNulls={false}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+          <Line
+            type="monotone"
+            dataKey="forecastValue"
+            name={t("Forecast")}
+            stroke="var(--decisionate-brand-accent)"
+            strokeWidth={3}
+            strokeDasharray="6 4"
+            dot={{ r: 3, strokeWidth: 0, fill: "var(--decisionate-brand-accent)" }}
+            activeDot={{
+              r: 5,
+            }}
+            connectNulls={false}
+          />
+        </LineChart>
       </div>
     </div>
   )
 }
 
 function getForecastChartDescription(
-  data: ForecastChartRow[]
+  data: ForecastChartRow[],
+  weekly: boolean,
 ) {
-  const firstPeriod =
-    formatForecastChartValue(data[0]?.period)
-  const lastPeriod =
-    formatForecastChartValue(
-      data[data.length - 1]?.period
-    )
+  const firstPeriod = data[0].period
+  const lastStart = data[data.length - 1].period
+  const lastPeriod = (weekly && forecastWeekEnd(lastStart)) || lastStart
   const latestHistoricalValue =
     getLatestSeriesValue(
       data,
@@ -293,7 +296,7 @@ function getForecastChartDescription(
 
 function getLatestSeriesValue(
   data: ForecastChartRow[],
-  key: string
+  key: "historicalValue" | "forecastValue"
 ) {
   for (
     let index = data.length - 1;
@@ -302,11 +305,7 @@ function getLatestSeriesValue(
   ) {
     const value = data[index]?.[key]
 
-    if (
-      value !== null &&
-      value !== undefined &&
-      value !== ""
-    ) {
+    if (value != null) {
       return value
     }
   }
@@ -315,19 +314,7 @@ function getLatestSeriesValue(
 }
 
 function formatForecastChartValue(
-  value: ForecastChartRow[string]
+  value: number | null,
 ) {
-  if (typeof value === "number") {
-    return formatChartNumber(value)
-  }
-
-  if (
-    value === null ||
-    value === undefined ||
-    value === ""
-  ) {
-    return "unknown"
-  }
-
-  return String(value)
+  return value === null ? "unknown" : formatChartNumber(value)
 }

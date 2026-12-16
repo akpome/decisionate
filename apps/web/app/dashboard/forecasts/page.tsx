@@ -1,6 +1,7 @@
 "use client"
 
 import { ForecastChart } from "@/features/dashboard/components/forecast-chart"
+import { makeForecastChartRows, toFiniteForecastNumber } from "@/features/dashboard/lib/forecast-chart-data"
 import { useEffect, useState } from "react"
 import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
@@ -91,30 +92,6 @@ function getForecastUnavailableMessage(
   }
 
   return ""
-}
-
-function toFiniteForecastNumber(
-  value: unknown
-) {
-  if (
-    value === null ||
-    value === undefined
-  ) {
-    return null
-  }
-
-  if (
-    typeof value === "string" &&
-    !value.trim()
-  ) {
-    return null
-  }
-
-  const numericValue = Number(value)
-
-  return Number.isFinite(numericValue)
-    ? numericValue
-    : null
 }
 
 function formatForecastNumber(
@@ -738,90 +715,7 @@ export default function ForecastsPage() {
     dimensionFilter,
   ])
 
-  // Chart data preparation: combines historical values with forecasted periods.
-  const chartData =
-    (() => {
-      if (!forecast) {
-        return []
-      }
-
-      const historicalRows =
-        forecast.historical
-          .map((row) => {
-            const value =
-              toFiniteForecastNumber(
-                row[
-                  forecast.forecast
-                    .value_column
-                ]
-              )
-
-            if (value === null) {
-              return null
-            }
-
-            return {
-              period:
-                String(
-                  row[
-                    forecast.forecast
-                      .date_column
-                  ]
-                ),
-              historicalValue: value,
-              forecastValue: null,
-            }
-          })
-          .filter(
-            (row): row is {
-              period: string
-              historicalValue: number
-              forecastValue: null
-            } => row !== null
-          )
-
-      const forecastRows =
-        forecast.forecast.forecast
-          .map((value, index) => {
-            const cleanValue =
-              toFiniteForecastNumber(value)
-
-            if (cleanValue === null) {
-              return null
-            }
-
-            return {
-              period:
-                forecast.forecast
-                  .forecast_periods?.[
-                    index
-                  ] ?? `F${index + 1}`,
-              historicalValue: null,
-              forecastValue: cleanValue,
-            }
-          })
-          .filter(
-            (row): row is {
-              period: string
-              historicalValue: null
-              forecastValue: number
-            } => row !== null
-          )
-
-      return [
-        ...historicalRows.map(
-          (row, index) => ({
-            ...row,
-            forecastValue:
-              index ===
-                historicalRows.length - 1
-                ? row.historicalValue
-                : null,
-          })
-        ),
-        ...forecastRows,
-      ]
-    })()
+  const chartData = forecast ? makeForecastChartRows(forecast) : []
 
   // Forecast summary metrics: derives current value, future value, and growth direction.
   const currentValue =
@@ -1512,7 +1406,7 @@ export default function ForecastsPage() {
             </div>
           </div>
 
-          <ForecastChart data={chartData} />
+          <ForecastChart data={chartData} weekly={aggregation === "weekly"} />
         </div>
       )}
       {!loading && !loadingWorkspaceAccess && user && forecast && forecast.dataset_id === selectedDatasetId &&
