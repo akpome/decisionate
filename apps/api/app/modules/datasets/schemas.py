@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Literal
 
 from pydantic import BaseModel
 from pydantic import Field
+from pydantic import field_validator
 from pydantic import model_validator
 from app.modules.correlation.defaults import (
     DEFAULT_AGGREGATION, DEFAULT_LAG_DIRECTION, DEFAULT_LAG_MODE, DEFAULT_LAG_PERIODS, DEFAULT_METHOD, DEFAULT_MINIMUM_OBSERVATIONS, DEFAULT_PERIOD,
@@ -97,10 +98,32 @@ class DatasetMergeSource(BaseModel):
     date_order: Literal["month_first", "day_first"] = "month_first"
 
 
+class DatasetMergeValueMapping(BaseModel):
+    side: Literal["left", "right"]
+    source_value: str | None = Field(max_length=1000)
+    output_value: str = Field(min_length=1, max_length=200)
+
+    @field_validator("output_value")
+    @classmethod
+    def validate_output_value(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Enter a merged value for each mapping")
+        return cleaned
+
+
 class DatasetMergeColumn(BaseModel):
     left_column: str = Field(min_length=1, max_length=500)
     right_column: str = Field(min_length=1, max_length=500)
     output_name: str | None = Field(default=None, max_length=500)
+    value_dictionary: list[DatasetMergeValueMapping] = Field(default_factory=list, max_length=200)
+
+    @model_validator(mode="after")
+    def validate_dictionary(self):
+        keys = {(entry.side, entry.source_value) for entry in self.value_dictionary}
+        if len(keys) != len(self.value_dictionary):
+            raise ValueError("Each value from a source can only be mapped once")
+        return self
 
 
 class DatasetMergeRequest(BaseModel):
@@ -113,6 +136,8 @@ class DatasetMergeRequest(BaseModel):
     def validate_distinct_sources(self):
         if self.left.dataset_id == self.right.dataset_id:
             raise ValueError("Choose two different datasets")
+        if sum(len(pair.value_dictionary) for pair in self.columns) > 1000:
+            raise ValueError("A merge can contain at most 1,000 value mappings")
         return self
 
 

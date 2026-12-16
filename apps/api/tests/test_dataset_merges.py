@@ -18,6 +18,7 @@ from app.modules.auth_context import AuthContext
 from app.modules.datasets import router
 from app.modules.datasets.schemas import DatasetMergeRequest
 from app.modules.datasets.services.merges import build_merged_dataset
+from app.modules.datasets.services.joins import infer_date_columns
 
 
 def merge_request(**overrides):
@@ -35,8 +36,10 @@ def merge_request(**overrides):
 
 def frames():
     return (
-        pd.DataFrame({"day": ["2026-03-04T23:30:00-04:00", "03/04/2026", ""], "sales": [10, 10, 20], "sku": ["007", "007", "099"]}),
-        pd.DataFrame({"purchase_date": ["04/03/2026", "31/03/2026"], "total": [10, 40], "code": ["007", "010"]}),
+        pd.DataFrame({"day": ["2026-03-04T23:30:00-04:00", "03/04/2026", ""], "sales": [10, 10, 20],
+                      "sku": ["007", "007", "099"], "channel": ["Web", "Online", None]}),
+        pd.DataFrame({"purchase_date": ["04/03/2026", "31/03/2026"], "total": [10, 40],
+                      "code": ["007", "010"], "sales_channel": ["Web", "Retail"]}),
     )
 
 
@@ -44,18 +47,45 @@ class MergeTests(unittest.TestCase):
     def test_stack_duplicates_nonoverlapping_dates_and_source_names(self):
         merged, missing = build_merged_dataset(*frames(), "online.csv", "shop.parquet", merge_request())
         self.assertEqual(list(merged), ["Sold on", "Net sales", "sku", "source_dataset"])
-        self.assertEqual(merged["Sold on"].dt.strftime("%Y-%m-%d").fillna("").tolist(),
-                         ["2026-03-04", "2026-03-04", "", "2026-03-04", "2026-03-31"])
-        self.assertEqual(merged["Net sales"].tolist(), [10, 10, 20, 10, 40])
-        self.assertEqual(merged["sku"].tolist(), ["007", "007", "099", "007", "010"])
-        self.assertEqual(merged["source_dataset"].tolist(), ["online.csv"] * 3 + ["shop.parquet"] * 2)
+        self.assertEqual(merged["Sold on"].fillna("").tolist(),
+                         ["2026-03-04", "2026-03-04", "2026-03-04", "2026-03-31", ""])
+        self.assertEqual(merged["Net sales"].tolist(), [10, 10, 10, 40, 20])
+        self.assertEqual(merged["sku"].tolist(), ["007", "007", "007", "010", "099"])
+        self.assertEqual(merged["source_dataset"].tolist(), ["online.csv", "online.csv", "shop.parquet", "shop.parquet", "online.csv"])
         self.assertEqual(missing, 1)
+
+    def test_sorts_rows_across_sources_and_accepts_year_first_dates_on_either_side(self):
+        left, right = frames()
+        left["day"] = ["20261231", "2026/3/2", None]
+        right["purchase_date"] = ["04/03/2026", "2026-1-15"]
+        merged, _ = build_merged_dataset(left, right, "online.csv", "shop.csv", merge_request())
+        self.assertEqual(merged["Sold on"].fillna("").tolist(),
+                         ["2026-01-15", "2026-03-02", "2026-03-04", "2026-12-31", ""])
+        self.assertIn("Sold on", infer_date_columns(merged))
 
     def test_mixed_pair_types_are_not_silently_cast_to_numbers(self):
         left, right = frames()
         right["code"] = [7, 10]
         merged, _ = build_merged_dataset(left, right, "online.csv", "shop.csv", merge_request())
-        self.assertEqual(merged["sku"].tolist(), ["007", "007", "099", "7", "10"])
+        self.assertEqual(merged["sku"].tolist(), ["007", "007", "7", "10", "099"])
+
+    def test_dictionary_values_are_source_specific_and_do_not_cascade(self):
+        pair = {"left_column": "channel", "right_column": "sales_channel", "output_name": "Channel"}
+        dictionary = [
+            {"side": "left", "source_value": "Web", "output_value": "Online"},
+            {"side": "left", "source_value": "Online", "output_value": "Direct"},
+            {"side": "right", "source_value": "Web", "output_value": "Referral"},
+            {"side": "left", "source_value": None, "output_value": "Unknown"},
+        ]
+        merged, _ = build_merged_dataset(*frames(), "online.csv", "shop.csv",
+                                        merge_request(columns=[{**pair, "value_dictionary": dictionary}]))
+        self.assertEqual(merged["Channel"].tolist(), ["Online", "Direct", "Referral", "Retail", "Unknown"])
+        with self.assertRaises(ValidationError):
+            merge_request(columns=[{**pair, "value_dictionary": [dictionary[0], dictionary[0]]}])
+        with self.assertRaisesRegex(ValueError, "no longer present"):
+            build_merged_dataset(*frames(), "online.csv", "shop.csv", merge_request(columns=[{
+                **pair, "value_dictionary": [{**dictionary[0], "source_value": "missing value"}],
+            }]))
 
     def test_refuses_invalid_dates_missing_columns_and_reserved_or_duplicate_names(self):
         left, right = frames()
@@ -112,7 +142,7 @@ class MergeRouteTests(unittest.TestCase):
             self.assertEqual(router.build_dataset_summary_response(saved)["source_label"], "Merged dataset")
             self.assertEqual(json.loads(saved.source_config)["derived_from_dataset_ids"], [1, 2])
             self.assertEqual(router.cleanup_orphaned_derived_datasets(db, [saved]), ([saved], []))
-            self.assertEqual(pd.read_parquet(saved.file_path)["Net sales"].tolist(), [10, 10, 20, 10, 40])
+            self.assertEqual(pd.read_parquet(saved.file_path)["Net sales"].tolist(), [10, 10, 10, 40, 20])
             saved_path = Path(saved.file_path)
         self.assertTrue(all(path.is_file() for path in self.paths))
         copied = router.save_merged_dataset(self.request, merge_request(
@@ -125,6 +155,27 @@ class MergeRouteTests(unittest.TestCase):
             self.assertIsNone(db.get(Dataset, copied["id"]))
             self.assertIsNotNone(db.get(Dataset, 2))
         self.assertFalse(saved_path.exists())
+
+    def test_only_dimension_pairs_accept_dictionary_and_it_is_saved_with_the_new_dataset(self):
+        metadata = router.get_dataset_join_metadata(self.request, [1, 2], include_dimensions=True)["datasets"]
+        self.assertIn("channel", metadata[0]["dimension_columns"])
+        self.assertIn("sales_channel", metadata[1]["dimension_columns"])
+        self.assertNotIn("sales", metadata[0]["dimension_columns"])
+        dictionary = [{"side": "right", "source_value": "Web", "output_value": "Online"}]
+        with self.assertRaises(HTTPException) as error:
+            router.save_merged_dataset(self.request, merge_request(columns=[{
+                "left_column": "sales", "right_column": "total", "value_dictionary": dictionary,
+            }]))
+        self.assertEqual(error.exception.status_code, 422)
+        saved = router.save_merged_dataset(self.request, merge_request(columns=[{
+            "left_column": "channel", "right_column": "sales_channel", "value_dictionary": dictionary,
+        }]))
+        with self.session() as db:
+            result = db.get(Dataset, saved["id"])
+            frame = pd.read_parquet(result.file_path)
+            self.assertEqual(frame["channel"].fillna("").tolist(), ["Web", "Online", "Online", "Retail", ""])
+            self.assertEqual(frame["Sold on"].dropna().tolist(), ["2026-03-04", "2026-03-04", "2026-03-04", "2026-03-31"])
+            self.assertEqual(json.loads(result.source_config)["merge_definition"]["columns"][0]["value_dictionary"], dictionary)
 
     def test_denies_read_only_and_foreign_sources_without_reading_files(self):
         with patch.object(router, "load_dataframe_from_dataset") as load:

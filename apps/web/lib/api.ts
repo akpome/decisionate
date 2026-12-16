@@ -449,6 +449,7 @@ export type DatasetJoinMetadata = {
   columns: string[]
   date_columns: string[]
   numeric_columns: string[]
+  dimension_columns?: string[]
   default_date_column?: string | null
   date_range: {
     start?: string | null
@@ -3747,7 +3748,8 @@ export async function runEntityMatching(
 export async function getDatasetJoinMetadata(
   datasetIds: number[],
   userId: string,
-  workspaceId?: string
+  workspaceId?: string,
+  options: { includeDimensions?: boolean } = {},
 ): Promise<{ datasets: DatasetJoinMetadata[] }> {
   const cleanDatasetIds = Array.from(
     new Set(
@@ -3761,6 +3763,7 @@ export async function getDatasetJoinMetadata(
     )
   )
   const params = new URLSearchParams()
+  if (options.includeDimensions) params.set("include_dimensions", "true")
   cleanDatasetIds.forEach(datasetId =>
     params.append("dataset_ids", String(datasetId))
   )
@@ -3824,7 +3827,8 @@ export type DatasetMergeSource = {
   date_order: "month_first" | "day_first"
 }
 
-export type DatasetMergeColumn = { left_column: string; right_column: string; output_name?: string }
+export type DatasetMergeValueMapping = { side: "left" | "right"; source_value: string | null; output_value: string }
+export type DatasetMergeColumn = { left_column: string; right_column: string; output_name?: string; value_dictionary?: DatasetMergeValueMapping[] }
 export type MergedDataset = { id: number; file_name: string; row_count: number; column_count: number; missing_date_rows: number }
 
 export async function saveMergedDataset(

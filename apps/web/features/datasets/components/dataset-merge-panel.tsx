@@ -5,7 +5,8 @@ import Link from "next/link"
 import { Layers2, LoaderCircle, Plus, RefreshCw, X } from "lucide-react"
 import { useDecisionateText } from "@/app/use-decisionate-language"
 import { SearchableSelect } from "@/components/searchable-select"
-import { getDatasetJoinMetadata, saveMergedDataset, type DatasetJoinMetadata, type DatasetMergeColumn, type DatasetMergeSource, type DatasetSummary, type MergedDataset } from "@/lib/api"
+import { getDatasetJoinMetadata, saveMergedDataset, type DatasetJoinMetadata, type DatasetMergeColumn, type DatasetMergeSource, type DatasetMergeValueMapping, type DatasetSummary, type MergedDataset } from "@/lib/api"
+import { MergeValueDictionary } from "./merge-value-dictionary"
 
 const input = "mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 text-sm text-gray-950"
 const button = "inline-flex min-h-10 items-center gap-2 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
@@ -66,7 +67,7 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
   useEffect(() => {
     let active = true
     const leftId = Number(ids.left), rightId = Number(ids.right)
-    void getDatasetJoinMetadata([leftId, rightId], userId, workspaceId).then(({ datasets }) => {
+    void getDatasetJoinMetadata([leftId, rightId], userId, workspaceId, { includeDimensions: true }).then(({ datasets }) => {
       if (!active) return
       const left = datasets.find(row => row.dataset_id === leftId), right = datasets.find(row => row.dataset_id === rightId)
       if (!left || !right) throw new Error(t("Could not load the selected dataset columns."))
@@ -83,6 +84,7 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
   const ready = !!dates.left && !!dates.right && pairs.every(pair => pair.left_column && pair.right_column)
   const available = (side: Side) => (metadata?.[side].columns || []).filter(column => column !== dates[side])
   const canAdd = pairs.length < Math.min(498, available("left").length, available("right").length)
+  const mappings = pairs.reduce((count, pair) => count + (pair.value_dictionary?.length ?? 0), 0)
 
   function changed() {
     setResult(null)
@@ -92,12 +94,19 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
   function changeDate(side: Side, column: string) {
     setDates(current => ({ ...current, [side]: column }))
     const field = `${side}_column` as const
-    setPairs(current => current.map(pair => pair[field] === column ? { ...pair, [field]: "" } : pair))
+    setPairs(current => current.map(pair => pair[field] === column ? { ...pair, [field]: "", value_dictionary: undefined } : pair))
     changed()
   }
 
-  function changePair(key: number, field: keyof DatasetMergeColumn, value: string) {
-    setPairs(current => current.map(pair => pair.key === key ? { ...pair, [field]: value } : pair))
+  function changePair(key: number, field: "left_column" | "right_column" | "output_name", value: string) {
+    setPairs(current => current.map(pair => pair.key === key ? {
+      ...pair, [field]: value, value_dictionary: field === "output_name" ? pair.value_dictionary : undefined,
+    } : pair))
+    changed()
+  }
+
+  function changeDictionary(key: number, entries: DatasetMergeValueMapping[]) {
+    setPairs(current => current.map(pair => pair.key === key ? { ...pair, value_dictionary: entries } : pair))
     changed()
   }
 
@@ -110,7 +119,10 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
       const source = (side: Side) => ({ dataset_id: Number(ids[side]), date_column: dates[side], date_order: orders[side] })
       setResult(await saveMergedDataset({
         left: source("left"), right: source("right"), date_name: outputNames[0],
-        columns: pairs.map(({ left_column, right_column, output_name }) => ({ left_column, right_column, output_name: output_name?.trim() || undefined })),
+        columns: pairs.map(({ left_column, right_column, output_name, value_dictionary }) => ({
+          left_column, right_column, output_name: output_name?.trim() || undefined,
+          value_dictionary: value_dictionary?.length ? value_dictionary : undefined,
+        })),
       }, userId, workspaceId))
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : t("Unable to merge the datasets."))
@@ -172,13 +184,21 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
             title={t("Remove column pair")} aria-label={`${t("Remove column pair")} ${index + 1}`} className={`${button} w-10 justify-center px-0`}>
             <X size={16} aria-hidden="true" />
           </button>
+          {metadata.left.dimension_columns?.includes(pair.left_column) && metadata.right.dimension_columns?.includes(pair.right_column) &&
+            pair.left_column && pair.right_column && <MergeValueDictionary key={JSON.stringify([pair.left_column, pair.right_column])}
+              sources={{
+                left: { id: Number(ids.left), name: metadata.left.file_name, column: pair.left_column },
+                right: { id: Number(ids.right), name: metadata.right.file_name, column: pair.right_column },
+              }} userId={userId} workspaceId={workspaceId} entries={pair.value_dictionary ?? []}
+              remaining={Math.min(200 - (pair.value_dictionary?.length ?? 0), 1000 - mappings)}
+              disabled={busy} onChange={entries => changeDictionary(pair.key, entries)} />}
         </fieldset>)}
         <button type="button" disabled={!dates.left || !dates.right || !canAdd} className={button}
           onClick={() => { const pair = emptyPair(nextKey.current++); setPairs(current => [...current, pair]); changed() }}>
           <Plus size={16} aria-hidden="true" />{t("Add column pair")}
         </button>
       </fieldset>
-      <p className="text-sm text-gray-600">{t("Dates are kept by calendar day. The source_dataset column records where each row came from.")}</p>
+      <p className="text-sm text-gray-600">{t("Dates use YYYY-MM-DD, oldest first. Rows without dates appear last.")}</p>
       {ready && duplicateName && <p role="alert" className="text-sm text-red-700">{t("Use a different name for each output column. source_dataset is reserved.")}</p>}
       <button type="submit" disabled={busy || !ready || duplicateName || !!result}
         className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[var(--decisionate-brand-primary)] px-4 text-sm font-medium text-[var(--decisionate-brand-primary-surface-text)] disabled:opacity-50">

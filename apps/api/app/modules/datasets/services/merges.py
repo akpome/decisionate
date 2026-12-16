@@ -8,19 +8,22 @@ from pandas.api.types import is_bool_dtype, is_numeric_dtype
 
 from app.infrastructure.ingestion_limits import check_dataframe_size, check_table_shape
 from app.modules.datasets.schemas import DatasetMergeRequest, DatasetMergeSource
+from app.modules.datasets.services.dimension_filters import dimension_value
 
 SOURCE_DATASET = "source_dataset"
 TIME_SUFFIX = r"(?:[ T](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?"
-YEAR_FIRST = r"(?P<year>\d{4})(?P<sep>[-/]?)(?P<month>\d{2})(?P=sep)(?P<day>\d{2})" + TIME_SUFFIX
+YEAR_FIRST = r"(?P<year>\d{4})(?P<sep>[-/])(?P<month>\d{1,2})(?P=sep)(?P<day>\d{1,2})" + TIME_SUFFIX
 NUMERIC_DATE = r"(?P<first>\d{1,2})(?P<sep>[-/.])(?P<second>\d{1,2})(?P=sep)(?P<year>\d{4})" + TIME_SUFFIX
 
 
 def normalize_merge_dates(series: pd.Series, date_order: str, label: str) -> pd.Series:
-    text = series.astype("string").str.strip()
+    text = series.astype("string").str.strip().str.replace(
+        r"^(\d{4})(\d{2})(\d{2})(?=$|[ T])", r"\1-\2-\3", regex=True,
+    )
     first = text.where(text.str.fullmatch(YEAR_FIRST, na=False)).str.extract(YEAR_FIRST)
     second = text.where(text.str.fullmatch(NUMERIC_DATE, na=False)).str.extract(NUMERIC_DATE)
     month, day = ("second", "first") if date_order == "day_first" else ("first", "second")
-    iso = first["year"] + "-" + first["month"] + "-" + first["day"]
+    iso = first["year"] + "-" + first["month"].str.zfill(2) + "-" + first["day"].str.zfill(2)
     formatted = second["year"] + "-" + second[month].str.zfill(2) + "-" + second[day].str.zfill(2)
     # Use the calendar date written in the source, even when a timestamp has a UTC offset.
     dates = pd.to_datetime(iso.fillna(formatted), format="%Y-%m-%d", errors="coerce")
@@ -29,7 +32,7 @@ def normalize_merge_dates(series: pd.Series, date_order: str, label: str) -> pd.
         raise ValueError(f"{label} has {invalid} unreadable date(s). Check the date column and numeric date order.")
     if len(series) and not dates.notna().any():
         raise ValueError(f"{label} has no dates in the selected column. Choose another date column.")
-    return dates
+    return dates.dt.strftime("%Y-%m-%d").astype("string[pyarrow]")
 
 
 def _selected_columns(frame: pd.DataFrame, source: DatasetMergeSource, columns: list[str], label: str) -> None:
@@ -60,6 +63,17 @@ def _pair_types(left: pd.Series, right: pd.Series) -> tuple[pd.Series, pd.Series
     return left.astype("string"), right.astype("string")
 
 
+def _map_dimension(series: pd.Series, dictionary: dict[str | None, str], label: str, column: str) -> pd.Series:
+    values = series.astype(object).map(dimension_value).astype(object)
+    values = values.where(values.notna(), None)
+    if dictionary:
+        if not dictionary.keys() <= set(values.unique()):
+            raise ValueError(f"A mapped value in {label} ({column}) is no longer present. Check the value dictionary.")
+        # Map from the original tokens once; a replacement must not trigger another rule.
+        values = values.map(dictionary).where(lambda result: result.notna(), values)
+    return values.astype("string")
+
+
 def build_merged_dataset(
     left: pd.DataFrame, right: pd.DataFrame, left_name: str, right_name: str, payload: DatasetMergeRequest,
 ) -> tuple[pd.DataFrame, int]:
@@ -83,7 +97,15 @@ def build_merged_dataset(
     missing_dates = int(left_columns[date_name].isna().sum() + right_columns[date_name].isna().sum())
 
     for name, pair in zip(output_names, payload.columns):
-        left_columns[name], right_columns[name] = _pair_types(left[pair.left_column], right[pair.right_column])
+        if pair.value_dictionary:
+            left_columns[name] = _map_dimension(left[pair.left_column], {
+                item.source_value: item.output_value for item in pair.value_dictionary if item.side == "left"
+            }, left_name, pair.left_column)
+            right_columns[name] = _map_dimension(right[pair.right_column], {
+                item.source_value: item.output_value for item in pair.value_dictionary if item.side == "right"
+            }, right_name, pair.right_column)
+        else:
+            left_columns[name], right_columns[name] = _pair_types(left[pair.left_column], right[pair.right_column])
     # Categoricals retain the real dataset names without holding a string per row.
     names = list(dict.fromkeys((left_name, right_name)))
     for frame, columns, name in ((left, left_columns, left_name), (right, right_columns, right_name)):
@@ -92,4 +114,4 @@ def build_merged_dataset(
         ), index=frame.index)
     merged = pd.concat([pd.DataFrame(left_columns), pd.DataFrame(right_columns)], ignore_index=True)
     check_dataframe_size(merged)
-    return merged, missing_dates
+    return merged.sort_values(date_name, kind="stable", na_position="last", ignore_index=True), missing_dates

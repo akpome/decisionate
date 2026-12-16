@@ -292,7 +292,7 @@ from app.modules.datasets.services.connector_range_sync import (
     RANGE_SYNC_KEY, RANGE_SYNC_JOB_TYPE, MAX_UNCHUNKED_SYNC_DAYS,
     range_sync_pending, new_range_sync, next_range_sync_chunk, advance_range_sync,
 )
-from app.modules.datasets.services.dimension_filters import DimensionFilter, DimensionFilterError, apply_dimension_filter, dimension_options
+from app.modules.datasets.services.dimension_filters import DimensionFilter, DimensionFilterError, apply_dimension_filter, dimension_columns, dimension_options
 from app.modules.datasets.services.dashboard_groups import (
     DashboardGroupRequest, dashboard_group_series_for_dataset, joined_dashboard_dimension_options,
 )
@@ -3697,6 +3697,7 @@ async def get_analytics_status(
 def get_dataset_join_metadata(
     request: Request,
     dataset_ids: list[int] = Query(...),
+    include_dimensions: bool = False,
 ):
     if len(dataset_ids) < 1 or len(dataset_ids) > 5:
         raise HTTPException(
@@ -3730,12 +3731,12 @@ def get_dataset_join_metadata(
                 workspace_id,
                 apply_metric_selection=False,
             )
-            metadata.append(
-                build_join_dataset_metadata(
-                    dataset,
-                    dataframe,
-                )
-            )
+            entry = build_join_dataset_metadata(dataset, dataframe)
+            if include_dimensions:
+                entry["dimension_columns"] = [
+                    item["column"] for item in dimension_columns(dataset, normalize_dataset_details_dataframe(dataframe))
+                ]
+            metadata.append(entry)
 
         return {"datasets": metadata}
     except HTTPException:
@@ -4642,15 +4643,20 @@ def save_merged_dataset(request: Request, payload: DatasetMergeRequest):
 
             left_name, right_name = map(connector_dataset_display_name, (left, right))
 
-            def merge_columns(dataset, selected):
+            def merge_columns(dataset, date_column, pair_columns):
                 frame = load_dataframe_from_dataset(dataset, apply_metric_selection=False)
+                mapped_columns = {column for column, pair in zip(pair_columns, payload.columns) if pair.value_dictionary}
+                if mapped_columns and not mapped_columns <= {
+                    item["column"] for item in dimension_columns(dataset, normalize_dataset_details_dataframe(frame))
+                }:
+                    raise ValueError("Value dictionaries require a dimension column in both datasets.")
                 # Release unpaired columns before reading the second source.
                 # Preserve duplicate headers for the merge validator to reject.
-                return frame.loc[:, frame.columns.isin(selected)]
+                return frame.loc[:, frame.columns.isin([date_column, *pair_columns])]
 
             dataframe, missing_dates = build_merged_dataset(
-                merge_columns(left, [payload.left.date_column, *(pair.left_column for pair in payload.columns)]),
-                merge_columns(right, [payload.right.date_column, *(pair.right_column for pair in payload.columns)]),
+                merge_columns(left, payload.left.date_column, [pair.left_column for pair in payload.columns]),
+                merge_columns(right, payload.right.date_column, [pair.right_column for pair in payload.columns]),
                 left_name, right_name, payload,
             )
             stems = "-".join(normalize_analytics_identifier(Path(name).stem, "dataset")

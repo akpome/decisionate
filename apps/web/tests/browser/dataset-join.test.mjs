@@ -94,7 +94,7 @@ test("Datasets opens a saved join's settings and saves a separate dataset withou
   }
 })
 
-test("merging pairs source columns, sets date order, and opens the saved dataset", { timeout: 30_000 }, async () => {
+test("merging sets date order, maps dimension values from both sources, and opens the saved dataset", { timeout: 30_000 }, async () => {
   const bundle = await bundleWorkspace('<DatasetJoinWorkspace mode="merge" />')
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   try {
@@ -103,17 +103,21 @@ test("merging pairs source columns, sets date order, and opens the saved dataset
     const requests = [], errors = []
     page.on("pageerror", error => errors.push(error.message))
     const datasets = [
-      { id: 1, file_name: "online.csv", columns: ["date", "sales", "sku"], default_date_column: "date" },
-      { id: 2, file_name: "store.csv", columns: ["day", "total", "product"], default_date_column: "day" },
+      { id: 1, file_name: "online.csv", columns: ["date", "sales", "channel"], dimension_columns: ["channel"], default_date_column: "date" },
+      { id: 2, file_name: "store.csv", columns: ["day", "total", "segment"], dimension_columns: ["segment"], default_date_column: "day" },
     ]
     await page.route(`${base}/**`, route => {
       const request = route.request(), url = new URL(request.url())
       if (url.pathname === "/datasets/merge") return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
       if (url.pathname === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
       if (url.pathname === "/api/datasets/") return route.fulfill({ json: datasets })
-      if (url.pathname === "/api/datasets/join/metadata") return route.fulfill({ json: {
+      if (url.pathname === "/api/datasets/join/metadata" && url.searchParams.get("include_dimensions") === "true") return route.fulfill({ json: {
         datasets: datasets.map(item => ({ ...item, dataset_id: item.id })),
       } })
+      if (url.pathname === "/api/datasets/1/dimensions" && url.searchParams.get("column") === "channel")
+        return route.fulfill({ json: { columns: [{ column: "channel" }], values: ["Web", "Retail"], next_offset: null } })
+      if (url.pathname === "/api/datasets/2/dimensions" && url.searchParams.get("column") === "segment")
+        return route.fulfill({ json: { columns: [{ column: "segment" }], values: ["Online Store", null], next_offset: null } })
       if (url.pathname === "/api/datasets/merge") {
         requests.push([request.method(), request.postDataJSON()])
         return route.fulfill({ json: { id: 3, file_name: "merged-sales.parquet", row_count: 50, column_count: 4, missing_date_rows: 1 } })
@@ -138,10 +142,21 @@ test("merging pairs source columns, sets date order, and opens the saved dataset
     await first.getByLabel("Combined column name").fill("source_dataset")
     assert.ok(await create.isDisabled())
     await first.getByLabel("Combined column name").fill("Net sales")
+    assert.equal(await first.getByText("Value dictionary", { exact: true }).count(), 0)
     await page.getByRole("button", { name: "Add column pair" }).click()
     const second = page.getByRole("group", { name: "Pair 2", exact: true })
-    await select(second, "First dataset column", "sku")
-    await select(second, "Second dataset column", "product")
+    await select(second, "First dataset column", "channel")
+    await select(second, "Second dataset column", "segment")
+    await second.getByText("Value dictionary", { exact: true }).click()
+    await select(second, "Original value", "Web")
+    await second.getByLabel("Merged value", { exact: true }).fill("Online")
+    await second.getByRole("button", { name: "Add mapping" }).click()
+    await second.getByLabel("Mapping source").selectOption("right")
+    await select(second, "Original value", "Online Store")
+    await second.getByLabel("Merged value", { exact: true }).fill("Online")
+    await second.getByRole("button", { name: "Add mapping" }).click()
+    assert.equal(await second.getByRole("row").count(), 3)
+    await second.getByText("Value dictionary (2)", { exact: true }).click()
     await create.click()
     const result = page.getByRole("region", { name: "Merged dataset saved" })
     await result.waitFor()
@@ -152,7 +167,12 @@ test("merging pairs source columns, sets date order, and opens the saved dataset
       left: { dataset_id: 1, date_column: "date", date_order: "month_first" },
       right: { dataset_id: 2, date_column: "day", date_order: "day_first" },
       date_name: "Sold on",
-      columns: [{ left_column: "sales", right_column: "total", output_name: "Net sales" }, { left_column: "sku", right_column: "product" }],
+      columns: [{ left_column: "sales", right_column: "total", output_name: "Net sales" }, {
+        left_column: "channel", right_column: "segment", value_dictionary: [
+          { side: "left", source_value: "Web", output_value: "Online" },
+          { side: "right", source_value: "Online Store", output_value: "Online" },
+        ],
+      }],
     }]])
     assert.deepEqual(errors, [])
   } finally {

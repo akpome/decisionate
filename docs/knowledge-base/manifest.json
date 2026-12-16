@@ -2385,7 +2385,9 @@
           "How do I merge two datasets?",
           "How do I stack rows from two datasets?",
           "How do I union all two datasets?",
-          "How is merging different from joining datasets?"
+          "How is merging different from joining datasets?",
+          "How do I map dimension values when merging datasets?",
+          "How are merged datasets sorted by date?"
         ],
         "Join datasets by month": [
           "How do I use Compare data?",
@@ -2421,6 +2423,7 @@
         "apps/web/app/dashboard/datasets/join/page.tsx",
         "apps/api/app/modules/datasets/services/merges.py",
         "apps/web/features/datasets/components/dataset-merge-panel.tsx",
+        "apps/web/features/datasets/components/merge-value-dictionary.tsx",
         "apps/web/features/datasets/components/dataset-join-panel.tsx"
       ],
       "related": [

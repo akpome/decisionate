@@ -10,10 +10,11 @@ const input = "mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg
 export const dimensionValueLabel = (value: string | null) => value === null ? "Missing" : value === "" ? "Empty string" : value
 export const dimensionFilterLabel = (value: DimensionFilter) => `${value.column}: ${value.values.map(dimensionValueLabel).join(", ")}`
 
-export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, onChange, disabled = false, deferLoad = false, embedded = false, singleValue = false, fixedColumn, groupPicker, groupMetric, emptyFallback }: {
+export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, onChange, disabled = false, deferLoad = false, embedded = false, singleValue = false, fixedColumn, groupPicker, groupMetric, emptyFallback, valueLabel }: {
   datasetId: number; userId: string; workspaceId?: string; value?: DimensionFilter
   onChange: (value: DimensionFilter | undefined) => void; disabled?: boolean; deferLoad?: boolean; embedded?: boolean; singleValue?: boolean
   fixedColumn?: string
+  valueLabel?: string
   groupMetric?: string
   emptyFallback?: ReactNode
   groupPicker?: {
@@ -110,7 +111,7 @@ export function DatasetDimensionFilter({ datasetId, userId, workspaceId, value, 
       </div>}
       {column && !groupPicker && <>
         <div className={fixedColumn ? "min-w-0" : "col-span-full min-w-0 @min-[28rem]:col-span-1"}>
-          {singleValue ? <SearchableSelect key={JSON.stringify([datasetScope, column])} id={`${id}-values`} label={t("Unique value")} placeholder={t("Choose or search values")}
+          {singleValue ? <SearchableSelect key={JSON.stringify([datasetScope, column])} id={`${id}-values`} label={valueLabel ?? t("Unique value")} placeholder={t("Choose or search values")}
             value={selectedValues.length === 1 ? JSON.stringify(selectedValues[0]) : null} selectedLabel={savedMultiple ? `${t("Saved values")}: ${selectedValues.length}` : ""}
             disabled={disabled} loading={loading} loadingLabel={t("Loading dimensions...")} emptyLabel={error ? "" : t("No matching values.")}
             options={visible.map(item => ({ value: JSON.stringify(item), label: dimensionValueLabel(item) }))}
