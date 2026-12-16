@@ -62,8 +62,11 @@ saved are still available under Saved reports.
 2. Below the datasets and settings, find Forecast and correlation metrics. Under Outcome / revenue metric to forecast, choose a result such
    as Shopify orders. Open the Input / expense metrics dropdown, search or browse,
    and select one or more measures from other datasets, such as Meta spend and
-   Google Ads cost. Click a selected option again or use its X button to remove it. Other selected
-   metrics still appear in the report but are not tested for correlation. Once
+   Google Ads cost. Only include expenses you have a clear reason to expect will
+   directly affect the outcome. For online orders, ad spend can be a reasonable
+   input; office rent usually is not. Click a selected option again or use its X
+   button to remove it. Other selected metrics still appear in the report but
+   are not tested for correlation. Once
    both roles are assigned, Relationship analysis appears directly below your selections; there is no enable checkbox.
 3. Set Maximum delay under Delay to check, then choose Preview analysis. Each
    input is tested separately against the outcome one or more calendar periods

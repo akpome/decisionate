@@ -1354,6 +1354,7 @@
         "apps/web/components/searchable-select.tsx",
         "apps/web/features/reports/report-metric-picker.tsx",
         "apps/web/features/reports/report-dataset-adder.tsx",
+        "apps/web/features/reports/report-relationship-roles.tsx",
         "apps/web/features/reports/report-catalog-loading.ts",
         "apps/web/features/reports/report-outcome-forecast.tsx",
         "apps/api/app/modules/reports/catalog.py",
@@ -1477,6 +1478,7 @@
         "Set up relationship analysis": [
           "How do I use Relationship analysis?",
           "How to use Relationship analysis?",
+          "Which expenses should I include in Compare metrics?",
           "How do I turn correlation on or off in Business Analysis?",
           "How do I compare datasets without correlation?"
         ],

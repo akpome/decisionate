@@ -5,10 +5,10 @@ import { Check, ChevronDown } from "lucide-react"
 
 export type SearchableOption = { value: string; label: string; searchText?: string; disabled?: boolean }
 
-export function SearchableSelect({ id: suppliedId, label, options, value, selectedLabel, placeholder, onChange, onSearchChange,
+export function SearchableSelect({ id: suppliedId, label, describedBy, options, value, selectedLabel, placeholder, onChange, onSearchChange,
   disabled = false, loading = false, loadingLabel = "Loading...", emptyLabel = "No matching options.", hideLabel = false, footer }: {
   // In multi-select mode, onChange receives the individual value to toggle.
-  id?: string; label: string; options: SearchableOption[]; value: string | null | string[]; selectedLabel?: string; placeholder: string
+  id?: string; label: string; describedBy?: string; options: SearchableOption[]; value: string | null | string[]; selectedLabel?: string; placeholder: string
   onChange: (value: string) => void; onSearchChange?: (search: string) => void
   disabled?: boolean; loading?: boolean; loadingLabel?: string; emptyLabel?: string; hideLabel?: boolean; footer?: ReactNode
 }) {
@@ -60,7 +60,7 @@ export function SearchableSelect({ id: suppliedId, label, options, value, select
   return <div className="relative min-w-0" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) close() }}>
     <label htmlFor={id} className={hideLabel ? "sr-only" : "block text-xs font-medium text-gray-600"}>{label}</label>
     <div className={hideLabel ? "relative" : "relative mt-1"}>
-      <input ref={input} id={id} type="text" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded={expanded}
+      <input ref={input} id={id} type="text" role="combobox" aria-describedby={describedBy} aria-autocomplete="list" aria-haspopup="listbox" aria-expanded={expanded}
         aria-controls={expanded ? `${id}-choices` : undefined} aria-activedescendant={active ? `${id}-option-${activeIndex}` : undefined}
         autoComplete="off" maxLength={200} value={search ?? display} placeholder={placeholder} disabled={disabled}
         className="min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white py-2 pl-3 pr-12 text-sm text-gray-950 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:opacity-50"

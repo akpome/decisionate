@@ -829,6 +829,7 @@ const frenchLandingTranslations: Record<string, string> = {
   "Choose or search metrics": "Choisissez ou recherchez des indicateurs",
   "Selected input / expense metrics": "Indicateurs d'entrée / de dépense sélectionnés",
   "Input / expense metrics": "Indicateurs d'entrée / de dépense",
+  "Only include expenses you have a clear reason to expect will directly affect the outcome. For example, ad spend may affect online orders; office rent usually does not. This analysis cannot prove cause and effect.": "N'incluez que les dépenses dont vous avez de bonnes raisons de penser qu'elles auront un effet direct sur le résultat. Par exemple, les dépenses publicitaires peuvent influencer les commandes en ligne, contrairement au loyer des bureaux dans la plupart des cas. Cette analyse ne peut pas prouver un lien de cause à effet.",
   "Choose an outcome first": "Choisissez d'abord un résultat",
   "Select a metric from another dataset first": "Sélectionnez d'abord un indicateur d'un autre jeu de données",
   "No forecast or correlation selected.": "Aucune prévision ni corrélation sélectionnée.",

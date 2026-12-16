@@ -155,7 +155,9 @@ test("New report starts a separate draft for either dataset count in the same bu
       const relationshipSettings = roles.getByRole("region", { name: "Relationship analysis" })
       const outcome = roles.getByLabel("Outcome / revenue metric to forecast")
       const inputs = roles.getByRole("combobox", { name: "Input / expense metrics" })
+      const expenseWarning = roles.locator("p").filter({ hasText: /^Only include expenses/ })
       assert.ok(await inputs.isDisabled())
+      assert.equal(await expenseWarning.count(), 0)
       // The same forward order must work on mobile, desktop and with a keyboard.
       for (const [before, after] of [[page.getByRole("checkbox", { name: /^Orders/ }), outcome], [analysisSettings, outcome], [outcome, inputs], [inputs, preview]]) {
         assert.ok(await before.evaluate((node, next) => Boolean(node.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING), await after.elementHandle()))
@@ -165,6 +167,7 @@ test("New report starts a separate draft for either dataset count in the same bu
         assert.equal(await correlation.count(), 0)
         await outcome.selectOption("1:value")
         assert.ok(await inputs.isDisabled())
+        assert.equal(await expenseWarning.count(), 0)
         assert.ok(await roles.getByRole("status").getByText(/Forecast: next 7 days/).isVisible())
         await page.getByLabel("Group results by").selectOption("weekly")
         await roles.getByText(/Forecast: next 4 weeks/).waitFor()
@@ -176,6 +179,8 @@ test("New report starts a separate draft for either dataset count in the same bu
         assert.equal(await analysisSettings.getByLabel("Outcome metric").count(), 0)
         assert.equal(await relationshipSettings.count(), 0)
         await outcome.selectOption("1:value")
+        assert.ok(await expenseWarning.isVisible())
+        assert.equal(await inputs.getAttribute("aria-describedby"), await expenseWarning.getAttribute("id"))
         assert.equal(await relationshipSettings.count(), 0)
         await preview.click()
         await result.waitFor()
@@ -232,6 +237,7 @@ test("New report starts a separate draft for either dataset count in the same bu
       assert.equal(await forecast.getByRole("row").count(), 8)
       if (scope === "multi") {
         assert.match(await takeaways.innerText(), /Ad spend: 64.0%; Email spend: 36.0%/)
+        assert.match(await takeaways.getByRole("listitem").first().innerText(), /both expenses can directly affect the outcome/)
         assert.match(await takeaways.getByRole("listitem").first().innerText(), /reduce Email spend by 2.5%.*increase Ad spend by 5.0%/)
         const attribution = forecast.getByRole("region", { name: "Modeled input contributions" })
         await attribution.getByText("64.0%", { exact: true }).waitFor()

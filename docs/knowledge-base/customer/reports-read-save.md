@@ -43,7 +43,8 @@ use the last seven days or four completed weeks. For example, moving $5 from
 $200 to $100 per week means cutting the first by 2.5% and raising the second
 by 5%. Total weekly spending stays $300.
 
-Only test the proposed change if the expenses do not overlap. Hold other
+Only test the proposed change if you have a clear reason to expect both expenses
+to directly affect the outcome and they do not overlap. Hold other
 changes steady and review actual results after both indicated delays. Nothing
 is spent automatically. Unknown or different currencies, too little usable
 history or an unclear advantage can rule out a transfer. Do not use the shares
