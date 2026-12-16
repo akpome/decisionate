@@ -111,15 +111,22 @@ Reopening a snapshot does not run a detector that was disabled when it was creat
 
 ## Indexed and actual metric comparison
 
-The combined chart identifies each plotted dataset/metric with a colored line.
+The comparison chart uses the same chart styles as the dashboard. Use Chart
+type above the chart to choose Line, Bar or Area. The legend identifies each
+dataset and metric by color. Use the full-screen icon at the top right of the
+chart to expand the current view. Close it with the X button or Escape.
+The forecast also opens full screen; its projected values stay dashed so they
+can be distinguished from observations.
+
 It opens in Indexed when there is a shared positive baseline. If there is no
 shared positive baseline, the report opens in Actual automatically and explains
 why Indexed cannot be selected. When both scales are available, switch beside
 the chart title. Actual shows original values on one numeric scale, with each
 metric's units in the legend and tooltip.
 Different units are not directly comparable, and a large-valued metric can
-visually flatten smaller-valued metrics. Switching the scale changes only the
-chart, not the calculations, KPI cards, saved evidence or selected metrics.
+visually flatten smaller-valued metrics. Changing the scale or chart type
+changes only the view, not the calculations, KPI cards, saved evidence or
+selected metrics.
 
 Indexed uses the displayed shared positive baseline date as index 100. The index is
 value divided by that metric's baseline value, multiplied by 100. An index of
@@ -132,8 +139,8 @@ baselines can prevent indexing; warnings should not be removed by inventing
 positive values or assigning unrelated baseline dates.
 Actual can still plot available zero and negative values, or metrics without a
 shared positive baseline. Missing observations remain gaps in either view;
-isolated measurements are shown as points. If there are no usable measurements,
-check the selected dates, date columns and filters.
+isolated measurements are shown as points in Line and Area. If there are no
+usable measurements, check the selected dates, date columns and filters.
 
 ## Save and update
 

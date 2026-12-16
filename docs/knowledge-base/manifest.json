@@ -1513,7 +1513,10 @@
       ],
       "sources": [
         "apps/web/features/reports/indexed-trends.ts",
+        "apps/web/features/dashboard/components/dashboard-chart.tsx",
+        "apps/web/features/dashboard/lib/chart-palette.ts",
         "apps/web/features/reports/report-metric-trends.tsx",
+        "apps/web/features/reports/report-outcome-forecast.tsx",
         "apps/web/features/reports/chart-scale-control.tsx",
         "apps/web/features/reports/impact-trends.ts",
         "apps/web/features/reports/impact-chart.tsx",

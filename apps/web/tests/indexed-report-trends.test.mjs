@@ -13,7 +13,8 @@ function load(relative, imports = {}) {
   } }).outputText, { module: loaded, exports: loaded.exports, require: name => imports[name] || require(name), Intl, Date, Number })
   return loaded.exports
 }
-const indexed = load("../features/reports/indexed-trends.ts")
+const palette = load("../features/dashboard/lib/chart-palette.ts")
+const indexed = load("../features/reports/indexed-trends.ts", { "@/features/dashboard/lib/chart-palette": palette })
 const { indexedMetricTrends } = indexed
 const pairModule = load("../features/reports/pair-directions.ts")
 const defaults = load("../features/relationships/defaults.ts")
@@ -93,6 +94,7 @@ test("all 25 supported metrics have distinct colors and safe data keys even with
   const metrics = Array.from({ length: 25 }, (_, index) => metric(index + 1, [10, 20], { id: `${index + 1}:a.b[0]`, label: "Total", metric_key: "a.b[0]" }))
   const result = indexedMetricTrends(metrics)
   assert.equal(new Set(result.plotted.map(item => item.color)).size, 25)
+  assert.deepEqual(json(result.plotted.slice(0, 8).map(item => item.color)), json(palette.dashboardChartPalette))
   assert.equal(new Set(result.plotted.map(item => item.label)).size, 25)
   assert.ok(result.plotted.every(item => /^metric_\d+$/.test(item.key)))
   assert.ok(result.plotted.slice(8).every(item => item.dash))
@@ -101,26 +103,33 @@ test("all 25 supported metrics have distinct colors and safe data keys even with
 
 const language = { useDecisionateText: () => ({ t: value => value }) }
 const controls = load("../features/reports/chart-scale-control.tsx", { "@/app/use-decisionate-language": language })
-const recorded = { charts: [], lines: [], references: [], axes: [], controls: [] }
+const recorded = { charts: [], lines: [], bars: [], areas: [], references: [], axes: [], controls: [] }
+const charts = {
+  ComposedChart: props => { recorded.charts.push(props); return React.createElement("svg", null, props.children) },
+  Line: props => { recorded.lines.push(props); return React.createElement("path", { "data-indexed-line": props.name, stroke: props.stroke }) },
+  Bar: props => { recorded.bars.push(props); return null },
+  Area: props => { recorded.areas.push(props); return null },
+  Dot: props => React.createElement("circle", props),
+  ReferenceLine: props => { recorded.references.push(props); return null },
+  CartesianGrid: () => null, Tooltip: () => null, XAxis: () => null, YAxis: props => { recorded.axes.push(props); return null }, Legend: () => null,
+}
+const dashboard = load("../features/dashboard/components/dashboard-chart.tsx", { recharts: charts })
 let currentScale = "indexed"
+let currentChartType = "line"
 const { MetricTrends, IndexedTrendTooltip } = load("../features/reports/report-metric-trends.tsx", {
   "./types": types, "./indexed-trends": indexed,
   "./chart-scale-control": { ChartScaleControl: props => { recorded.controls.push(props); return React.createElement(controls.ChartScaleControl, props) } },
-  react: { ...React, useState: () => [currentScale, value => { currentScale = value }] },
+  react: { ...React, useState: initial => initial === "indexed" ? [currentScale, value => { currentScale = value }] : [currentChartType] },
   "@/app/use-decisionate-language": language,
-  recharts: {
-    LineChart: props => { recorded.charts.push(props); return React.createElement("svg", null, props.children) },
-    Line: props => { recorded.lines.push(props); return React.createElement("path", { "data-indexed-line": props.name, stroke: props.stroke }) },
-    Dot: props => React.createElement("circle", props),
-    ReferenceLine: props => { recorded.references.push(props); return null },
-    CartesianGrid: () => null, Tooltip: () => null, XAxis: () => null, YAxis: props => { recorded.axes.push(props); return null },
-  },
+  "@/features/dashboard/components/dashboard-chart": dashboard,
+  recharts: charts,
 })
-function render(metrics, scale = "indexed") {
-  currentScale = scale
-  recorded.charts = []; recorded.lines = []; recorded.references = []; recorded.axes = []; recorded.controls = []
+function render(metrics, scale = "indexed", chartType = "line") {
+  currentScale = scale; currentChartType = chartType
+  for (const key of Object.keys(recorded)) recorded[key] = []
   return renderToStaticMarkup(React.createElement(MetricTrends, { report: { metrics } }))
 }
+const pointAt = (line, index) => recorded.charts[0].data[index][line.dataKey]
 
 test("the preview renders one explicitly indexed chart with named colored lines and unchanged original summaries", () => {
   const html = render([metric(1, [10, 12]), metric(2, [100, 80])])
@@ -136,12 +145,30 @@ test("the preview renders one explicitly indexed chart with named colored lines 
   assert.match(html, /CA\$30\.00/)
   assert.match(html, /100 = CA\$100\.00/)
   assert.notEqual(recorded.lines[0].stroke, recorded.lines[1].stroke)
-  assert.equal(recorded.lines[0].dataKey(recorded.charts[0].data[1]), 120)
-  assert.equal(recorded.lines[1].dataKey(recorded.charts[0].data[1]), 80)
-  assert.ok(recorded.lines.every(line => line.connectNulls === false && line.isAnimationActive === false))
+  assert.equal(pointAt(recorded.lines[0], 1), 120)
+  assert.equal(pointAt(recorded.lines[1], 1), 80)
+  assert.ok(recorded.lines.every(line => line.type === "monotone" && line.connectNulls === false && line.isAnimationActive === false))
   assert.equal(recorded.references[0].y, 100)
   assert.equal(recorded.references[0].label.value, "100")
   assert.equal(recorded.charts[0].accessibilityLayer, true)
+})
+
+test("dashboard bars and areas reuse the same values, scale and metric colors", () => {
+  const metrics = [metric(1, [-4, 0, 12]), metric(2, [9, null, 6])]
+  render(metrics, "actual", "bar")
+  assert.equal(recorded.lines.length, 0)
+  assert.deepEqual(json(recorded.bars.map(bar => bar.fill)), json(palette.dashboardChartPalette.slice(0, 2)))
+  assert.equal(pointAt(recorded.bars[0], 0), -4)
+  assert.equal(pointAt(recorded.bars[0], 1), 0)
+  assert.equal(pointAt(recorded.bars[1], 1), null)
+  assert.equal(recorded.axes[0].domain[0](3), 0)
+  assert.equal(recorded.axes[0].domain[1](-3), 0)
+  render(metrics, "indexed", "area")
+  assert.ok(recorded.areas.every(area => area.type === "monotone" && area.connectNulls === false))
+  assert.deepEqual(json(recorded.areas.map(area => area.stroke)), json(palette.dashboardChartPalette.slice(0, 2)))
+  assert.equal(pointAt(recorded.areas[0], 2), 100)
+  assert.equal(pointAt(recorded.areas[1], 1), null)
+  assert.equal(recorded.references[0].y, 100)
 })
 
 test("the tooltip separates indexed values from original currency and missing observations", () => {
@@ -183,12 +210,12 @@ test("switching to actual plots original values, changes labels and keeps colors
   assert.equal(recorded.axes[0].label.value, "Actual value")
   assert.equal(recorded.references.length, 0)
   assert.deepEqual(recorded.lines.map(line => line.stroke), colors)
-  assert.equal(recorded.lines[0].dataKey(recorded.charts[0].data[1]), 12)
-  assert.equal(recorded.lines[1].dataKey(recorded.charts[0].data[1]), 800)
+  assert.equal(pointAt(recorded.lines[0], 1), 12)
+  assert.equal(pointAt(recorded.lines[1], 1), 800)
   assert.equal((html.match(/<article/g) || []).length, 2)
   recorded.controls[0].onChange("indexed")
   render(metrics, currentScale)
-  assert.equal(recorded.lines[0].dataKey(recorded.charts[0].data[1]), 120)
+  assert.equal(pointAt(recorded.lines[0], 1), 120)
   assert.equal(recorded.references[0].y, 100)
   assert.deepEqual(metrics, original)
 })
@@ -198,19 +225,19 @@ test("actual plots zero and negative series without a positive baseline and pres
   assert.equal(recorded.charts.length, 1)
   assert.equal(recorded.lines.length, 2)
   assert.doesNotMatch(html, /An indexed comparison is unavailable|Metrics not indexed/)
-  assert.equal(recorded.lines[0].dataKey(recorded.charts[0].data[0]), 0)
-  assert.equal(recorded.lines[1].dataKey(recorded.charts[0].data[0]), -10)
-  assert.equal(recorded.lines[1].dataKey(recorded.charts[0].data[1]), null)
-  assert.equal(recorded.lines[1].dataKey(recorded.charts[0].data[2]), -20)
+  assert.equal(pointAt(recorded.lines[0], 0), 0)
+  assert.equal(pointAt(recorded.lines[1], 0), -10)
+  assert.equal(pointAt(recorded.lines[1], 1), null)
+  assert.equal(pointAt(recorded.lines[1], 2), -20)
   assert.ok(recorded.lines.every(line => line.connectNulls === false))
 })
 
 test("actual plots disjoint dates without inventing a shared baseline or dropping valid observations", () => {
   render([metric(1, [10, null]), metric(2, [null, 20])], "actual")
   assert.equal(recorded.lines.length, 2)
-  assert.equal(recorded.lines[0].dataKey(recorded.charts[0].data[0]), 10)
-  assert.equal(recorded.lines[1].dataKey(recorded.charts[0].data[0]), null)
-  assert.equal(recorded.lines[1].dataKey(recorded.charts[0].data[1]), 20)
+  assert.equal(pointAt(recorded.lines[0], 0), 10)
+  assert.equal(pointAt(recorded.lines[1], 0), null)
+  assert.equal(pointAt(recorded.lines[1], 1), 20)
 })
 
 test("actual tooltip shows original currency and units rather than index values", () => {
@@ -224,7 +251,7 @@ test("actual tooltip shows original currency and units rather than index values"
 
 test("actual-only large values survive index overflow and no-data reports remain explicit", () => {
   const html = render([metric(1, [1e-300, 1e300]), metric(2, [1, 2])], "actual")
-  assert.equal(recorded.lines[0].dataKey(recorded.charts[0].data[1]), 1e300)
+  assert.equal(pointAt(recorded.lines[0], 1), 1e300)
   assert.doesNotMatch(html, /outside the supported index range/)
   const empty = render([metric(1, [null, NaN, Infinity])], "actual")
   assert.equal(recorded.charts.length, 0)
@@ -240,7 +267,7 @@ test("missing a shared positive baseline opens a Recharts plot in Actual instead
   assert.match(html, /Showing actual values because the metrics have no shared positive baseline period/)
   assert.equal(recorded.controls[0].value, "actual")
   assert.equal(recorded.controls[0].indexedAvailable, false)
-  assert.equal(recorded.lines[1].dataKey(recorded.charts[0].data[1]), -4)
+  assert.equal(pointAt(recorded.lines[1], 1), -4)
 })
 
 test("long reports mark isolated observations without drawing across missing dates", () => {

@@ -567,6 +567,7 @@ const referenceChapters: ReferenceChapter[] = [
         title: "Read the combined chart",
         steps: [
           "In Analysis preview or the weekly Report preview, find the metric comparison chart. It opens in Indexed when there is a shared positive baseline; otherwise it opens in Actual. The legend identifies each dataset and metric.",
+          "Use Chart type to switch between Line, Bar and Area. The full-screen icon expands the current view. The forecast also opens full screen and stays a line chart, with a dashed line for projected values.",
           "Switch between Indexed and Actual beside the chart title. Actual shows original values and units on one numeric scale; different units are not directly comparable. This display choice does not rerun the analysis or change saved evidence.",
           "The chart uses the displayed shared positive baseline date as 100. An index of 120 means 20 percent above that metric's baseline value, not 120 orders or 120 currency units.",
           "Use the metric cards and tooltip for original values and units. Read coverage and baseline warnings; metrics without a usable positive baseline cannot be plotted on the indexed scale. Missing dates stay blank, and isolated observations appear as points.",

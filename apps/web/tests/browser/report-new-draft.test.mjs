@@ -91,7 +91,14 @@ test("New report starts a separate draft for either dataset count in the same bu
         if (request.method() !== "GET") mutations.push({ method: request.method(), path: url.pathname })
         if (url.pathname === path || url.pathname === "/business-analysis" || url.pathname === "/share/report") {
           if (url.pathname !== "/share/report") documents++
-          return route.fulfill({ contentType: "text/html", body: '<!doctype html><style>.h-64 { height: 256px; } .h-80 { height: 320px; }</style><main id="root"></main><script src="/fixture.js"></script>' })
+          return route.fulfill({ contentType: "text/html", body: `<!doctype html><style>
+            .h-80 { height: 320px; } .relative { position: relative; } .absolute { position: absolute; }
+            .inset-0 { inset: 0; } .top-2 { top: 8px; } .right-2 { right: 8px; } .z-10 { z-index: 10; }
+            .h-full { height: 100%; } .min-h-0 { min-height: 0; }
+            [role="dialog"][aria-label$="full screen chart"] { position: fixed; inset: 12px; background: white; z-index: 80; }
+            [role="dialog"][aria-label$="full screen chart"] > div { display: flex; flex-direction: column; height: 100%; }
+            [role="dialog"][aria-label$="full screen chart"] .flex-1 { flex: 1; }
+            </style><main id="root"></main><script src="/fixture.js"></script>` })
         }
         if (url.pathname === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
         if (url.pathname === "/api/organizations/me") return route.fulfill({ json: null })
@@ -224,6 +231,27 @@ test("New report starts a separate draft for either dataset count in the same bu
       const trend = page.getByRole("figure", { name: scope === "multi" ? "Actual metric comparison" : "Indexed metric comparison" })
       await trend.locator("path.recharts-line-curve").first().waitFor()
       if (scope === "multi") assert.ok(await trend.getByRole("button", { name: "Indexed", exact: true }).isDisabled())
+      const chartType = trend.getByLabel("Chart type")
+      await chartType.selectOption("bar")
+      await trend.locator(".recharts-bar-rectangle path").first().waitFor()
+      await chartType.selectOption("area")
+      await trend.locator("path.recharts-area-area").first().waitFor()
+      const expand = trend.getByRole("button", { name: /full screen/ })
+      const inline = await trend.locator("svg.recharts-surface").boundingBox()
+      await expand.click()
+      const fullscreen = page.getByRole("dialog", { name: /metric comparison full screen chart/ })
+      const fullArea = fullscreen.locator("path.recharts-area-area").first()
+      await fullArea.waitFor()
+      const expanded = await fullscreen.locator("svg.recharts-surface").boundingBox()
+      assert.ok(expanded.width <= page.viewportSize().width && expanded.height > inline.height)
+      assert.ok(await fullscreen.getByRole("list", { name: "Chart legend" }).isVisible())
+      const closeChart = fullscreen.getByRole("button", { name: "Close full screen chart" })
+      await closeChart.evaluate(node => { if (document.activeElement !== node) throw new Error("Close button was not focused") })
+      await page.keyboard.press("Escape")
+      await fullscreen.waitFor({ state: "detached" })
+      assert.ok(await expand.evaluate(node => document.activeElement === node))
+      assert.equal(await chartType.inputValue(), "area")
+      await chartType.selectOption("line")
       const forecast = page.getByRole("region", { name: "Orders forecast", exact: true })
       await forecast.getByRole("heading", { name: "Orders forecast" }).waitFor()
       const takeaways = page.getByRole("region", { name: "Report takeaways" })
@@ -232,7 +260,8 @@ test("New report starts a separate draft for either dataset count in the same bu
       assert.ok(await forecast.evaluate(node => document.activeElement === node))
       const chart = forecast.getByRole("figure", { name: "Orders forecast chart" })
       await chart.locator("path.recharts-line-curve[stroke-dasharray='6 4']").waitFor()
-      assert.ok((await chart.locator("svg.recharts-surface").boundingBox()).height > 0)
+      assert.ok((await chart.getByRole("application").boundingBox()).height > 0)
+      assert.ok(await chart.getByRole("button", { name: "View Orders forecast full screen" }).isVisible())
       await forecast.getByText("Forecast values", { exact: true }).click()
       assert.equal(await forecast.getByRole("row").count(), 8)
       if (scope === "multi") {
@@ -269,6 +298,8 @@ test("New report starts a separate draft for either dataset count in the same bu
         await page.goto(`${base}/share/report?token=${"test".repeat(8)}`)
         const sharedTrend = page.getByRole("figure", { name: "Actual metric comparison" })
         await sharedTrend.locator("path.recharts-line-curve").first().waitFor()
+        await sharedTrend.getByLabel("Chart type").selectOption("bar")
+        await sharedTrend.locator(".recharts-bar-rectangle path").first().waitFor()
         assert.match(await takeaways.innerText(), /Ad spend: 64.0%; Email spend: 36.0%/)
         assert.match(await takeaways.getByRole("listitem").first().innerText(), /reduce Email spend by 2.5%.*increase Ad spend by 5.0%/)
         assert.ok(await sharedTrend.getByRole("button", { name: "Actual", exact: true }).isVisible())

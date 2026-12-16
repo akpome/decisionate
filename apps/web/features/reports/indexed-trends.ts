@@ -1,6 +1,7 @@
+import { dashboardChartPalette } from "@/features/dashboard/lib/chart-palette"
 import type { ReportMetric } from "./types"
 
-const colors = ["#2563eb", "#059669", "#dc2626", "#9333ea", "#d97706", "#0891b2", "#db2777", "#4f46e5", "#4d7c0f", "#475569", "#b45309", "#0f766e", "#be123c", "#7e22ce", "#0369a1", "#15803d", "#c2410c", "#a21caf", "#4338ca", "#0e7490", "#a16207", "#6d28d9", "#9f1239", "#166534", "#334155"]
+const colors = [...dashboardChartPalette, "#4d7c0f", "#475569", "#b45309", "#0f766e", "#be123c", "#7e22ce", "#0369a1", "#15803d", "#c2410c", "#a21caf", "#4338ca", "#0e7490", "#a16207", "#6d28d9", "#9f1239", "#166534", "#334155"]
 
 export type IndexedTrendSeries = {
   key: string; metric: ReportMetric; label: string; color: string; dash: string | undefined

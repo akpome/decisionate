@@ -64,6 +64,7 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
       ? route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
       : route.fulfill({ contentType: "text/html", body: `<!doctype html>
         <style>.h-80 { height: 320px } .h-60 { height: 240px } #charts { max-width: 900px }
+          .relative { position: relative } .absolute.inset-0 { position: absolute; inset: 0 }
           #gauge > div { width: min(100%, 208px) } #gauge .relative { aspect-ratio: 44 / 27 }
           :root { --color-gray-100: #f3f4f6; --color-gray-400: #9ca3af; --color-emerald-600: #059669; --color-rose-600: #e11d48;
             --decisionate-brand-primary: #2563eb; --decisionate-brand-accent: #0d9488; --decisionate-brand-accent-text: #115e59 }

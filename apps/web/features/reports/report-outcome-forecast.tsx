@@ -1,6 +1,7 @@
 "use client"
 
-import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts"
+import { DashboardTrendChart, FullscreenChartArea } from "@/features/dashboard/components/dashboard-chart"
+import { dashboardChartPalette } from "@/features/dashboard/lib/chart-palette"
 import { formatReportValue } from "./types"
 import { contributionPercent as percent, spendingShiftAdvice } from "./forecast-takeaways"
 
@@ -23,6 +24,10 @@ export type ReportOutcomeForecast = { metric: Metric; grain: string } & ({ statu
 const compact = new Intl.NumberFormat("en", { maximumFractionDigits: 2, notation: "compact" })
 const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" })
 const amount = (value: number, metric: Metric) => formatReportValue(value, metric.currency)
+const forecastSeries = [
+  { dataKey: "actual", label: "Observed", color: "var(--decisionate-brand-primary)" },
+  { dataKey: "projected", label: "Forecast", color: dashboardChartPalette[1], dash: "6 4", dot: { r: 3 } },
+]
 
 function InputContributions({ model, outcome, period }: { model: Regression; outcome: Metric; period: string }) {
   const shift = model.status === "ready" ? spendingShiftAdvice(model, outcome, period) : null
@@ -41,7 +46,7 @@ function InputContributions({ model, outcome, period }: { model: Regression; out
       {shift && <div className="space-y-1 text-sm"><h5 className="font-semibold">Same-budget spending test</h5><p>{shift}</p></div>}
       {model.spending_shift?.status !== "ready" && (model.inputs.some(item => item.scenario) ? <p className="text-sm text-gray-600">Each individual test changes only one input. Do not combine separate tests into a budget transfer. These estimates are not part of the baseline forecast and do not establish profit.</p> : <p className="text-sm text-gray-600">No small input change met the checks for a candidate test.</p>)}
       <details className="space-y-2 text-xs text-gray-600"><summary className="cursor-pointer font-medium">How the shares were calculated</summary><p>Multiple regression used {model.observations} matched periods, each input at a delay selected from earlier data, a time trend, calendar effects where supported, and the previous outcome. We measure how much prediction error rises when each input is left out, then divide the positive increases among the inputs to total 100%. Inputs that did not add unique predictive value receive zero.</p>
-        {model.spending_shift && <p>For a spending test, the expense receiving money must have a higher predictive share and a consistently better estimated outcome per dollar. We compare one transfer at a time and show the strongest qualifying pair. We round the transfer down to whole currency units, stay within observed spending levels, and cap it at 5% of each expense's recent average. That cap limits the test size; it is not a prediction or an optimal budget split.</p>}
+        {model.spending_shift && <p>For a spending test, the expense receiving money must have a higher predictive share and a consistently better estimated outcome per dollar. We compare one transfer at a time and show the strongest qualifying pair. We round the transfer down to whole currency units, stay within observed spending levels, and cap it at 5% of the recent average for each expense. That cap limits the test size; it is not a prediction or an optimal budget split.</p>}
       </details>
     </>}
   </section>
@@ -59,21 +64,13 @@ export function OutcomeForecast({ forecast }: { forecast: ReportOutcomeForecast 
     <div><h3 className="break-words text-lg font-semibold">{title}</h3>{metric.dataset_label && <p className="break-words text-xs text-gray-600">{metric.dataset_label}{(metric.currency || metric.unit) && ` / ${metric.currency || metric.unit}`}</p>}</div>
     {forecast.status === "unavailable" ? <p className="text-sm text-amber-800">{forecast.reason}</p> : <>
       <p className="text-sm text-gray-700">The baseline projects an average of <strong>{amount(forecast.forecast_average, metric)}</strong> per {period} over {forecast.points.length} {period}s, compared with {amount(forecast.recent_average, metric)} per {period} in the last {forecast.points.length} observed {period}s. It uses history through the {period} {period === "week" ? "starting " : "of "}{forecast.history_end}, without assuming any changes to your inputs.</p>
-      <figure aria-label={`${title} chart`} className="min-w-0 space-y-2">
-        <div className="h-64 min-w-0 sm:h-80">
-          <LineChart responsive style={{ width: "100%", height: "100%" }} data={chart} margin={{ top: 8, right: 12, bottom: 2, left: 0 }} accessibilityLayer>
-            <CartesianGrid stroke="var(--color-gray-200)" vertical={false} />
-            <XAxis dataKey="period" minTickGap={28} tick={{ fontSize: 11 }} tickFormatter={value => shortDate.format(new Date(`${value}T00:00:00Z`))} />
-            <YAxis width={55} domain={["auto", "auto"]} tick={{ fontSize: 11 }} tickFormatter={value => compact.format(Number(value))} />
-            <Tooltip labelFormatter={value => period === "week" ? `Week starting ${value}` : String(value)} formatter={value => amount(Number(value), metric)} isAnimationActive={false} />
-            <Line dataKey="actual" name="Observed" stroke="var(--decisionate-brand-primary)" strokeWidth={2} dot={false} isAnimationActive={false} />
-            <Line dataKey="projected" name="Forecast" stroke="var(--color-teal-700)" strokeWidth={2} strokeDasharray="6 4" dot={{ r: 3 }} isAnimationActive={false} />
-          </LineChart>
-        </div>
-        <figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-700">
-          <span className="inline-flex items-center gap-2"><span className="w-5 border-t-2 border-[var(--decisionate-brand-primary)]" />Observed</span>
-          <span className="inline-flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-teal-700" />Forecast</span>
-        </figcaption>
+      <figure aria-label={`${title} chart`} className="min-w-0">
+        <FullscreenChartArea title={title} ariaLabel={`${title}: observed and projected values`} className="h-80 min-w-0 sm:h-96">
+          <DashboardTrendChart rows={chart} series={forecastSeries} chartType="line" xKey="period" xLabel={period === "week" ? "Week starting" : "Date"}
+            xTickFormatter={value => shortDate.format(new Date(`${value}T00:00:00Z`))} yAxisWidth={55} yTickFormatter={value => compact.format(value)}
+            animate={false} responsive tooltip={{ labelFormatter: value => period === "week" ? `Week starting ${value}` : String(value),
+              formatter: value => amount(Number(value), metric), isAnimationActive: false }} />
+        </FullscreenChartArea>
       </figure>
       <details className="space-y-2 text-sm text-gray-700"><summary className="cursor-pointer font-medium">Forecast values</summary>
         <table className="w-full max-w-md text-sm"><thead><tr className="text-left"><th scope="col" className="pb-1">{period === "week" ? "Week starting" : "Date"}</th><th scope="col" className="pb-1 text-right">Projected value</th></tr></thead><tbody>{forecast.points.map(point => <tr key={point.period} className="border-t border-gray-200"><td className="py-1">{point.period}</td><td className="py-1 text-right tabular-nums">{amount(point.value, metric)}</td></tr>)}</tbody></table>
