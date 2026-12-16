@@ -11,17 +11,19 @@ import { getDatasets, type DatasetSummary } from "@/lib/api"
 import { useActiveWorkspace } from "@/lib/use-active-workspace"
 import { useWorkspaceAccess } from "@/lib/use-workspace-access"
 import { DatasetJoinPanel, savedJoinDefinition } from "./dataset-join-panel"
+import { DatasetMergePanel } from "./dataset-merge-panel"
 
-export function DatasetJoinWorkspace({ fromId }: { fromId?: number }) {
+export function DatasetJoinWorkspace({ fromId, mode = "join" }: { fromId?: number; mode?: "join" | "merge" }) {
   const { user } = useUser()
   const { activeWorkspaceId, workspaceVersion } = useActiveWorkspace(user?.id)
   const access = useWorkspaceAccess(user?.id)
-  return <JoinWorkspace key={JSON.stringify([user?.id, activeWorkspaceId, workspaceVersion, fromId])} fromId={fromId}
+  return <CombinationWorkspace key={JSON.stringify([user?.id, activeWorkspaceId, workspaceVersion, fromId, mode])} fromId={fromId} mode={mode}
     userId={user?.id} email={user?.primaryEmailAddress?.emailAddress} workspaceId={activeWorkspaceId}
     allowed={access.canManageWorkspaceData} checkingAccess={access.loadingWorkspaceAccess} />
 }
 
-function JoinWorkspace({ fromId, userId, email, workspaceId, allowed, checkingAccess }: {
+function CombinationWorkspace({ fromId, mode, userId, email, workspaceId, allowed, checkingAccess }: {
+  mode: "join" | "merge"
   fromId?: number; userId?: string; email?: string; workspaceId?: string; allowed: boolean; checkingAccess: boolean
 }) {
   const { t } = useDecisionateText()
@@ -42,14 +44,17 @@ function JoinWorkspace({ fromId, userId, email, workspaceId, allowed, checkingAc
 
   const from = datasets.find(dataset => dataset.id === fromId)
   return <div className="space-y-6">
-    <DashboardPageHeader title="Join datasets" description={t("Keep the months shared by all selected datasets. The original datasets are unchanged.")}
+    <DashboardPageHeader title={mode === "merge" ? "Merge datasets" : "Join datasets"}
+      description={t(mode === "merge" ? "Stack every row from two datasets into a new dataset. The originals are unchanged."
+        : "Keep the months shared by all selected datasets. The original datasets are unchanged.")}
       leading={<Link href="/datasets" className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900"><ArrowLeft size={16} aria-hidden="true" />{t("Back to Datasets")}</Link>} />
     <WorkspaceAccessNotice loading={checkingAccess} canManageWorkspaceData={allowed}
-      message="This shared workspace is read-only. Only workspace data managers can create joined datasets." />
+      message={mode === "merge" ? "This shared workspace is read-only. Only workspace data managers can create merged datasets."
+        : "This shared workspace is read-only. Only workspace data managers can create joined datasets."} />
     {userId && allowed && !checkingAccess && (!loaded ? <p role="status" className="text-sm text-gray-600">{t("Loading datasets...")}</p>
       : error ? <div className="flex flex-wrap items-center gap-3 text-sm text-red-700">
         <p role="alert">{error}</p><button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-md border px-3" onClick={() => { setLoaded(false); setRetry(value => value + 1) }}><RefreshCw size={16} aria-hidden="true" />{t("Retry")}</button>
-      </div> : <>
+      </div> : mode === "merge" ? <DatasetMergePanel datasets={datasets} userId={userId} workspaceId={workspaceId} /> : <>
         {fromId && (!from || (from.source_type === "joined" && !savedJoinDefinition(from))) && <p role="status" className="text-sm text-amber-800">{t("The original join settings are unavailable. You can start a new join below.")}</p>}
         <DatasetJoinPanel datasets={datasets} from={from} userId={userId} workspaceId={workspaceId} />
       </>)}

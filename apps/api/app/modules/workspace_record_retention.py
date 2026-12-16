@@ -34,7 +34,7 @@ from app.modules.sharing_links import SharedLink
 
 
 logger = logging.getLogger(__name__)
-FILE_DATASET_TYPES = frozenset({"csv", "excel", "json", "parquet", "joined", "entity_matching"})
+FILE_DATASET_TYPES = frozenset({"csv", "excel", "json", "parquet", "joined", "entity_matching", "merged"})
 DATASET_BATCH = 20
 RECORD_BATCH = 250
 ACTIVE = frozenset({"queued", "running"})

@@ -165,11 +165,14 @@ select a year of dates or daily grouping. More historical data may be needed.
    it under Dataset on the dashboard. Check their overlap and map
    each chart to the intended metric before reading totals. A missing month in
    one file does not mean that business did nothing that month.
-3. For "Which records belong to the same customer or product?", open Datasets >
+3. To chart equivalent sales records from two sources as one metric, use Datasets >
+   Merge datasets. Choose both date columns, pair the two sales columns and save.
+   This stacks records, including duplicate rows, rather than combining dates.
+4. For "Which records belong to the same customer or product?", open Datasets >
    Entity Matching. Select the source datasets, customer or product, identifier and
    date columns, and measures to include. Prefer a shared customer identifier
    or SKU to names that two different people or products might share.
-4. Preview matches and inspect uncertain groups before approving them. Save
+5. Preview matches and inspect uncertain groups before approving them. Save
    linked history to use its dated records as one dataset. Unmatched rows remain
    separate and the originals are unchanged. A matched invoice and sale can
    still represent the same money; matching does not remove duplicate transactions.

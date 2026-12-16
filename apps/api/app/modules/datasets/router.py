@@ -11,6 +11,7 @@ import shutil
 import socket
 import threading
 import uuid
+from collections import defaultdict
 from contextlib import ExitStack
 from datetime import date
 from datetime import datetime
@@ -35,7 +36,7 @@ from fastapi import Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 
-from sqlalchemy import and_, func, or_
+from sqlalchemy import and_, func, inspect, or_
 from sqlalchemy.orm import Session, load_only
 
 from app.db.database import SessionLocal
@@ -82,6 +83,8 @@ from app.modules.datasets.schemas import DatasetCreate
 from app.modules.datasets.schemas import DatasetMetricSelectionUpdate
 from app.modules.datasets.schemas import DatasetSignedUrlImport
 from app.modules.datasets.schemas import DatasetJoinRequest, FilteredJoinCopyRequest
+from app.modules.datasets.schemas import DatasetMergeRequest
+from app.modules.datasets.services.merges import build_merged_dataset
 from app.modules.datasets.schemas import DatasetRelationshipRequest
 from app.modules.datasets.schemas import DatasetMultiMetricAnalysisRequest
 from app.modules.datasets.schemas import EntityMatchingPreviewResponse
@@ -309,6 +312,7 @@ from app.modules.oauth.service import (
 )
 
 router = APIRouter()
+DERIVED_DATASET_TYPES = frozenset({"joined", "entity_matching", "merged"})
 logger = logging.getLogger(__name__)
 
 INITIAL_CONNECTOR_SYNC_DAYS = 90
@@ -797,11 +801,13 @@ def persist_joined_dataset_dataframe(
     dataframe: pd.DataFrame,
     workspace_id: str,
     file_name: str,
+    *,
+    kind: Literal["joined", "merged"] = "joined",
 ):
-    """Persist a join as a temporary, selector-visible dataset."""
+    """Store a joined or merged dataset as a separate Parquet object."""
     if dataframe.empty:
         raise ValueError(
-            "The joined dataset did not contain any rows"
+            f"The {kind} dataset did not contain any rows"
         )
 
     upload_dir = get_dataset_upload_dir()
@@ -823,7 +829,7 @@ def persist_joined_dataset_dataframe(
         storage_key = (
             "derived/"
             f"workspace={normalize_analytics_identifier(workspace_id, 'workspace')}/"
-            f"joined-{uuid.uuid4().hex}.parquet"
+            f"{kind}-{uuid.uuid4().hex}.parquet"
         )
         stored_reference = storage.put_file(
             parquet_path,
@@ -1159,62 +1165,8 @@ def joined_dataset_preference_references_dataset(
     return False
 
 
-def derived_dataset_references_source_dataset(
-    dataset,
-    source_dataset_id: int,
-):
-    if not dataset or dataset.source_type not in {
-        "joined",
-        "entity_matching",
-    }:
-        return False
-
-    try:
-        source_config = json.loads(
-            dataset.source_config or "{}"
-        )
-    except (TypeError, ValueError, json.JSONDecodeError):
-        return False
-
-    referenced_ids = source_config.get(
-        "derived_from_dataset_ids"
-    )
-    if isinstance(referenced_ids, list):
-        for referenced_id in referenced_ids:
-            try:
-                if int(referenced_id) == source_dataset_id:
-                    return True
-            except (TypeError, ValueError):
-                continue
-
-    join_definition = source_config.get(
-        "join_definition"
-    )
-    selections = (
-        join_definition.get("selections", [])
-        if isinstance(join_definition, dict)
-        else []
-    )
-    if not isinstance(selections, list):
-        return False
-
-    for selection in selections:
-        if not isinstance(selection, dict):
-            continue
-        try:
-            if int(selection.get("dataset_id")) == source_dataset_id:
-                return True
-        except (TypeError, ValueError):
-            continue
-
-    return False
-
-
 def get_derived_dataset_source_ids(dataset):
-    if not dataset or dataset.source_type not in {
-        "joined",
-        "entity_matching",
-    }:
+    if not dataset or dataset.source_type not in DERIVED_DATASET_TYPES:
         return set()
 
     try:
@@ -1222,6 +1174,8 @@ def get_derived_dataset_source_ids(dataset):
             dataset.source_config or "{}"
         )
     except (TypeError, ValueError, json.JSONDecodeError):
+        return set()
+    if not isinstance(source_config, dict):
         return set()
 
     source_ids = set()
@@ -1341,30 +1295,28 @@ def cleanup_orphaned_derived_datasets(
     derived_datasets = [
         dataset
         for dataset in datasets
-        if dataset.source_type in {
-            "joined",
-            "entity_matching",
-        }
+        if dataset.source_type in DERIVED_DATASET_TYPES
     ]
     if not derived_datasets:
         return datasets, []
 
-    workspace_id = derived_datasets[0].workspace_id
+    first = derived_datasets[0]
+    workspace_id = first.workspace_id or first.user_id
     source_dataset_ids = {
         row[0]
         for row in db.query(Dataset.id)
         .filter(
-            Dataset.workspace_id == workspace_id,
+            workspace_rows(Dataset.workspace_id, Dataset.user_id, workspace_id, workspace_id),
         )
         .all()
     }
-    retained_datasets = []
     removed_references = []
 
     for dataset in datasets:
+        if dataset in db.deleted or inspect(dataset).deleted:
+            continue
         source_ids = get_derived_dataset_source_ids(dataset)
         if not source_ids or source_ids.issubset(source_dataset_ids):
-            retained_datasets.append(dataset)
             continue
 
         removed_references.append(
@@ -1378,17 +1330,15 @@ def cleanup_orphaned_derived_datasets(
             db,
             dataset,
         )
-        cleanup_deleted_dataset_join_caches(
-            db,
-            dataset,
-        )
+        removed_references.extend(cleanup_deleted_dataset_join_caches(db, dataset))
         cleanup_deleted_dataset_relationships(
             db,
             dataset,
         )
         db.delete(dataset)
 
-    if len(retained_datasets) != len(datasets):
+    retained_datasets = [dataset for dataset in datasets if dataset not in db.deleted and not inspect(dataset).deleted]
+    if removed_references:
         db.commit()
 
     return retained_datasets, removed_references
@@ -1451,118 +1401,67 @@ def cleanup_deleted_dataset_join_caches(
     db,
     dataset,
 ):
-    derived_references = []
-    caches = (
-        db.query(DatasetJoinCache)
-        .filter(
-            DatasetJoinCache.workspace_id == dataset.workspace_id,
-        )
-        .all()
+    workspace_id = dataset.workspace_id or dataset.user_id
+    scope = db.query(DatasetJoinCache).filter(
+        workspace_rows(DatasetJoinCache.workspace_id, DatasetJoinCache.user_id, dataset.user_id, workspace_id),
+    )
+    candidates = db.query(Dataset).filter(
+        workspace_rows(Dataset.workspace_id, Dataset.user_id, dataset.user_id, workspace_id),
+        Dataset.source_type.in_(DERIVED_DATASET_TYPES),
     )
 
-    cache_entries = []
-    for cache in caches:
+    caches_by_source = defaultdict(list)
+    caches_by_result = defaultdict(set)
+    for cache in scope:
         try:
-            dataset_ids = {
-                int(dataset_id)
-                for dataset_id in json.loads(cache.dataset_ids)
-            }
+            source_ids = {int(identity) for identity in json.loads(cache.dataset_ids)}
         except (TypeError, ValueError, json.JSONDecodeError):
-            dataset_ids = set()
-
+            source_ids = set()
         try:
-            cached_result = json.loads(cache.result or "{}")
+            result_id = get_joined_dataset_id_from_result(json.loads(cache.result or "{}"))
         except (TypeError, ValueError, json.JSONDecodeError):
-            cached_result = {}
+            result_id = None
+        if result_id:
+            caches_by_result[result_id].add(cache.id)
+            source_ids.add(result_id)
+        for source_id in source_ids:
+            caches_by_source[source_id].append((cache, result_id))
 
-        derived_dataset_id = get_joined_dataset_id_from_result(
-            cached_result
-        )
-        if dataset.id not in dataset_ids and dataset.id != derived_dataset_id:
+    copies_by_source = defaultdict(set)
+    derived_datasets = {}
+    for candidate in candidates:
+        derived_datasets[candidate.id] = candidate
+        for source_id in get_derived_dataset_source_ids(candidate):
+            copies_by_source[source_id].add(candidate.id)
+
+    # Walk the lineage iteratively: a copy of a copy can still contain deleted data.
+    pending, visited, deleted_caches, references = [dataset.id], set(), set(), []
+    while pending:
+        source_id = pending.pop()
+        if source_id in visited:
             continue
-        cache_entries.append((cache, dataset_ids, derived_dataset_id))
-
-    cache_ids_to_delete = {cache.id for cache, _, _ in cache_entries}
-    derived_ids_to_delete = {
-        derived_dataset_id
-        for _, _, derived_dataset_id in cache_entries
-        if derived_dataset_id and derived_dataset_id != dataset.id
-    }
-
-    if dataset.source_type not in {
-        "joined",
-        "entity_matching",
-    }:
-        joined_datasets = (
-            db.query(Dataset)
-            .filter(
-                Dataset.workspace_id == dataset.workspace_id,
-                Dataset.source_type.in_(
-                    {"joined", "entity_matching"}
-                ),
-            )
-            .all()
-        )
-        derived_ids_to_delete.update(
-            candidate.id
-            for candidate in joined_datasets
-            if candidate.id != dataset.id
-            and derived_dataset_references_source_dataset(
-                candidate,
-                dataset.id,
-            )
-        )
-
-    for derived_dataset_id in derived_ids_to_delete:
-        referenced_elsewhere = False
-        for cache in caches:
-            if cache.id in cache_ids_to_delete:
+        visited.add(source_id)
+        if source_id != dataset.id:
+            copy = derived_datasets.get(source_id)
+            if copy is None:
                 continue
-            try:
-                cached_result = json.loads(cache.result or "{}")
-            except (TypeError, ValueError, json.JSONDecodeError):
-                cached_result = {}
-            if get_joined_dataset_id_from_result(cached_result) == derived_dataset_id:
-                referenced_elsewhere = True
-                break
-        if referenced_elsewhere:
-            continue
-
-        derived_dataset = (
-            db.query(Dataset)
-            .filter(
-                Dataset.id == derived_dataset_id,
-                Dataset.workspace_id == dataset.workspace_id,
-                Dataset.source_type.in_(
-                    {"joined", "entity_matching"}
-                ),
-            )
-            .first()
-        )
-        if derived_dataset:
-            derived_references.append(
-                get_dataset_storage_reference(
-                    derived_dataset
-                )
-            )
-            cleanup_deleted_entity_matching_records(
-                db,
-                derived_dataset,
-            )
-            cleanup_deleted_dataset_preferences(
-                db,
-                derived_dataset,
-            )
-            cleanup_deleted_dataset_relationships(
-                db,
-                derived_dataset,
-            )
-            db.delete(derived_dataset)
-
-    for cache, _, _ in cache_entries:
-        db.delete(cache)
-
-    return derived_references
+            references.append(get_dataset_storage_reference(copy))
+            cleanup_deleted_entity_matching_records(db, copy)
+            cleanup_deleted_dataset_preferences(db, copy)
+            cleanup_deleted_dataset_relationships(db, copy)
+            db.query(DatasetAnalysis).filter_by(dataset_id=copy.id).delete(synchronize_session=False)
+            db.delete(copy)
+        pending.extend(copies_by_source[source_id])
+        for cache, result_id in caches_by_source[source_id]:
+            if cache.id in deleted_caches:
+                continue
+            deleted_caches.add(cache.id)
+            db.delete(cache)
+            if result_id:
+                caches_by_result[result_id].discard(cache.id)
+                if not caches_by_result[result_id]:
+                    pending.append(result_id)
+    return references
 
 
 def cleanup_deleted_dataset_relationships(
@@ -4721,6 +4620,72 @@ async def save_joined_dataset(request: Request, payload: DatasetJoinRequest):
     require_workspace_data_manager(request)
     return await _join_datasets(request, payload.model_copy(update={"dashboard_key": None, "aggregation": "monthly"}),
                                 standalone=True)
+
+
+@router.post("/merge")
+def save_merged_dataset(request: Request, payload: DatasetMergeRequest):
+    require_workspace_data_manager(request)
+    user_id = get_user_id(request)
+    workspace_id = get_workspace_id(request, user_id)
+    stored_reference = None
+    committed = False
+    with SessionLocal() as db:
+        try:
+            # Keep the sources available until the copy is saved; deletion and
+            # retention acquire the same lock.
+            lock_workspace_queue(db, workspace_id, wait=False)
+            left = load_dataset(db, payload.left.dataset_id)
+            right = load_dataset(db, payload.right.dataset_id)
+            for source in (left, right):
+                verify_dataset_owner(source, user_id, workspace_id)
+            check_table_shape(left.row_count + right.row_count, len(payload.columns) + 2)
+
+            left_name, right_name = map(connector_dataset_display_name, (left, right))
+
+            def merge_columns(dataset, selected):
+                frame = load_dataframe_from_dataset(dataset, apply_metric_selection=False)
+                # Release unpaired columns before reading the second source.
+                # Preserve duplicate headers for the merge validator to reject.
+                return frame.loc[:, frame.columns.isin(selected)]
+
+            dataframe, missing_dates = build_merged_dataset(
+                merge_columns(left, [payload.left.date_column, *(pair.left_column for pair in payload.columns)]),
+                merge_columns(right, [payload.right.date_column, *(pair.right_column for pair in payload.columns)]),
+                left_name, right_name, payload,
+            )
+            stems = "-".join(normalize_analytics_identifier(Path(name).stem, "dataset")
+                             for name in (left_name, right_name))
+            file_name = f"merged-{stems[:140]}-{uuid.uuid4().hex[:8]}.parquet"
+            stored_path, provider, stored_reference = persist_joined_dataset_dataframe(
+                dataframe, workspace_id, file_name, kind="merged",
+            )
+            dataset = Dataset(
+                user_id=user_id, workspace_id=workspace_id, file_name=file_name,
+                file_path=stored_path, storage_provider=provider, source_type="merged",
+                row_count=len(dataframe), column_count=len(dataframe.columns),
+                source_config=json.dumps({
+                    "stored_file_format": "parquet",
+                    "derived_from_dataset_ids": [left.id, right.id],
+                    "merge_definition": payload.model_dump(),
+                }),
+            )
+            db.add(dataset)
+            db.flush()
+            result = {"id": dataset.id, "file_name": file_name, "row_count": dataset.row_count,
+                      "column_count": dataset.column_count, "missing_date_rows": missing_dates}
+            db.commit()
+            committed = True
+            return result
+        except ValueError as error:
+            raise HTTPException(422, detail=str(error)) from error
+        except (ObjectStorageUnavailable, OSError) as error:
+            logger.warning("Unable to save merged dataset (%s)", type(error).__name__)
+            raise HTTPException(503, detail="Dataset storage is temporarily unavailable. Try again shortly.") from error
+        finally:
+            if not committed:
+                db.rollback()
+                if stored_reference:
+                    remove_dataset_file(stored_reference)
 
 
 @router.post("/{dataset_id}/join/filtered-copy")

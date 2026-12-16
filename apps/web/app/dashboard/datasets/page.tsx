@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
-import { GitMerge, Link2, Plug, Plus, RefreshCw, Upload, UsersRound, X } from "lucide-react"
+import { GitMerge, Layers2, Link2, Plug, Plus, RefreshCw, Upload, UsersRound, X } from "lucide-react"
 
 import { ConnectionPullWidget } from "@/features/datasets/components/connection-pull-widget"
 import { CsvUpload, DatasetUploadNotice, isDatasetUploadBusy, type DatasetUploadStatus } from "@/features/datasets/components/csv-upload"
@@ -297,6 +297,7 @@ export default function DatasetsPage() {
         actions={<>
           {canManageWorkspaceData && !loadingWorkspaceAccess && <>
             <Link href="/datasets/join" className="inline-flex h-10 items-center gap-2 rounded-lg border bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"><GitMerge size={16} aria-hidden="true" />{t("Join datasets")}</Link>
+            <Link href="/datasets/merge" className="inline-flex h-10 items-center gap-2 rounded-lg border bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"><Layers2 size={16} aria-hidden="true" />{t("Merge datasets")}</Link>
             <Link href="/datasets/entity-matching" className="inline-flex h-10 items-center gap-2 rounded-lg border bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"><UsersRound size={16} aria-hidden="true" />{t("Entity Matching")}</Link>
           </>}
           {canViewConnections && <Link href="/connections" className="inline-flex h-10 items-center gap-2 rounded-lg border bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"><Plug size={16} aria-hidden="true" />{t("Connections")}</Link>}

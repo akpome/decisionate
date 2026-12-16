@@ -430,7 +430,7 @@ const referenceChapters: ReferenceChapter[] = [
   },
   {
     id: "reference-joins",
-    title: "6. Joining datasets",
+    title: "6. Joining and merging datasets",
     summary:
       "Joins combine datasets for dashboard analysis when their dates or periods can be normalized. The result can expose metrics and columns from both sources while remaining scoped to the active workspace.",
     howTos: [
@@ -450,6 +450,15 @@ const referenceChapters: ReferenceChapter[] = [
           "Open the result from Datasets and select Review join settings to reuse its source selections, dates and filters.",
           "Create a new joined dataset with different settings without changing the original join. Delete an unwanted joined dataset from the Datasets list.",
           "To match the same customers or products instead of matching months, open Datasets > Entity Matching. Preview the matches before saving a linked dataset.",
+        ],
+      },
+      {
+        title: "Merge datasets by stacking rows",
+        steps: [
+          "Open Datasets > Merge datasets. Select two different datasets under First dataset and Second dataset.",
+          "For each source, choose Date column and the correct Numeric date order. The Combined date column name defaults to date.",
+          "Under Column pairs, choose one equivalent field from each source. Enter Combined column name to rename the output, or leave it blank to keep the first column's name. Choose Add column pair for each additional field.",
+          "Choose Create merged dataset, then Open merged dataset. Every row is kept, even when dates repeat. Use source_dataset to see where a row came from.",
         ],
       },
     ],

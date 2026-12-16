@@ -1,9 +1,39 @@
-# Joining periods and matching entities
+# Merging rows, joining periods and matching entities
 
-Joins, entity matching and relationship tests serve different purposes.
+Merge datasets stacks rows when both sources record the same kind of event.
+A merge keeps every row, even when dates or other values repeat.
 A join combines evidence on a key such as a normalized period. Entity matching
 groups records describing the same customer or product. Correlation studies
 whether metric values vary together; neither other operation proves causation.
+
+## Merge datasets by stacking rows
+
+Use this when two datasets describe the same kind of record, for example online
+and in-store sales. A merge keeps all dates; it doesn't require overlap or add
+up rows that share a date.
+
+1. Open Datasets > Merge datasets. Under First dataset and Second dataset,
+   select two different datasets.
+2. For each source, under Date column select its record date. Under Numeric
+   date order choose Month / Day / Year if 03/04/2026 means March 4, or
+   Day / Month / Year if it means April 3. Year-first dates such as 2026-03-04
+   work with either choice. A timestamp keeps its written calendar day. Use
+   Combined date column name to override the default name, date.
+3. Under Column pairs, choose a column from the first source and the equivalent
+   column from the second. Enter Combined column name to rename the output;
+   leave it blank to use the first source's column name. Choose Add column pair
+   for each additional field. Columns not paired are not copied.
+4. Choose Create merged dataset, then Open merged dataset. Check that the row
+   count equals both inputs added together. The source_dataset column holds
+   the original dataset name on every row. To compare sources on a dashboard,
+   select the merged dataset, then group or filter by source_dataset.
+
+Dates are normalized to a calendar day, not a month. Blank dates stay blank;
+nonblank dates that cannot be read stop the merge without creating a dataset.
+Numeric pairs stay numeric when both inputs are numeric; mixed types are saved
+as text. Pair fields with the same meaning and units. A merge does not convert
+currencies or remove duplicate sales; overlapping records are kept. The
+original datasets are unchanged, and the saved merge is a snapshot.
 
 ## Join datasets by month
 
@@ -174,18 +204,14 @@ For totals per matched product or customer, use Combine totals in Entity
 Matching. To create one sales metric you can chart, stack distinct sales as
 described below.
 
-For one sales metric to chart across all transactions, put distinct transactions from both systems into
-one table with the same columns, for example Date, Order ID, Channel and Net
-sales. This is stacking rows. If both sources are mapped to those four columns,
-stacking 100 and 80 rows gives 180 rows and still four columns. If you keep extra
-columns from either source, the stacked table can have more columns.
+For one sales metric to chart across all transactions, use Merge datasets to
+stack distinct sales from both systems into one table.
 
-1. Prepare the combined CSV, Parquet file or read-only database query upstream.
-   Match the column meanings and currency, and handle discounts, refunds and
-   taxes the same way in each source. Use a reliable transaction key to avoid
-   counting the same sale twice.
-2. For a file, use Datasets > Add data > Upload file. For a database query, set
-   it up through Connections. Check the imported dates and sales column.
+1. Check that both sources use the same currency and handle discounts, refunds
+   and taxes the same way. Check that you aren't counting a sale twice.
+2. Open Datasets > Merge datasets. Choose both date columns, pair their sales
+   columns and name the result Net sales. Pair transaction IDs and channels if
+   both sources have them. Choose Create merged dataset and Open merged dataset.
 3. In Business Analysis > Compare metrics > Add dataset, select the
    combined dataset and Net sales with Sum aggregation. To show totals separately
    by channel in the dashboard, use Edit dashboard > Compare Groups with Net sales
@@ -199,10 +225,10 @@ are a separate summary, not a replacement for the underlying metrics.
 
 ## Does stacking rows add columns?
 
-Not if you align the columns first. If both sources use Date, Channel and Net
-sales, stacking 100 and 80 rows gives 180 rows and still three columns. Keeping
-extra fields from just one source can add columns, with blanks for other rows.
-Entity Matching is different: it keeps each source's fields separate and adds
+Merge datasets creates one column for the date, one for each pair you select,
+and one for the source dataset name. For example, mapping Date, Channel and Net
+sales from files with 100 and 80 rows gives 180 rows and four columns, including
+source_dataset. Entity Matching is different: it keeps fields separate and adds
 shared identity and source fields. It can show combined totals by match without
 changing those rows. For a combined chart metric, use an aligned stack of
 distinct transactions instead.

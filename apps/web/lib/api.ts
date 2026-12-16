@@ -3818,6 +3818,31 @@ export async function saveJoinedDataset(
   return response.json()
 }
 
+export type DatasetMergeSource = {
+  dataset_id: number
+  date_column: string
+  date_order: "month_first" | "day_first"
+}
+
+export type DatasetMergeColumn = { left_column: string; right_column: string; output_name?: string }
+export type MergedDataset = { id: number; file_name: string; row_count: number; column_count: number; missing_date_rows: number }
+
+export async function saveMergedDataset(
+  payload: { left: DatasetMergeSource; right: DatasetMergeSource; date_name: string; columns: DatasetMergeColumn[] },
+  userId: string,
+  workspaceId?: string,
+): Promise<MergedDataset> {
+  const response = await apiFetch(`${API_URL}/datasets/merge`, {
+    method: "POST",
+    headers: await workspaceJsonHeaders(userId, workspaceId),
+    body: JSON.stringify(payload),
+  })
+  if (!response.ok) await throwApiError(response, "Failed to merge datasets")
+  const result: MergedDataset = await response.json()
+  invalidateApiReadCache([`datasets:${getWorkspaceCacheIdentity(userId, workspaceId)}`])
+  return result
+}
+
 function verifyDatasetRelationshipFilters(result: DatasetRelationship, payload: DatasetRelationshipPayload) {
   for (const side of ["left", "right"] as const) {
     const expected = payload[side].dimension_filter

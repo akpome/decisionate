@@ -37,7 +37,8 @@ workspace owners or approved agency owners.
   predicted values and warnings before using them to plan.
 - [Datasets](/datasets): Choose Add data to upload a file or import from a
   supported link. Open a dataset row to inspect its dates, columns and metrics.
-  Choose [Join datasets](/datasets/join) to save a monthly join, or
+  Choose [Join datasets](/datasets/join) to save a monthly join,
+  [Merge datasets](/datasets/merge) to stack equivalent rows from two sources, or
   [Entity Matching](/datasets/entity-matching) to preview and save links between
   records for the same customers or products.
 - [Connections](/connections): Choose Add under Connection sources. Finish

@@ -16,20 +16,24 @@ const fixtures = {
   "@/lib/use-workspace-access": "export const useWorkspaceAccess = () => ({ canManageWorkspaceData: true, loadingWorkspaceAccess: false })",
 }
 
-test("Datasets opens a saved join's settings and saves a separate dataset without deleting the original", { timeout: 30_000 }, async () => {
-  const bundle = await build({
+function bundleWorkspace(markup) {
+  return build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     define: { "process.env": JSON.stringify({ NEXT_PUBLIC_API_URL: `${base}/api` }) },
     stdin: { resolveDir: web, loader: "tsx", contents: `
       import { createRoot } from "react-dom/client"
       import { DatasetJoinWorkspace } from "./features/datasets/components/dataset-join-workspace"
-      createRoot(document.querySelector("#root")).render(<DatasetJoinWorkspace fromId={3} />)
+      createRoot(document.querySelector("#root")).render(${markup})
     ` },
     plugins: [{ name: "join-fixtures", setup(builder) {
       builder.onResolve({ filter: /.*/ }, args => args.path in fixtures ? { path: args.path, namespace: "fixture" } : null)
       builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ contents: fixtures[args.path], loader: "tsx", resolveDir: web }))
     } }],
   })
+}
+
+test("Datasets opens a saved join's settings and saves a separate dataset without deleting the original", { timeout: 30_000 }, async () => {
+  const bundle = await bundleWorkspace("<DatasetJoinWorkspace fromId={3} />")
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
@@ -83,6 +87,72 @@ test("Datasets opens a saved join's settings and saves a separate dataset withou
     assert.equal(await result.getByRole("link", { name: "Open joined dataset" }).getAttribute("href"), "/datasets/4")
     assert.deepEqual(requests, [["POST", "/api/datasets/join/save", {
       selections, start_date: "2026-01-01", end_date: "2026-03-31", period_filter: "all", aggregation_type: "avg",
+    }]])
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+  }
+})
+
+test("merging pairs source columns, sets date order, and opens the saved dataset", { timeout: 30_000 }, async () => {
+  const bundle = await bundleWorkspace('<DatasetJoinWorkspace mode="merge" />')
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    page.setDefaultTimeout(5_000)
+    const requests = [], errors = []
+    page.on("pageerror", error => errors.push(error.message))
+    const datasets = [
+      { id: 1, file_name: "online.csv", columns: ["date", "sales", "sku"], default_date_column: "date" },
+      { id: 2, file_name: "store.csv", columns: ["day", "total", "product"], default_date_column: "day" },
+    ]
+    await page.route(`${base}/**`, route => {
+      const request = route.request(), url = new URL(request.url())
+      if (url.pathname === "/datasets/merge") return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
+      if (url.pathname === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
+      if (url.pathname === "/api/datasets/") return route.fulfill({ json: datasets })
+      if (url.pathname === "/api/datasets/join/metadata") return route.fulfill({ json: {
+        datasets: datasets.map(item => ({ ...item, dataset_id: item.id })),
+      } })
+      if (url.pathname === "/api/datasets/merge") {
+        requests.push([request.method(), request.postDataJSON()])
+        return route.fulfill({ json: { id: 3, file_name: "merged-sales.parquet", row_count: 50, column_count: 4, missing_date_rows: 1 } })
+      }
+      return route.fulfill({ status: 404, json: { detail: "No fixture for this request" } })
+    })
+    await page.goto(`${base}/datasets/merge`)
+    assert.equal(await page.getByRole("link", { name: "Back to Datasets" }).getAttribute("href"), "/datasets")
+    async function select(scope, label, option) {
+      await scope.getByRole("combobox", { name: label, exact: true }).click()
+      await scope.getByRole("option", { name: option, exact: true }).click()
+    }
+    await select(page, "First dataset", "online.csv")
+    await select(page, "Second dataset", "store.csv")
+    await page.getByRole("group", { name: "store.csv", exact: true }).getByLabel("Numeric date order").selectOption("day_first")
+    await page.getByLabel("Combined date column name").fill("Sold on")
+    const create = page.getByRole("button", { name: "Create merged dataset" })
+    assert.ok(await create.isDisabled())
+    const first = page.getByRole("group", { name: "Pair 1", exact: true })
+    await select(first, "First dataset column", "sales")
+    await select(first, "Second dataset column", "total")
+    await first.getByLabel("Combined column name").fill("source_dataset")
+    assert.ok(await create.isDisabled())
+    await first.getByLabel("Combined column name").fill("Net sales")
+    await page.getByRole("button", { name: "Add column pair" }).click()
+    const second = page.getByRole("group", { name: "Pair 2", exact: true })
+    await select(second, "First dataset column", "sku")
+    await select(second, "Second dataset column", "product")
+    await create.click()
+    const result = page.getByRole("region", { name: "Merged dataset saved" })
+    await result.waitFor()
+    assert.match(await result.textContent(), /1 row kept without a date/)
+    assert.equal(await result.getByRole("link", { name: "Open merged dataset" }).getAttribute("href"), "/datasets/3")
+    assert.ok(await create.isDisabled())
+    assert.deepEqual(requests, [["POST", {
+      left: { dataset_id: 1, date_column: "date", date_order: "month_first" },
+      right: { dataset_id: 2, date_column: "day", date_order: "day_first" },
+      date_name: "Sold on",
+      columns: [{ left_column: "sales", right_column: "total", output_name: "Net sales" }, { left_column: "sku", right_column: "product" }],
     }]])
     assert.deepEqual(errors, [])
   } finally {

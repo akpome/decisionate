@@ -1,0 +1,95 @@
+"""Stack explicitly paired dataset columns without aggregating or dropping rows."""
+
+import re
+
+import numpy as np
+import pandas as pd
+from pandas.api.types import is_bool_dtype, is_numeric_dtype
+
+from app.infrastructure.ingestion_limits import check_dataframe_size, check_table_shape
+from app.modules.datasets.schemas import DatasetMergeRequest, DatasetMergeSource
+
+SOURCE_DATASET = "source_dataset"
+TIME_SUFFIX = r"(?:[ T](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?"
+YEAR_FIRST = r"(?P<year>\d{4})(?P<sep>[-/]?)(?P<month>\d{2})(?P=sep)(?P<day>\d{2})" + TIME_SUFFIX
+NUMERIC_DATE = r"(?P<first>\d{1,2})(?P<sep>[-/.])(?P<second>\d{1,2})(?P=sep)(?P<year>\d{4})" + TIME_SUFFIX
+
+
+def normalize_merge_dates(series: pd.Series, date_order: str, label: str) -> pd.Series:
+    text = series.astype("string").str.strip()
+    first = text.where(text.str.fullmatch(YEAR_FIRST, na=False)).str.extract(YEAR_FIRST)
+    second = text.where(text.str.fullmatch(NUMERIC_DATE, na=False)).str.extract(NUMERIC_DATE)
+    month, day = ("second", "first") if date_order == "day_first" else ("first", "second")
+    iso = first["year"] + "-" + first["month"] + "-" + first["day"]
+    formatted = second["year"] + "-" + second[month].str.zfill(2) + "-" + second[day].str.zfill(2)
+    # Use the calendar date written in the source, even when a timestamp has a UTC offset.
+    dates = pd.to_datetime(iso.fillna(formatted), format="%Y-%m-%d", errors="coerce")
+    invalid = int((text.notna() & text.ne("") & dates.isna()).sum())
+    if invalid:
+        raise ValueError(f"{label} has {invalid} unreadable date(s). Check the date column and numeric date order.")
+    if len(series) and not dates.notna().any():
+        raise ValueError(f"{label} has no dates in the selected column. Choose another date column.")
+    return dates
+
+
+def _selected_columns(frame: pd.DataFrame, source: DatasetMergeSource, columns: list[str], label: str) -> None:
+    selected = [source.date_column, *columns]
+    if len(set(selected)) != len(selected):
+        raise ValueError(f"Use each selected column from {label} only once, including its date column.")
+    for name in selected:
+        if name not in frame.columns:
+            raise ValueError(f"A selected column is missing from {label}. Reopen the merge setup.")
+        if not isinstance(frame[name], pd.Series):
+            raise ValueError(f"{label} has duplicate selected column names. Rename them in the source file before merging.")
+
+
+def _pair_types(left: pd.Series, right: pd.Series) -> tuple[pd.Series, pd.Series]:
+    # All-null data can adopt the other side's type. For mixed types, text
+    # preserves values such as product codes instead of guessing how to coerce them.
+    left_empty, right_empty = not left.notna().any(), not right.notna().any()
+    left_type = right.dtype if left_empty else left.dtype
+    right_type = left.dtype if right_empty else right.dtype
+    if is_bool_dtype(left_type) and is_bool_dtype(right_type):
+        return left.astype("boolean"), right.astype("boolean")
+    if all(is_numeric_dtype(dtype) and not is_bool_dtype(dtype) for dtype in (left_type, right_type)):
+        if left_empty:
+            left = pd.Series(index=left.index, dtype=right.convert_dtypes().dtype)
+        if right_empty:
+            right = pd.Series(index=right.index, dtype=left.convert_dtypes().dtype)
+        return left, right
+    return left.astype("string"), right.astype("string")
+
+
+def build_merged_dataset(
+    left: pd.DataFrame, right: pd.DataFrame, left_name: str, right_name: str, payload: DatasetMergeRequest,
+) -> tuple[pd.DataFrame, int]:
+    rows = len(left) + len(right)
+    check_table_shape(rows, len(payload.columns) + 2)
+    if not rows:
+        raise ValueError("The selected datasets have no rows to merge.")
+
+    date_name = payload.date_name.strip()
+    output_names = [(pair.output_name or "").strip() or pair.left_column for pair in payload.columns]
+    headers = [date_name, *output_names, SOURCE_DATASET]
+    if any(not name.strip() or re.search(r"[\x00-\x1f\x7f]", name) for name in headers):
+        raise ValueError("Enter non-empty column names without control characters.")
+    if len({name.strip().casefold() for name in headers}) != len(headers):
+        raise ValueError(f"Use a different name for each output column. {SOURCE_DATASET} is reserved.")
+
+    _selected_columns(left, payload.left, [pair.left_column for pair in payload.columns], left_name)
+    _selected_columns(right, payload.right, [pair.right_column for pair in payload.columns], right_name)
+    left_columns = {date_name: normalize_merge_dates(left[payload.left.date_column], payload.left.date_order, left_name)}
+    right_columns = {date_name: normalize_merge_dates(right[payload.right.date_column], payload.right.date_order, right_name)}
+    missing_dates = int(left_columns[date_name].isna().sum() + right_columns[date_name].isna().sum())
+
+    for name, pair in zip(output_names, payload.columns):
+        left_columns[name], right_columns[name] = _pair_types(left[pair.left_column], right[pair.right_column])
+    # Categoricals retain the real dataset names without holding a string per row.
+    names = list(dict.fromkeys((left_name, right_name)))
+    for frame, columns, name in ((left, left_columns, left_name), (right, right_columns, right_name)):
+        columns[SOURCE_DATASET] = pd.Series(pd.Categorical.from_codes(
+            np.full(len(frame), names.index(name), dtype=np.int8), categories=names,
+        ), index=frame.index)
+    merged = pd.concat([pd.DataFrame(left_columns), pd.DataFrame(right_columns)], ignore_index=True)
+    check_dataframe_size(merged)
+    return merged, missing_dates

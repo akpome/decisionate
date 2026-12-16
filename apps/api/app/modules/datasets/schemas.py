@@ -91,6 +91,31 @@ class FilteredJoinCopyRequest(BaseModel):
     dashboard_key: str = Field(min_length=1, max_length=120)
 
 
+class DatasetMergeSource(BaseModel):
+    dataset_id: int = Field(ge=1)
+    date_column: str = Field(min_length=1, max_length=500)
+    date_order: Literal["month_first", "day_first"] = "month_first"
+
+
+class DatasetMergeColumn(BaseModel):
+    left_column: str = Field(min_length=1, max_length=500)
+    right_column: str = Field(min_length=1, max_length=500)
+    output_name: str | None = Field(default=None, max_length=500)
+
+
+class DatasetMergeRequest(BaseModel):
+    left: DatasetMergeSource
+    right: DatasetMergeSource
+    date_name: str = Field(default="date", min_length=1, max_length=500)
+    columns: list[DatasetMergeColumn] = Field(min_length=1, max_length=498)
+
+    @model_validator(mode="after")
+    def validate_distinct_sources(self):
+        if self.left.dataset_id == self.right.dataset_id:
+            raise ValueError("Choose two different datasets")
+        return self
+
+
 class DatasetRelationshipSelection(BaseModel):
     dataset_id: int = Field(ge=1)
     date_column: str = Field(min_length=1, max_length=120)
