@@ -6,7 +6,8 @@ import { LoaderCircle, Target, X } from "lucide-react"
 const field = "mt-1 block w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950"
 export type AnalysisAction = { title: string; action: string; expected_outcome: string; review_date: string; planned_start_date?: string }
 
-export function AnalysisActionForm({ evidence, children, examples, onSave, onCancel, initial, disabled = false, requireStart = false }: {
+export function AnalysisActionForm({ evidence, children, examples, suggestion, onSave, onCancel, initial, disabled = false, requireStart = false }: {
+  suggestion?: string
   evidence: string; children?: ReactNode; examples?: readonly [string, string]; disabled?: boolean; requireStart?: boolean
   initial?: Partial<Pick<AnalysisAction, "expected_outcome" | "planned_start_date" | "review_date">>
   onSave: (draft: AnalysisAction) => Promise<void>; onCancel: () => void
@@ -29,6 +30,7 @@ export function AnalysisActionForm({ evidence, children, examples, onSave, onCan
     finally { pending.current = false; setSaving(false) }
   }}>
     <p className="break-words text-sm text-gray-600"><strong>Evidence:</strong> {evidence}</p>
+    {suggestion && <p className="break-words text-sm leading-6"><strong>Suggested next step: </strong>{suggestion}</p>}
     <fieldset disabled={disabled || saving} className="grid min-w-0 gap-4 sm:grid-cols-2">
       <label className="text-sm">What will you change?<textarea autoFocus className={field} required minLength={8} maxLength={5000} value={action} placeholder={examples?.[0]} onChange={e => setAction(e.target.value)} /></label>
       <label className="text-sm">What result do you want?<textarea className={field} required minLength={8} maxLength={3000} value={expected} placeholder={examples?.[1]} onChange={e => setExpected(e.target.value)} /></label>

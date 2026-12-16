@@ -42,6 +42,9 @@ export function reportSetupIssue(definition: ReportDefinition, weekly: boolean, 
 }
 
 export function reportNextSteps(report: BusinessReport, forecastAction?: string | null) {
+  // New reports have one screened plan. Only older snapshots need the
+  // legacy client-side combination of forecast and narrative suggestions.
+  if (report.action_plan) return report.recommendations
   const seen = new Set<string>()
   return [...(forecastAction ? [forecastAction] : []), ...(report.ai_analysis?.recommendations || []), ...report.recommendations].filter(value => {
     const key = value.trim().replace(/\s+/g, " ").toLowerCase()

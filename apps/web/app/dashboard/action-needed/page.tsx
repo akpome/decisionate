@@ -37,7 +37,7 @@ import {
   formatMetricLabel,
 } from "@/features/dashboard/components/metric-selector"
 import { useDecisionateText } from "@/app/use-decisionate-language"
-import { readMetricReview } from "@/features/decisions/components/metric-review"
+import { readMetricReview, reviewNextStep } from "@/features/decisions/components/metric-review"
 
 type ActionNeededFilter =
   | "all"
@@ -351,6 +351,7 @@ function ActionNeededDecisionCard({
   decision: DecisionRecord
 }) {
   const { t } = useDecisionateText()
+  const review = readMetricReview(decision)
   const aiRecommendationSource =
     getAIRecommendationSource(
       decision.description
@@ -368,9 +369,10 @@ function ActionNeededDecisionCard({
           </h2>
 
           <p className="mt-1 break-words text-sm text-gray-500 line-clamp-2">
-            {readMetricReview(decision)?.summary || decision.description ||
+            {review?.summary || decision.description ||
               t("No description provided.")}
           </p>
+          {review && <p className="mt-2 break-words text-sm"><strong>{t("Next step")}: </strong>{reviewNextStep(review)}</p>}
 
           {decision.action && (
             <p className="mt-3 break-words border-l-2 border-[var(--decisionate-brand-primary)] pl-3 text-sm text-gray-700 line-clamp-2">

@@ -558,7 +558,7 @@ def weekly_forecast_lines(report):
                        for item in model["inputs"])
     lines.append(f"Predictive contributions: {shares}. These are not shares of actual sales or evidence of cause and effect.")
     shift = model.get("spending_shift") or {}
-    if not report["intelligence"].get("include_forecast_actions", True):
+    if "action_plan" in report or not report["intelligence"].get("include_forecast_actions", True):
         return lines
     if shift.get("status") == "ready":
         down, up = shift["decrease"], shift["increase"]
@@ -585,6 +585,8 @@ def weekly_intelligence_email_sections(digest):
     findings = intelligence["findings"][:3]
     ids = {item["id"] for item in findings}
     actions = [item for item in intelligence["recommendations"] if item["finding_id"] in ids][:3]
+    if not intelligence.get("include_forecast_actions", True):
+        actions = []
     filters = report_dimension_lines(digest.cross_dataset_report)
     targets = weekly_target_lines(digest.cross_dataset_report)
     forecast = weekly_forecast_lines(digest.cross_dataset_report)

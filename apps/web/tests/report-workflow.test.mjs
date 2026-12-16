@@ -111,6 +111,10 @@ test("forecast summary separates revenue outlook, predictive shares and a qualif
   assert.match(unavailable.outlook, /No forecast for Net sales: Choose daily or weekly grouping/)
   assert.equal(unavailable.nextStep, null)
 })
+test("a screened plan cannot be overridden by a model-generated action or a legacy forecast scenario", () => {
+  const report = { action_plan: {}, recommendations: ["Verify the incomplete import."], ai_analysis: { recommendations: ["Double spending."] } }
+  assert.deepEqual(reportNextSteps(report, "Cut by 5%."), report.recommendations)
+})
 test("next steps are deduplicated without inventing an impact amount or losing cautions", () => {
   const report = { recommendations: ["Check sales.", "Review costs.", "", "Ask the team.", "Check the source."], observations: ["Sales rose by 5%."],
     ai_analysis: { summary: "Sales changed.", recommendations: ["Check sales.", " check   sales. "], risks: ["This is not proof of causation."], confidence: "low" } }

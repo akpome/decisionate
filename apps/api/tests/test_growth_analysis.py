@@ -92,6 +92,8 @@ class GrowthCalculationTests(unittest.TestCase):
         january = result["rows"][0]
         self.assertEqual((january["eligible"], january["returned"], january["rate"]), (2, 1, 50))
         self.assertEqual(result["rows"][-1]["waiting"], 1)
+        self.assertIn("1 of 2 eligible customers", result["next_action"])
+        self.assertIn("without the reminder", result["next_action"])
         self.assertNotIn("private-A", json.dumps(result))
         self.assertNotIn("a-1", json.dumps(result))
 
@@ -128,6 +130,7 @@ class GrowthCalculationTests(unittest.TestCase):
         self.assertEqual(result["rows"][0]["rate"], 6.67)
         self.assertEqual(result["rows"][0]["lost"], 280)
         self.assertIn("Visitors and Enquiries: 200", result["next_action"])
+        self.assertIn("against the current process", result["next_action"])
 
     def test_conversion_inconsistent_fractional_or_missing_counts_never_rank(self):
         for counts in ([101, 101, 101], [1.5, 1, 1], [-1, 1, 1], [None, 1, 1]):
@@ -263,6 +266,8 @@ class GrowthCalculationTests(unittest.TestCase):
         self.assertEqual([row["baseline"] for row in result["rows"]], [100, 550, 550, 550])
         self.assertIn("2027-01-01", result["headline"])
         self.assertEqual(result["highlights"][-1]["value"], 100)
+        self.assertIn("before the week of 2027-01-01", result["next_action"])
+        self.assertIn("CAD 100.00", result["next_action"])
 
     def test_cash_adjustments_and_receipts_beyond_plan_are_explicit(self):
         result = calculate_growth(payments(), cash_definition(income_change_percent=-50, cost_change_percent=20))

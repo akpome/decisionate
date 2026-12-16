@@ -39,7 +39,6 @@ import {
 } from "@/features/dashboard/components/metric-selector"
 import {
   getAIAnalysisLearningContext,
-  getAIAnalysisSourceLabel,
 } from "@/features/ai/lib/analysis-copy"
 import {
   AIAnalysisPanel,
@@ -924,19 +923,8 @@ export default function ForecastsPage() {
     forecast?.forecast.recommendation
   const forecastAIAnalysis =
     forecast?.forecast.ai_analysis
-  const aiRecommendation =
-    forecastAIAnalysis?.source &&
-    forecastAIAnalysis.source !== "rules"
-      ? forecastAIAnalysis.recommendations[0]
-      : undefined
-  const recommendationTitle =
-    aiRecommendation
-      ? "AI recommended follow-up"
-      : forecastRecommendation?.title ?? ""
-  const recommendationReason =
-    aiRecommendation ||
-    forecastRecommendation?.reason ||
-    ""
+  const recommendationTitle = forecastRecommendation?.title ?? ""
+  const recommendationReason = forecastRecommendation?.reason ?? ""
   const recommendationConfidence =
     forecastAIAnalysis?.source &&
     forecastAIAnalysis.source !== "rules"
@@ -945,12 +933,7 @@ export default function ForecastsPage() {
         forecastAIAnalysis.confidence,
       )
       : forecastRecommendation?.confidence ?? "low"
-  const recommendationSource =
-    forecast?.forecast.ai_analysis
-      ? getAIAnalysisSourceLabel(
-        forecast.forecast.ai_analysis
-      )
-      : "deterministic forecast rules"
+  const recommendationSource = "deterministic forecast rules"
   const learningContextCopy =
     forecast?.forecast.ai_analysis
       ? getAIAnalysisLearningContext(

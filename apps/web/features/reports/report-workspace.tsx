@@ -886,7 +886,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
         </ImpactResult>}
         {report.intelligence ? <WeeklyIntelligenceReport report={report} snapshot={<MetricTrends report={report} />} busy={busy}
           outlook={report.outcome_forecast && <ReportTakeaways report={report} forecastOnly />}
-          forecast={report.outcome_forecast && <OutcomeForecast forecast={report.outcome_forecast} includeActions={report.intelligence.include_forecast_actions} />}
+          forecast={report.outcome_forecast && <OutcomeForecast forecast={report.outcome_forecast} includeActions={!report.action_plan && report.intelligence.include_forecast_actions} />}
           onReview={canEditDecisions && canSave ? findingId => void openDecisionDraft(undefined, findingId) : undefined} /> : <>
         <SupportingEvidence collapsed={!weekly && Boolean(report.impact_analysis)}>
         <ReportOverview report={report} />
@@ -905,7 +905,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
           setUpdatingPair(unorderedReportPairKey(pair))
           void calculate(next).finally(() => setUpdatingPair(null))
         }} />}
-        {report.outcome_forecast && <OutcomeForecast forecast={report.outcome_forecast} />}
+        {report.outcome_forecast && <OutcomeForecast forecast={report.outcome_forecast} includeActions={!report.action_plan} />}
         <details className="space-y-2 border-t border-gray-200 pt-5"><summary className="cursor-pointer text-sm font-medium">More about the evidence</summary><p className="text-xs text-gray-500">Calculated from your selected data{reportRelationships && <> / Earlier relationships: {report.history_window.start} to {report.history_window.end}</>}</p><Statements statements={report.impact_analysis?.limitations || report.limitations} /></details>
         </SupportingEvidence>
         {report.impact_analysis && <ReportDecisions report={report} businessAnalysis={!weekly} composer={composer} onOpenDraft={canEditDecisions && canSave ? openDecisionDraft : undefined} busy={busy} />}

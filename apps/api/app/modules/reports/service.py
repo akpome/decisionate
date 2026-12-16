@@ -16,7 +16,8 @@ from app.modules.datasets.services.dimension_filters import apply_dimension_filt
 from .catalog import prepare_report_source, require_report_sources
 from .anomalies import anomaly_summary, detect_report_metric, historical_start
 from .decision_drafts import is_report_decision_draft
-from .metric_targets import assess_metric_targets
+from .metric_targets import assess_metric_targets, assess_weekly_targets
+from .next_steps import action_plan, metric_step
 from .relationships import compute_report_pair, direction_lookup, normalize_pair_directions, report_pairs, report_test_count
 from .outcome_forecast import HORIZONS, MAX_INPUTS, build_outcome_forecast, forecast_window
 from .spending_shift import is_expense_total
@@ -321,18 +322,18 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
                 "status": "unavailable", "message": "A dependable leader has not been established." if not direction_established else "The relationship did not pass the report's reliability checks."}
     findings.sort(key=lambda item: (item["eligible"], abs(item["coefficient"] or 0)), reverse=True)
     outcome_forecast = None
+    forecast_metadata, forecast_series = dict(metadata), {}
     forecast_outcome = definition.get("forecast_outcome") or roles.get("outcome")
     if forecast_outcome and not definition.get("impact"):
         outcome_id = metric_id(forecast_outcome)
         input_ids = [metric_id(item) for item in roles.get("inputs", [])]
-        forecast_history, forecast_series = None, {}
+        forecast_history = None
         if analysis_grain in HORIZONS:
             forecast_history = forecast_window(window["end"], analysis_grain, history_anchor or datetime.now(ZoneInfo(zone)).date())
-            needed = {outcome_id, *input_ids} if 2 <= len(input_ids) <= MAX_INPUTS else {outcome_id}
+            needed = {outcome_id, *input_ids} if len(input_ids) <= MAX_INPUTS else {outcome_id}
             prepare_forecast = prepare_complete_weeks if weekly_intelligence else prepare_report_series
             forecast_series = prepare_forecast(frames, [item for item in usable if metric_id(item) in needed],
                                                {**actual_definition, "date_range": forecast_history, "grain": analysis_grain})
-        forecast_metadata = dict(metadata)
         for key in input_ids:
             if key in metadata:
                 metric = metadata[key]
@@ -369,17 +370,6 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
         if left["change_percent"] * right["change_percent"] < 0:
             contrasts.append(f"{left['dataset_label']} / {left['label']} and {right['dataset_label']} / {right['label']} moved in opposite directions. Check channel mix, timing and source coverage before attributing the difference to an intervention.")
     actions = []
-    if warnings:
-        actions.append("Check the missing-date and earlier-comparison notes before making a large commitment.")
-    if contrasts:
-        actions.append("Check why the results moved in different directions, including changes to prices, channels or business activity.")
-    if any(finding["eligible"] for finding in selected):
-        actions.append("Try a small, fair comparison before expanding a change. Record the result you expect and when you will review it.")
-    if not actions:
-        actions.append("Compare the selected metrics with their previous-period baselines and business targets before acting." if not relationships else
-                       "Collect comparable history across the selected datasets before drawing a relationship conclusion.")
-    if (anomalies and anomalies["anomaly_count"]) or (weekly_anomalies and weekly_anomalies["anomaly_count"]):
-        actions.append("Check unusual changes against your normal busy and quiet times, recent business events, and whether the data import finished.")
     impact = None
     if definition.get("impact"):
         study_definition = {**actual_definition, **(impact_definition or {}), "reporting_timezone": zone}
@@ -420,6 +410,10 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
         result["metric_target_assessments"] = assess_metric_targets(
             targets, metrics, {identity: catalog["dataset_label"] for identity, catalog in catalogs.items()},
         )
+    if targets := definition.get("weekly_targets"):
+        result["weekly_target_assessments"] = assess_weekly_targets(
+            targets, metrics, {identity: catalog["dataset_label"] for identity, catalog in catalogs.items()},
+        )
     if weekly_intelligence:
         result["source_quality"] = []
         for identity, catalog in catalogs.items():
@@ -432,6 +426,12 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
                     "policy_issues": catalog["metric_issues"],
                     "warnings": [f"{catalog['dataset_label']}: latest available observation is {latest or 'unavailable'}; the report week ends {window['end']}."]
                     if not latest or latest < window["end"] else []})
+    if not impact:
+        plan = action_plan(result, forecast_metadata, forecast_series, unavailable=bool(unavailable))
+        result["action_plan"] = plan
+        result["recommendations"] = list(plan.values())[:5] or [metric_step(m) for m in (movements or metrics)[:3]]
+        if unavailable:
+            result["recommendations"].insert(0, "Restore the unavailable sources in Datasets and rerun the same dates before changing the plan.")
     return result
 
 

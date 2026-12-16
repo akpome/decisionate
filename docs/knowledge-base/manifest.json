@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "Decisionate",
   "language": "en",
-  "reviewed_on": "2026-12-12",
+  "reviewed_on": "2026-12-16",
   "verification_scope": "Current source and selected regression contracts; no production configuration or provider-account certification",
   "default_export_audience": "customer",
   "guide_groups": [
@@ -1532,6 +1532,7 @@
         "apps/web/features/reports/report-workflow.ts",
         "apps/web/features/reports/report-takeaways.tsx",
         "apps/web/features/reports/forecast-takeaways.ts",
+        "apps/api/app/modules/reports/next_steps.py",
         "apps/api/app/modules/reports/spending_shift.py",
         "apps/web/features/reports/analysis-jobs.ts",
         "apps/api/app/modules/reports/router.py",
@@ -1544,6 +1545,16 @@
         "relationship-evidence"
       ],
       "direct_questions": {
+        "Should I reduce spending when the correlation is weak?": [
+          "Should I reduce spending when the correlation is weak?",
+          "What should I do about a weak correlation?",
+          "Does weak correlation mean I should cut ad spend?"
+        ],
+        "Why does a report suggest testing a 10% or 5% increase?": [
+          "Why does a report suggest testing a 10% or 5% increase?",
+          "How did Decisionate choose a 10% increase in spending?",
+          "What should I do with a strong positive correlation?"
+        ],
         "How can I shift spending between expenses in Compare metrics?": [
           "How can I shift spending between expenses in Compare metrics?",
           "Which expense should I reduce to increase spending on another?"

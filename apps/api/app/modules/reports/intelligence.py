@@ -5,6 +5,7 @@ import json
 import math
 
 from .relationships import metric_key
+from .next_steps import metric_step
 
 VERSION = "weekly_intelligence.v1"
 MAX_INVESTIGATIONS = 12
@@ -61,6 +62,15 @@ def format_value(value, metric):
 def build_intelligence(report):
     definition = report["definition"]
     metrics = {item["id"]: item for item in report["metrics"]}
+    plan = report.get("action_plan", {})
+    # Connector status arrives after the calculation. Never send a test
+    # based on a snapshot whose refresh failed or is still in progress.
+    issues = {item["dataset_id"]: item["warnings"][-1] for item in report.get("source_quality", [])
+              if item.get("warnings")}
+    if issues:
+        plan = {key: issues[m["dataset_id"]] + " Verify the import and rerun before changing the plan."
+                for key, m in metrics.items() if m["dataset_id"] in issues}
+    priority = {key: index for index, key in enumerate(plan)}
     weekly = {item["metric_id"]: item for item in report.get("weekly_anomaly_analysis", {}).get("metrics", [])}
     daily = {item["metric_id"]: item for item in report.get("anomaly_analysis", {}).get("metrics", [])}
     findings = []
@@ -68,7 +78,7 @@ def build_intelligence(report):
         week_points = weekly.get(metric["id"], {}).get("anomalies", [])
         day_points = daily.get(metric["id"], {}).get("anomalies", [])
         changed = comparable(metric) and metric["change"] != 0
-        if not week_points and not day_points and not changed:
+        if not week_points and not day_points and not changed and metric["id"] not in plan:
             continue
         label = f"{metric['dataset_label']} / {metric['label']}"
         points = week_points or day_points
@@ -79,6 +89,9 @@ def build_intelligence(report):
         elif day_points:
             observation = f"{label} was outside its expected range on {len(day_points)} day(s)."
             title = f"Unusual daily changes in {metric['label']}"
+        elif not changed:
+            observation = f"{label}: {format_value(metric['value'], metric)} recorded over {metric['observations']} of {metric['expected_periods']} days."
+            title = f"Review {metric['label']}"
         else:
             movement = "rose" if metric["change"] > 0 else "fell"
             amount = f"{abs(metric['change_percent']):.1f}%" if number(metric.get("change_percent")) else format_value(abs(metric["change"]), metric)
@@ -97,10 +110,10 @@ def build_intelligence(report):
                                       "coverage": [metric["observations"], metric["expected_periods"]]},
                          "limitations": list(dict.fromkeys([limitation, *metric["warnings"],
                              *weekly.get(metric["id"], {}).get("warnings", []), *daily.get(metric["id"], {}).get("warnings", [])])),
-                         "rank_basis": "Unusual complete week" if level == 3 else "Unusual day" if level == 2 else "Week-to-week movement; not a significance claim",
+                         "rank_basis": "Unusual complete week" if level == 3 else "Unusual day" if level == 2 else "Week-to-week movement; not a significance claim" if changed else "Report check",
                          "rank": level, "magnitude": abs(metric.get("change_percent") or 0),
                          "continuity": "First available report for this scope", "related_decision_id": None})
-    findings.sort(key=lambda item: (-item["rank"], -item["magnitude"], item["id"]))
+    findings.sort(key=lambda item: (priority.get(item["metric_ids"][0], len(plan)), -item["rank"], -item["magnitude"], item["id"]))
     candidates = {identity for item in findings[:5] for identity in item["metric_ids"]}
     selected_roles = bool(definition.get("relationship_roles"))
     investigations = []
@@ -119,9 +132,9 @@ def build_intelligence(report):
     recommendations = []
     for item in findings[:5]:
         metric = metrics[item["metric_ids"][0]]
-        if not comparable(metric) or metric.get("currency_unresolved"):
+        if (not comparable(metric) and (metric["id"] not in plan or metric["observations"] != metric["expected_periods"])) or metric.get("currency_unresolved"):
             continue
-        action = f"Review the records behind {metric['dataset_label']} / {metric['label']} for {report['window']['start']} to {report['window']['end']}. Check which products, channels or locations changed before changing spending or operations."
+        action = plan.get(metric["id"]) or metric_step(metric)
         recommendations.append({"id": "action-" + item["id"], "finding_id": item["id"], "action": action,
                                 "success_metric_id": metric["id"], "expected_direction": "Confirm the reason and choose a measurable response; improvement direction is not assumed.",
                                 "priority": "Review first" if item["rank"] >= 2 else "Investigate",
@@ -143,7 +156,7 @@ def build_intelligence(report):
             "forecast_status": ("The outlook starts after the report week; it was not used to score that week."
                                 if report.get("outcome_forecast", {}).get("status") == "ready"
                                 else "No saved pre-period forecast was supplied; forecast deviation was not calculated."),
-            "prioritization": "Complete-week anomalies, then daily anomalies, then complete week-to-week movements ranked by percentage size. This is an attention order, not a profit estimate. Related metrics do not increase statistical confidence."}
+            "prioritization": "Source checks and selected outcome, target and anomaly reviews come first. Other week-to-week movements are ranked by percentage size, not profit impact."}
 
 
 def narrative_statements(report):
@@ -163,7 +176,9 @@ def narrative_statements(report):
     if intelligence["quality"]:
         statements["coverage"] = "Check the source coverage and limitations below before acting. Missing records are not treated as zero, and unsupported comparisons are withheld."
     if not intelligence["findings"]:
-        statements["empty"] = "No supported priority change was identified. This may reflect stable results or limited comparable history; it is not a claim that there are no business risks."
+        statements["empty"] = ("No measured change this week. Keep the plan steady and compare again next week."
+                               if report["metrics"] and all(comparable(m) for m in report["metrics"]) else
+                               "No supported priority change. Check missing dates and refresh the selected sources before comparing weeks. Do not treat missing results as zero.")
     actions = {f"action{index}": item["action"] for index, item in enumerate(intelligence["recommendations"][:5])}
     return {"summary": statements, "recommendations": actions,
             "risks": {f"risk{index}": text for index, text in enumerate(intelligence["quality"][:5])}}

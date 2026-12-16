@@ -95,6 +95,24 @@ Preview and save the independent weekly setup before use.
    suggestions only when recommendations are enabled and the evidence supports
    them. This does not change weekly targets or delivery settings.
 
+## How do I act on a weekly recommendation?
+
+Open Weekly Reports, then Report preview. Under What deserves attention,
+read the Next step for the finding and expand Supporting evidence. Check the
+report week, previous week and days covered. Address failed imports or gaps
+first. For a missed target, compare the actual value and threshold, then
+check the segment contributing the largest gap where that breakdown exists.
+
+With a single spending input, a repeated strong positive pattern may support
+a 10% or 5% spending test within the observed range. A weak pattern alone
+does not justify cutting spending. With several inputs a separately validated
+model may support a same-budget transfer. Do not add the tests together.
+
+Use Create decision to record what you will test. If a linked decision is
+already open, choose View existing decision and review it before starting
+another. In Scheduled email, Include recommendations and decision follow-ups
+controls whether recommendations accompany the weekly summary.
+
 ## Send or schedule the weekly report
 
 In Weekly Reports, use Scheduled email to add optional additional addresses,

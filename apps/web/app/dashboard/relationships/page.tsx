@@ -770,6 +770,21 @@ function RelationshipResult({ relationship }: { relationship: DatasetRelationshi
   const outcomeSide = relationshipOutcomeSide(relationship.direction_setting ?? relationship.lag_direction)
   const leftLabel = `${relationship.left_dataset_name} · ${relationship.left.metric_column}`
   const rightLabel = `${relationship.right_dataset_name} · ${relationship.right.metric_column}`
+  const input = outcomeSide === "left" ? rightLabel : leftLabel
+  const output = outcomeSide === "left" ? leftLabel : rightLabel
+  const score = relationship.correlation ?? 0
+  let nextStep = t("Keep the current plan. Compare the same segments over another complete period and check whether the pattern repeats.")
+  if (!hasScore) {
+    nextStep = missingHistory
+      ? t("Add matching dates in both datasets and rerun with the same filters. Do not fill missing periods with zero.")
+      : t("Check both date columns, filters and whether the selected metrics actually varied before rerunning.")
+  } else if (Math.abs(score) < 0.4) {
+    nextStep = t("Do not raise or cut spending based on this weak pattern. Check for mismatched dates and segments. For spending, compare cost per verified result with your target.")
+  } else if (score < 0) {
+    nextStep = t("Keep spending unchanged. Check whether spending rose in response to an earlier drop in results. Compare like periods without overlapping promotions.")
+  } else if (score >= 0.7 && outcomeSide && hasLag && relationship.lag_periods > 0) {
+    nextStep = `${t("In Business Analysis, open Compare metrics. Set the input to")} ${input} ${t("and the outcome to")} ${output}. ${t("Check whether the timing repeats in separate periods before testing a change.")}`
+  }
 
   return (
     <section aria-label={t("Relationship evidence")} className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
@@ -780,6 +795,7 @@ function RelationshipResult({ relationship }: { relationship: DatasetRelationshi
           <p className="mt-1 text-sm font-medium text-gray-800">
             {relationship.association_summary || relationship.decision_context}
           </p>
+          <p className="mt-3 break-words text-sm leading-6"><strong>{t("Next step")}: </strong>{nextStep}</p>
           <p className="mt-2 text-xs text-gray-500">
             {relationship.causation_disclaimer || t("Association does not establish causation.")}
           </p>

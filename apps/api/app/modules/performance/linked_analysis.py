@@ -110,9 +110,16 @@ def product_sales(frames, definition, result):
         warnings.append(f"{missing_identity:,} records without a product match and {int((~complete).sum()):,} products with missing or invalid amounts were excluded.")
     if checked_sources < len(sources):
         warnings.append("Not all sources have a recognizable purchase reference to check for overlap. Verify that each sale appears only once.")
+    lead = shown.iloc[0]
+    next_action = (f"Check {lead['name']} ({mapping['name']}: {lead['total']:,.2f}) by source. Verify refunds, "
+                   "available stock and margin. Compare the same sources next period before increasing orders.")
+    if warnings:
+        next_action = f"{warnings[0]} Verify the product matches and dates in each source and rerun before changing stock."
+    elif len(ranked) > 1 and round(lead["total"], 2) == round(ranked.iloc[1]["total"], 2):
+        next_action = "The leaders are tied at this precision. Compare their costs and money left in Profitability before changing stock."
     result.update(status="partial" if warnings else "ready",
                   headline=f"{shown.iloc[0]['name']} ranks first by {mapping['name']} in the selected records.",
-                  next_action="Compare the source contributions before changing what you stock or promote.",
+                  next_action=next_action,
                   limitations=["Only recorded sales are counted. No record for a product in a source is not proof of zero sales.",
                       "Possible overlap is checked where sources have a recognizable purchase reference. Different references do not rule out duplicate sales.",
                       "The ranking uses all eligible products. The table shows up to 50; source rows are a sample, not the full transaction history."],
@@ -183,7 +190,7 @@ def matched_retention(frames, definition, result):
     cohort["returned"] = cohort.next_source.notna() & cohort.mature
     cohort["different"] = cohort.returned & cohort.first_source.ne(cohort.next_source) & cohort.first_source.ne("multiple") & cohort.next_source.ne("multiple")
     labels["multiple"] = "Multiple sources on the same day"
-    from .growth_service import column, highlight
+    from .growth_service import column, highlight, retention_action
     result["columns"] = [column("name", "First purchase source", "text"), column("eligible", "Enough follow-up"),
         column("returned", "Bought again"), column("rate", f"Returned within {definition.return_days} days", "percent"),
         column("different", "Bought next from a different source"), column("waiting", "Too early to tell")]
@@ -198,7 +205,8 @@ def matched_retention(frames, definition, result):
     eligible, returned, different = (int(cohort[key].sum()) for key in ("mature", "returned", "different"))
     result.update(status=("partial" if unknown else "ready") if eligible else "needs_data",
         headline=f"{returned:,} of {eligible:,} customers bought again within {definition.return_days} days." if eligible else "Not enough follow-up for these first purchases yet.",
-        next_action="Compare where customers buy next before changing your repeat-purchase offers." if eligible else "Choose an earlier start date or a shorter return window.",
+        next_action=("Review unmatched customers in Entity Matching and rerun before comparing repeat rates." if unknown else
+                     retention_action(returned, eligible, definition.return_days) if eligible else "Choose an earlier start date or a shorter return window."),
         highlights=[highlight("Customers with enough follow-up", eligible), highlight("Bought again", returned),
                     highlight("Bought next from a different source", different), highlight("Too early to tell", len(cohort) - eligible)],
         retention_paths=paths,

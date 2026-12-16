@@ -90,6 +90,35 @@ def amount(frames, selection, definition, catalog, *, group_filter=None, count=F
     return total, None
 
 
+def comparison_action(result, definition, combined):
+    rows = result["rows"]
+    if not rows:
+        return "Check the selected dates and filters for matching sales and costs, then run the comparison again."
+    incomplete = next((row for row in rows if not row["ready"]), None)
+    if incomplete:
+        return f"Check {incomplete['name']}: {incomplete['issues'][0]} Resolve this and rerun the same dates before ranking results."
+    first, last = rows[0], rows[-1]
+    if definition.kind == "profit":
+        if last["money_left"] < 0:
+            return (f"Start with {last['name']}. At unchanged revenue, selected costs would need to fall by "
+                    f"{definition.currency} {-last['money_left']:,.2f} just to break even. Check for duplicate costs and "
+                    "refunds first. Recalculate with one realistic cost change and check that sales volume holds.")
+        return (f"Check whether {first['name']} still leaves {definition.currency} {first['money_left']:,.2f} "
+                "after including any omitted fees, delivery and returns. Compare money left and units sold over "
+                "the next equivalent period before expanding.")
+    if definition.revenue_basis == "platform_reported":
+        return ("Reconcile platform totals with completed orders. Credit each sale to one channel using the same "
+                "tracking method and rerun with assigned sales before moving budget.")
+    if combined:
+        return ("Check the combined total for overlapping sales or expenses. To compare channels, separate spending "
+                "and credited sales by channel for the same dates. Do not split credit from this total.")
+    if len(rows) > 1 and not result["winner"]:
+        return "Keep the split unchanged. Returns are tied at the displayed precision. Compare money left after fulfilment and fees in Profitability."
+    return (f"Check {first['name']}: {first['return_per_dollar']:.2f} in recorded revenue per dollar spent. "
+            "In Profitability, subtract spending and other costs from those sales. Only if money remains, "
+            "test one campaign change against an unchanged group at the same budget. Compare money left after the sales delay.")
+
+
 def calculate(frames, definition: PerformanceDefinition):
     title = "Return on spend" if definition.kind == "return" else "Profitability"
     combined = any(item.additional_revenue or (definition.kind == "return" and len(item.costs) > 1) for item in definition.items)
@@ -175,7 +204,6 @@ def calculate(frames, definition: PerformanceDefinition):
     if ready:
         result["status"] = "ready" if len(ready) == len(result["rows"]) else "partial"
         result["headline"] = "Your recorded results are ready." if result["status"] == "ready" else "Some results are incomplete. No overall winner is shown."
-        result["next_action"] = "Review the included costs before deciding what to change." if definition.kind == "profit" else "Compare revenue per dollar alongside the amount spent. This is not a profit measure."
     rankable = result["status"] == "ready" and (definition.kind == "profit" or definition.revenue_basis == "assigned_sales")
     sort_key = "return_per_dollar" if definition.kind == "return" else "money_left"
     result["rows"].sort(key=lambda row: (row["ready"], row.get(sort_key) if row.get(sort_key) is not None else -math.inf), reverse=True)
@@ -192,5 +220,5 @@ def calculate(frames, definition: PerformanceDefinition):
             result["headline"] = "The leading results are tied at the displayed precision."
     if result["status"] == "ready" and definition.kind == "return" and definition.revenue_basis == "platform_reported":
         result["headline"] = "Each ad platform's sales figures are shown separately, without an overall winner."
-        result["next_action"] = "To compare channels fairly, use sales records that credit each sale to one channel, with the same tracking method across channels."
+    result["next_action"] = comparison_action(result, definition, combined)
     return result

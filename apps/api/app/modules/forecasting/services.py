@@ -956,6 +956,10 @@ def generate_forecast(
         ) if seasonality["seasonalities"] else generate_recommendation(forecasts),
         model_quality,
     )
+    recommendation["reason"] = (
+        f"Compare actual {value_column} for {forecast_periods[0]} with the projection of {float(forecasts[0]):,.2f} "
+        f"once that period closes. {recommendation['reason']}"
+    )
     ai_facts = {
         "dimension_filter": dimension_filter,
         "date_column": str(date_column),
@@ -977,6 +981,12 @@ def generate_forecast(
 
     ai_analysis = generate_structured_analysis(
         context="dataset metric forecast and decision recommendation",
+        approved_statements={
+            "summary": {"finding0": recommendation["message"],
+                        "caution": "A projection alone does not show which spending change would help."},
+            "recommendations": {"action0": recommendation["reason"]},
+            "risks": {f"risk{i}": warning for i, warning in enumerate(seasonality["warnings"])},
+        },
         facts=ai_facts,
         fallback_summary=recommendation["message"],
         fallback_recommendations=[
@@ -985,7 +995,7 @@ def generate_forecast(
         fallback_risks=(
             ["The projection is below the latest observation; recurring calendar effects may explain the difference."]
             if summary["direction"] == "decrease" and seasonality["seasonalities"]
-            else ["The forecast indicates a declining trend."]
+            else ["The projected value is below the latest observation."]
             if summary["direction"] == "decrease"
             else []
         ) + seasonality["warnings"],
@@ -996,25 +1006,6 @@ def generate_forecast(
         ai_analysis,
         model_quality,
     )
-
-    if ai_analysis.get("source") == "rules":
-        learning_recommendations = [
-            str(item).strip()
-            for item in ai_analysis.get(
-                "recommendations",
-                [],
-            )[1:]
-            if str(item).strip()
-        ]
-        if learning_recommendations:
-            recommendation = {
-                **recommendation,
-                "reason": (
-                    f"{recommendation['reason']} "
-                    "Historical learning: "
-                    f"{learning_recommendations[0]}"
-                ),
-            }
 
     historical = working_dataframe[[date_column, value_column]].tail(12).copy()
     historical[date_column] = pd.to_datetime(historical[date_column], utc=True).dt.strftime("%Y-%m-%d")
@@ -1058,37 +1049,25 @@ def generate_recommendation(
     first_value = finite_forecasts[0]
     last_value = finite_forecasts[-1]
 
-    if first_value == 0:
-        growth = 0
-    else:
-        growth = (last_value - first_value) / first_value
-
-    if growth > 0.15:
+    if last_value > first_value:
         return build_recommendation(
-            title="Increase Investment",
-            message="Forecasted growth remains positive.",
-            reason="The metric has shown strong upward growth over time.",
+            title="Check the projected rise",
+            message="The last projected value is above the first.",
+            reason="Check whether a higher value helps your goal. Compare the busiest periods with capacity and costs before committing more resources.",
             confidence=MEDIUM_DECISION_CONFIDENCE,
         )
-    elif growth > 0:
+    if last_value < first_value:
         return build_recommendation(
-            title="Maintain Strategy",
-            message="Growth remains positive.",
-            reason="The metric is growing steadily without significant acceleration.",
-            confidence=MEDIUM_DECISION_CONFIDENCE,
-        )
-    elif growth < -0.10:
-        return build_recommendation(
-            title="Investigate Decline",
-            message="Performance is weakening.",
-            reason="The metric has experienced a significant downward trend.",
-            confidence=HIGH_DECISION_CONFIDENCE,
+            title="Check the projected decline",
+            message="The last projected value is below the first.",
+            reason="Check whether the decline puts your target at risk. Compare the largest segments with the previous period before changing spending.",
+            confidence=HIGH_DECISION_CONFIDENCE if first_value > 0 and last_value < .9 * first_value else LOW_DECISION_CONFIDENCE,
         )
 
     return build_recommendation(
         title="Monitor Closely",
-        message="Performance is stable.",
-        reason="No significant growth or decline is currently detected.",
+        message="The first and last projections are equal.",
+        reason="Check for peaks between those periods. Keep the plan steady unless actual results move outside your limits.",
         confidence=LOW_DECISION_CONFIDENCE,
     )
 

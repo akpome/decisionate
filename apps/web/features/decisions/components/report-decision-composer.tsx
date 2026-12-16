@@ -16,7 +16,8 @@ export function ReportDecisionComposer({ report, userId, workspaceId, onCreated,
   const impact = report.impact_analysis
   const hasTargets = !impact && metrics.length >= 2
   const [automatic, setAutomatic] = useState(false)
-  const [outcome, setOutcome] = useState((impact && metrics.find(m => m.id === impact.outcome?.id)?.id) || metrics[0]?.id || "")
+  const primary = impact?.outcome?.id || report.outcome_forecast?.metric.id
+  const [outcome, setOutcome] = useState(metrics.find(m => m.id === primary)?.id || metrics[0]?.id || "")
   const evidence = impact?.headline || report.business_question || report.name
   if (!report.report_id || !metrics.length) return null
   const id = report.report_id
@@ -29,7 +30,7 @@ export function ReportDecisionComposer({ report, userId, workspaceId, onCreated,
       {automatic && <button type="button" onClick={onCancel} className="inline-flex items-center gap-1 text-sm"><X size={16} />Cancel</button>}
     </div>
     {automatic ? <MetricPlanForm userId={userId} workspace={workspaceId} datasets={[]} report={report} reportId={id} onCreated={onCreated} />
-      : <AnalysisActionForm evidence={evidence} onCancel={onCancel} onSave={async ({ planned_start_date, ...draft }) => {
+      : <AnalysisActionForm evidence={evidence} suggestion={impact?.next_steps[0] || report.action_plan?.[outcome]} onCancel={onCancel} onSave={async ({ planned_start_date, ...draft }) => {
         const { decision_payload } = await correlationRequest<{ decision_payload: DecisionCreatePayload }>(userId,
           `/business-reports/${encodeURIComponent(id)}/decision-evidence`, { method: "POST", body: JSON.stringify({
             ...draft, outcome_metric: outcome, reasoning: evidence.trim().length >= 3 ? evidence : draft.action,

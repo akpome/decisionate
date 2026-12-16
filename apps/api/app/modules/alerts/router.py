@@ -680,6 +680,8 @@ def build_weekly_report_digest(
             attach_continuity(cross_report, db, workspace_id)
         if not preference.include_recommendations:
             cross_report["intelligence"]["recommendations"] = []
+        cross_report["action_plan"] = {item["success_metric_id"]: item["action"]
+                                       for item in cross_report["intelligence"]["recommendations"]}
         cross_report["intelligence"]["summary"] = deterministic_summary(cross_report)
     digest_metrics = [
         {"dataset_id": metric["dataset_id"], "dataset_name": metric["dataset_label"], "column": metric["metric_key"],
@@ -851,11 +853,6 @@ def build_weekly_cross_dataset_report(frames, preference, template=None, unavail
                           relationship_history_end=previous_window(definition["date_range"])["end"], include_whole_week=True,
                           weekly_intelligence=not bool(impact_definition))
     result["weekly_report"] = True
-    if definition.get("weekly_targets"):
-        from app.modules.reports.metric_targets import assess_weekly_targets
-        result["weekly_target_assessments"] = assess_weekly_targets(
-            definition["weekly_targets"], result["metrics"], {identity: dataset.file_name for identity, (dataset, _) in frames.items()},
-        )
     evaluated = {item["metric_id"] for item in result.get("anomaly_analysis", {}).get("metrics", [])}
     omitted = [item for item in requested_references if f"{item['dataset_id']}:{item['metric_key']}" not in evaluated] if definition.get("include_anomalies", True) else []
     if omitted:
@@ -869,6 +866,8 @@ def build_weekly_cross_dataset_report(frames, preference, template=None, unavail
     if selection is not None:
         selected_pairs = {"|".join(key.split("|")[:2]) for key in selection}
         result["included_findings"] = [item["id"] for item in result["findings"] if "|".join(item["id"].split("|")[:2]) in selected_pairs]
+        if len(result["included_findings"]) != len(result["findings"]):
+            result.get("action_plan", {}).pop((result.get("outcome_forecast") or {}).get("metric", {}).get("id"), None)
     else:
         result["included_findings"] = [item["id"] for item in result["findings"]
                                        if item["eligible"] and abs(item["coefficient"] or 0) >= .3][:5]

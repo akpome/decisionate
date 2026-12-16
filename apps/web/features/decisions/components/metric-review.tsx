@@ -15,6 +15,17 @@ export function readMetricReview(record: object) {
   return (record as {metric_review?: MetricReview | null}).metric_review
 }
 
+export function reviewNextStep(review: MetricReview) {
+  const { input, output } = review.checks
+  if (review.status === "scheduled") return `Record the change and review ${review.plan.output.label} on ${review.plan.review}.`
+  if (review.status !== "ready" || !input || !output || ![input, output].every(check => ["met", "missed"].includes(check.status))) {
+    return "Verify both date ranges and update missing records. Use an amount target if the starting value was zero."
+  }
+  if (input.status === "missed") return `Check why ${review.plan.input.label} missed its planned change. Verify the start date and actual amount before judging the result.`
+  if (output.status === "missed") return `Do not expand yet. Check the delay and other changes affecting ${review.plan.output.label}. Compare with an unchanged group before repeating the test.`
+  return "Both targets were met. Check whether the benefit covered the cost, then repeat with an unchanged comparison group before expanding."
+}
+
 export function MetricReviewSummary({review}: {review: MetricReview}) {
   return <section className="space-y-4" aria-label="Decision target checks">
     {review.status === "scheduled" && <p className="text-sm font-medium">{review.summary}</p>}
@@ -49,6 +60,7 @@ export function MetricReviewSummary({review}: {review: MetricReview}) {
       <summary className="cursor-pointer">Timing from the source report</summary>
       <p className="mt-2">The source report suggests a {review.plan.lag_days}-day delay. The result window starts after that delay.{review.plan.suggested_review && ` Suggested review: ${review.plan.suggested_review}.`}</p>
     </details>}
+    <p className="break-words text-sm"><strong>Next step: </strong>{reviewNextStep(review)}</p>
     {review.status === "ready" && <p className="text-sm text-gray-600">These checks show whether the numbers reached your targets, not whether the action caused the result.</p>}
   </section>
 }

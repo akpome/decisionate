@@ -100,6 +100,17 @@ class AIServiceTests(unittest.TestCase):
             service.FALLBACK_NOT_CONFIGURED,
         )
 
+    def test_approved_fallback_does_not_promote_past_lessons_to_instructions(self):
+        with patch.dict(os.environ, {"AI_PROVIDER": "openai", "OPENAI_API_KEY": "", "AI_API_KEY": ""}):
+            result = service.generate_structured_analysis(
+                context="forecast",
+                facts={"historical_decision_learning": {"recorded_lesson_count": 1, "recorded_outcome_count": 4}},
+                approved_statements={"summary": {"finding0": "Baseline"}, "recommendations": {"action0": "Check orders."}, "risks": {}},
+                fallback_summary="Baseline", fallback_recommendations=["Check orders."],
+            )
+        self.assertEqual(result["recommendations"], ["Check orders."])
+        self.assertEqual(result["learning_context"]["recorded_lesson_count"], 1)
+
     def test_fallback_recommendations_use_historical_outcome_pattern(self):
         result = service.build_fallback_analysis(
             summary="Baseline summary",

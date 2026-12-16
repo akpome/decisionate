@@ -67,6 +67,7 @@ export type BusinessReport = {
   status: "ready" | "limited_coverage"; analysis_source: string; generated_at: string
   metrics: ReportMetric[]; findings: ReportFinding[]; included_findings: string[]
   observations: string[]; contrasts: string[]; recommendations: string[]; warnings: string[]; limitations: string[]
+  action_plan?: Record<string, string>
   decisions: ReportDecision[]; decision_drafts?: ReportDecision[]
   anomaly_analysis?: ReportAnomalyAnalysis
   outcome_forecast?: ReportOutcomeForecast

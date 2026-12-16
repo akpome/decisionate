@@ -148,6 +148,9 @@ def attach_continuity(report, db, workspace):
     for action in intelligence["recommendations"]:
         action["related_decision_id"] = active.get(action["finding_id"])
         action["follow_up"] = bool(action["related_decision_id"])
+        if action["follow_up"]:
+            action["action"] = ("Review the existing decision before starting another test. Check that the planned change "
+                                "happened, then compare the result with its baseline and target on the review date.")
     records.sort(key=lambda item: not (item.get("automatic") and item["recorded_at"]))
     intelligence["decisions"] = records[:20]
     from app.db.models import AppUser

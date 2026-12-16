@@ -6,7 +6,7 @@ import { forecastTakeaways } from "./forecast-takeaways"
 export function ReportTakeaways({ report, forecastOnly = false }: { report: BusinessReport; forecastOnly?: boolean }) {
   const analysis = forecastOnly ? undefined : report.ai_analysis
   const forecast = report.outcome_forecast && forecastTakeaways(report.outcome_forecast, report.definition.relationship_roles?.inputs.length ?? 0)
-  const actions = forecastOnly ? forecast?.nextStep && report.intelligence?.include_forecast_actions !== false ? [forecast.nextStep] : [] : reportNextSteps(report, forecast?.nextStep)
+  const actions = forecastOnly ? !report.action_plan && forecast?.nextStep && report.intelligence?.include_forecast_actions !== false ? [forecast.nextStep] : [] : reportNextSteps(report, forecast?.nextStep)
   const summary = !forecastOnly && (analysis?.summary || report.observations.slice(0, 2).join(" ") || (!forecast && "Review the available results and evidence before deciding on a change."))
   const title = forecastOnly ? "Four-week outlook" : "What matters"
   return <section aria-label={forecastOnly ? title : "Report takeaways"} className="min-w-0 space-y-4 border-b border-gray-200 pb-5">

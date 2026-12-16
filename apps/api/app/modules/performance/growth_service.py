@@ -69,6 +69,14 @@ def calculate_growth(frames, definition):
     return result
 
 
+def retention_action(returned, eligible, days):
+    if returned == eligible:
+        return f"All {eligible:,} eligible customers returned. Verify first purchases and repeat orders are distinct, then check the next full {days}-day group."
+    return (f"{eligible - returned:,} of {eligible:,} eligible customers did not return within {days} days. "
+            "Check repeat orders for missed matches. For the next group, test one reminder with a random subset "
+            f"of opted-in first-time buyers. Compare {days}-day repeat rates and money left against a group without the reminder.")
+
+
 def retention(frames, definition, result):
     _, frame, dates = source_records(frames, definition.source)
     for name in (definition.customer_column, definition.order_column):
@@ -114,7 +122,7 @@ def retention(frames, definition, result):
     if len(eligible):
         result["status"] = "ready"
         result["headline"] = f"{repeats:,} of {len(eligible):,} customers bought again within {definition.return_days} days."
-        result["next_action"] = "Compare purchase months with the same follow-up window before changing your repeat-customer offers."
+        result["next_action"] = retention_action(repeats, len(eligible), definition.return_days)
     else:
         result["headline"] = "It is too early to judge repeat purchases for these customers."
         result["next_action"] = "Choose earlier purchase dates or a shorter return window. Customers still waiting are not counted as lost."
@@ -171,9 +179,11 @@ def conversion(frames, definition, result):
     result["status"] = "ready"
     result["headline"] = f"{totals[-1]:,} of {totals[0]:,} reached {definition.steps[-1].name} ({rate:.1f}%)."
     tied = sum(value == losses[biggest] for value in losses) > 1
-    result["next_action"] = ("Every recorded entrant reached the final step." if max(losses) == 0 else
-        "Several steps share the largest loss. Review their counts before choosing where to improve." if tied else
-        f"The largest loss is between {definition.steps[biggest].name} and {definition.steps[biggest + 1].name}: {losses[biggest]:,} did not continue.")
+    result["next_action"] = ("Every recorded entrant reached the final step. Verify the first step includes people who did not buy, then recheck next period." if max(losses) == 0 else
+        f"Several steps lost {losses[biggest]:,} each. Check the counts and compare the percentage lost at each tied step before testing one change." if tied else
+        f"The largest loss is between {definition.steps[biggest].name} and {definition.steps[biggest + 1].name}: {losses[biggest]:,} did not continue. "
+        f"Walk through that transition and test one change against the current process. Compare the share continuing "
+        f"(now {100 * totals[biggest + 1] / totals[biggest]:.1f}%) and final sales over equal follow-up periods.")
     result["highlights"] = [highlight("Entered the first step", totals[0]), highlight("Reached the final step", totals[-1]),
                             highlight("Overall conversion", round(rate, 2), "percent")]
     if len(groups) == 1:
@@ -236,8 +246,14 @@ def cash_flow(frames, definition, result):
     result["headline"] = ("Starting cash is already below your chosen minimum." if definition.opening_balance < definition.reserve else
                           f"Planned cash falls below your minimum in the week of {first_shortfall}." if first_shortfall else
                           "Planned cash stays at or above your minimum at each week-end.")
-    result["next_action"] = ("Review collection dates, payment commitments and the size of the shortfall before committing more cash."
-                             if lowest < definition.reserve else "Keep the payment schedule current. Week-end balances can still hide a shortfall within the week.")
+    if lowest < definition.reserve:
+        deadline = "now" if definition.opening_balance < definition.reserve else f"before the week of {first_shortfall}"
+        result["next_action"] = (f"Check payment dates {deadline}. The largest projected gap to your minimum is "
+                                 f"{definition.currency} {definition.reserve - lowest:,.2f}. Confirm incoming payments and "
+                                 "test rescheduling nonessential outflows by agreement. Rerun and check each due date, not just week-end cash.")
+    else:
+        result["next_action"] = (f"The smallest planned cushion is {definition.currency} {lowest - definition.reserve:,.2f}. "
+                                 "Try a realistic collection delay and check each bill's due date against available cash.")
     result["highlights"] = [highlight("Cash at the end", round(plan_balance, 2), "money"), highlight("Lowest planned cash", round(lowest, 2), "money"),
                             highlight("Below your minimum by", round(max(0, definition.reserve - lowest), 2), "money")]
     result["chart"] = {"label": "Planned cash at each week-end", "format": "money",

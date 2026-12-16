@@ -129,8 +129,22 @@ def generate(db, payload, user, workspace, progress=None):
                         "Only suggest supplied candidate tests. For moving money between expenses, use only a ready "
                         "spending_shift and its two percentages, never infer a transfer from single-input tests. Keep it separate from the baseline. "
                         "If results are unavailable, respect the stated limitation.")
+        # As in Weekly Reports, the model may select statements, never
+        # compose a new action or attach an invented amount to a finding.
+        approved = {
+            "summary": {
+                "period": f"Report period: {result['window']['start']} to {result['window']['end']}.",
+                "finding0": report_summary(result),
+                "caution": "Check the source records before acting. These comparisons do not establish cause.",
+                **{f"pair{i}": f["business_summary"] for i, f in enumerate(result["findings"])
+                   if f["id"] in result["included_findings"] and i < 5},
+            },
+            "recommendations": {f"action{i}": item for i, item in enumerate(result["recommendations"])},
+            "risks": {f"risk{i}": item for i, item in enumerate(result["warnings"] + result["limitations"])},
+        }
         result["ai_analysis"] = generate_structured_analysis(
             context=context,
+            approved_statements=approved,
             facts=report_analysis_facts(result),
             fallback_summary=report_summary(result),
             fallback_recommendations=result["recommendations"],

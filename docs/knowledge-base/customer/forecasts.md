@@ -20,6 +20,11 @@ A projection is not a commitment that the business will achieve that outcome.
    and the forecast. Check the model basis, validation and warnings before
    using the projection to plan. Use Retry forecast if the request fails.
 
+The follow-up identifies the first projected period and value. Compare the
+actual result when that period closes. A rising projection alone is not a
+reason to invest more: for example, rising returns may be undesirable.
+Use a spending test only when its own evidence checks support one.
+
 The forecast uses the selected date field and dimension filter. Dashboard period
 defaults do not silently define a forecast's history. A filter can leave too
 little history even when the unfiltered dataset looks large.

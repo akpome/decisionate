@@ -3,9 +3,10 @@
 ## Start with the business takeaways
 
 Compare metrics previews show coverage,
-then What matters and Next steps before the detailed charts. Next steps combines
-the available interpretation and calculated recommendations without repeating
-identical advice. More next steps preserves additional actions. Interpretation
+then What matters and Next steps before the detailed charts. Next steps uses
+calculated results, even when AI selects the summary wording. It can suggest
+a small test, a specific check or keeping the current plan.
+More next steps preserves additional actions. Interpretation
 source and cautions keeps provider/fallback details and risks available.
 These are evidence-based suggestions, not measured profit or proof of causation.
 
@@ -14,8 +15,8 @@ the projected average per day or week with the preceding period average, without
 assuming a spending change. Input contributions shows each tested input's share
 of predictive value when the evidence supports it. It does not divide revenue
 among channels. If no reliable shares are available, the report explains why.
-Next steps puts a supported small test first, including the change to try and
-when to check the outcome. Its estimated effect is not part of the baseline.
+When the evidence supports a test, Next steps describes the change to try and
+when to check the outcome. A test is not part of the baseline forecast.
 Choose View forecast details for the chart and underlying evidence.
 
 Decisions and outcomes appears beside this review flow. Create decision opens
@@ -24,14 +25,57 @@ save a completed decision automatically. Existing decisions and unfinished
 drafts remain accessible. Preview only / Not saved distinguishes an unsaved
 calculation from a saved report. Saving, deciding and emailing remain separate actions.
 
+## Should I reduce spending when the correlation is weak?
+
+No, not on that evidence alone. A weak relationship (a coefficient between
+-0.4 and +0.4, excluding the endpoints) means the two series did not move
+together consistently in the test. It does not show that the expense was
+wasted. A negative relationship alone does not justify a cut either.
+
+1. In Business Analysis > Compare metrics, check both date columns, the
+   selected segments and the delay between spending and results. Fix gaps
+   and rerun Preview analysis. Do not enter missing observations as zero.
+2. Keep spending steady while checking actual cost per verified result
+   against your limit. Where you have sales credited to each channel without
+   overlap, compare Return on spend and then verify costs in Profitability.
+3. If there is separate evidence for a spending change, choose one measured
+   test. Keep a comparable group unchanged, record the cost limit and result
+   you need, and check both on the review date. Weak correlation is not a
+   percentage to cut.
+
+## Why does a report suggest testing a 10% or 5% increase?
+
+In Business Analysis > Compare metrics, choose daily or weekly grouping.
+Select an Outcome / revenue metric to forecast and one relevant spending
+total under Input / expense metrics. Select Preview analysis and read Next
+steps. Weekly Reports uses the same checks with weekly spending.
+
+A 10% increase is a test size, not an optimal budget or a predicted 10% gain.
+The input must precede the outcome. A strong positive relationship (at least
+0.7) must pass adjusted reliability checks and repeat at the same delay in
+changes across two separate periods. The spending total needs a known currency
+and usable history. A higher outcome must be desirable. Incomplete data,
+unusual results or existing targets can rule out a test.
+
+For example, a seven-day average of $100 a day gives a possible test of $110
+a day. At least three of the last 28 days must have reached $110. Otherwise
+the report checks $105 and can recommend holding steady instead. Weekly tests
+use the last four weeks' average and check the last 16 weeks.
+
+Only proceed if affordable. Record a spending limit and minimum acceptable
+result. Keep other inputs steady, allow for the reported delay, then compare
+seven days or four weeks of actual results with the baseline and an unchanged
+group. Stop if the limits are breached. Check the benefit after costs before
+expanding. Decisionate does not change your spending.
+
 ## How can I shift spending between expenses in Compare metrics?
 
 Open Business Analysis > Compare metrics. Add the outcome dataset and the
 sources for at least two separate expenses. Select the metrics and dates, then
 choose daily or weekly grouping. Under Outcome / revenue metric to forecast,
 choose the result you want to increase. Select the spending totals under
-Input / expense metrics and choose Preview analysis. Read Next steps, or choose
-View forecast details and look for Same-budget spending test.
+Input / expense metrics and choose Preview analysis. Read Next steps and
+look for Same-budget spending test. View forecast details shows the model evidence.
 
 The model looks for an expense with both a higher predictive share and a
 consistently better estimated response per unit of spending than the expense

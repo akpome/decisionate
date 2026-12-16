@@ -296,11 +296,14 @@ def evaluate_impact(series, definition, metadata):
     summary = (f"We estimate {_format(abs(amount), currency)} {change_word} {label} {scope}, compared with what we would expect without the change. "
                f"The model's 95% range is {_format(low, currency)} to {_format(high, currency)}. ")
     summary += "The range includes no effect, so do not treat this as a confirmed improvement." if verdict == "unclear" else "This is a model-based estimate and depends on the comparison and business context you confirmed."
-    next_step = {"helped": "Check the benefit against the full cost of the change before expanding it. A small controlled test can strengthen the evidence.",
-                 "hurt": "Review the change and its costs before extending it. Check for another event the comparison did not capture.",
-                 "unclear": "Do not increase your commitment based on this result alone. Collect more data or test the change in a small, comparable group."}[verdict]
-    if meaningful == "unlikely":
-        next_step = "The estimated benefit is below your minimum worthwhile improvement. Review the cost or try a different approach."
+    next_step = {
+        "helped": f"Check whether the improvement in {label} covers the full cost. If so, repeat the change in one comparable group and leave another unchanged. Compare both before expanding.",
+        "hurt": f"Pause expansion. Verify when the change started and check for other events affecting {label}. If reversible, test the prior approach in one group and compare costs and results.",
+        "unclear": f"Keep the current scope. Set a new review date, update both sources and reassess {label} against the same unaffected comparison.",
+    }[verdict]
+    if meaningful in {"unlikely", "unclear"} and verdict != "hurt":
+        next_step = (f"The evidence does not establish your minimum improvement of {_format(worthwhile, currency)} in {label}. "
+                     "Do not expand yet. Check costs and repeat the comparison with another complete period of records.")
     expected = response["expected"] if response else np.asarray(fitted.predict(matrix.assign(change=0)))
     if not np.isfinite(expected).all() or (np.all(values >= 0) and np.any(expected[after] < 0)):
         return stop("The comparison produced an unrealistic result without the change. We are withholding the estimate.", "Use a better unaffected comparison or a shorter, stable period after the change.")

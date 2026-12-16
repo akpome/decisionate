@@ -126,6 +126,13 @@ Decisions and outcomes is not supposed to contain a fixed number of records.
 
 ## Follow up in Action Needed
 
+For a decision with two tracked targets, read Next step. If the action missed
+its target, check implementation before judging the outcome. If the action
+met its target but the outcome missed, check the delay and other changes
+before expanding. If both met their targets, verify the benefit after costs
+and repeat against an unchanged comparison. Missing measurements are not
+failed targets.
+
 1. Open Action Needed in the workspace that owns the decision. Use All to
    see the queue, or select Results ready, Review overdue, Outcome pending
    or Learning pending to focus on that work.

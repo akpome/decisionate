@@ -308,7 +308,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
           setCashConfirmed(false); setDecision(true)
         }}><Target size={16} />Create decision</button>}
       </div>
-      {decision && canDecide && canSave && <AnalysisActionForm evidence={result.headline} examples={decisionExamples[kind]} disabled={busy} requireStart={combinedOutcome} onCancel={() => setDecision(false)} onSave={draft => action(async () => {
+      {decision && canDecide && canSave && <AnalysisActionForm evidence={result.headline} suggestion={result.next_action} examples={decisionExamples[kind]} disabled={busy} requireStart={combinedOutcome} onCancel={() => setDecision(false)} onSave={draft => action(async () => {
         if (cashOutcome && !cashConfirmed) throw new Error("Confirm that the sources record completed payments, not expected payments.")
         const saved = await saveComparison()
         const outcome = outcomeOptions.length ? { outcome_metric_key: outcomeKey,

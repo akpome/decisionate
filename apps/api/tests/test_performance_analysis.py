@@ -114,6 +114,15 @@ class PerformanceCalculationTests(unittest.TestCase):
         self.assertEqual(result["winner"], "Channel A")
         self.assertEqual(result["rows"][0]["return_per_dollar"], 6)
         self.assertEqual(result["rows"][0]["revenue"], 900)
+        self.assertIn("Channel A: 6.00 in recorded revenue", result["next_action"])
+
+    def test_loss_review_quantifies_break_even_not_an_invented_cut(self):
+        source = frames()
+        source[2][1]["ad_spend"] = [120, 105, 150]
+        result = calculate(source, definition(kind="profit"))
+        self.assertIn("Channel B", result["next_action"])
+        self.assertIn("CAD 75.00", result["next_action"])
+        self.assertIn("unchanged revenue", result["next_action"])
 
     def test_profit_is_explicitly_after_selected_costs(self):
         result = calculate(frames(), definition(kind="profit"))

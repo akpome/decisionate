@@ -19,6 +19,10 @@ def validate_timing(left, right, series, definition, selected, direction):
     a, b = metric_id(left), metric_id(right)
     paired = series[a].set_index("period").rename(columns={"value": "a"}).join(
         series[b].set_index("period").rename(columns={"value": "b"}), how="outer").sort_index()
+    # Reports may reserve three years of calendar slots even for newer
+    # sources. Only discard leading slots empty in *both* sources.
+    if definition.get("relationship_roles") and paired.first_valid_index() is not None:
+        paired = paired.loc[paired.first_valid_index():]
     if paired[["a", "b"]].isna().any().any():
         return {**result, "message": "Timing could not be checked because shared history has gaps."}
     minimum = max(12, math.ceil(definition["filters"]["minimum_observations"] / 2))

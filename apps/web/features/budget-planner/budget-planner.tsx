@@ -207,13 +207,18 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
           <MetricBar value={item[kind]} max={result.definition.budget} color={kind === "current" ? "var(--color-gray-400)" : "var(--color-emerald-600)"} height={16} />
           <span className="text-right text-sm"><span className="sr-only">{kind === "current" ? "Recent mix at this budget: " : "Suggested test: "}</span>{amount(item[kind], result.definition.currency)}</span>
         </div>)}
-        <p className="text-sm">{item.suggested >= item.current ? "Increase" : "Decrease"} by {amount(Math.abs(item.suggested - item.current), result.definition.currency)} vs. the recent mix at this budget</p>
+        <p className="text-sm">{item.suggested === item.current ? "Keep this amount unchanged" :
+          `${item.suggested > item.current ? "Increase" : "Decrease"} by ${amount(Math.abs(item.suggested - item.current), result.definition.currency)}${item.current > 0 ? ` (${(100 * Math.abs(item.suggested - item.current) / item.current).toFixed(1)}%)` : ""} vs. the recent mix at this budget`}</p>
         {item.recent_spend != null && <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-600">
           <div><dt>Actual spend (8-week average scaled to this plan)</dt><dd className="font-medium text-gray-900">{amount(item.recent_spend, result.definition.currency)}</dd></div>
           <div><dt>Allowed range (up to 20% above or below actual)</dt><dd className="font-medium text-gray-900">{amount(item.minimum, result.definition.currency)} to {amount(item.maximum, result.definition.currency)}</dd></div>
         </dl>}
         {item.reason && <p className="text-sm text-gray-600">{item.reason}</p>}
       </div>)}</>}
+      <p className="break-words text-sm leading-6"><strong>Review the test: </strong>
+        Record actual spending and {result.outcome?.label || result.definition.outcome.metric_key} for the {result.definition.weeks}-week plan starting {result.definition.start_date}.
+        Compare with an unchanged group over the same dates. Check costs and your minimum acceptable result before continuing.
+      </p>
       <details className="border-t pt-5"><summary>What this estimate is based on</summary>{result.history && <p className="my-2">{result.history.weeks} shared weeks: {result.history.start} to {result.history.end}.</p>}<ul className="list-disc space-y-2 pl-5">{[...result.checks, ...result.limitations].map(text => <li key={text}>{text}</li>)}</ul></details>
       <div className="flex flex-wrap gap-3 border-t pt-5">
         <button disabled={busy} onClick={() => setStep(0)}><ArrowLeft size={16} />Edit setup</button>
