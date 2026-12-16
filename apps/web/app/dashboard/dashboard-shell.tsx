@@ -159,14 +159,14 @@ const dashboardNavGroups: DashboardNavGroup[] = [
         icon: <FileText size={18} />,
       },
       {
-        href: "/budget-planner",
-        label: "Spending Tests",
-        icon: <Wallet size={18} />,
-      },
-      {
         href: "/weekly-reports",
         label: "Weekly Reports",
         icon: <CalendarDays size={18} />,
+      },
+      {
+        href: "/budget-planner",
+        label: "Spending Tests",
+        icon: <Wallet size={18} />,
       },
       {
         href: "/relationships",

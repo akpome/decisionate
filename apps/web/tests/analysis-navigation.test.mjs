@@ -97,8 +97,8 @@ test("Business Analysis has a distinct label in the Analysis sidebar alongside W
   assert.equal((analysis.match(/label: "Analysis"/g) ?? []).length, 1)
   assert.match(analysis, /href: "\/business-analysis",\s+label: "Business Analysis"/)
   assert.doesNotMatch(analysis, /label: "Business Impact"|href: "\/business-impact"/)
-  assert.ok(analysis.indexOf('label: "Business Analysis"') < analysis.indexOf('label: "Weekly Reports"'))
-  assert.ok(analysis.indexOf('label: "Weekly Reports"') < analysis.indexOf('label: "Relationships"'))
+  const itemLabels = Array.from(analysis.matchAll(/label: "([^"]+)"/g), match => match[1])
+  assert.deepEqual(itemLabels, ["Analysis", "Business Analysis", "Weekly Reports", "Spending Tests", "Relationships", "Forecasts"])
 })
 
 test("Business impact shares the desktop tools and mobile selector with a single active choice", () => {

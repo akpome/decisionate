@@ -1,12 +1,9 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-16",
-  "base_git_revision": "638d28b88293e5269f13d97e7b7a8a345da44db4",
+  "base_git_revision": "47ccbe8840f5c4525b2e7bb972a195d7fd228c56",
   "referenced_sources_modified_in_worktree": [
-    "apps/web/app/dashboard/dashboard-shell.tsx",
-    "apps/web/app/dashboard/help/page.tsx",
-    "apps/web/features/budget-planner/budget-planner.tsx",
-    "apps/web/features/support/practice-library.generated.json"
+    "apps/web/app/dashboard/dashboard-shell.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -144,7 +141,7 @@
     "apps/web/app/dashboard/billing/page.tsx": "5ff4653e57b141fa0fbf090a539961efa8e02b1b5395ef60ad4929b40223d549",
     "apps/web/app/dashboard/business-impact/page.tsx": "657b0306e9fd9af1381e2ba2481f45aa3e54a68030affcd7f243c694e20a104e",
     "apps/web/app/dashboard/connections/page.tsx": "d8ace6686797c825b4e60b092dc8796c9bdc81c804c015d91f919f3c4ca11732",
-    "apps/web/app/dashboard/dashboard-shell.tsx": "a7b0a9fc6c433514d2fdd8b9e925920a6b257704ffc9fd81bc308ad45fa192be",
+    "apps/web/app/dashboard/dashboard-shell.tsx": "3ba7398842f7b8e9c69b28c6a84a3c22360236f4cf84af7386aa41c8a31f16c0",
     "apps/web/app/dashboard/dashboards/page.tsx": "b41dec4acbb4048fc1a3a4a269d282ad2df2f0a7c42e9fc84db02dd247141fb2",
     "apps/web/app/dashboard/datasets/entity-matching/page.tsx": "4843cb2f0c947a5f4fe70bd8a4f8b3308a9fbbc2c05b288272b453fc48a70a7d",
     "apps/web/app/dashboard/datasets/join/page.tsx": "20318b34cda4c8910b24212837e279f93670154bf4b35bef97b15c5631ae0cf8",
