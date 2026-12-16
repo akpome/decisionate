@@ -137,8 +137,8 @@ function ForecastTooltip({
   )
 }
 
-function WeeklyForecastCurve({ rows, valueKey, color, dash }: {
-  rows: NonNullable<ReturnType<typeof forecastWeekFrame>>["rows"]
+function ForecastCurve({ rows, valueKey, color, dash }: {
+  rows: (ForecastChartRow & { time?: number })[]
   valueKey: "historicalValue" | "forecastValue"
   color: string
   dash?: string
@@ -147,24 +147,16 @@ function WeeklyForecastCurve({ rows, valueKey, color, dash }: {
   const y = useYAxisScale()
   if (!x || !y) return null
 
-  // Extend each observed run to its week boundaries without adding tooltip
-  // points. Break the curve at gaps and do not borrow values across series.
-  const points = rows.flatMap((row, index) => {
-    const value = row[valueKey]
-    if (value === null) return []
-    const previous = rows[index - 1]
-    const next = rows[index + 1]
-    const begins = previous?.end !== row.start || previous[valueKey] === null
-    const ends = next?.start !== row.end || next[valueKey] === null
-    const height = y(value) ?? null
-    return [
-      ...(begins ? [{ x: null, y: null }, { x: x(row.start) ?? null, y: height }] : []),
-      { x: x(row.center) ?? null, y: height },
-      ...(ends ? [{ x: x(row.end) ?? null, y: height }] : []),
-    ]
+  const points = rows.map((row, index) => {
+    // The last actual anchors the dashed line visually but is not a forecast
+    // value. Dots and tooltips still come from the unmodified chart data.
+    const nextForecast = rows[index + 1]?.forecastValue
+    const value = valueKey === "forecastValue" && nextForecast != null && row.historicalValue !== null
+      ? row.historicalValue : row[valueKey]
+    return value === null ? { x: null, y: null } : { x: x(row.time ?? row.period) ?? null, y: y(value) ?? null }
   })
 
-  return <Curve className={`forecast-week-${valueKey}`} type="monotoneX" points={points}
+  return <Curve className={`forecast-curve-${valueKey}`} type="monotoneX" points={points}
     stroke={color} strokeWidth={3} strokeDasharray={dash} fill="none" pointerEvents="none" />
 }
 
@@ -172,7 +164,7 @@ export function ForecastChart({
   data,
   weekly = false,
 }: ForecastChartProps) {
-  const { language, t } = useDecisionateText()
+  const { t } = useDecisionateText()
 
   if (!data.length) {
     return (
@@ -193,7 +185,7 @@ export function ForecastChart({
   const lastActual = data.filter(row => row.historicalValue !== null).at(-1)
   const firstForecast = data.find(row => row.forecastValue !== null)
   const frame = weekly ? forecastWeekFrame(data) : null
-  const weekFormatter = new Intl.DateTimeFormat(language, { month: "short", day: "numeric", timeZone: "UTC" })
+  const rows = frame?.points ?? data
   const series = [
     { key: "historicalValue", name: t("Historical"), color: "var(--decisionate-brand-primary)", dash: undefined },
     { key: "forecastValue", name: t("Forecast"), color: "var(--decisionate-brand-accent)", dash: "6 4" },
@@ -221,7 +213,7 @@ export function ForecastChart({
         <LineChart
           responsive
           style={{ width: "100%", height: "100%" }}
-          data={frame?.points ?? data}
+          data={rows}
           margin={{
             top: 12,
             right: 18,
@@ -236,10 +228,10 @@ export function ForecastChart({
           />
 
           <XAxis
-            dataKey={frame ? "center" : "period"}
+            dataKey={frame ? "time" : "period"}
             type={frame ? "number" : "category"}
             domain={frame?.domain}
-            ticks={frame?.rows.map(row => row.center)}
+            ticks={frame?.ticks}
             axisLine={{
               stroke: "#e5e7eb",
             }}
@@ -250,11 +242,7 @@ export function ForecastChart({
             tickLine={false}
             tickMargin={10}
             minTickGap={24}
-            tickFormatter={frame ? (center: number) => {
-              const period = frame.rows.find(row => row.center === center)?.period
-              const end = period && forecastWeekEnd(period)
-              return period && end ? weekFormatter.formatRange(new Date(period), new Date(end)) : ""
-            } : undefined}
+            tickFormatter={frame ? (time: number) => new Date(time).toISOString().slice(0, 10) : undefined}
           />
 
           <YAxis
@@ -280,11 +268,10 @@ export function ForecastChart({
             }}
           />
 
-          {frame && series.map(item => <WeeklyForecastCurve key={item.key} rows={frame.rows} valueKey={item.key} color={item.color} dash={item.dash} />)}
+          {series.map(item => <ForecastCurve key={item.key} rows={rows} valueKey={item.key} color={item.color} dash={item.dash} />)}
           {series.map(item => (
             <Line key={item.key} type="monotone" dataKey={item.key} name={item.name}
-              stroke={item.color} strokeWidth={frame ? 0 : 3} strokeDasharray={item.dash}
-              isAnimationActive={frame ? false : "auto"}
+              stroke={item.color} strokeWidth={0} isAnimationActive={false}
               dot={{ r: 3, strokeWidth: 0, fill: item.color }} activeDot={{ r: 5 }} connectNulls={false} />
           ))}
         </LineChart>

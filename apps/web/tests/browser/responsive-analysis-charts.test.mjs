@@ -27,7 +27,8 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
         aggregation: "sum", value: 25, previous_value: 20, change_percent: 25, observations: 2, expected_periods: 2, warnings: [], trend: point };
       const start = point[0].period, end = point[1].period;
       const forecast = makeForecastChartRows({
-        historical: [{ date: "2026-11-16", orders: 950 }, { date: "2026-11-30", orders: 1100 }, { date: "2026-12-07", orders: 1250 }],
+        historical: [{ date: "2026-11-09", orders: 950 }, { date: "2026-11-23", orders: 1025 },
+          { date: "2026-11-30", orders: 1100 }, { date: "2026-12-07", orders: 1250 }],
         forecast: { date_column: "date", value_column: "orders", forecast: [1101.79, 1102.1, 1102.4],
           forecast_periods: ["2026-12-14", "2026-12-21", "2026-12-28"] },
       });
@@ -120,28 +121,35 @@ test("analysis charts mount in hidden results and resize without invalid dimensi
     const actual = forecast.locator('circle.recharts-line-dot[fill="var(--decisionate-brand-primary)"]')
     const projected = forecast.locator('circle.recharts-line-dot[fill="var(--decisionate-brand-accent)"]')
     await projected.nth(2).waitFor()
-    assert.equal(await actual.count(), 3)
+    assert.equal(await actual.count(), 4)
     assert.equal(await projected.count(), 3)
-    const actualCurve = forecast.locator("path.forecast-week-historicalValue")
-    const projectedCurve = forecast.locator("path.forecast-week-forecastValue")
+    const actualCurve = forecast.locator("path.forecast-curve-historicalValue")
+    const projectedCurve = forecast.locator("path.forecast-curve-forecastValue")
     await projectedCurve.waitFor({ state: "attached" })
-    const boundary = await actualCurve.evaluate(path => path.getPointAtLength(path.getTotalLength()).x)
-    const projectedStart = await projectedCurve.evaluate(path => path.getPointAtLength(0).x)
+    const boundary = await actualCurve.evaluate(path => {
+      const { x, y } = path.getPointAtLength(path.getTotalLength())
+      return { x, y }
+    })
+    const projectedStart = await projectedCurve.evaluate(path => {
+      const { x, y } = path.getPointAtLength(0)
+      return { x, y }
+    })
     const actualCenter = Number(await actual.last().getAttribute("cx"))
-    const projectedCenter = Number(await projected.first().getAttribute("cx"))
-    assert.ok(actualCenter < boundary && boundary < projectedCenter, `Week positions: ${actualCenter}, ${boundary}, ${projectedCenter}`)
-    assert.ok(Math.abs(boundary - projectedStart) < 0.1)
+    assert.ok(Math.abs(boundary.x - actualCenter) < 0.1)
+    assert.ok(Math.hypot(boundary.x - projectedStart.x, boundary.y - projectedStart.y) < 0.1)
     const actualPath = await actualCurve.getAttribute("d")
     assert.match(actualPath, /C/)
     assert.equal(actualPath.match(/M/g).length, 2, "the missing week must break the curve")
     assert.equal(await actualCurve.getAttribute("stroke-dasharray"), null)
     assert.equal(await projectedCurve.getAttribute("stroke-dasharray"), "6 4")
+    const ticks = await forecast.locator(".recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value").allTextContents()
+    assert.ok(ticks.includes("2026-12-07") && ticks.includes("2026-12-14"), ticks.join(", "))
+    assert.ok(ticks.every(tick => /^\d{4}-\d{2}-\d{2}$/.test(tick)))
     const tooltip = forecast.locator(".recharts-tooltip-wrapper")
-    const surface = await forecast.locator(".recharts-wrapper > svg.recharts-surface").boundingBox()
-    await page.mouse.move(surface.x + boundary - 2, surface.y + 140)
+    await actual.last().hover()
     await tooltip.getByText("2026-12-07 to 2026-12-13", { exact: true }).waitFor({ state: "visible" })
     assert.equal(await tooltip.getByText("Forecast", { exact: true }).count(), 0)
-    await page.mouse.move(surface.x + boundary + 2, surface.y + 140)
+    await projected.first().hover()
     await tooltip.getByText("2026-12-14 to 2026-12-20", { exact: true }).waitFor({ state: "visible" })
     assert.equal(await tooltip.getByText("Historical", { exact: true }).count(), 0)
     const gauge = page.getByRole("img", { name: "Orders reached 125% of target" })

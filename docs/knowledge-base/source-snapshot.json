@@ -1,9 +1,10 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-16",
-  "base_git_revision": "4ec4733cf29559f1730781af4381354a7c71dac5",
+  "base_git_revision": "10ca82c65e9adcb3036d486030047f9ffd2344eb",
   "referenced_sources_modified_in_worktree": [
-    "apps/web/features/dashboard/components/forecast-chart.tsx"
+    "apps/web/features/dashboard/components/forecast-chart.tsx",
+    "apps/web/features/dashboard/lib/forecast-chart-data.ts"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -183,12 +184,12 @@
     "apps/web/features/dashboard/components/dashboard-chart.tsx": "97943215ecaca923fda415b325841ca4d92f47b448ea26a9cab3ba98e941c233",
     "apps/web/features/dashboard/components/dashboard-date-inputs.tsx": "4753647b3f53e3b0d0177b23e117830254a606f09afb1fa9f2ef7623b8dff350",
     "apps/web/features/dashboard/components/dataset-selector.tsx": "a97f7c821526304760e3cff731ab56c05c586cc40f2551f3294765b565e7e90b",
-    "apps/web/features/dashboard/components/forecast-chart.tsx": "03337538d85b7443283f6f451bec3366f665ec51c8bd6bff2afdf7bb99479ae7",
+    "apps/web/features/dashboard/components/forecast-chart.tsx": "ff7f88ccc7fb9a107c406eb85ce0d0e9018c3130dd742b5cb6dc5ca347e32e20",
     "apps/web/features/dashboard/components/forecast-next-step.tsx": "94d0d237aa25e9f5c51e2fbd59d1f201041421b58c7d45e6921d581266c323f4",
     "apps/web/features/dashboard/components/target-gauge.tsx": "ea0c92bf0fb43369b62aaf1362b683803f626682707eb5253a6d92459d1157de",
     "apps/web/features/dashboard/date-window.ts": "1ce1ffd58285c1c2c749cba3c0f7a77b68e6ecc904c9fbd909bc660569501d61",
     "apps/web/features/dashboard/lib/chart-palette.ts": "7991ca9d6d43a02d8124a8ac06023715d915ee5862fff3a9dd7eba19044e492e",
-    "apps/web/features/dashboard/lib/forecast-chart-data.ts": "ed938db598e449f9f67853b41ba101d4b57f8c6616a467b7e4f954e4d4ae5288",
+    "apps/web/features/dashboard/lib/forecast-chart-data.ts": "192a33e8bb585b6730a446fff219434346581d09b702fd7ca2761027c6fdaa7a",
     "apps/web/features/dashboard/lib/period-rows.ts": "51f406d2d6525f8782be1c10fbda44e530c4c307138123e3f6ba30e64a88d2ff",
     "apps/web/features/dashboards/dashboard-definitions.ts": "26dddbfc1599c5179cc823ec6231582aa8a5c5761ec2239a7defd6d9301f95ca",
     "apps/web/features/datasets/components/connection-resource-selector.tsx": "7d3a8ee6c4531c44866edee8b482c5d92762cc15ead1c0b9b8b827702620b939",
@@ -327,7 +328,7 @@
     "customer/lag-observations.md": "8001929978f4040b3f95c347805469a4ef21d968dd4bb7a9de374e21a077fb5a",
     "customer/relationship-monitors.md": "e2ffff5586008da722e9b2fbe119e4371cb102dc61f015e8c16a485a8fc22b82",
     "customer/anomalies-seasonality.md": "c1cde9db6c04d4e0b8c2ab46a2606b039a12f8e8c55743ccb351acccf07ab799",
-    "customer/forecasts.md": "e89dfa8569fbb0c79583d6caf8d8d915afc5bb4b6ffccd036d79e31d87e42166",
+    "customer/forecasts.md": "29f9c98d12b042a0a3d7da70a6e8ba215a0cdf4f306c91f57111a5daa57b66f4",
     "customer/weekly-reports.md": "b089b01a10b05e2022361cd1cef94b0b5cc92e7b50362cfe8a4d5b1c959d2add",
     "customer/email-branding.md": "b9d50b88154eb6cf223a312197b0b30dd47482cde51de0daa559e1c19d73aead",
     "customer/decisions-outcomes.md": "d8872c0ce1d3039c163055813192e96c4ce688a633ab23a485a7e6ba44d2e971",

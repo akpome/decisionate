@@ -24,7 +24,6 @@ export function makeForecastChartRows({ historical, forecast }: Pick<ForecastRes
     const number = toFiniteForecastNumber(value)
     return number === null ? [] : [{ period: forecast.forecast_periods?.[index] ?? `F${index + 1}`, historicalValue: null, forecastValue: number }]
   })
-  // Do not add the final actual to the projection just to connect the lines.
   return [...history, ...projection]
 }
 
@@ -38,24 +37,21 @@ function weekStart(period: string) {
 }
 
 export function forecastWeekFrame(data: ForecastChartRow[]) {
-  const rows = data.map(row => {
-    const start = weekStart(row.period)
-    return { ...row, start, end: start + WEEK_MS, center: start + WEEK_MS / 2 }
-  })
+  const rows = data.map(row => ({ ...row, time: weekStart(row.period) }))
   const first = rows[0]
   if (!first || rows.some((row, index) =>
-    (row.start - first.start) % WEEK_MS !== 0 || (index > 0 && row.start < rows[index - 1].end)
+    (row.time - first.time) % WEEK_MS !== 0 || (index > 0 && row.time <= rows[index - 1].time)
   )) return null
 
   const points = rows.flatMap((row, index) => {
     const previous = rows[index - 1]
-    if (!previous || previous.end === row.start) return [row]
-    // Empty hover targets keep undated gaps from inheriting a neighboring total.
-    const missing = [previous.end, row.start - WEEK_MS].filter((start, i, starts) => i === 0 || start !== starts[0])
-    return [...missing.map(start => ({
-      period: new Date(start).toISOString().slice(0, 10), start, end: start + WEEK_MS, center: start + WEEK_MS / 2,
+    if (!previous || previous.time + WEEK_MS === row.time) return [row]
+    // Empty points break the curve and keep gaps from inheriting a neighboring tooltip.
+    const missing = new Set([previous.time + WEEK_MS, row.time - WEEK_MS])
+    return [...Array.from(missing, time => ({
+      period: new Date(time).toISOString().slice(0, 10), time,
       historicalValue: null, forecastValue: null,
     })), row]
   })
-  return { rows, points, domain: [first.start, rows[rows.length - 1].end] as [number, number] }
+  return { points, ticks: rows.map(row => row.time), domain: [first.time, rows[rows.length - 1].time] as [number, number] }
 }
