@@ -15,6 +15,8 @@ import { ForecastSummaryCard }
   from "@/features/dashboard/components/forecast-summary-card"
 import { ForecastBasis } from "@/features/dashboard/components/forecast-basis"
 import { ForecastNextStep } from "@/features/dashboard/components/forecast-next-step"
+import { spendingTestRecommendation } from "@/features/budget-planner/spending-test-recommendation"
+import type { BudgetResult } from "@/features/budget-planner/types"
 import { DatasetDimensionFilter, dimensionFilterLabel } from "@/features/datasets/components/dimension-filter"
 import type { DimensionFilter } from "@/lib/api"
 
@@ -269,6 +271,7 @@ export default function ForecastsPage() {
   const [forecast, setForecast] =
     useState<ForecastResponse | null>(null)
   const [forecastOwner, setForecastOwner] = useState("")
+  const [spendingPreview, setSpendingPreview] = useState<{ view: string; result: BudgetResult } | null>(null)
 
   const [selectedMetric, setSelectedMetric] =
     useState<string>()
@@ -613,6 +616,7 @@ export default function ForecastsPage() {
       try {
         setLoading(true)
         setForecast(null)
+        setSpendingPreview(null)
         setPageError("")
         setForecastUnavailableMessage("")
 
@@ -834,6 +838,19 @@ export default function ForecastsPage() {
         forecast.forecast.ai_analysis
       )
       : ""
+  const forecastView = !loading && !loadingWorkspaceAccess && user && forecast && forecast.dataset_id === selectedDatasetId &&
+    forecastOwner === JSON.stringify([user.id, activeWorkspaceId])
+    ? JSON.stringify([forecastOwner, forecast.dataset_id, forecast.forecast.value_column, forecast.forecast.date_column, forecast.dimension_filter, aggregation, aggregationType])
+    : null
+  const testRecommendation = forecastView && spendingPreview?.view === forecastView ? spendingTestRecommendation(spendingPreview.result) : null
+  const forecastAnalysis = forecastAIAnalysis && (
+    <AIAnalysisPanel
+      analysis={forecastAIAnalysis}
+      title="Forecast analysis"
+      metric={selectedMetric}
+      className="mt-5 p-4"
+    />
+  )
 
   function handleDatasetChange(
     datasetId: number | undefined
@@ -1334,9 +1351,9 @@ export default function ForecastsPage() {
           <ForecastBasis basis={forecast.forecast.seasonality} />
           {forecast.dimension_filter && <p className="break-words text-sm text-gray-600">{t("Filter")}: {dimensionFilterLabel(forecast.dimension_filter)}</p>}
 
-          {forecast?.forecast?.recommendation && (
-            <div className="mt-5 border-t pt-5">
-              <RecommendationCard
+          {(testRecommendation || forecastRecommendation) && (
+            <div className="mt-5 border-t pt-5" aria-live="polite">
+              {testRecommendation ? <RecommendationCard {...testRecommendation} source="Spending test estimate" /> : <RecommendationCard
                 title={recommendationTitle}
                 decisionBrief={
                   decisionBrief
@@ -1345,18 +1362,16 @@ export default function ForecastsPage() {
                 confidence={recommendationConfidence}
                 source={recommendationSource}
                 learningContext={learningContextCopy}
-              />
+              />}
             </div>
           )}
 
-          {forecast.forecast.ai_analysis && (
-            <AIAnalysisPanel
-              analysis={forecast.forecast.ai_analysis}
-              title="Forecast analysis"
-              metric={selectedMetric}
-              className="mt-5 p-4"
-            />
-          )}
+          {forecastAnalysis && (testRecommendation ? (
+            <details className="mt-5 text-sm">
+              <summary className="cursor-pointer font-medium">Forecast analysis before the spending test</summary>
+              {forecastAnalysis}
+            </details>
+          ) : forecastAnalysis)}
         </section>
       )}
 
@@ -1409,11 +1424,11 @@ export default function ForecastsPage() {
           <ForecastChart data={chartData} weekly={aggregation === "weekly"} />
         </div>
       )}
-      {!loading && !loadingWorkspaceAccess && user && forecast && forecast.dataset_id === selectedDatasetId &&
-        forecastOwner === JSON.stringify([user.id, activeWorkspaceId]) && <ForecastNextStep
-          key={JSON.stringify([forecastOwner, forecast.dataset_id, forecast.forecast.value_column, forecast.forecast.date_column, forecast.dimension_filter, aggregation, aggregationType])}
+      {forecastView && user && forecast && <ForecastNextStep
+          key={forecastView}
           data={forecast} userId={user.id} workspaceId={activeWorkspaceId} grouping={aggregation} aggregation={aggregationType}
           canManage={canManageWorkspaceData} canDecide={canCreateDecisions}
+          onSpendingTestResult={result => setSpendingPreview(result ? { view: forecastView, result } : null)}
           useWeeklyTotals={() => { setAggregation("weekly"); setAggregationType("sum") }} />}
     </div>
   )

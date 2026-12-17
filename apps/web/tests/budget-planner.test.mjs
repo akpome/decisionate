@@ -15,6 +15,7 @@ function module(name, imports = {}, globals = {}) {
 }
 const helpers = module("types.ts")
 const handoff = module("forecast-goal.ts")
+const { spendingTestRecommendation } = module("spending-test-recommendation.ts", { "./types": helpers })
 test("forecast spending tests start on a Monday within the planning window", () => {
   for (const start of ["2027-01-03", "2026-12-07", "2027-01-11"]) assert.equal(handoff.canPlanWeek(start, new Date(2026,11,9)), false)
   assert.equal(handoff.canPlanWeek("2026-12-14", new Date(2026,11,9)), true)
@@ -105,6 +106,45 @@ function render(result, step = 0, canSave = true, canDecide = true, forecastGoal
   return renderToStaticMarkup(React.createElement(BudgetPlanner, { userId: "owner", canSave, canDecide, forecastGoal }))
 }
 const ready = { status: "ready", checks: ["Passed"], limitations: ["Not proof of causation"], definition: { name: "Budget test", weeks: 4, start_date: "2026-11-02", budget: 10000, currency: "CAD" }, outcome: { label: "orders" }, allocations: [{ name: "Channel A", current: 5000, suggested: 6000 }], estimate: { additional_result: 100, lower: 10, upper: 190 } }
+const extraResult = {
+  ...ready, definition: { ...ready.definition, mode: "extra_spending", outcome_goal: 1150, weeks: 1, start_date: "2026-12-21", budget: 500 },
+  outcome: { label: "service orders" }, usual_result: 1104.7, recommended_option: "Workshops",
+  scenarios: [{ name: "Workshops", current: 984.91, extra: 142.03, suggested: 1126.94, suggested_result: 1150, additional_result: 45.3, lower: 45.1, upper: 45.6, reason: null }],
+}
+test("forecast recommendation incorporates the tested action, its own baseline and how to review the result", () => {
+  const action = spendingTestRecommendation(extraResult)
+  assert.equal(action.title, `Test an extra ${helpers.amount(142.03, "CAD")} on Workshops`)
+  assert.ok(action.decisionBrief.includes(helpers.amount(1126.94, "CAD")))
+  assert.match(action.decisionBrief, /2026-12-21.*Keep other expenses unchanged/)
+  assert.match(action.reason, /1,150 service orders.*1,104\.7 service orders.*45\.3 service orders \(45\.1 to 45\.6\)/)
+  assert.match(action.reason, /compare with an unchanged group/)
+})
+test("forecast recommendation doesn't propose a rejected increase or ask for extra spend when usual spend meets the goal", () => {
+  const rejected = spendingTestRecommendation({ ...extraResult, status: "needs_evidence",
+    scenarios: [{ ...extraResult.scenarios[0], reason: "The estimated gain does not reliably cover the extra cost at your margin." }],
+  })
+  assert.equal(rejected.title, "No spending increase supported")
+  assert.match(rejected.reason, /does not reliably cover the extra cost/)
+  const unreachable = spendingTestRecommendation({ ...extraResult, status: "needs_evidence",
+    definition: { ...extraResult.definition, outcome_goal: 1200 },
+    scenarios: [{ ...extraResult.scenarios[0], suggested_result: 1167, reason: "The goal is out of reach within the tested spending limit." }],
+  })
+  assert.match(unreachable.decisionBrief, /1,167 service orders.*33 service orders short of the goal/)
+  const sufficient = spendingTestRecommendation({ ...extraResult, status: "needs_evidence", usual_result: 1200, scenarios: [] })
+  assert.equal(sufficient.title, "Keep spending at its usual level")
+  assert.match(sufficient.decisionBrief, /1,200 service orders.*already meets the goal of 1,150/)
+  const missing = spendingTestRecommendation({ ...extraResult, status: "needs_evidence", usual_result: undefined,
+    scenarios: [], checks: ["There are no complete matching weeks."] })
+  assert.equal(missing.reason, "There are no complete matching weeks.")
+})
+test("a supported fixed split shows the movements and doesn't claim to reach an unmet goal", () => {
+  const action = spendingTestRecommendation({ ...ready, definition: { ...ready.definition, outcome_goal: 1230 },
+    allocations: [...ready.allocations, { name: "Channel B", current: 5000, suggested: 4000 }],
+    estimate: { ...ready.estimate, usual_result: 1100, suggested_result: 1200 } })
+  assert.equal(action.title, "Test a different spending split")
+  assert.match(action.decisionBrief, /increase Channel A by .*1,000\.00; decrease Channel B by .*1,000\.00/)
+  assert.match(action.reason, /30 orders below your goal of 1,230/)
+})
 test("setup has one preview command and no early save or decision command", () => {
   const html = render(null)
   assert.match(html, /Preview budget/)

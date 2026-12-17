@@ -62,6 +62,14 @@ test using the same result and data selection as the forecast. The spending
 model's estimate at usual spending is a separate baseline and can differ
 from the forecast.
 
+After a preview for the forecast's outcome and data selection finishes, read
+**Recommended Action** above the chart. It shows the recommended spending
+changes and whether the test estimates that they meet the goal. If the
+evidence does not support changing the split, it shows why to keep the
+current mix. Editing the test setup clears the recommendation until the next
+preview. Expand **Forecast analysis before the spending test** to see the
+original forecast interpretation separately.
+
 ## How can I tell which expense to increase and by how much?
 
 1. Open **Forecasts**. Choose the sales, revenue or orders dataset and metric,
@@ -89,8 +97,11 @@ from the forecast.
    within your limit, 20% above usual spending and the highest observed weekly
    amount. If a row cannot reach the goal, it shows the estimate at its limit.
    A model range is for the gain, not a promise about next week's sales.
-6. If a test is suggested, choose **Create Decision**, review the extra amount,
-   expected result and review date, then confirm. No spending changes automatically.
+6. Read **Recommended Action** above the chart. It updates after the preview
+   with the expense, extra amount, modeled result and what to review, or the
+   reason no increase is supported. If a test is suggested, choose **Create
+   Decision** in its results, review the extra amount, expected result and
+   review date, then confirm. No spending changes automatically.
    If the usual estimate already meets the goal, history is weak, or no option
    qualifies, no increase is recommended. Use **Create a decision from this
    forecast** for a manual test instead. Never add the gain to the separate

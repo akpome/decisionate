@@ -14,9 +14,10 @@ import { amount, blankSelection, budgetSetupIssue, budgetStartDateIssue, newBudg
 import styles from "./planner.module.css"
 
 type SavedPlans = { plans: { plan_id: string; name: string; created_at: string }[]; next_offset: number | null }
-export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecastGoal, onDefinitionChange }: {
+export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecastGoal, onDefinitionChange, onPreviewChange }: {
   userId: string; workspaceId?: string; canSave: boolean; canDecide: boolean; forecastGoal?: ForecastGoal
   onDefinitionChange?: (definition: BudgetDefinition) => void
+  onPreviewChange?: (result: BudgetResult | null) => void
 }) {
   const [definition, setDefinition] = useState<BudgetDefinition>(() => {
     const initial = {
@@ -78,6 +79,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
   function change(next: BudgetDefinition) {
     active.current?.abort(); pending.current = false; requestKey.current = null; setBusy(false); setDefinition(next); setResult(null); setJobId(null); setDecision(null); setError("")
     onDefinitionChange?.(next)
+    onPreviewChange?.(null)
   }
   async function preview() {
     if (pending.current || !dateWindow) return
@@ -86,6 +88,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
     pending.current = true
     const controller = new AbortController(); active.current?.abort(); active.current = controller
     setBusy(true); setError(""); setPhase("queued")
+    onPreviewChange?.(null)
     try {
       let id = result ? null : jobId
       if (!id) {
@@ -98,7 +101,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
         id = job.job_id; setJobId(id)
       }
       const data = await waitForAnalysis<BudgetResult>(request, id, { signal: controller.signal, onUpdate: job => { setPhase(job.phase); if (["failed", "cancelled"].includes(job.status)) { setJobId(null); requestKey.current = null } } })
-      if (!controller.signal.aborted) { setResult(data); setStep(1) }
+      if (!controller.signal.aborted) { setResult(data); setStep(1); onPreviewChange?.(data) }
     } catch (failure) { if (!controller.signal.aborted) {
       if (failure instanceof AnalysisUnavailableError) { setJobId(null); requestKey.current = null }
       setError(failure instanceof Error ? failure.message : "Preview could not be completed.")

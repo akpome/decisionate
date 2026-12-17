@@ -16,6 +16,7 @@ const fixtureModules = {
     export const DatasetDimensionFilter = () => null
     export const dimensionFilterLabel = d => d.column + ": " + d.values.join(", ")`,
   "@/features/reports/analysis-tools": "export const AnalysisTools = () => null",
+  "@/app/use-decisionate-language": "export const useDecisionateText = () => ({ t: text => text })",
   "@/lib/api": `
     export class ApiError extends Error {}
     export const getDatasetJoinMetadata = async () => ({ datasets: [] })
@@ -38,17 +39,25 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     stdin: { resolveDir: web, loader: "tsx", contents: `
       import { createRoot } from "react-dom/client";
+      import { useState } from "react";
       import BudgetPlannerPage from "./app/dashboard/budget-planner/page";
       import { ForecastNextStep } from "./features/dashboard/components/forecast-next-step";
+      import { RecommendationCard } from "./features/dashboard/components/recommendation-card";
+      import { spendingTestRecommendation } from "./features/budget-planner/spending-test-recommendation";
       import { setActiveWorkspaceId } from "./lib/workspace-context";
       window.switchWorkspace = () => setActiveWorkspaceId("owner", "other-workspace");
       const forecast = { dataset_id: 1, file_name: "Shop sales", dimension_filter: {column: "store", values: ["North", "South"]},
         forecast: { value_column: "revenue", date_column: "date", forecast_periods: ["2026-12-21", "2026-12-28"], forecast: [1102.1, 1110] } };
       const readOnly = new URLSearchParams(location.search).has("readonly");
       if (readOnly) forecast.forecast.value_column = "inventory";
-      createRoot(document.querySelector("#root")).render(location.pathname === "/forecasts"
-        ? <ForecastNextStep data={forecast} grouping="weekly" aggregation="sum" userId="owner" workspaceId="owner" canDecide={!readOnly} canManage={!readOnly} useWeeklyTotals={()=>{}} />
-        : <BudgetPlannerPage />);
+      function ForecastFixture() {
+        const [result, setResult] = useState(null);
+        return <><section aria-label="Recommendation">
+          {result ? <RecommendationCard {...spendingTestRecommendation(result)} source="Spending test estimate" /> : <p>Forecast only</p>}
+          </section><ForecastNextStep data={forecast} grouping="weekly" aggregation="sum" userId="owner" workspaceId="owner"
+            canDecide={!readOnly} canManage={!readOnly} useWeeklyTotals={()=>{}} onSpendingTestResult={setResult} /></>;
+      }
+      createRoot(document.querySelector("#root")).render(location.pathname === "/forecasts" ? <ForecastFixture /> : <BudgetPlannerPage />);
     ` },
     plugins: [{ name: "budget-fixtures", setup(builder) {
       builder.onResolve({ filter: /.*/ }, args => args.path in fixtureModules ? { path: args.path, namespace: "fixture" } : null)
@@ -131,6 +140,7 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     assert.ok(decision.review_date > decision.planned_start_date)
     await page.getByRole("button", { name: "Test a different split" }).click()
     const budget = page.getByRole("region", { name: "Spending test" })
+    const recommendation = page.getByRole("region", { name: "Recommendation" })
     await budget.getByRole("heading", { name: "Spending Tests", exact: true }).waitFor()
     const fixedGoal = budget.getByLabel("Result goal for the whole plan (optional)")
     assert.equal(await fixedGoal.inputValue(), "2000")
@@ -177,6 +187,7 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     await budget.getByRole("checkbox", { name: /considered other influences/ }).check()
     await budget.getByRole("button", { name: "Preview budget" }).click()
     await budget.getByText("The suggested split is estimated to reach your goal.", { exact: false }).waitFor()
+    await recommendation.getByRole("heading", { name: "Test a different spending split" }).waitFor()
     assert.deepEqual(spendingPreview.definition.outcome.dimension_filter.values, ["North", "South"])
     assert.equal(spendingPreview.definition.outcome.data_grain, "weekly")
     assert.deepEqual(spendingPreview.definition.options.map(item => item.data_grain), ["weekly", "weekly"])
@@ -187,8 +198,10 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     assert.match(spendingDecision.expected_outcome, /1,300/)
     assert.equal(page.url(), `${base}/forecasts?dataset=1`)
     await page.getByRole("button", { name: "Close spending test" }).click()
+    assert.ok(await recommendation.getByRole("heading", { name: "Test a different spending split" }).isVisible())
     assert.equal(await page.getByLabel("Weekly goal for revenue").inputValue(), "1300")
     await page.getByLabel("Weekly goal for revenue").fill("2000")
+    await recommendation.getByText("Forecast only").waitFor()
     await page.getByRole("button", { name: "Test extra spending" }).click()
     await budget.getByLabel("Result goal for the whole plan", { exact: true }).fill("1200")
     const latestGap = page.getByText(/You need 97\.9 more to reach your goal of 1,200/)
@@ -213,6 +226,8 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     await budget.getByRole("checkbox", { name: /considered other influences/ }).check()
     await budget.getByRole("button", { name: "Preview budget" }).click()
     await budget.getByText(/Test an extra .*8.00 on Workshops/).waitFor()
+    await recommendation.getByRole("heading", { name: /Test an extra .*8.00 on Workshops/ }).waitFor()
+    assert.match(await recommendation.innerText(), /1,200 revenue.*1,104\.7 revenue/)
     assert.ok(await latestGap.isVisible())
     assert.equal(spendingPreview.definition.outcome_goal, 1200)
     assert.equal(spendingPreview.definition.options.length, 1)
@@ -225,6 +240,9 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     await budget.getByRole("link", { name: "Open decision" }).waitFor()
     assert.match(spendingDecision.action, /Increase Workshops by .*8.00 to .*58.00/)
     assert.match(spendingDecision.expected_outcome, /1,200/)
+    await budget.getByRole("button", { name: "Edit setup" }).click()
+    await budget.getByLabel("Maximum extra spend for this test").fill("20")
+    await recommendation.getByText("Forecast only").waitFor()
     await page.goto(`${base}/forecasts?readonly`)
     await page.getByRole("button", { name: "Test a cash scenario" }).waitFor()
     assert.equal(await page.getByRole("button", { name: /create a decision|test a different split/i }).count(), 0)

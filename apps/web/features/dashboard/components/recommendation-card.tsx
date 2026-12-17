@@ -4,7 +4,7 @@ import { useDecisionateText } from "@/app/use-decisionate-language"
 interface RecommendationCardProps {
     title: string
     reason: string
-    confidence: string
+    confidence?: string
     decisionBrief: string
     source?: string
     learningContext?: string
@@ -40,9 +40,9 @@ export function RecommendationCard({
                             {t("Recommended Action")}
                         </p>
 
-                        <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[var(--decisionate-brand-primary-text)]">
+                        {confidence && <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[var(--decisionate-brand-primary-text)]">
                             {capitalize(t(confidence))} {t("confidence")}
-                        </span>
+                        </span>}
                     </div>
 
                     <h2 className="mt-2 break-words text-xl font-semibold text-gray-950">
