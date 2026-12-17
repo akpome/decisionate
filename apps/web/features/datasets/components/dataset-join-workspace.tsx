@@ -64,7 +64,7 @@ function CombinationWorkspace({ fromId, mode, userId, email, workspaceId, allowe
         <p role="status" className="text-sm text-amber-800">{t("The original merge settings or sources are unavailable. This dataset has not changed.")}</p>
         <Link href="/datasets/merge" className="text-sm font-medium text-blue-700 underline">{t("Start a new merge")}</Link>
       </div> : <DatasetMergePanel datasets={datasets.filter(dataset => dataset.id !== fromId)} initial={editableMerge}
-        editId={fromId} userId={userId} workspaceId={workspaceId} /> : <>
+        editId={fromId} editFileName={editableMerge ? from?.file_name : undefined} userId={userId} workspaceId={workspaceId} /> : <>
         {fromId && (!from || (from.source_type === "joined" && !savedJoinDefinition(from))) && <p role="status" className="text-sm text-amber-800">{t("The original join settings are unavailable. You can start a new join below.")}</p>}
         <DatasetJoinPanel datasets={datasets} from={from} userId={userId} workspaceId={workspaceId} />
       </>)}

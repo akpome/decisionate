@@ -154,7 +154,11 @@ test("merge opens the table, updates the same dataset when edited, and preserves
             ...definition, columns: definition.columns.map(({ value_dictionary, ...pair }) => ({ ...pair, value_mappings: value_dictionary ?? [] })),
           } }),
           missing_date_rows: 1, columns: ["Sold on", sales, "product", "color", "source_dataset"],
-          preview: [{ "Sold on": "2026-12-01", [sales]: 300, product: "Cup", color: "Green", source_dataset: "store.csv" }],
+          preview: ["online.csv", "store.csv"].map((source_dataset, index) => ({
+            "Sold on": "2026-12-01", [sales]: 300,
+            product: definition.columns[1].value_dictionary?.[0]?.output_value ?? (index ? "Glass cup" : "Tumbler"),
+            color: "Green", source_dataset,
+          })),
         }
         if (edit) saved[saved.findIndex(dataset => dataset.id === id)] = result
         else saved.push(result)
@@ -172,6 +176,8 @@ test("merge opens the table, updates the same dataset when edited, and preserves
     }
     await select(page, "First dataset", "online.csv")
     await select(page, "Second dataset", "store.csv")
+    const datasetName = page.getByLabel("Dataset name", { exact: true })
+    assert.equal(await datasetName.inputValue(), "online + store")
     await page.getByRole("group", { name: "store.csv", exact: true }).getByLabel("Numeric date order").selectOption("day_first")
     await page.getByLabel("Combined date column name").fill("Sold on")
     const create = page.getByRole("button", { name: "Create merged dataset" })
@@ -209,8 +215,9 @@ test("merge opens the table, updates the same dataset when edited, and preserves
     await rightValues.getByRole("radio", { name: "Mug" }).waitFor({ state: "hidden" })
     await leftValues.getByRole("radio", { name: "Tumbler" }).check()
     assert.ok(await second.getByRole("button", { name: "Add mapping" }).isDisabled())
+    assert.ok(await create.isDisabled(), "An unfinished mapping must not be silently skipped")
     await rightValues.getByRole("radio", { name: "Glass cup" }).check()
-    const shared = second.getByLabel("Shared value", { exact: true })
+    const shared = second.getByLabel("Mapped value name (optional)", { exact: true })
     assert.equal(await shared.inputValue(), "Tumbler_Glass cup")
     await leftValues.getByRole("radio", { name: "Thermos" }).check()
     assert.equal(await shared.inputValue(), "Thermos_Glass cup")
@@ -252,7 +259,7 @@ test("merge opens the table, updates the same dataset when edited, and preserves
     const expected = {
       left: { dataset_id: 1, date_column: "date", date_order: "month_first" },
       right: { dataset_id: 2, date_column: "day", date_order: "day_first" },
-      date_name: "Sold on",
+      date_name: "Sold on", dataset_name: "online + store",
       columns: [
         { left_column: "sales", right_column: "total", output_name: "Net sales" },
         { left_column: "product", right_column: "item" },
@@ -263,17 +270,17 @@ test("merge opens the table, updates the same dataset when edited, and preserves
 
     await second.getByRole("radio", { name: "Map values" }).check()
     await row.waitFor()
-    const datasetName = page.getByLabel("Dataset name", { exact: true })
-    await datasetName.fill(" Store and online sales ")
+    await shared.fill("Custom cup")
     await create.click()
     await page.waitForURL(`${base}/datasets/3`)
-    await page.getByRole("heading", { name: "Store and online sales.parquet", exact: true }).waitFor()
-    await page.getByRole("cell", { name: "Cup", exact: true }).waitFor()
+    await page.getByRole("heading", { name: "online + store.parquet", exact: true }).waitFor()
+    await page.getByRole("cell", { name: "Custom cup", exact: true }).last().waitFor()
+    assert.equal(await page.getByRole("cell", { name: "Custom cup", exact: true }).count(), 2)
     await page.getByText("1 row kept without a date.").waitFor()
     assert.deepEqual(requests[1], ["POST", "/api/datasets/merge", {
-      ...expected, dataset_name: "Store and online sales",
+      ...expected,
       columns: [expected.columns[0], {
-        ...expected.columns[1], value_dictionary: [{ left_value: "Tumbler", right_value: "Glass cup", output_value: "Cup" }],
+        ...expected.columns[1], value_dictionary: [{ left_value: "Tumbler", right_value: "Glass cup", output_value: "Custom cup" }],
       }, expected.columns[2]],
     }])
     await page.getByRole("link", { name: "Edit merge" }).click()
@@ -285,17 +292,24 @@ test("merge opens the table, updates the same dataset when edited, and preserves
     assert.equal(await page.getByRole("group", { name: "store.csv", exact: true }).getByLabel("Date column").inputValue(), "day")
     assert.equal(await page.getByRole("group", { name: "store.csv", exact: true }).getByLabel("Numeric date order").inputValue(), "day_first")
     assert.equal(await first.getByLabel("Combined column name").inputValue(), "Net sales")
-    assert.equal(await datasetName.inputValue(), "Store and online sales")
+    assert.equal(await datasetName.inputValue(), "online + store")
     assert.ok(await third.getByRole("radio", { name: "Keep original values" }).isChecked())
+    await leftValues.getByRole("radio", { name: "Tumbler" }).check()
+    await rightValues.getByRole("radio", { name: "Glass cup" }).check()
+    assert.equal(await shared.inputValue(), "Custom cup")
+    await shared.fill("")
     await datasetName.fill("Store and online sales revised")
     await first.getByLabel("Combined column name").fill("Revenue")
     await page.getByRole("button", { name: "Save changes" }).click()
     await page.waitForURL(`${base}/datasets/3`)
     await page.getByRole("heading", { name: "Store and online sales revised.parquet", exact: true }).waitFor()
     await page.getByRole("columnheader", { name: "Revenue" }).waitFor()
+    assert.equal(await page.getByRole("cell", { name: "Tumbler_Glass cup", exact: true }).count(), 2)
     assert.deepEqual(requests[2], ["PUT", "/api/datasets/3/merge", {
       ...requests[1][2], dataset_name: "Store and online sales revised",
-      columns: [{ ...expected.columns[0], output_name: "Revenue" }, ...requests[1][2].columns.slice(1)],
+      columns: [{ ...expected.columns[0], output_name: "Revenue" }, {
+        ...expected.columns[1], value_dictionary: [{ left_value: "Tumbler", right_value: "Glass cup", output_value: "Tumbler_Glass cup" }],
+      }, expected.columns[2]],
     }])
     assert.equal(saved.length, 1)
     assert.equal(colorReads, 0)

@@ -2488,6 +2488,8 @@
           "Can I map SKU values and keep the other columns unchanged?",
           "Can I merge two columns without mapping their values?",
           "Why are matching values missing from the value mapping lists?",
+          "Why is the mapped value not showing in my merged dataset?",
+          "Can I name a mapped value in Merge datasets?",
           "How are merged datasets sorted by date?"
         ],
         "How do I name a merged dataset?": [
@@ -2542,6 +2544,7 @@
         "apps/web/features/datasets/components/dataset-product-guidance.tsx",
         "apps/web/features/datasets/components/dataset-merge-panel.tsx",
         "apps/web/features/datasets/components/merge-value-mapping.tsx",
+        "apps/web/features/datasets/lib/merge-value-draft.ts",
         "apps/web/features/datasets/components/dataset-join-panel.tsx",
         "apps/web/features/support/workflow-guides.tsx"
       ],

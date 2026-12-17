@@ -60,14 +60,18 @@ up rows that share a date.
    columns. Exact matches keep their labels and are not offered for mapping.
    Choose one from First dataset
    value and one from Second dataset value. For longer lists, use Search values
-   or Load more values. The Shared value defaults to both values separated by
-   an underscore, such as Tumbler_Glass cup. Keep it or rename it to Cup, then
-   choose Add mapping. To
-   change a mapping, reselect the same two values and choose Update mapping.
-   This relabels rows in the merge only; it does not deduplicate them or
-   change either source.
-5. Below First dataset and Second dataset, enter a Dataset name or leave it
-   blank for an automatic name. Choose Create merged dataset. The table opens
+   or Load more values. Under Mapped value name (optional), keep the suggestion
+   (both values separated by an underscore, such as Tumbler_Glass cup) or
+   enter a name like Cup. Clearing the field uses the suggested name. Click
+   Add mapping to set up another value pair. Create merged dataset or Save
+   changes also applies the last complete pair without clicking Add mapping.
+   To revise an existing mapping, reselect both values and change the name.
+   Both source values use that label in the merged column. The source files
+   and row count do not change. If a saved table still shows the two original
+   values, open Edit merge, check that both values are selected under Map
+   values, and click Save changes.
+5. Below First dataset and Second dataset, keep the suggested Dataset name
+   or edit it. Choose Create merged dataset. The table opens
    automatically. Check that the row
    count equals both inputs added together. The source_dataset column holds
    the original dataset name on every row. To compare sources on a dashboard,
@@ -95,10 +99,11 @@ The two Shopify files contain the same sales, so never count both.
 
 ## How do I name a merged dataset?
 
-Open Datasets > Merge datasets. Below the First dataset and Second dataset
-selectors, under Dataset name, enter a name such as Store and online sales by
-SKU. Leave it blank to use an automatic name. Choose the date columns and
-column pairs, then click Create merged dataset. The table opens automatically.
+Open Datasets > Merge datasets. Choose the two sources. Below the First dataset
+and Second dataset selectors, Dataset name is filled from both source names.
+Keep that suggestion for the automatic name, or change it to a name such as
+Store and online sales by SKU. Choose the date columns and column pairs, then
+click Create merged dataset. The table opens automatically.
 Look for Store and online sales by SKU.parquet at the top of the result and in
 Datasets. You do not need to type the extension.
 
