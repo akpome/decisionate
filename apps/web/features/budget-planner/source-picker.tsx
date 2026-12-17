@@ -5,12 +5,12 @@ import { SearchableSelect } from "@/components/searchable-select"
 import { DatasetDimensionFilter } from "@/features/datasets/components/dimension-filter"
 import type { CatalogDataset } from "@/features/relationships/types"
 import { correlationRequest } from "@/lib/api"
-import { blankSelection, recordGrains, type RecordGrain, type Selection } from "./types"
+import { blankSelection, type Selection } from "./types"
 
 type Catalog = { datasets: CatalogDataset[]; next_offset: number | null }
 
-export function SourcePicker({ label, value, onChange, userId, workspaceId, spending = false, recordGrainBySource = false }: {
-  label: string; value: Selection; onChange: (value: Selection) => void; userId: string; workspaceId?: string; spending?: boolean; recordGrainBySource?: boolean
+export function SourcePicker({ label, value, onChange, userId, workspaceId, spending = false }: {
+  label: string; value: Selection; onChange: (value: Selection) => void; userId: string; workspaceId?: string; spending?: boolean
 }) {
   const [search, setSearch] = useState("")
   const [offset, setOffset] = useState(0)
@@ -56,14 +56,9 @@ export function SourcePicker({ label, value, onChange, userId, workspaceId, spen
       </select></label>
     </div>
     {value.dataset_id > 0 && <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-        <label>Date column<select value={value.date_column} onChange={event => onChange({ ...value, date_column: event.target.value })}>
-          <option value="">Choose a date column</option>{current?.date_columns.map(column => <option key={column}>{column}</option>)}
-        </select></label>
-        {recordGrainBySource && <label>{label} records contain<select value={value.data_grain ?? "daily"} onChange={event => onChange({ ...value, data_grain: event.target.value as RecordGrain })}>
-          {recordGrains.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-        </select></label>}
-      </div>
+      <label>Date column<select value={value.date_column} onChange={event => onChange({ ...value, date_column: event.target.value })}>
+        <option value="">Choose a date column</option>{current?.date_columns.map(column => <option key={column}>{column}</option>)}
+      </select></label>
       <DatasetDimensionFilter embedded singleValue={spending} datasetId={value.dataset_id} userId={userId} workspaceId={workspaceId} value={value.dimension_filter} onChange={dimension_filter => onChange({ ...value, dimension_filter })} />
     </div>}
     {current && !metrics.length && <p role="status">No eligible {spending ? "spending" : "additive"} metrics in this dataset.</p>}

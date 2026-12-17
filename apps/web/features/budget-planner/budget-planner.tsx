@@ -32,7 +32,6 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
   const extra = definition.mode === "extra_spending"
   const [result, setResult] = useState<BudgetResult | null>(archivedResult ?? null)
   const [step, setStep] = useState(archivedResult ? 1 : 0)
-  const [recordGrainBySource, setRecordGrainBySource] = useState(false)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [phase, setPhase] = useState("")
@@ -129,8 +128,8 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
     }
     return savedPlan
   }
-  const recordGrain = recordGrainBySource ? "mixed" : sharedBudgetRecordGrain(definition) ?? "mixed"
-  const picker = { userId, workspaceId, recordGrainBySource: recordGrain === "mixed" }
+  const recordGrain = sharedBudgetRecordGrain(definition)
+  const picker = { userId, workspaceId }
   const newSource = () => blankSelection(definition.outcome.data_grain)
   const setupIssue = dateWindow ? budgetSetupIssue(definition, dateWindow) : datesError || "Checking available planning dates..."
   const archivedSource = (source: Selection) => [archivedSourceNames?.[source.dataset_id] ?? `Dataset ${source.dataset_id}`,
@@ -144,9 +143,9 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
     </header>
     <div className="flex flex-wrap items-end gap-3 py-5">
       <div className="min-w-0 flex-1 sm:max-w-lg"><SearchableSelect label="Saved plans" options={saved.plans.map(item => ({ value: item.plan_id, label: `${item.name} (${item.created_at.slice(0, 10)})` }))} value={result?.plan_id || null} placeholder="Unsaved plan" disabled={busy}
-        onChange={id => void action(async () => { const data = await request<BudgetResult>(`/${id}`); if (mounted.current) { requestKey.current = null; setResult(data); setDefinition(data.definition); setRecordGrainBySource(false); setJobId(null); setDecision(null); setStep(1) } })}
+        onChange={id => void action(async () => { const data = await request<BudgetResult>(`/${id}`); if (mounted.current) { requestKey.current = null; setResult(data); setDefinition(data.definition); setJobId(null); setDecision(null); setStep(1) } })}
         footer={saved.next_offset !== null && <button disabled={busy} onClick={() => void action(() => loadPlans(saved.next_offset!))}>Load more plans</button>} /></div>
-      <button disabled={busy} onClick={() => { change(newBudgetDefinition(dateWindow?.first_monday)); setRecordGrainBySource(false); setStep(0) }}><Plus size={16} />New plan</button>
+      <button disabled={busy} onClick={() => { change(newBudgetDefinition(dateWindow?.first_monday)); setStep(0) }}><Plus size={16} />New plan</button>
       {result?.plan_id && canSave && <button disabled={busy} title="Delete saved plan" aria-label="Delete saved plan" onClick={() => {
         if (window.confirm("Delete this saved plan? Its linked decision will remain.")) void action(async () => { await request(`/${result.plan_id}`, { method: "DELETE" }); if (mounted.current) { setResult(null); setStep(0) }; await loadPlans() })
       }}><Trash2 size={16} /></button>}
@@ -177,13 +176,9 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
           <label>Starts on Monday<input type="date" required min={dateWindow?.first_monday} max={dateWindow?.last_monday} value={definition.start_date} onChange={event => change({ ...definition, start_date: event.target.value })} /></label>
           <label>Planning weeks<input type="number" required min={1} max={13} value={definition.weeks} onChange={event => change({ ...definition, weeks: Number(event.target.value) })} /></label>
         </div>
-        <label className="sm:max-w-sm">Records contain<select value={recordGrain} onChange={event => {
-          const value = event.target.value as RecordGrain | "mixed"
-          setRecordGrainBySource(value === "mixed")
-          if (value !== "mixed") change(withBudgetRecordGrain(definition, value))
-        }}>
+        <label className="sm:max-w-sm">Records contain<select value={recordGrain ?? ""} onChange={event => change(withBudgetRecordGrain(definition, event.target.value as RecordGrain))}>
+          {recordGrain === null && <option value="" disabled>Choose a record format</option>}
           {recordGrains.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-          <option value="mixed">Set by source (mixed formats)</option>
         </select></label>
         <section className="space-y-4 border-t pt-5"><h2>Result to improve</h2><SourcePicker {...picker} label="Outcome" value={definition.outcome} onChange={outcome => change({ ...definition, outcome,
           outcome_goal: outcome.metric_key === definition.outcome.metric_key && outcome.dataset_id === definition.outcome.dataset_id ? definition.outcome_goal : undefined,

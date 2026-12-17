@@ -41,6 +41,9 @@ export function budgetStartDateIssue(value: string, window?: BudgetDateWindow): 
 }
 
 export function budgetSetupIssue(definition: BudgetDefinition, window?: BudgetDateWindow): string {
+  // Older saved plans can have mixed formats. Keep their results viewable,
+  // but require a shared format before calculating a new preview.
+  if (sharedBudgetRecordGrain(definition) === null) return "Choose one record format for all sources before previewing."
   const extra = definition.mode === "extra_spending"
   if (extra && definition.outcome_goal == null) return "Enter the result you want to reach."
   if (definition.contribution_margin_pct != null && (!Number.isFinite(definition.contribution_margin_pct) || definition.contribution_margin_pct < 0 || definition.contribution_margin_pct > 100)) return "Enter a contribution margin from 0 to 100%."

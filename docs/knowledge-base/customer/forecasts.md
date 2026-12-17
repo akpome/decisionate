@@ -101,9 +101,10 @@ That test is separate from **Test extra spending** in Forecasts.
    **Test extra spending**. This tests adding money without cutting another expense.
 3. Enter **Maximum extra spend for this test** and check the currency. The
    limit is what you can add over the entire plan, not what you currently spend.
-   Check the outcome, dates and goal. Set **Records contain** once for all
-   sources. Choose **Set by source (mixed formats)** only if the sources
-   contain different types of totals. For revenue in the
+   Check the outcome, dates and goal. Under **Records contain**, choose
+   **Daily totals** or **Complete weekly totals (Monday dates)** for all
+   sources. If the sources use different formats, prepare them at the same
+   frequency before previewing. For revenue in the
    spending currency, you can enter the share left after variable costs, before
    the expense being tested.
 4. Name the expense and select its dataset, spending metric and date column.

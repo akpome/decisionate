@@ -83,8 +83,10 @@ test("one record grain updates the outcome, expenses and business influences wit
   const initial = { ...completeDefinition(), controls: [{ ...selection, dataset_id: 4, metric_key: "promotions" }] }
   initial.options[0].data_grain = "weekly"
   assert.equal(helpers.sharedBudgetRecordGrain(initial), null)
+  assert.match(helpers.budgetSetupIssue(initial), /choose one record format for all sources/i)
   const weekly = helpers.withBudgetRecordGrain(initial, "weekly")
   assert.equal(helpers.sharedBudgetRecordGrain(weekly), "weekly")
+  assert.equal(helpers.budgetSetupIssue(weekly), "")
   assert.equal(weekly.controls[0].data_grain, "weekly")
   assert.equal(weekly.controls[0].metric_key, "promotions")
   assert.equal(weekly.options[0].name, initial.options[0].name)

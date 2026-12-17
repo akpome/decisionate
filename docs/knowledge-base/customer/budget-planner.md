@@ -15,8 +15,10 @@ You choose how much to spend. Spending Tests compares two ways to use that same 
 3. Enter the total budget, Currency, Starts on Monday and Planning weeks. Set
    Records contain once for the whole plan: Daily totals or Complete weekly
    totals (Monday dates). It applies to the outcome, all spending options
-   and any other business influences. Choose Set by source (mixed formats)
-   only if the sources use different formats. The start date uses the
+   and any other business influences. If your sources use different formats,
+   prepare them at the same frequency before previewing. Previously saved
+   mixed-format plans still show their original results. To preview again,
+   choose a shared format in Edit setup. The start date uses the
    reporting calendar. If an open draft's start date has
    passed, choose a Monday in the updated range; the rest of the setup stays.
    Check both confirmations below Other business influences: the spending

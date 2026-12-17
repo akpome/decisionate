@@ -1,10 +1,11 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-16",
-  "base_git_revision": "b83d9b0b5da7210855918f2ac29473977b96de31",
+  "base_git_revision": "30d571f07f3f3273127eede64d64d1a934306d25",
   "referenced_sources_modified_in_worktree": [
-    "apps/web/app/dashboard/forecasts/page.tsx",
-    "apps/web/features/support/practice-library.generated.json"
+    "apps/web/features/budget-planner/budget-planner.tsx",
+    "apps/web/features/budget-planner/source-picker.tsx",
+    "apps/web/features/budget-planner/types.ts"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -177,11 +178,11 @@
     "apps/web/features/auth/lib/auth-redirects.ts": "8ddfab46f1afc7790b86ef8e1810dc8adce5e84517b9a59b998c0ca1361f3305",
     "apps/web/features/auth/lib/auth-workspaces.ts": "1e8be9b750ed7abadce02f4d854f305c84d39b3b0c41f6ec0dac7c25da6e3421",
     "apps/web/features/auth/lib/signup-consent.ts": "06b4e23a2e1c1b16cb132585e84cf4a073eaf07bd79227e578235fd02363e1d5",
-    "apps/web/features/budget-planner/budget-planner.tsx": "7edad0cabda3c07f0c7865f6d1c829ec69d73f935922906aca615a6d1d288d15",
+    "apps/web/features/budget-planner/budget-planner.tsx": "c544e69aac025c864b0ee57b98b30ea57dc9aae270ec6702732e00101aec205a",
     "apps/web/features/budget-planner/forecast-goal.ts": "d354a089084e096350edcf9f506c2491a680fbb6d667936953d32cb579a96a14",
-    "apps/web/features/budget-planner/source-picker.tsx": "a105220db7d54b1ed44d3a9d3a60ef740f80517a661ad30b0168f963b3cfe786",
+    "apps/web/features/budget-planner/source-picker.tsx": "f7930fa024af98e58c9e3d86f81d0d774cf8f8f781950dbbb3198ffdec1446f3",
     "apps/web/features/budget-planner/spending-test-recommendation.ts": "cffcf0dc29ff60c3070057e32960341afdf23c24e0aaad3e296ef39f05b04ca9",
-    "apps/web/features/budget-planner/types.ts": "36b8a84b2849b17e6e997048dfc00db6ccb5d4939f0e4c4e3e9e758d40bca390",
+    "apps/web/features/budget-planner/types.ts": "7ce11f2ec2c9a14120dc273aefa547900203add14f59a1b70ea15e233704b7bb",
     "apps/web/features/dashboard/components/compare-groups.tsx": "9a7827db8c2b545eaffe289fbcbc12ae8e27fd27f0929b54f7b688df906efbb7",
     "apps/web/features/dashboard/components/dashboard-chart.tsx": "97943215ecaca923fda415b325841ca4d92f47b448ea26a9cab3ba98e941c233",
     "apps/web/features/dashboard/components/dashboard-date-inputs.tsx": "4753647b3f53e3b0d0177b23e117830254a606f09afb1fa9f2ef7623b8dff350",
@@ -312,7 +313,7 @@
     "customer/owner-questions.md": "a24c68c6e77ac7d1abdc8b2bb87b3150531c53e027c35b183e98f696d87282ab",
     "customer/hosted-portals.md": "e0e4cac1282c53e3bd1105be017da6233f44b587660340f0279dfca5ad1e14d8",
     "customer/performance-analysis.md": "1b7131973b84fae30ddbda8b18493423467f834345265c9c0dc9a81a11e9fb93",
-    "customer/budget-planner.md": "618def39c758ad7ed23cd2da34686ee05189d9c0e4696b33c443cce260f1f9df",
+    "customer/budget-planner.md": "147f9e9b32e8143b66d02f08ff837c30706441ca6d720a6365bbf4763ebab277",
     "customer/product-overview.md": "651fdfac3a8e7cece857020897b313fa9654827d11c6f57c0993a2ee78966a5f",
     "customer/getting-started.md": "41fca3ac2311066bd8b84314f45d01af27de9a8b292560af1b73ef2a4544399d",
     "customer/workspaces-access.md": "e7ba7679d5c87acc4d9b5768c121f059f0b402ce6f6aaf0ebbd8d1429fc0576f",
@@ -331,7 +332,7 @@
     "customer/lag-observations.md": "8001929978f4040b3f95c347805469a4ef21d968dd4bb7a9de374e21a077fb5a",
     "customer/relationship-monitors.md": "e2ffff5586008da722e9b2fbe119e4371cb102dc61f015e8c16a485a8fc22b82",
     "customer/anomalies-seasonality.md": "c1cde9db6c04d4e0b8c2ab46a2606b039a12f8e8c55743ccb351acccf07ab799",
-    "customer/forecasts.md": "45a9e01952499e66cae2c21bdcb41e77e031a87876d514724e58daccd65bfd01",
+    "customer/forecasts.md": "3e0bb85be77b30833afcc8db414c3ebe51effc5d45768a7f047dd2468dfa0f5c",
     "customer/weekly-reports.md": "3f9f43cc896dcb4a78791118decd2a89b335dbc4ac76aa0e93f4684cd88fe6fc",
     "customer/email-branding.md": "b9d50b88154eb6cf223a312197b0b30dd47482cde51de0daa559e1c19d73aead",
     "customer/decisions-outcomes.md": "d8872c0ce1d3039c163055813192e96c4ce688a633ab23a485a7e6ba44d2e971",
