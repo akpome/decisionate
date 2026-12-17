@@ -73,9 +73,8 @@ up rows that share a date.
    the original dataset name on every row. To compare sources on a dashboard,
    select the merged dataset, then group or filter by source_dataset.
 6. Next to Dataset Preview, select Edit merge to reopen the saved sources, date
-   settings, column pairs and value mappings. Change Dataset name to distinguish
-   the revision, then choose Save as new dataset. The previous merge remains
-   available in Datasets.
+   settings, column pairs and value mappings. Click Save changes to update the
+   same dataset and reopen its table. This does not create another dataset.
 
 Both date columns are normalized to YYYY-MM-DD before stacking. The saved
 dataset is sorted oldest to newest; rows without dates are kept at the end.
@@ -111,14 +110,15 @@ column, and neither field renames either source dataset.
 1. Open Datasets and select the saved merged dataset by name.
 2. Next to Dataset Preview, click Edit merge. It reopens the selected sources,
    date settings, column pairs and saved mappings.
-3. Update the settings you need. Under Dataset name, enter a different name,
-   such as Store and online sales by SKU - revised. Click Save as new dataset.
-4. The new table opens automatically. Both versions remain in Datasets.
-   Select the revised dataset in any dashboard or analysis where you want to
-   use it; existing selections are not switched automatically.
+3. Update the settings you need. To rename the result, change Dataset name.
+   Click Save changes. The updated table opens at the same dataset link.
+4. Datasets lists the updated merge in place of the previous result. No new
+   dataset is added, and neither source dataset is changed.
 
-Saving the edit creates a new dataset. It does not rename or overwrite the
-earlier merge and does not change the source files.
+Dashboards and report setups that use this merge still point to the same
+dataset. If you rename or remove a column, update any setup that uses that
+column. Previously generated reports are not rewritten. To keep two separate
+versions, start a new merge from Datasets > Merge datasets instead.
 
 ## Join datasets by month
 

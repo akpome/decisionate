@@ -11,7 +11,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.db.database import Base
-from app.db.models import Dataset
+from app.db.models import Dataset, DatasetAnalysis
 from app.infrastructure import ingestion_limits
 from app.infrastructure.object_storage import ObjectStorage, ObjectStorageConfig
 from app.modules.auth_context import AuthContext
@@ -228,6 +228,71 @@ class MergeRouteTests(unittest.TestCase):
             self.assertEqual(router.build_dataset_summary_response(saved)["file_name"], first["file_name"])
             self.assertEqual(json.loads(saved.source_config)["merge_definition"]["dataset_name"], "Store and online sales")
             self.assertEqual(router.load_dataframe_from_dataset(saved, apply_metric_selection=False)["Net sales"].sum(), 90)
+
+    def test_edit_replaces_data_and_settings_without_replacing_the_dataset(self):
+        result = router.save_merged_dataset(self.request, merge_request(dataset_name="Store and online sales"))
+        dataset_id = result["id"]
+        with self.session() as db:
+            dataset = db.get(Dataset, dataset_id)
+            old_path, created_at = Path(dataset.file_path), dataset.created_at
+            dataset.share_token = "existing-share-token"
+            config = json.loads(dataset.source_config)
+            config["selected_metric_columns"] = ["Net sales"]
+            dataset.source_config = json.dumps(config)
+            db.add(DatasetAnalysis(dataset_id=dataset_id, user_id="owner", workspace_id="owner", status="complete"))
+            db.commit()
+
+        updated = router.update_merged_dataset(self.request, dataset_id, merge_request(
+            dataset_name="Revised store sales", date_name="Sale date",
+            columns=[{"left_column": "sales", "right_column": "total", "output_name": "Net sales"}],
+        ))
+        self.assertEqual((updated["id"], updated["file_name"], updated["column_count"]), (dataset_id, "Revised store sales.parquet", 3))
+        with self.session() as db:
+            self.assertEqual(db.query(Dataset).count(), 3)
+            dataset = db.get(Dataset, dataset_id)
+            self.assertEqual((dataset.created_at, dataset.share_token), (created_at, "existing-share-token"))
+            config = json.loads(dataset.source_config)
+            self.assertEqual(config["selected_metric_columns"], ["Net sales"])
+            self.assertEqual(config["merge_definition"]["date_name"], "Sale date")
+            self.assertIn("Sale date", list(pd.read_parquet(dataset.file_path)))
+            self.assertIsNone(router.get_dataset_analysis_record(db, dataset_id))
+        self.assertFalse(old_path.exists())
+        self.assertTrue(all(path.exists() for path in self.paths))
+
+    def test_failed_edit_leaves_previous_result_readable(self):
+        result = router.save_merged_dataset(self.request, merge_request())
+        with self.session() as db:
+            old_path = Path(db.get(Dataset, result["id"]).file_path)
+        before = set(self.root.rglob("*.parquet"))
+        session = self.session()
+        with patch.object(router, "SessionLocal", return_value=session), patch.object(session, "commit", side_effect=OSError("failed")):
+            with self.assertRaises(HTTPException) as error:
+                router.update_merged_dataset(self.request, result["id"], merge_request(dataset_name="Should not be saved"))
+        self.assertEqual(error.exception.status_code, 503)
+        self.assertEqual(set(self.root.rglob("*.parquet")), before)
+        self.assertEqual(len(pd.read_parquet(old_path)), 5)
+        with self.session() as db:
+            self.assertEqual(db.get(Dataset, result["id"]).file_name, result["file_name"])
+
+    def test_edits_reject_other_targets_and_circular_sources_before_opening_files(self):
+        source = router.save_merged_dataset(self.request, merge_request())
+        child = router.save_merged_dataset(self.request, merge_request(
+            left={"dataset_id": source["id"], "date_column": "Sold on"},
+            columns=[{"left_column": "Net sales", "right_column": "total"}],
+        ))
+        for auth, target, left_id, expected in (
+            (AuthContext("owner", "owner"), 1, 1, 422),
+            (AuthContext("owner", "other"), source["id"], 1, 403),
+            (AuthContext("owner", "owner", "read_only"), source["id"], 1, 403),
+            (AuthContext("owner", "owner"), source["id"], source["id"], 422),
+            (AuthContext("owner", "owner"), source["id"], child["id"], 422),
+        ):
+            with self.subTest(target=target, left_id=left_id, auth=auth), patch.object(router, "load_dataframe_from_dataset") as load:
+                self.request.state._decisionate_auth_context = auth
+                with self.assertRaises(HTTPException) as error:
+                    router.update_merged_dataset(self.request, target, merge_request(left={"dataset_id": left_id, "date_column": "day"}))
+                self.assertEqual(error.exception.status_code, expected)
+                load.assert_not_called()
 
     def test_only_dimension_pairs_accept_mappings_and_rules_are_saved_with_the_new_dataset(self):
         metadata = router.get_dataset_join_metadata(self.request, [1, 2], include_dimensions=True)["datasets"]

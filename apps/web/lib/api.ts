@@ -3838,9 +3838,11 @@ export async function saveMergedDataset(
   payload: DatasetMergeDefinition,
   userId: string,
   workspaceId?: string,
+  datasetId?: number,
 ): Promise<MergedDataset> {
-  const response = await apiFetch(`${API_URL}/datasets/merge`, {
-    method: "POST",
+  const editId = datasetId === undefined ? undefined : cleanPositiveIntegerId(datasetId, "Dataset id")
+  const response = await apiFetch(`${API_URL}/datasets${editId === undefined ? "" : `/${editId}`}/merge`, {
+    method: editId === undefined ? "POST" : "PUT",
     headers: await workspaceJsonHeaders(userId, workspaceId),
     // Keep the wire key so older APIs reject the new pair shape instead of ignoring it.
     body: JSON.stringify({
@@ -3849,7 +3851,16 @@ export async function saveMergedDataset(
   })
   if (!response.ok) await throwApiError(response, "Failed to merge datasets")
   const result: MergedDataset = await response.json()
-  invalidateApiReadCache([`datasets:${getWorkspaceCacheIdentity(userId, workspaceId)}`])
+  const workspace = getWorkspaceCacheIdentity(userId, workspaceId)
+  invalidateApiReadCache([
+    `datasets:${workspace}:`,
+    ...(editId === undefined ? [] : [
+      `dataset-details:${workspace}:${editId}:`,
+      `dataset-metrics:${workspace}:${editId}`,
+      `dataset-anomalies:${workspace}:${editId}:`,
+      `dataset-ai-analysis:${workspace}:${editId}:`,
+    ]),
+  ])
   return result
 }
 

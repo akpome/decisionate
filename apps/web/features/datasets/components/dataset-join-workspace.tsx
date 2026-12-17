@@ -48,7 +48,8 @@ function CombinationWorkspace({ fromId, mode, userId, email, workspaceId, allowe
   const editableMerge = merge && [merge.left, merge.right].every(source => datasets.some(dataset => dataset.id !== fromId && dataset.id === source.dataset_id)) ? merge : undefined
   return <div className="space-y-6">
     <DashboardPageHeader title={mode === "merge" ? editableMerge ? "Edit merge" : "Merge datasets" : "Join datasets"}
-      description={t(mode === "merge" ? "Stack every row from two datasets into a new dataset. The originals are unchanged."
+      description={t(mode === "merge" ? editableMerge ? "Update this merged dataset. The source datasets are unchanged."
+        : "Stack every row from two datasets into a new dataset. The originals are unchanged."
         : "Keep the months shared by all selected datasets. The original datasets are unchanged.")}
       leading={<Link href={mode === "merge" && from?.source_type === "merged" ? `/datasets/${from.id}` : "/datasets"}
         className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900"><ArrowLeft size={16} aria-hidden="true" />
@@ -59,10 +60,11 @@ function CombinationWorkspace({ fromId, mode, userId, email, workspaceId, allowe
     {userId && allowed && !checkingAccess && (!loaded ? <p role="status" className="text-sm text-gray-600">{t("Loading datasets...")}</p>
       : error ? <div className="flex flex-wrap items-center gap-3 text-sm text-red-700">
         <p role="alert">{error}</p><button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-md border px-3" onClick={() => { setLoaded(false); setRetry(value => value + 1) }}><RefreshCw size={16} aria-hidden="true" />{t("Retry")}</button>
-      </div> : mode === "merge" ? <>
-        {fromId && !editableMerge && <p role="status" className="text-sm text-amber-800">{t("The original merge settings or sources are unavailable. You can start a new merge below.")}</p>}
-        <DatasetMergePanel datasets={datasets.filter(dataset => dataset.id !== fromId)} initial={editableMerge} userId={userId} workspaceId={workspaceId} />
-      </> : <>
+      </div> : mode === "merge" ? fromId && !editableMerge ? <div className="space-y-3">
+        <p role="status" className="text-sm text-amber-800">{t("The original merge settings or sources are unavailable. This dataset has not changed.")}</p>
+        <Link href="/datasets/merge" className="text-sm font-medium text-blue-700 underline">{t("Start a new merge")}</Link>
+      </div> : <DatasetMergePanel datasets={datasets.filter(dataset => dataset.id !== fromId)} initial={editableMerge}
+        editId={fromId} userId={userId} workspaceId={workspaceId} /> : <>
         {fromId && (!from || (from.source_type === "joined" && !savedJoinDefinition(from))) && <p role="status" className="text-sm text-amber-800">{t("The original join settings are unavailable. You can start a new join below.")}</p>}
         <DatasetJoinPanel datasets={datasets} from={from} userId={userId} workspaceId={workspaceId} />
       </>)}

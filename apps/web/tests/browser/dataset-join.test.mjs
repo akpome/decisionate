@@ -100,7 +100,7 @@ test("Datasets opens a saved join's settings and saves a separate dataset withou
   }
 })
 
-test("merge opens the table, restores the saved setup for editing, and preserves the draft on focus", { timeout: 35_000 }, async () => {
+test("merge opens the table, updates the same dataset when edited, and preserves the draft on focus", { timeout: 35_000 }, async () => {
   const bundle = await bundleWorkspace('<DatasetJoinWorkspace mode="merge" fromId={Number(new URLSearchParams(location.search).get("from")) || undefined} />')
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   let accessGate, releaseAccess, role = "owner", metadataReads = 0, colorReads = 0
@@ -143,11 +143,12 @@ test("merge opens the table, restores the saved setup for editing, and preserves
         return route.fulfill({ json: { columns: [{ column }], values: matches.slice(offset, offset + 2),
           next_offset: offset + 2 < matches.length ? offset + 2 : null } })
       }
-      if (url.pathname === "/api/datasets/merge") {
+      const edit = /^\/api\/datasets\/(\d+)\/merge$/.exec(url.pathname)
+      if (url.pathname === "/api/datasets/merge" || edit) {
         const definition = request.postDataJSON()
-        requests.push([request.method(), definition])
+        requests.push([request.method(), url.pathname, definition])
         if (requests.length === 1) return route.fulfill({ status: 422, json: { detail: "Please retry this merge." } })
-        const id = saved.length + 3, sales = definition.columns[0].output_name
+        const id = edit ? Number(edit[1]) : saved.length + 3, sales = definition.columns[0].output_name
         const result = { id, file_name: `${definition.dataset_name || `merged-sales-${id}`}.parquet`, row_count: 2, column_count: 5, source_type: "merged",
           source_config: JSON.stringify({ merge_missing_date_rows: 1, merge_definition: {
             ...definition, columns: definition.columns.map(({ value_dictionary, ...pair }) => ({ ...pair, value_mappings: value_dictionary ?? [] })),
@@ -155,7 +156,8 @@ test("merge opens the table, restores the saved setup for editing, and preserves
           missing_date_rows: 1, columns: ["Sold on", sales, "product", "color", "source_dataset"],
           preview: [{ "Sold on": "2026-12-01", [sales]: 300, product: "Cup", color: "Green", source_dataset: "store.csv" }],
         }
-        saved.push(result)
+        if (edit) saved[saved.findIndex(dataset => dataset.id === id)] = result
+        else saved.push(result)
         return route.fulfill({ json: result })
       }
       const details = /^\/api\/datasets\/(\d+)\/details$/.exec(url.pathname)
@@ -257,7 +259,7 @@ test("merge opens the table, restores the saved setup for editing, and preserves
         { left_column: "color", right_column: "colour" },
       ],
     }
-    assert.deepEqual(requests, [["POST", expected]])
+    assert.deepEqual(requests, [["POST", "/api/datasets/merge", expected]])
 
     await second.getByRole("radio", { name: "Map values" }).check()
     await row.waitFor()
@@ -268,7 +270,7 @@ test("merge opens the table, restores the saved setup for editing, and preserves
     await page.getByRole("heading", { name: "Store and online sales.parquet", exact: true }).waitFor()
     await page.getByRole("cell", { name: "Cup", exact: true }).waitFor()
     await page.getByText("1 row kept without a date.").waitFor()
-    assert.deepEqual(requests[1], ["POST", {
+    assert.deepEqual(requests[1], ["POST", "/api/datasets/merge", {
       ...expected, dataset_name: "Store and online sales",
       columns: [expected.columns[0], {
         ...expected.columns[1], value_dictionary: [{ left_value: "Tumbler", right_value: "Glass cup", output_value: "Cup" }],
@@ -287,15 +289,15 @@ test("merge opens the table, restores the saved setup for editing, and preserves
     assert.ok(await third.getByRole("radio", { name: "Keep original values" }).isChecked())
     await datasetName.fill("Store and online sales revised")
     await first.getByLabel("Combined column name").fill("Revenue")
-    await page.getByRole("button", { name: "Save as new dataset" }).click()
-    await page.waitForURL(`${base}/datasets/4`)
+    await page.getByRole("button", { name: "Save changes" }).click()
+    await page.waitForURL(`${base}/datasets/3`)
     await page.getByRole("heading", { name: "Store and online sales revised.parquet", exact: true }).waitFor()
     await page.getByRole("columnheader", { name: "Revenue" }).waitFor()
-    assert.deepEqual(requests[2], ["POST", {
-      ...requests[1][1], dataset_name: "Store and online sales revised",
-      columns: [{ ...expected.columns[0], output_name: "Revenue" }, ...requests[1][1].columns.slice(1)],
+    assert.deepEqual(requests[2], ["PUT", "/api/datasets/3/merge", {
+      ...requests[1][2], dataset_name: "Store and online sales revised",
+      columns: [{ ...expected.columns[0], output_name: "Revenue" }, ...requests[1][2].columns.slice(1)],
     }])
-    assert.equal(saved[0].columns[1], "Net sales")
+    assert.equal(saved.length, 1)
     assert.equal(colorReads, 0)
     // Older one-sided dictionaries must not be silently dropped into an editable draft.
     const legacy = JSON.parse(saved[0].source_config)
@@ -304,11 +306,12 @@ test("merge opens the table, restores the saved setup for editing, and preserves
     saved[0].source_config = JSON.stringify(legacy)
     await page.goto(`${base}/datasets/merge?from=3`)
     await page.getByText("The original merge settings or sources are unavailable.", { exact: false }).waitFor()
-    assert.equal(await page.getByRole("button", { name: "Save as new dataset" }).count(), 0)
+    assert.equal(await page.getByRole("link", { name: "Start a new merge" }).getAttribute("href"), "/datasets/merge")
+    assert.equal(await page.getByRole("button", { name: /Save changes|Create merged dataset/ }).count(), 0)
     role = "member"
     await page.goto(`${base}/datasets/merge?from=3`)
     await page.getByText("This shared workspace is read-only.", { exact: false }).waitFor()
-    assert.equal(await page.getByRole("button", { name: "Save as new dataset" }).count(), 0)
+    assert.equal(await page.getByRole("button", { name: "Save changes" }).count(), 0)
     assert.deepEqual(errors, [])
   } finally {
     releaseAccess?.()

@@ -460,7 +460,7 @@ const referenceChapters: ReferenceChapter[] = [
           "Under Column pairs, choose one equivalent field from each source. Enter Combined column name to rename the output, or leave it blank to keep the first column's name. Choose Add column pair for each additional field.",
           "Keep original values is the default for each dimension pair. Choose Map values only for pairs you want to reconcile, such as SKUs, and keep the other pairs unchanged. Values already in both files are retained. Choose one unmatched value from each list, keep or rename the suggested Shared value, then choose Add mapping.",
           "Below First dataset and Second dataset, use Dataset name to name the result, or leave it blank for an automatic name. Choose Create merged dataset. The table opens automatically. Dates use YYYY-MM-DD and sort oldest first, with blank dates last. Every row is kept, even when dates repeat. Use source_dataset to see where a row came from.",
-          "To revise an existing merge, open it by name from Datasets and click Edit merge beside Dataset Preview. Change the settings and enter a different Dataset name. Click Save as new dataset. The revised table opens automatically and the previous version stays in Datasets.",
+          "To revise an existing merge, open it from Datasets and click Edit merge beside Dataset Preview. Change the settings or Dataset name, then click Save changes. The same dataset opens with the updated table. Its sources are unchanged, and no new dataset is added.",
         ],
       },
     ],

@@ -4625,6 +4625,32 @@ async def save_joined_dataset(request: Request, payload: DatasetJoinRequest):
 
 @router.post("/merge")
 def save_merged_dataset(request: Request, payload: DatasetMergeRequest):
+    return _write_merged_dataset(request, payload)
+
+
+@router.put("/{dataset_id}/merge")
+def update_merged_dataset(request: Request, dataset_id: int, payload: DatasetMergeRequest):
+    return _write_merged_dataset(request, payload, dataset_id=dataset_id)
+
+
+def _check_merge_lineage(db, sources, target_id, user_id, workspace_id):
+    # Replacing a result must not make it depend on itself through another dataset.
+    seen = {source.id for source in sources}
+    pending = seen.copy()
+    while pending:
+        if target_id in pending:
+            raise ValueError("A merge cannot use itself or a dataset derived from it as a source.")
+        parents = set()
+        for source_id in pending:
+            source = db.get(Dataset, source_id)
+            if source is not None:
+                verify_dataset_owner(source, user_id, workspace_id)
+                parents.update(get_derived_dataset_source_ids(source))
+        pending = parents - seen
+        seen.update(pending)
+
+
+def _write_merged_dataset(request: Request, payload: DatasetMergeRequest, *, dataset_id: int | None = None):
     require_workspace_data_manager(request)
     user_id = get_user_id(request)
     workspace_id = get_workspace_id(request, user_id)
@@ -4632,13 +4658,19 @@ def save_merged_dataset(request: Request, payload: DatasetMergeRequest):
     committed = False
     with SessionLocal() as db:
         try:
-            # Keep the sources available until the copy is saved; deletion and
-            # retention acquire the same lock.
+            # Keep the sources and target available until the new file is committed.
             lock_workspace_queue(db, workspace_id, wait=False)
+            existing = load_dataset(db, dataset_id) if dataset_id is not None else None
+            if existing is not None:
+                verify_dataset_owner(existing, user_id, workspace_id)
+                if existing.source_type != "merged":
+                    raise HTTPException(422, "Choose a merged dataset to edit.")
             left = load_dataset(db, payload.left.dataset_id)
             right = load_dataset(db, payload.right.dataset_id)
             for source in (left, right):
                 verify_dataset_owner(source, user_id, workspace_id)
+            if existing is not None:
+                _check_merge_lineage(db, (left, right), existing.id, user_id, workspace_id)
             check_table_shape(left.row_count + right.row_count, len(payload.columns) + 2)
 
             left_name, right_name = map(connector_dataset_display_name, (left, right))
@@ -4662,30 +4694,48 @@ def save_merged_dataset(request: Request, payload: DatasetMergeRequest):
             stems = "-".join(normalize_analytics_identifier(Path(name).stem, "dataset")
                              for name in (left_name, right_name))
             storage_name = f"merged-{stems[:140]}-{uuid.uuid4().hex[:8]}.parquet"
-            file_name = payload.dataset_name or storage_name
+            file_name = payload.dataset_name or (existing.file_name if existing is not None else storage_name)
             if not file_name.lower().endswith(".parquet"):
                 file_name += ".parquet"
             # The user-facing name is independent of the unique Parquet object.
             stored_path, provider, stored_reference = persist_joined_dataset_dataframe(
                 dataframe, workspace_id, storage_name, kind="merged",
             )
-            dataset = Dataset(
-                user_id=user_id, workspace_id=workspace_id, file_name=file_name,
-                file_path=stored_path, storage_provider=provider, source_type="merged",
-                row_count=len(dataframe), column_count=len(dataframe.columns),
-                source_config=json.dumps({
-                    "stored_file_format": "parquet",
-                    "derived_from_dataset_ids": [left.id, right.id],
-                    "merge_definition": payload.model_dump(),
-                    "merge_missing_date_rows": missing_dates,
-                }),
+            config = parse_dataset_source_config(existing) if existing is not None else {}
+            definition = payload.model_dump()
+            saved_definition = config.get("merge_definition")
+            if not payload.dataset_name and isinstance(saved_definition, dict):
+                definition["dataset_name"] = saved_definition.get("dataset_name")
+            config.update(
+                stored_file_format="parquet", derived_from_dataset_ids=[left.id, right.id],
+                merge_definition=definition, merge_missing_date_rows=missing_dates,
             )
-            db.add(dataset)
+            replaced_reference = None
+            if existing is not None:
+                dataset = existing
+                replaced_reference = get_dataset_storage_reference(existing)
+                selected = get_dataset_selected_metric_columns(existing)
+                if selected is not None:
+                    config[DATASET_SELECTED_METRICS_KEY] = [column for column in selected if column in dataframe.columns]
+                decisions = config.get(DATASET_METRIC_DECISIONS_KEY)
+                if isinstance(decisions, dict):
+                    config[DATASET_METRIC_DECISIONS_KEY] = {column: role for column, role in decisions.items() if column in dataframe.columns}
+                db.query(DatasetAnalysis).filter_by(dataset_id=existing.id).delete(synchronize_session=False)
+            else:
+                dataset = Dataset(user_id=user_id, workspace_id=workspace_id, source_type="merged")
+                db.add(dataset)
+            dataset.file_name = file_name
+            dataset.file_path = stored_path
+            dataset.storage_provider = provider
+            dataset.row_count, dataset.column_count = dataframe.shape
+            dataset.source_config = json.dumps(config)
             db.flush()
             result = {"id": dataset.id, "file_name": file_name, "row_count": dataset.row_count,
                       "column_count": dataset.column_count, "missing_date_rows": missing_dates}
             db.commit()
             committed = True
+            if replaced_reference and replaced_reference != stored_reference:
+                remove_dataset_file(replaced_reference)
             return result
         except ValueError as error:
             raise HTTPException(422, detail=str(error)) from error
@@ -10507,6 +10557,12 @@ def update_dataset_metric_selection(
             user_id,
             workspace_id,
         )
+        if dataset.source_type == "merged":
+            # Do not write metric metadata back over a concurrent merge edit.
+            lock_workspace_queue(db, workspace_id, wait=False)
+            db.expire(dataset)
+            dataset = load_dataset(db, dataset_id)
+            verify_dataset_owner(dataset, user_id, workspace_id)
 
         # FastAPI runs this synchronous handler on a worker thread, keeping
         # database waits and all dataframe work off the event loop together.

@@ -243,12 +243,12 @@ GUIDES = {
                 ("Check the label and the chronology", "Dates run from 2025-01-01 to 2025-02-02. In the alias merge, the first rows for P-01 keep their own names: Kitchen item 1 and Kitchen item 1 (web)."),
                 ("Report on the combined table", "In Business Analysis > Compare metrics click Add dataset and pick the merged file. Set Date column to date and check net_sales. In Analysis settings set Start to 2025-01-01 and End to 2025-02-02, then click Preview analysis."),
             ], "Dataset name names the result. Combined column name changes only one column."),
-            ("Revise a merge without replacing the original", "Datasets", [
+            ("Update a saved merge", "Datasets", [
                 ("Open the saved merge", "From Datasets, select Store and online sales by SKU.parquet. If you just created the merge, its table is already open."),
                 ("Reopen the setup", "Click Edit merge beside Dataset Preview. Check that the two sources, date columns, column pairs and SKU mapping have carried over."),
-                ("Name the new copy", "Below First dataset and Second dataset, enter Store and online sales by SKU - revised under Dataset name. Click Save as new dataset."),
-                ("Check both versions", "The revised table opens immediately. In Datasets, the original and revised files are separate. To use the revision in a dashboard or report, select it there by name."),
-            ], "This example saves a named copy. Neither the original merge nor its source files are changed."),
+                ("Rename the merge", "Below First dataset and Second dataset, enter Store and online sales by SKU - revised under Dataset name. Click Save changes."),
+                ("Check the updated table", "The table reopens under the new name at the same link. Datasets shows one updated merge. If you rename or remove a column, update dashboards or reports that use it."),
+            ], "Saving changes updates the merged dataset only. The source datasets are unchanged."),
             ("Match shop and online products by SKU", "Datasets > Entity Matching", [
                 ("Choose the two product files", "Set Entity type to Products. Under Datasets, remove other selections with the X. Search for and select square-product-lines.csv, then shopify-product-lines.csv."),
                 ("Choose one identifier in each file", "For each dataset set Identity column to sku and Record date column to date. A product's SKU identifies it; its units and sales are not identifiers."),
@@ -514,7 +514,7 @@ WORKFLOW_SCREENS = {
     "Stack store and online sales by SKU": [("merge-keep-values", "Pair the columns and keep their original values")],
     "Map only the SKU that differs": [("merge-map-sku", "Map P-01 and WEB-01 to a shared SKU")],
     "Check the merged sales records": [("merge-records", "Check dates, product names and the source of each row")],
-    "Revise a merge without replacing the original": [("merge-edit-name", "Change Dataset name in the saved merge setup")],
+    "Update a saved merge": [("merge-edit-name", "Change Dataset name in the saved merge setup")],
     "Match shop and online products by SKU": [("entity-matching", "Select the two product files and their identifiers"),
                                               ("entity-totals", "Set separate combined totals for units and sales")],
     "Rank linked products and inspect a sale": [("product-sales", "Find the linked products and sales measure")],

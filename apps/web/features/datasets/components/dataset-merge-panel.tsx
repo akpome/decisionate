@@ -15,8 +15,8 @@ type Side = typeof sides[number]
 type ColumnPair = DatasetMergeColumn & { key: number; mapValues: boolean }
 const emptyPair = (key: number): ColumnPair => ({ key, left_column: "", right_column: "", output_name: "", mapValues: false })
 
-export function DatasetMergePanel({ datasets, initial, userId, workspaceId }: {
-  datasets: DatasetSummary[]; initial?: DatasetMergeDefinition; userId: string; workspaceId?: string
+export function DatasetMergePanel({ datasets, initial, editId, userId, workspaceId }: {
+  datasets: DatasetSummary[]; initial?: DatasetMergeDefinition; editId?: number; userId: string; workspaceId?: string
 }) {
   const { t } = useDecisionateText()
   const [ids, setIds] = useState<Record<Side, string>>(() => initial
@@ -43,12 +43,12 @@ export function DatasetMergePanel({ datasets, initial, userId, workspaceId }: {
         onChange={event => setDatasetName(event.target.value)} />
     </label>
     {ids.left && ids.right && <MergeFields key={`${ids.left}:${ids.right}`} ids={ids} userId={userId} workspaceId={workspaceId}
-      initial={savedFields} datasetName={datasetName} editing={!!initial} busy={busy} setBusy={setBusy} />}
+      initial={savedFields} datasetName={datasetName} editId={editId} busy={busy} setBusy={setBusy} />}
   </div>
 }
 
-function MergeFields({ ids, initial, datasetName, editing, userId, workspaceId, busy, setBusy }: {
-  ids: Record<Side, string>; initial?: DatasetMergeDefinition; datasetName: string; editing: boolean
+function MergeFields({ ids, initial, datasetName, editId, userId, workspaceId, busy, setBusy }: {
+  ids: Record<Side, string>; initial?: DatasetMergeDefinition; datasetName: string; editId?: number
   userId: string; workspaceId?: string; busy: boolean; setBusy: (busy: boolean) => void
 }) {
   const { t } = useDecisionateText()
@@ -143,8 +143,11 @@ function MergeFields({ ids, initial, datasetName, editing, userId, workspaceId, 
           left_column, right_column, output_name: output_name?.trim() || undefined,
           value_mappings: mapValues && value_mappings?.length ? value_mappings : undefined,
         })),
-      }, userId, workspaceId)
-      if (mounted.current) router.push(`/datasets/${result.id}`)
+      }, userId, workspaceId, editId)
+      if (mounted.current) {
+        if (editId === undefined) router.push(`/datasets/${result.id}`)
+        else router.replace(`/datasets/${editId}`)
+      }
     } catch (error) {
       pending.current = false
       if (mounted.current) {
@@ -235,7 +238,7 @@ function MergeFields({ ids, initial, datasetName, editing, userId, workspaceId, 
       <button type="submit" disabled={busy || !ready || duplicateName || overMappingLimit}
         className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[var(--decisionate-brand-primary)] px-4 text-sm font-medium text-[var(--decisionate-brand-primary-surface-text)] disabled:opacity-50">
         {busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <Layers2 size={16} aria-hidden="true" />}
-        {t(busy ? "Merging datasets..." : editing ? "Save as new dataset" : "Create merged dataset")}
+        {t(busy ? "Merging datasets..." : editId ? "Save changes" : "Create merged dataset")}
       </button>
     </fieldset>
     {saveError && <p role="alert" className="text-sm text-red-700">{saveError}</p>}

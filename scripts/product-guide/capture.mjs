@@ -103,7 +103,10 @@ const stubs = {
   "next/link": "export default function Link(props) { return <a {...props} /> }",
   "next/image": "export default function Image(props) { return <img {...props} /> }",
   "next/navigation": `
-    const router = { push: path => location.assign(path), replace: path => history.replaceState(null, "", path) }
+    const router = { push: path => location.assign(path), replace: path => {
+      if (location.pathname === "/datasets/merge") location.replace(path)
+      else history.replaceState(null, "", path)
+    } }
     export const useRouter = () => router
     export const usePathname = () => location.pathname
     export const useSearchParams = () => new URLSearchParams(location.search)
@@ -141,7 +144,6 @@ const bundle = await build({
       "/datasets/join": <DatasetJoinWorkspace />,
       "/datasets/merge": <DatasetJoinWorkspace mode="merge" fromId={Number(new URLSearchParams(location.search).get("from")) || undefined} />,
       "/datasets/99": <DatasetDetails />,
-      "/datasets/100": <DatasetDetails />,
       "/connections": <Connections />,
       "/decisions": <Decisions />,
       "/help": <Help />,
@@ -199,12 +201,14 @@ await page.route("**/*", async route => {
     selected_dataset_id: 1, dashboard_preferences: { 1: { startDate: dates.start, endDate: dates.end } },
   })
   if (api === "/datasets/join/cache") return json(null)
-  if (api === "/datasets/merge") {
+  const mergeEdit = /^\/datasets\/(\d+)\/merge$/.exec(api)
+  if (api === "/datasets/merge" || mergeEdit) {
+    assert.equal(route.request().method(), mergeEdit ? "PUT" : "POST")
     const definition = route.request().postDataJSON()
     const sources = [definition.left, definition.right].map(({ dataset_id: id }) => ({
       file: catalog[id - 1].dataset_label, id, pack: "customers",
     }))
-    const id = 99 + mergedDatasets.size
+    const id = mergeEdit ? Number(mergeEdit[1]) : 99 + mergedDatasets.size
     const result = {
       ...calculate("merge", definition, sources), id, source_type: "merged",
       file_name: `${definition.dataset_name || "merged-square-product-lines-shopify-product-sku-aliases"}.parquet`,
@@ -216,7 +220,7 @@ await page.route("**/*", async route => {
     mergedDatasets.set(id, result)
     return json(result)
   }
-  const mergedDetails = /^\/datasets\/(99|100)\/details$/.exec(api)
+  const mergedDetails = /^\/datasets\/(99)\/details$/.exec(api)
   if (mergedDetails) return json(mergedDatasets.get(Number(mergedDetails[1])))
   if (api === "/datasets/1/share/status") return json({ enabled: false })
   if (api.endsWith("/share-emails/links")) return json({ items: [], next_offset: null })
@@ -799,16 +803,16 @@ try {
     await shot("merge-records", role("link", "Edit merge"))
     await role("link", "Edit merge").click()
     await role("heading", "Edit merge").waitFor()
-    await role("button", "Save as new dataset").waitFor()
+    await role("button", "Save changes").waitFor()
     const name = field("Dataset name")
     assert.equal(await name.inputValue(), "Store and online sales by SKU")
     assert.ok(await role("group", "Pair 1").getByRole("radio", { name: "Map values", exact: true }).isChecked())
     await name.fill("Store and online sales by SKU - revised")
     await shot("merge-edit-name", name)
-    await role("button", "Save as new dataset").click()
-    await page.waitForURL("**/datasets/100")
+    await role("button", "Save changes").click()
+    await page.waitForURL("**/datasets/99")
     await role("heading", "Store and online sales by SKU - revised.parquet").waitFor()
-    assert.equal(mergedDatasets.get(99).file_name, "Store and online sales by SKU.parquet")
+    assert.equal(mergedDatasets.size, 1)
   })
   await capture("matching", async () => {
   await goto("/datasets/join")
