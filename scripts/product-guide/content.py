@@ -378,7 +378,7 @@ GUIDES = {
                 ("Try the limit instead", "To try a goal outside the supported range, click Edit setup, change Result goal for the whole plan to 111 and preview again. No increase is suggested: even CAD 80.25 extra falls short."),
             ], "The model stops at 20% above usual overtime here, even though you allowed an extra CAD 100. No payment is made."),
             ("Save and reopen a forecast with its spending test", "Forecasts > Saved forecasts", [
-                ("Run the test", "From Forecasts, run Preview budget in Test extra spending. Check the result and the Recommended Action above the chart."),
+                ("Run the test", "From Forecasts, run Preview budget in Test extra spending. Check the result, then read Recommended Action below the spending test."),
                 ("Save both together", "At the top of Forecasts, click Save forecast with spending test. Enter a Forecast name and click Save forecast and spending test."),
                 ("Reopen the saved results", "Open Forecasts in the same workspace. Under Saved forecasts, select your forecast name. Review the original chart, recommendation and Saved spending test."),
             ], "Saved results do not change when new data arrives. Choose Back to forecast setup to start a new analysis."),

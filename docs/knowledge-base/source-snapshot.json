@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-16",
-  "base_git_revision": "7d353b7da710ae3e8ccff819ff8aa8c3b1dfefc5",
+  "base_git_revision": "b83d9b0b5da7210855918f2ac29473977b96de31",
   "referenced_sources_modified_in_worktree": [
-    "apps/web/features/dashboard/components/forecast-next-step.tsx",
+    "apps/web/app/dashboard/forecasts/page.tsx",
     "apps/web/features/support/practice-library.generated.json"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
@@ -150,7 +150,7 @@
     "apps/web/app/dashboard/decisions/[id]/page.tsx": "40b837caffc34122fd8cc8c54048d2e17babce8775c86c581ed6fcc83456dce3",
     "apps/web/app/dashboard/decisions/new/page.tsx": "980f0bad30e7cfc3975d38f30d5dc887bbb608c6ef65c97122995369bb8bb69c",
     "apps/web/app/dashboard/decisions/page.tsx": "f1086ea16c13974acc384d14090de10054f1bc6ba92243e9dd885c5be99e3758",
-    "apps/web/app/dashboard/forecasts/page.tsx": "e21448b1e77a89ed7111fa6b7ef4f2517fe2b3d8b63404a9dc576a48e67bc7a4",
+    "apps/web/app/dashboard/forecasts/page.tsx": "1072244faf19096598bd0ff6838d383b6205b1384e54915b0dfa7d16180d5d86",
     "apps/web/app/dashboard/help/page.tsx": "6cc75109d2fef7abd29de93221a4418237209314a03ebb593800051742978d9f",
     "apps/web/app/dashboard/page.tsx": "66ca082ea98368fc8b5074bea5e9b802d63bf3f3307d18dd444abbc603ab45b1",
     "apps/web/app/dashboard/relationships/page.tsx": "0643bd81f9371368125d132b1c5877af1fbbff0442eae17b30a8d4a488e03bcb",
@@ -283,7 +283,7 @@
     "apps/web/features/sharing/shared-link-location.ts": "b2ea740dd5030d85e127e685ab346a72d35a3d247fb70990813c979c5e060d3c",
     "apps/web/features/sharing/shared-links.tsx": "6092c574a880d051e179b38a45580b7d16a9967f681bb3c8fb344a8d0965e114",
     "apps/web/features/support/guidance-copy.tsx": "380879f990845718a2a3feadf35a972f2ce8b8cbb6327c59332bf36d736a30ac",
-    "apps/web/features/support/practice-library.generated.json": "2cb58dbb74b9c4a1731d133f5cdb41c73b279bc4ee5f43b8f3482e54ea9c3158",
+    "apps/web/features/support/practice-library.generated.json": "fb4d438c8cc042fee1b811288cd918c0789008a6ce14da6598d37f5b6a69eb02",
     "apps/web/features/support/practice-library.tsx": "34d63b02c921326eb6a7c02b3377b6c7a9dfc28f505fbd89e6308cc073badf4b",
     "apps/web/features/support/product-guidance.tsx": "4a276c036d283b9ca29ff8cb536ab8fe8c200f76f41341ca671108d6f9c124df",
     "apps/web/features/support/workflow-guides.tsx": "1a708ac823dee92098fd3185fa3eb08a05606c939d20094413e970552541168e",
@@ -331,7 +331,7 @@
     "customer/lag-observations.md": "8001929978f4040b3f95c347805469a4ef21d968dd4bb7a9de374e21a077fb5a",
     "customer/relationship-monitors.md": "e2ffff5586008da722e9b2fbe119e4371cb102dc61f015e8c16a485a8fc22b82",
     "customer/anomalies-seasonality.md": "c1cde9db6c04d4e0b8c2ab46a2606b039a12f8e8c55743ccb351acccf07ab799",
-    "customer/forecasts.md": "e24732314f921526ad4cf18dc3b0fce543c826e3b59e49e65ea20ceef3185005",
+    "customer/forecasts.md": "45a9e01952499e66cae2c21bdcb41e77e031a87876d514724e58daccd65bfd01",
     "customer/weekly-reports.md": "3f9f43cc896dcb4a78791118decd2a89b335dbc4ac76aa0e93f4684cd88fe6fc",
     "customer/email-branding.md": "b9d50b88154eb6cf223a312197b0b30dd47482cde51de0daa559e1c19d73aead",
     "customer/decisions-outcomes.md": "d8872c0ce1d3039c163055813192e96c4ce688a633ab23a485a7e6ba44d2e971",

@@ -1376,9 +1376,9 @@ export default function ForecastsPage() {
           <ForecastBasis basis={forecast.forecast.seasonality} />
           {forecast.dimension_filter && <p className="break-words text-sm text-gray-600">{t("Filter")}: {dimensionFilterLabel(forecast.dimension_filter)}</p>}
 
-          {(testRecommendation || forecastRecommendation) && (
+          {!testRecommendation && forecastRecommendation && (
             <div className="mt-5 border-t pt-5" aria-live="polite">
-              {testRecommendation ? <RecommendationCard {...testRecommendation} source="Spending test estimate" /> : <RecommendationCard
+              <RecommendationCard
                 title={recommendationTitle}
                 decisionBrief={
                   decisionBrief
@@ -1387,7 +1387,7 @@ export default function ForecastsPage() {
                 confidence={recommendationConfidence}
                 source={recommendationSource}
                 learningContext={learningContextCopy}
-              />}
+              />
             </div>
           )}
 
@@ -1459,6 +1459,9 @@ export default function ForecastsPage() {
           canManage={canManageWorkspaceData} canDecide={canCreateDecisions}
           onSpendingTestResult={(result, jobId) => setSpendingPreview(result ? { view: forecastView, result, jobId } : null)}
           useWeeklyTotals={() => { setAggregation("weekly"); setAggregationType("sum") }} /></div>}
+      {testRecommendation && <section aria-label="Spending test recommendation" aria-live="polite" className="border-t pt-5">
+        <RecommendationCard {...testRecommendation} source="Spending test estimate" />
+      </section>}
     </div>
   )
 }

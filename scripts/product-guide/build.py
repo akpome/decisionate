@@ -28,7 +28,7 @@ from practice_data import MONDAY_ANCHOR, samples
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v4"
 GUIDE_REVISION = 15
-GUIDE_REVISIONS = {"start-here": 33, "commerce": 26, "storefront": 24, "source-formats": 16, "customers": 18, "finance": 16, "planning": 21}
+GUIDE_REVISIONS = {"start-here": 34, "commerce": 26, "storefront": 24, "source-formats": 16, "customers": 18, "finance": 16, "planning": 22}
 SCREENS = Path(__file__).with_name("screens")
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
