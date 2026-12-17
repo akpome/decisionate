@@ -66,8 +66,9 @@ up rows that share a date.
    change a mapping, reselect the same two values and choose Update mapping.
    This relabels rows in the merge only; it does not deduplicate them or
    change either source.
-5. Enter a Dataset name or leave it blank for an automatic name. Choose Create
-   merged dataset. The table opens automatically. Check that the row
+5. Below First dataset and Second dataset, enter a Dataset name or leave it
+   blank for an automatic name. Choose Create merged dataset. The table opens
+   automatically. Check that the row
    count equals both inputs added together. The source_dataset column holds
    the original dataset name on every row. To compare sources on a dashboard,
    select the merged dataset, then group or filter by source_dataset.
@@ -92,6 +93,32 @@ SKU and product name. Create merged dataset should give 64 rows: 32 from each
 source. To practise mapping, use shopify-product-sku-aliases.csv **instead of**
 shopify-product-lines.csv. In the SKU pair, map P-01 and WEB-01 to P-01.
 The two Shopify files contain the same sales, so never count both.
+
+## How do I name a merged dataset?
+
+Open Datasets > Merge datasets. Below the First dataset and Second dataset
+selectors, under Dataset name, enter a name such as Store and online sales by
+SKU. Leave it blank to use an automatic name. Choose the date columns and
+column pairs, then click Create merged dataset. The table opens automatically.
+Look for Store and online sales by SKU.parquet at the top of the result and in
+Datasets. You do not need to type the extension.
+
+Dataset name names the whole result. Combined column name names just one
+column, and neither field renames either source dataset.
+
+## How do I edit a saved merge?
+
+1. Open Datasets and select the saved merged dataset by name.
+2. Next to Dataset Preview, click Edit merge. It reopens the selected sources,
+   date settings, column pairs and saved mappings.
+3. Update the settings you need. Under Dataset name, enter a different name,
+   such as Store and online sales by SKU - revised. Click Save as new dataset.
+4. The new table opens automatically. Both versions remain in Datasets.
+   Select the revised dataset in any dashboard or analysis where you want to
+   use it; existing selections are not switched automatically.
+
+Saving the edit creates a new dataset. It does not rename or overwrite the
+earlier merge and does not change the source files.
 
 ## Join datasets by month
 

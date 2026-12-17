@@ -261,6 +261,8 @@ class GuidanceTests(unittest.TestCase):
             ("Does the entity matching create a dataset?", "/datasets/entity-matching", ("without creating a dataset", "creates a separate dataset", "originals stay unchanged")),
             ("How do I combine sales from two datasets?", "/datasets/merge", ("Net sales", "Datasets > Merge datasets", "distinct sales", "not $200")),
             ("How do I merge two datasets?", "/datasets/merge", ("Numeric date order", "Combined column name", "YYYY-MM-DD", "source_dataset")),
+            ("Where is the Dataset name field in Merge datasets?", "/datasets/merge", ("First dataset and Second dataset", "Dataset name", "automatic name", "SKU.parquet")),
+            ("Will editing a merge overwrite the original dataset?", "/datasets", ("Dataset Preview", "Edit merge", "Save as new dataset", "does not rename or overwrite")),
             ("How do I map dimension values when merging datasets?", "/datasets/merge", ("Keep original values is the default", "Choose Map values only for a pair", "not offered for mapping", "separated by an underscore")),
             ("How do I total units sold across matched products?", "/datasets/entity-matching", ("Add another total", "quantity", "units_sold", "Combined totals by match", "Missing source data")),
             ("Which products sell best across my locations and website?", "/business-analysis/product-sales", ("Linked products", "Rank products by", "Trend source", "Save comparison")),

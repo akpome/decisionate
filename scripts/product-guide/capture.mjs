@@ -139,8 +139,9 @@ const bundle = await build({
       "/relationships": <Relationships />,
       "/datasets/entity-matching": <EntityMatching />,
       "/datasets/join": <DatasetJoinWorkspace />,
-      "/datasets/merge": <DatasetJoinWorkspace mode="merge" />,
+      "/datasets/merge": <DatasetJoinWorkspace mode="merge" fromId={Number(new URLSearchParams(location.search).get("from")) || undefined} />,
       "/datasets/99": <DatasetDetails />,
+      "/datasets/100": <DatasetDetails />,
       "/connections": <Connections />,
       "/decisions": <Decisions />,
       "/help": <Help />,
@@ -171,7 +172,7 @@ const pageErrors = []
 const jobResults = new Map()
 const forecastPreviews = new Map()
 let savedForecast
-let mergedDataset
+const mergedDatasets = new Map()
 const reference = (dataset_id, metric_key) => ({ dataset_id, metric_key, date_column: "date", aggregation: "sum" })
 const reviewDecision = { id: 7, title: "Add staff at North Shop", action: "Add staff at North Shop", status: "planned", recommendation_context: "{}" }
 const outcome = reference(18, "orders")
@@ -203,14 +204,20 @@ await page.route("**/*", async route => {
     const sources = [definition.left, definition.right].map(({ dataset_id: id }) => ({
       file: catalog[id - 1].dataset_label, id, pack: "customers",
     }))
-    mergedDataset = {
-      ...calculate("merge", definition, sources), id: 99, source_type: "merged",
+    const id = 99 + mergedDatasets.size
+    const result = {
+      ...calculate("merge", definition, sources), id, source_type: "merged",
       file_name: `${definition.dataset_name || "merged-square-product-lines-shopify-product-sku-aliases"}.parquet`,
       created_at: "2026-11-30T00:00:00Z",
+      source_config: JSON.stringify({ stored_file_format: "parquet", merge_definition: {
+        ...definition, columns: definition.columns.map(({ value_dictionary, ...pair }) => ({ ...pair, value_mappings: value_dictionary || [] })),
+      } }),
     }
-    return json(mergedDataset)
+    mergedDatasets.set(id, result)
+    return json(result)
   }
-  if (api === "/datasets/99/details") return json(mergedDataset)
+  const mergedDetails = /^\/datasets\/(99|100)\/details$/.exec(api)
+  if (mergedDetails) return json(mergedDatasets.get(Number(mergedDetails[1])))
   if (api === "/datasets/1/share/status") return json({ enabled: false })
   if (api.endsWith("/share-emails/links")) return json({ items: [], next_offset: null })
   if (api === "/datasets/1/anomalies") return json({ metrics: [] })
@@ -234,7 +241,7 @@ await page.route("**/*", async route => {
     })
     return json({ series, has_summarized_data: false, metric_aggregation: "sum", dimension_label: "Branch" })
   }
-  if (api === "/datasets/") return json(datasets)
+  if (api === "/datasets/") return json([...datasets, ...mergedDatasets.values()])
   if (api === "/datasets/sources") return json({ sources: registry.sources.map(source => ({
     ...source, status: source.declared_status, environment_configured: true,
   })) })
@@ -790,6 +797,18 @@ try {
     await role("cell", "Kitchen item 1 (web)").first().waitFor()
     assert.equal(await role("link", "Edit merge").getAttribute("href"), "/datasets/merge?from=99")
     await shot("merge-records", role("link", "Edit merge"))
+    await role("link", "Edit merge").click()
+    await role("heading", "Edit merge").waitFor()
+    await role("button", "Save as new dataset").waitFor()
+    const name = field("Dataset name")
+    assert.equal(await name.inputValue(), "Store and online sales by SKU")
+    assert.ok(await role("group", "Pair 1").getByRole("radio", { name: "Map values", exact: true }).isChecked())
+    await name.fill("Store and online sales by SKU - revised")
+    await shot("merge-edit-name", name)
+    await role("button", "Save as new dataset").click()
+    await page.waitForURL("**/datasets/100")
+    await role("heading", "Store and online sales by SKU - revised.parquet").waitFor()
+    assert.equal(mergedDatasets.get(99).file_name, "Store and online sales by SKU.parquet")
   })
   await capture("matching", async () => {
   await goto("/datasets/join")

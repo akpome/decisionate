@@ -2490,6 +2490,17 @@
           "Why are matching values missing from the value mapping lists?",
           "How are merged datasets sorted by date?"
         ],
+        "How do I name a merged dataset?": [
+          "How do I name a merged dataset?",
+          "Where is the Dataset name field in Merge datasets?",
+          "Can I name the new dataset when I merge two datasets?"
+        ],
+        "How do I edit a saved merge?": [
+          "How do I edit a saved merge?",
+          "How do I reopen the settings for a merged dataset?",
+          "Can I change the name of a saved merge?",
+          "Will editing a merge overwrite the original dataset?"
+        ],
         "Join datasets by month": [
           "How do I use Compare data?",
           "How to use Compare data?",
@@ -2524,6 +2535,9 @@
         "apps/web/app/dashboard/datasets/page.tsx",
         "apps/web/app/dashboard/datasets/entity-matching/page.tsx",
         "apps/web/app/dashboard/datasets/join/page.tsx",
+        "apps/web/app/dashboard/datasets/merge/page.tsx",
+        "apps/web/app/dashboard/datasets/[id]/page.tsx",
+        "apps/api/app/modules/datasets/router.py",
         "apps/api/app/modules/datasets/services/merges.py",
         "apps/web/features/datasets/components/dataset-product-guidance.tsx",
         "apps/web/features/datasets/components/dataset-merge-panel.tsx",
@@ -2543,7 +2557,9 @@
         "Combine sales from two datasets": "/datasets/merge",
         "Combine totals across matched records": "/datasets/entity-matching",
         "Does stacking rows add columns?": "/datasets/merge",
-        "Merge datasets by stacking rows": "/datasets/merge"
+        "Merge datasets by stacking rows": "/datasets/merge",
+        "How do I name a merged dataset?": "/datasets/merge",
+        "How do I edit a saved merge?": "/datasets"
       }
     },
     {
