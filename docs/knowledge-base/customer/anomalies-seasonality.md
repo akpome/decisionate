@@ -101,6 +101,11 @@ also checks the individual days. A sharp rise and fall can cancel out over the
 week. Conversely, several small daily increases can add up to an unusual week.
 Both assessments are useful and neither should be substituted for the other.
 
+In Report preview, look under What deserves attention. Why it was flagged
+shows the recorded value, its historical range and the distance beyond the
+range's nearest end. Next step gives an investigation when supported.
+Supporting evidence shows the separate week-to-week totals and coverage.
+
 Missing dates prevent a complete-week assessment; they are not assumed to be
 days with zero business. Read the history and seasonal warnings before acting.
 The expected range describes usual behavior under the available evidence, not

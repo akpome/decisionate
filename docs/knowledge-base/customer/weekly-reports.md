@@ -52,9 +52,11 @@ report is edited; saving never sends an immediate email or changes additional ad
 
 ## Review the weekly report and follow up
 
-In the preview, This week at a glance is followed by What deserves attention,
-before the detailed charts. Each priority finding includes its supported next
-step and result to track. Create decision opens the central form with that
+In Report preview, This week at a glance is followed by What deserves attention,
+before the detailed charts. Look for **Next step** and **Result to track** under
+each finding with a supported recommendation. **Why it was flagged** shows an
+unusual day's or week's recorded result and how far it fell outside its
+historical range. Create decision opens the central form with that
 finding's evidence; it does not execute an action or assume improvement.
 View existing decision opens an already-linked decision instead of duplicating it.
 Supporting evidence and Expected result and limitations remain available with
@@ -99,11 +101,17 @@ Preview and save the independent weekly setup before use.
 
 ## How do I act on a weekly recommendation?
 
-Open Weekly Reports, then Report preview. Under What deserves attention,
-read the Next step for the finding and expand Supporting evidence. Check the
-report week, previous week and days covered. Address failed imports or gaps
-first. For a missed target, compare the actual value and threshold, then
-check the segment contributing the largest gap where that breakdown exists.
+Open **Weekly Reports**, then **Report preview**. Under **What deserves
+attention**, look for **Next step** on the finding. There is no separate
+recommendations page. **Result to track** tells you which metric to check.
+Open **Supporting evidence** for the report week, previous week and days
+covered. Address failed imports or missing records first.
+
+For an unusually busy or quiet day, the recommendation may be to verify
+the source records and check for events on that date, not to change the plan.
+For a missed target, compare the actual value and target, then check the
+segment with the largest gap where a breakdown is available. If the evidence
+does not support an action, the report says so.
 
 With a single spending input, a repeated strong positive pattern may support
 a 10% or 5% spending test within the observed range. A weak pattern alone
@@ -114,6 +122,26 @@ Use Create decision to record what you will test. If a linked decision is
 already open, choose View existing decision and review it before starting
 another. In Scheduled email, Include recommendations and decision follow-ups
 controls whether recommendations accompany the weekly summary.
+
+## What does Why it was flagged mean in Weekly Reports?
+
+In **Weekly Reports > Report preview**, go to **What deserves attention**.
+On an unusual result, **Why it was flagged** names the day or completed week,
+the recorded value, the expected range and how far the result was above or
+below that range. The range comes from earlier records, not from your weekly
+target. It shows what was unusual, not what caused it.
+
+In the weekly shop sample, one day recorded **78 orders**. The expected
+daily range was **23.81 to 70.44**. The count was **7.56 above** the upper end,
+so the report flagged that day. Open **Supporting evidence** to see the
+separate weekly comparison: **380 orders** that week versus **351** the previous
+week. The daily alert is not based on the difference between those two totals.
+
+Under **Next step**, check the selected day's count against the source for
+missing or duplicate records. If the count is right, look for a promotion,
+an event or another change that might explain it. A single unusual day does
+not justify raising or cutting spending. To see both checks, expand
+**Daily and whole-week anomaly checks** below the findings.
 
 ## Send or schedule the weekly report
 

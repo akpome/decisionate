@@ -6,8 +6,8 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "pdf": "decisionate-start-here-r36.pdf",
-      "pageCount": 130
+      "pdf": "decisionate-start-here-r37.pdf",
+      "pageCount": 132
     },
     {
       "id": "storefront",
@@ -83,8 +83,8 @@
       "id": "planning",
       "title": "Planning and weekly review",
       "summary": "Test extra spending, compare a fixed budget split, and review weekly targets, forecasts, and decisions.",
-      "pdf": "decisionate-planning-r24.pdf",
-      "pageCount": 34,
+      "pdf": "decisionate-planning-r25.pdf",
+      "pageCount": 36,
       "rolling": [
         "service-budget-allocation-weekly.csv",
         "repair-shop-overtime-weekly.csv",

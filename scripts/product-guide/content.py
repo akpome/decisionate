@@ -398,6 +398,12 @@ GUIDES = {
                 ("Run the preview", "In Weekly settings choose UTC under Reporting timezone. Check the last completed Monday-Sunday dates. Click Preview report. In Report preview, read Weekly targets."),
                 ("Check your result", "With All rows, the sample week has 380 orders and CAD 11,780 in net sales. Both targets should show as met. Review daily coverage before drawing conclusions."),
             ], "One dataset is enough. Cross-dataset relationships need a second source; targets and coverage do not."),
+            ("Read an unusual day and its recommendation", "Weekly Reports > Report preview", [
+                ("Find the alert", "After previewing the weekly shop sample, go to What deserves attention. Under Unusual daily changes in orders, read Why it was flagged."),
+                ("Read the daily figures", "The sample recorded 78 orders against a historical daily range of 23.81 to 70.44. That is 7.56 above the upper end. This range is not your weekly target."),
+                ("Follow Next step", "Check that day's order count against the original records. If it is correct, look for a promotion or local event. Do not change spending because of this alert alone."),
+                ("Compare weeks separately", "Expand Supporting evidence. It shows 380 orders this week versus 351 the previous week. Expand Daily and whole-week anomaly checks to see both assessments."),
+            ], "Keep Detect unusual changes on and Business has seasonal activity off for these sample figures. The date changes with the latest sample."),
             ("Forecast the next four weeks in Weekly Reports", "Weekly Reports > Report setup", [
                 ("Reuse the weekly target setup", "Keep the dated weekly-shop-targets file and orders selected. Below the selected datasets find Forecast and correlation metrics."),
                 ("Select one outcome", "Under Outcome / revenue metric to forecast, choose orders from the dated file. Leave Input / expense metrics empty. No relationship analysis will run."),
@@ -512,6 +518,7 @@ WORKFLOW_SCREENS = {
                                                           ("forecast-reopen", "Reopen the saved forecast from the same page")],
     "Preview a weekly target report": [("weekly", "Set weekly targets below each selected metric"),
                                        ("weekly-preview", "Read the targets against the actual week")],
+    "Read an unusual day and its recommendation": [("weekly-anomaly", "Read the alert, next step and separate weekly totals")],
     "Forecast the next four weeks in Weekly Reports": [("weekly-outlook", "Check the next four weeks of projected orders")],
     "Set the email schedule and check a test": [("weekly-email", "Review the automatic email schedule")],
     "Connect an account safely": [("connections", "Add an available connection source")],

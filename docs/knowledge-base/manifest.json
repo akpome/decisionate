@@ -1916,6 +1916,16 @@
           "How do I forecast an outcome in Weekly Reports?",
           "Can a weekly report forecast my sales and recommend what expenses to change?"
         ],
+        "How do I act on a weekly recommendation?": [
+          "Where are the recommendations in Weekly Reports?",
+          "Is there supposed to be no recommendation for the weekly report?",
+          "What should I do with a Next step in the weekly report?"
+        ],
+        "What does Why it was flagged mean in Weekly Reports?": [
+          "What does Why it was flagged mean in Weekly Reports?",
+          "What does expected range mean for an unusual day in my weekly report?",
+          "Why does Weekly Reports flag 78 orders?"
+        ],
         "Send or schedule the weekly report": [
           "How do I send or schedule the weekly report?"
         ],
@@ -1964,6 +1974,8 @@
         "apps/api/app/modules/reports/router.py",
         "apps/api/app/modules/reports/weekly.py",
         "apps/api/app/modules/reports/metric_targets.py",
+        "apps/api/app/modules/reports/intelligence.py",
+        "apps/api/app/modules/reports/next_steps.py",
         "apps/web/features/reports/report-metric-picker.tsx",
         "apps/web/features/reports/report-workspace.tsx",
         "apps/web/features/reports/report-target-results.tsx",

@@ -70,6 +70,20 @@ class GuidanceTests(unittest.TestCase):
                 for detail in details:
                     self.assertIn(detail, answer)
 
+    def test_weekly_guidance_explains_alerts_and_where_to_find_recommendations(self):
+        for question, details in (
+            ("Is there supposed to be no recommendation for the weekly report?",
+             ("Report preview", "What deserves attention", "Next step", "Result to track", "not to change the plan")),
+            ("What does expected range mean for an unusual day in my weekly report?",
+             ("78 orders", "23.81 to 70.44", "7.56 above", "380 orders", "351", "not from your weekly target")),
+        ):
+            with self.subTest(question=question):
+                answer = guidance.answer_guidance(GuidanceRequest(question=question))
+                self.assertEqual([source.route for source in answer.sources], ["/weekly-reports"])
+                normalized = " ".join(answer.answer.replace("**", "").split())
+                for detail in details:
+                    self.assertIn(detail, normalized)
+
     def test_knowledge_links_accept_root_application_pages_but_reject_unsafe_destinations(self):
         for route in ("/connections", "/decisions/6", "/business-analysis/returns", "/weekly-reports", "/help", "/hosted-portal", "/dashboard/reports", "/privacy"):
             self.assertIsNotNone(knowledge.KNOWLEDGE_ROUTE.fullmatch(route), route)
