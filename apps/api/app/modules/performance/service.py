@@ -107,9 +107,12 @@ def comparison_action(result, definition, combined):
                 "after including any omitted fees, delivery and returns. Compare money left and units sold over "
                 "the next equivalent period before expanding.")
     if definition.revenue_basis == "platform_reported":
+        if definition.return_view == "by_channel":
+            return ("Reconcile each channel's sales with completed orders. Before moving spending between channels, "
+                    "check that each sale is credited once and the same tracking method is used across channels.")
         return ("Reconcile platform totals with completed orders. Credit each sale to one channel using the same "
                 "tracking method and rerun with assigned sales before moving budget.")
-    if combined:
+    if combined and definition.return_view != "by_channel":
         return ("Check the combined total for overlapping sales or expenses. To compare channels, separate spending "
                 "and credited sales by channel for the same dates. Do not split credit from this total.")
     if len(rows) > 1 and not result["winner"]:
@@ -121,7 +124,8 @@ def comparison_action(result, definition, combined):
 
 def calculate(frames, definition: PerformanceDefinition):
     title = "Return on spend" if definition.kind == "return" else "Profitability"
-    combined = any(item.additional_revenue or (definition.kind == "return" and len(item.costs) > 1) for item in definition.items)
+    pooled_sources = any(item.additional_revenue or (definition.kind == "return" and len(item.costs) > 1) for item in definition.items)
+    combined = definition.return_view == "combined" or pooled_sources
     result = {"status": "needs_data", "definition": definition.model_dump(mode="json"), "rows": [],
         "name": f"{title}: {definition.date_range.start} to {definition.date_range.end}",
         "generated_at": pd.Timestamp.now(tz="UTC").isoformat(), "headline": "Complete the records to compare results.",
@@ -134,6 +138,13 @@ def calculate(frames, definition: PerformanceDefinition):
     if combined:
         result["basis"] = "Totals use the selected sources. Combining them does not attribute sales to individual channels."
         result["limitations"].append("Sources are added together, not matched or deduplicated. Include each sale and cost only once.")
+    if definition.return_view == "combined":
+        result["basis"] = "Total selected sales divided by total selected spend. This does not attribute sales to any channel."
+    elif definition.return_view == "by_channel":
+        result["basis"] = ("Each channel's selected sales are divided by its own spend. "
+                           + ("You confirmed that each sale is credited once using the same method."
+                              if definition.revenue_basis == "assigned_sales" else
+                              "Sales may overlap or use different tracking methods, so no leading channel is shown."))
     if definition.kind == "profit":
         result["limitations"].append("Money left is revenue minus selected costs, not net profit unless all relevant costs are included.")
     if not definition.amounts_confirmed:
@@ -180,7 +191,7 @@ def calculate(frames, definition: PerformanceDefinition):
                 total, issue = cache[key]
                 totals.append(total)
                 if issue:
-                    issues.append(f"{frames[selection.dataset_id][0].file_name}: {issue}" if combined else issue)
+                    issues.append(f"{frames[selection.dataset_id][0].file_name}: {issue}" if pooled_sources else issue)
             return sum(totals) if all(value is not None for value in totals) else None
 
         revenue = side_total(item.revenue_sources)
@@ -218,7 +229,13 @@ def calculate(frames, definition: PerformanceDefinition):
                 else f"All groups lost money after selected costs. {winner['name']} had the smallest loss.")
         else:
             result["headline"] = "The leading results are tied at the displayed precision."
-    if result["status"] == "ready" and definition.kind == "return" and definition.revenue_basis == "platform_reported":
-        result["headline"] = "Each ad platform's sales figures are shown separately, without an overall winner."
+    if result["status"] == "ready" and definition.kind == "return":
+        if definition.return_view == "combined":
+            result["headline"] = "Combined sales per dollar spent"
+        elif definition.revenue_basis == "platform_reported":
+            result["headline"] = ("Channel returns shown separately, without a leading channel." if definition.return_view == "by_channel"
+                                  else "Each ad platform's sales figures are shown separately, without an overall winner.")
+        elif definition.return_view == "by_channel" and len(ready) == 1:
+            result["headline"] = "Recorded sales per dollar spent by channel"
     result["next_action"] = comparison_action(result, definition, combined)
     return result

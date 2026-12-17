@@ -49,6 +49,7 @@ class PerformanceDefinition(StrictModel):
     items: list[PerformanceItem] = Field(min_length=1, max_length=6)
     group_column: str | None = Field(default=None, min_length=1, max_length=200)
     group_filter: DimensionFilter | None = None
+    return_view: Literal["combined", "by_channel"] | None = Field(default=None, exclude_if=lambda value: value is None)
     revenue_basis: Literal["assigned_sales", "platform_reported"] = "assigned_sales"
     amounts_confirmed: bool = False
 
@@ -60,6 +61,14 @@ class PerformanceDefinition(StrictModel):
             raise ValueError("Give each comparison a different name.")
         if len(selections(self)) > MAX_COMPARISON_SOURCES:
             raise ValueError(f"Choose up to {MAX_COMPARISON_SOURCES} amounts across all comparisons.")
+        # Older comparisons keep their original meaning and saved result.
+        if self.return_view and self.kind != "return":
+            raise ValueError("A return view is only available in Return on spend.")
+        if self.return_view == "combined":
+            if len(self.items) != 1 or self.group_column is not None:
+                raise ValueError("Combined return needs one comparison with no channel grouping.")
+            if self.revenue_basis == "platform_reported":
+                raise ValueError("Platform-reported sales must stay separate. Use Return by channel.")
         if self.group_filter and (self.kind != "return" or self.group_filter.column != self.group_column):
             raise ValueError("Filter values must come from the column selected for grouping in Return on spend.")
         if self.group_column:

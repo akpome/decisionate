@@ -36,10 +36,10 @@ CASES = (
         "Which ads brought in more sales for each dollar we spent?", "commerce",
         ("sales-by-channel.csv",), "Return on spend",
         (
-            ("Open the comparison", "Open Business Analysis > Return on spend. Choose Both in the same dataset. Under Dataset, select sales-by-channel.csv."),
+            ("Open the comparison", "Open Business Analysis > Return on spend. Choose Return by channel and Both in the same dataset. Under Dataset, select sales-by-channel.csv."),
             ("Set the period", "Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD. Use date as the Date column and Daily totals for the records."),
             ("Separate the channels", "Choose net_sales for Revenue column and spend for Spending column. Under Show separate results for choose channel, and keep all rows."),
-            ("Use the sales records", "Choose Sales records with one channel per sale. Check the dates, currency and single-counting confirmation. Click Compare results and read Revenue / 1 CAD."),
+            ("Use the sales records", "Check Each sale is credited to one channel using the same tracking method. Check the dates, currency and single-counting confirmation. Click Compare results and read Revenue / 1 CAD."),
         ),
         "Search returned CAD 4.42 in recorded sales per CAD 1 spent; paid social returned CAD 3.23. For search, CAD 252,061.32 in assigned sales divided by CAD 57,064 in spending gives 4.42.",
         "Investigate search first for a small test. Check the costs of fulfilling those sales before moving the advertising budget.",

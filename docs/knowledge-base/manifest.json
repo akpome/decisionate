@@ -333,6 +333,7 @@
         "How do I use Sales conversion?": "/business-analysis/conversion",
         "How do I use Cash flow planning?": "/business-analysis/cash-flow",
         "Which advertising platform gave better value for my money?": "/business-analysis/returns",
+        "Should I use Combined return or Return by channel?": "/business-analysis/returns",
         "Can Decisionate tell which ads generated sales?": "/business-analysis/returns",
         "Can I compare channels with only ad spend and total store revenue?": "/business-analysis/returns",
         "Does a return of 3 mean I made 3 dollars of profit?": "/business-analysis/returns",
@@ -369,7 +370,8 @@
           "Which channel gave me more revenue per dollar spent?",
           "Which advertising platform gave me more revenue per dollar spent?",
           "Which ad platform gave me more bang for my dollar?",
-          "Which tool can I use to see which ad channel earned more per dollar?"
+          "Which tool can I use to see which ad channel earned more per dollar?",
+          "How do I compare past Meta and Google returns for my Shopify store?"
         ],
         "Which products or services leave the most money?": [
           "Which products leave the most money after costs?",
@@ -394,7 +396,8 @@
         ],
         "Can I compare channels with only ad spend and total store revenue?": [
           "Can I compare channels with only ad spend and total store revenue?",
-          "Can all Shopify sales be assigned to both Meta and Google?"
+          "Can all Shopify sales be assigned to both Meta and Google?",
+          "Can I assign all Shopify sales to both Meta and Google?"
         ],
         "How do I use Return on spend?": [
           "How do I use Return on spend?",
@@ -404,6 +407,11 @@
           "How do I use Return on spend in Business Analysis?",
           "how do use the return on spend under business analysis",
           "Can I use more than one dataset on each side in Return on spend?"
+        ],
+        "Should I use Combined return or Return by channel?": [
+          "Should I use Combined return or Return by channel?",
+          "How do I compare one Shopify sales dataset with Google and Meta spending?",
+          "Why are my Google and Meta spending figures shown together?"
         ],
         "How do I use Profitability?": [
           "How do I use Profitability?",

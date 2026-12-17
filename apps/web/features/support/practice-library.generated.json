@@ -6,8 +6,8 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "pdf": "decisionate-start-here-r37.pdf",
-      "pageCount": 132
+      "pdf": "decisionate-start-here-r38.pdf",
+      "pageCount": 133
     },
     {
       "id": "storefront",
@@ -30,8 +30,8 @@
       "id": "commerce",
       "title": "Online and mixed sales",
       "summary": "Single- and multi-dataset reporting, timing, alerts for unusual changes and return on spend.",
-      "pdf": "decisionate-commerce-r26.pdf",
-      "pageCount": 18,
+      "pdf": "decisionate-commerce-r27.pdf",
+      "pageCount": 19,
       "samples": "decisionate-commerce-samples.zip",
       "files": [
         "shopify-daily.csv",
@@ -225,7 +225,7 @@
   "ownerWorkbook": {
     "title": "Everyday business questions",
     "summary": "Seven decisions for a shop or service business. Work through the numbers, then choose a practical next step.",
-    "pdf": "decisionate-owner-questions-r2.pdf",
+    "pdf": "decisionate-owner-questions-r3.pdf",
     "pageCount": 16
   }
 }

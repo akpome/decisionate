@@ -95,12 +95,20 @@ class GuidanceTests(unittest.TestCase):
         result = guidance.answer_guidance(GuidanceRequest(question=question))
         self.assertEqual(result.mode, "documentation")
         self.assertEqual(result.sources[0].route, "/business-analysis/returns")
-        for step in ("1. Set From, To and Currency", "2. Answer Where are your revenue and spending figures stored?",
-                     "3. Review Date column", "4. Answer Where do your revenue figures come from?",
-                     "5. Choose Compare results", "Save comparison"):
-            self.assertIn(step, result.answer)
+        answer = " ".join(result.answer.split())
+        for step in ("1. Under How do you want to compare revenue and spend?", "Combined return", "Return by channel",
+                     "2. Set From, To and Currency", "Show separate results for", "Click Add channel",
+                     "5. Review Date column", "6. Choose Compare results", "Save comparison"):
+            self.assertIn(step, answer)
         self.assertFalse(result.contact_support)
         self.assertIn("not profit", result.answer)
+
+    def test_return_modes_explain_combining_spend_without_assigning_revenue(self):
+        result = guidance.answer_guidance(GuidanceRequest(question="Should I use Combined return or Return by channel?"))
+        self.assertEqual(result.sources[0].route, "/business-analysis/returns")
+        answer = " ".join(result.answer.split())
+        for detail in ("CA$3 in sales per CA$1 spent", "does not tell you what either platform earned", "Add channel", "Never reuse all Shopify sales"):
+            self.assertIn(detail, answer)
 
     def test_business_impact_answers_start_with_the_tab_and_mobile_location(self):
         for question in ("How do I use Business impact?", "Where is Business impact now?",
@@ -632,7 +640,7 @@ class GuidanceRouteTests(unittest.TestCase):
             response = self.client.post("/support/chat", json={"question": "how do use the return on spend under business analysis"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["Cache-Control"], "no-store")
-        self.assertIn("5. Choose Compare results", response.json()["answer"])
+        self.assertIn("6. Choose Compare results", response.json()["answer"])
         self.assertEqual(response.json()["sources"][0]["route"], "/business-analysis/returns")
         self.assertFalse(response.json()["contact_support"])
         limits.assert_called_once_with(AuthContext("user", "workspace"))

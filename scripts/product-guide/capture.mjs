@@ -45,6 +45,10 @@ const files = [
   ["lightspeed-r-lake-orders.csv", "date", ["orders"], []],
   ["shopify-daily.csv", "date", ["orders", "net_sales"], []],
   ["shopify-product-sku-aliases.csv", "date", ["quantity", "net_sales"], ["sku", "product_name", "currency"]],
+  ["paid-social-sales.csv", "date", ["net_sales"], []],
+  ["paid-search-sales.csv", "date", ["net_sales"], []],
+  ["meta-ads-daily.csv", "date_start", ["spend"], []],
+  ["google-ads-daily.csv", "date", ["cost"], []],
 ]
 const packs = new Map(library.guides.flatMap(guide => (guide.files ?? []).map(file => [file, guide.id])))
 const sampleFilename = filename => filename.replace(/-2026-11-29(?=\.csv$)/, "")
@@ -292,7 +296,7 @@ await page.route("**/*", async route => {
         .filter(value => !shared.has(value) && value.toLowerCase().includes(search)).slice(0, 100)
       : []
     return json(subresource === "dimensions" ? {
-      columns: item.dimension_columns.map(column => ({ column })),
+      columns: item.dimension_columns.map(column => ({ column, label: column.replaceAll("_", " ") })),
       values, next_offset: null,
     } : { columns: item.columns, date_columns: item.date_columns, metrics: item.metrics.map(row => ({ ...row, column: row.metric_key })), numeric_columns: item.numeric_columns })
   }
@@ -622,6 +626,7 @@ try {
   ]) {
     await capture(name, async () => {
       await goto("/business-analysis/" + path)
+      if (name === "returns") await page.getByText("Return by channel", { exact: true }).click()
       if (label) await choose(label, dataset)
       if (name === "returns" || name === "profit") {
         await fill("From", "2026-01-01")
@@ -629,6 +634,7 @@ try {
         await select("Revenue column", "net_sales")
         await select(name === "returns" ? "Spending column" : "Cost column", name === "returns" ? "spend" : "inventory_cost")
         await select("Show separate results for", name === "returns" ? "channel" : "product")
+        if (name === "returns") await role("checkbox", "Each sale is credited to one channel using the same tracking method.").check()
         if (name === "profit") {
           await role("button", "Add another cost").click()
           await select("Cost column 2", "fulfillment_cost")
@@ -677,6 +683,30 @@ try {
       }
     })
   }
+
+  await capture("returns-combined", async () => {
+    await goto("/business-analysis/returns")
+    assert.ok(await role("radio", "Combined return").isChecked())
+    await select("Where are your revenue and spending figures stored?", "separate")
+    await fill("From", "2026-01-01")
+    await fill("To", "2026-11-29")
+    for (const [side, names, columns] of [
+      ["Revenue", ["paid-social-sales.csv", "paid-search-sales.csv"], ["net_sales", "net_sales"]],
+      ["Spending", ["meta-ads-daily.csv", "google-ads-daily.csv"], ["spend", "cost"]],
+    ]) {
+      await choose(`${side} dataset`, names[0])
+      await select(`${side} column`, columns[0])
+      await role("button", `Add ${side.toLowerCase()} source`).click()
+      await choose(`${side} dataset 2`, names[1])
+      await select(`${side} column 2`, columns[1])
+    }
+    await page.getByRole("checkbox").last().check()
+    await role("button", "Compare results").click()
+    const headline = role("heading", "Combined sales per dollar spent")
+    await headline.waitFor()
+    assert.equal(await page.getByRole("table").getByRole("row").count(), 2)
+    await shot("returns-combined", headline)
+  })
 
   await capture("merge", async () => {
     const setup = async shopify => {

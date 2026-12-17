@@ -109,6 +109,44 @@ test("each side can add and remove independently selected datasets in all three 
   }
 })
 
+test("return view controls whether the setup pools sources or separates channels", { timeout: 30_000 }, async () => {
+  const bundle = await sourceBundle(true)
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
+  try {
+    const base = "https://decisionate.test"
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    await page.route(base + "/**", route => {
+      const path = new URL(route.request().url()).pathname
+      if (path === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle })
+      if (path === "/performance-analyses") return route.fulfill({ json: { analyses: [], next_offset: null } })
+      return route.fulfill({ contentType: "text/html", body: '<meta name="viewport" content="width=device-width, initial-scale=1"><main id="root"></main><script src="/fixture.js"></script>' })
+    })
+    await page.goto(base + "/business-analysis/returns")
+    const mode = title => page.getByText(title, { exact: true })
+    await mode("Combined return").waitFor()
+    assert.ok(await page.getByRole("radio", { name: "Combined return" }).isChecked())
+    assert.equal(await page.getByLabel("Show separate results for").count(), 0)
+    await page.getByRole("combobox", { name: "Where are your revenue and spending figures stored?" }).selectOption("separate")
+    assert.equal(await page.getByRole("button", { name: "Add channel" }).count(), 0)
+    await page.getByRole("button", { name: "Add spending source" }).click()
+    assert.equal(await page.getByRole("combobox", { name: "Spending dataset 2" }).count(), 1)
+    await mode("Return by channel").click()
+    assert.ok(await page.getByRole("radio", { name: "Return by channel" }).isChecked())
+    const credited = page.getByRole("checkbox", { name: "Each sale is credited to one channel using the same tracking method." })
+    assert.equal(await credited.isChecked(), false)
+    assert.equal(await page.getByRole("button", { name: "Add spending source" }).count(), 0)
+    await page.getByRole("button", { name: "Remove spending source 2" }).click()
+    await page.getByRole("button", { name: "Add channel" }).click()
+    assert.equal(await page.getByLabel("Channel name", { exact: true }).count(), 2)
+    await mode("Combined return").click()
+    assert.equal(await credited.count(), 0)
+    assert.equal(await page.getByRole("button", { name: "Add channel" }).count(), 0)
+    assert.equal(await page.getByRole("combobox", { name: "Spending dataset", exact: true }).count(), 1)
+  } finally {
+    await browser.close()
+  }
+})
+
 test("editing and resuming a saved preview updates the original comparison", { timeout: 45_000 }, async () => {
   const bundle = await sourceBundle(true)
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })

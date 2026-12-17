@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { ArrowLeft, Check, LoaderCircle, Play, Plus, Save, Target, Trash2, X } from "lucide-react"
 import { SearchableSelect } from "@/components/searchable-select"
 import { ApiError, correlationRequest } from "@/lib/api"
@@ -16,7 +16,7 @@ import { GrowthResults } from "./growth-results"
 import { LinkedAnalysisSetup } from "./linked-analysis-setup"
 import { ProductSalesResults } from "./product-sales-results"
 import { decisionOutcomeOptions, isCombinedOutcome } from "./decision-outcomes"
-import { blankItem, isMoneyDefinition, itemSources, missingSetup, newPerformance, performancePath, sameDatasetLayout, toolLabels, type ToolDefinition, type ToolKind, type ToolResult as PerformanceResult, type PerformanceDefinition } from "./types"
+import { blankItem, firstComparisonName, isMoneyDefinition, itemSources, missingSetup, newPerformance, performancePath, returnView, sameDatasetLayout, toolLabels, type ReturnView, type ToolDefinition, type ToolKind, type ToolResult as PerformanceResult } from "./types"
 
 type History = { analyses: { analysis_id: string; name: string; created_at: string }[]; next_offset: number | null }
 type SavedComparison = { id: string; name: string; decisionId?: number }
@@ -41,6 +41,7 @@ const decisionExamples: Record<ToolKind, readonly [string, string]> = {
 export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canManage, canDecide, embedded = false }: {
   kind: ToolKind; userId: string; workspaceId?: string; canSave: boolean; canManage: boolean; canDecide: boolean; embedded?: boolean
 }) {
+  const viewControlId = useId()
   const [definition, setDefinition] = useState(() => newPerformance(kind))
   const [layout, setLayout] = useState<"one" | "separate">("one")
   const [view, setView] = useState<"setup" | "results">("setup")
@@ -141,8 +142,20 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     if (startNew) setSavedComparison(null)
     updateLocation(startNew ? undefined : savedComparison?.id)
   }
+  function changeReturnView(view: ReturnView) {
+    if (definition.kind !== "return" || returnView(definition) === view) return
+    // Do not silently pool previously separated channels or expand a filtered group.
+    const resetSources = view === "combined" && (definition.items.length > 1 || Boolean(definition.group_filter) || definition.revenue_basis === "platform_reported")
+    if (resetSources && definition.items.some(item => itemSources(item).some(source => source.metric_key)) &&
+        !window.confirm("Switch to combined return and clear the current channel selections?")) return
+    const next = { ...definition, return_view: view, group_column: null, group_filter: undefined,
+      revenue_basis: view === "combined" ? "assigned_sales" as const : "platform_reported" as const }
+    change({ ...next, items: resetSources ? [blankItem(firstComparisonName(next))] :
+      definition.items.map(item => ({ ...item, name: firstComparisonName(next) })) })
+  }
+
   async function preview() {
-    if (pending.current || (!jobId && missingSetup(definition))) return
+    if (pending.current || (!jobId && missingSetup(definition, layout))) return
     pending.current = true; setBusy(true); setError(""); setPhase("queued")
     const controller = new AbortController(); active.current?.abort(); active.current = controller
     try {
@@ -196,7 +209,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     void loadHistory()
     return data
   }
-  const setupIssue = jobId ? "" : missingSetup(definition), returns = kind === "return", context = { userId, workspaceId }
+  const setupIssue = jobId ? "" : missingSetup(definition, layout), returns = kind === "return", context = { userId, workspaceId }
   const sourceQuestion = `Where are your revenue and ${returns ? "spending" : "costs"} figures stored?`
   const decisionId = result?.decision_id || savedComparison?.decisionId
   const outcomeOptions = result && !decisionId ? decisionOutcomeOptions(result) : []
@@ -242,6 +255,15 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     {view === "setup" && <form onSubmit={event => { event.preventDefault(); void preview() }}>
       <fieldset disabled={busy} className="min-w-0 space-y-6">
         {isMoneyDefinition(definition) ? <>
+        {definition.kind === "return" && <fieldset className="min-w-0">
+          <legend className="text-xs font-medium text-gray-600">How do you want to compare revenue and spend?</legend>
+          <div className="mt-2 inline-grid max-w-full grid-cols-2 rounded-md border border-gray-300 p-1">
+            {([["combined", "Combined return"], ["by_channel", "Return by channel"]] as const).map(([view, label]) => <label key={view} className="min-w-0 cursor-pointer">
+              <input type="radio" className="peer sr-only" name={viewControlId} checked={returnView(definition) === view} onChange={() => changeReturnView(view)} />
+              <span className="flex min-h-9 items-center justify-center rounded px-3 text-center text-sm font-medium peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-focus-visible:outline-2 peer-focus-visible:outline-blue-600">{label}</span>
+            </label>)}
+          </div>
+        </fieldset>}
         <div className="grid min-w-0 items-end gap-4 sm:grid-cols-3 lg:grid-cols-5">
           <div className="min-w-0 sm:col-span-3 lg:col-span-2"><WrappingSelect label={sourceQuestion} value={layout} options={[
             { value: "one", label: "Both in the same dataset" },
@@ -249,7 +271,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
           ]} onChange={value => {
             const next = value as typeof layout
             if (definition.items.some(item => itemSources(item).some(source => source.metric_key)) && !window.confirm(`Change the source selection and clear your selected revenue and ${returns ? "spending" : "costs"}?`)) return
-            setLayout(next); change({ ...definition, group_column: null, group_filter: undefined, items: [blankItem("Business")] })
+            setLayout(next); change({ ...definition, group_column: null, group_filter: undefined, items: [blankItem(firstComparisonName(definition))] })
           }} /></div>
           <label className="text-xs font-medium text-gray-600">From<input className={field} type="date" required value={definition.date_range.start} onChange={event => change({ ...definition, date_range: { ...definition.date_range, start: event.target.value } })} /></label>
           <label className="text-xs font-medium text-gray-600">To<input className={field} type="date" required min={definition.date_range.start} value={definition.date_range.end} onChange={event => change({ ...definition, date_range: { ...definition.date_range, end: event.target.value } })} /></label>
@@ -257,10 +279,11 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
         </div>
         <div className="border-t border-gray-200 pt-5">{layout === "one" ? <SingleDatasetSetup context={context} definition={definition} onChange={change} /> : <SeparateDatasetSetup context={context} definition={definition} onChange={change} />}</div>
         <div className="space-y-4 border-t border-gray-200 pt-5">
-          {returns && <div className="max-w-xl"><WrappingSelect label="Where do your revenue figures come from?" value={definition.revenue_basis} options={[
-            { value: "assigned_sales", label: "Sales records with one channel per sale" },
-            { value: "platform_reported", label: "Each ad platform's own sales figures" },
-          ]} onChange={value => change({ ...definition, revenue_basis: value as PerformanceDefinition["revenue_basis"] })} /></div>}
+          {definition.kind === "return" && returnView(definition) === "by_channel" && <label className="flex max-w-4xl items-start gap-3 text-sm leading-6">
+            <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={definition.revenue_basis === "assigned_sales"}
+              onChange={event => change({ ...definition, revenue_basis: event.target.checked ? "assigned_sales" : "platform_reported" })} />
+            Each sale is credited to one channel using the same tracking method.
+          </label>}
           <div className="max-w-4xl space-y-2 text-sm leading-6">
             <label className="flex items-start gap-3"><input type="checkbox" aria-describedby="performance-record-checks" className="mt-1 h-4 w-4 shrink-0" checked={definition.amounts_confirmed} onChange={event => setDefinition({ ...definition, amounts_confirmed: event.target.checked })} />
               <span>I have checked the following:</span>
@@ -269,9 +292,10 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
               <li>The records cover the selected dates and all amounts are in {definition.currency}.</li>
               <li>Revenue has refunds, discounts and tax removed.</li>
               <li>{returns ? "Spending is counted only once, including across datasets." : "Sales and costs are counted only once, including across datasets."}</li>
-              {returns && <li>{definition.revenue_basis === "assigned_sales"
-                ? "Each sale is counted once, under only one channel. All channels use the same tracking method."
-                : "I understand that the same sale may appear in more than one platform's report."}</li>}
+              {definition.kind === "return" && (returnView(definition) === "combined"
+                ? <li>Revenue is counted once across all selected sources. Overlapping platform-reported sales are not added together.</li>
+                : <li>Each row uses that channel&apos;s own revenue and spend, without reusing the business total.{definition.revenue_basis === "platform_reported"
+                  ? " The same sale may appear in more than one platform's report, so the results will stay separate without a leading channel." : ""}</li>)}
             </ul>
           </div>
         </div>
@@ -299,7 +323,10 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
         ? <ProductSalesResults key={`${result.generated_at}:${result.analysis_id ?? "preview"}`} result={result} sales={result.product_sales} />
         : <GrowthResults result={result} /> : <PerformanceResults result={result} />}
       <div className="flex flex-wrap items-center gap-3 print:hidden">
-        <button className={command} disabled={busy} onClick={() => { change(definition, { preserveConfirmation: true }); setView("setup") }}><ArrowLeft size={16} />Edit comparison</button>
+        <button className={command} disabled={busy} onClick={() => {
+          const next = definition.kind === "return" && !definition.return_view ? { ...definition, return_view: returnView(definition) } : definition
+          change(next, { preserveConfirmation: next === definition }); setView("setup")
+        }}><ArrowLeft size={16} />Edit comparison</button>
         {canSave && !result.analysis_id && result.rows.some(row => row.ready) && <button className={command} disabled={busy || !jobId} onClick={() => void action(async () => { await saveComparison() })}><Save size={16} />{savedComparison ? "Save changes" : "Save comparison"}</button>}
         {result.analysis_id && <span className="inline-flex items-center gap-2 text-sm text-emerald-800"><Check size={16} />Saved</span>}
         {decisionId ? <Link className={command} href={`/decisions/${decisionId}`}>Open decision</Link> : canSave && canDecide && (result.analysis_id || jobId) && result.rows.some(row => row.ready) && !decision && <button className={primary} disabled={busy} onClick={() => {

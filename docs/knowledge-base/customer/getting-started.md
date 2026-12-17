@@ -57,8 +57,9 @@ select a year of dates or daily grouping. More historical data may be needed.
 ## From sales figures to a spending decision
 
 1. For past performance, open Business Analysis and choose Return on spend.
-   Select the same dates and currency for revenue and spending. Use one dataset
-   grouped by channel, or define separate revenue and spend sources for each channel.
+   Select the same dates and currency for revenue and spending. Choose Combined
+   return for one overall ratio. Choose Return by channel and use one dataset
+   grouped by channel, or select the revenue and spend for each channel separately.
 2. Use sales credited once under a consistent rule to compare channels. When
    every channel only has the same total store sales, you cannot rank them by
    return. With platform-reported sales, read the results separately.

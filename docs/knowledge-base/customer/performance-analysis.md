@@ -48,24 +48,26 @@ Open Business Analysis in the sidebar. Select the Return on spend tab along
 the top (or choose it in the Analysis tool dropdown on a smaller screen).
 Use it to compare revenue recorded for each dollar already spent.
 
-1. Set From, To and Currency for the period you want to review.
-2. Answer Where are your revenue and spending figures stored? For Both in the same dataset, select the dataset,
-   Revenue column and Spending column. Under Show separate results for, choose
-   a column such as Channel for one result per channel, or All records combined
-   for one overall result. For Revenue and spending in different datasets, select
-   the Revenue dataset and Revenue column, then the Spending dataset and Spending
-   column. Add revenue source and Add spending source combine amounts within that
-   comparison, up to four on either side. Add comparison gives you a separate
-   result, for example one row for each channel.
-3. Review Date column and Records contain for each source. Choose a dimension
-   filter when you want only a particular channel, product or location.
-4. Answer Where do your revenue figures come from? Choose Sales records with one
-   channel per sale or Each ad platform's own sales figures. Check the confirmation
-   list: dates and currency match, revenue has refunds, discounts and tax removed,
-   and spending is counted once. For your sales records, each sale is counted
-   once under one channel and every channel uses the same tracking method. With ad-platform
-   figures, acknowledge that the same sale may appear in more than one report.
-5. Choose Compare results. Read the amount beside each bar in the revenue per
+1. Under How do you want to compare revenue and spend?, choose Combined return
+   for one overall result or Return by channel for separate results.
+2. Set From, To and Currency. Use dates and a currency shared by the selected
+   revenue and spend. Answer Where are your revenue and spending figures stored?
+3. If Both in the same dataset, choose the Dataset, Revenue column and Spending
+   column. With Combined return you can use Add spending column if the file has
+   several separate costs. With Return by channel, under Show separate results
+   for choose the column that identifies the channel for both amounts.
+4. For Revenue and spending in different datasets, choose the Revenue dataset
+   and Revenue column, and the Spending dataset and Spending column. With
+   Combined return, use Add revenue source and Add spending source to add
+   non-overlapping amounts. With Return by channel, enter a Channel name and
+   choose that channel's own amounts. Click Add channel to enter another set.
+5. Review Date column and Records contain for each source, and set any filters.
+   For a channel comparison, only check Each sale is credited to one channel
+   using the same tracking method if that is true for your records. Otherwise,
+   returns stay separate without a leading channel. Confirm the dates, currency
+   and that revenue excludes refunds, discounts and tax. Do not double-count
+   sales or spend within a result.
+6. Choose Compare results. Read the amount beside each bar in the revenue per
    dollar chart. Bar lengths compare completed results on the same scale; they
    do not show total revenue or spending. Use the table below for those amounts
    and any missing-data warnings. Choose Create decision to record an action right there, or
@@ -74,7 +76,7 @@ Use it to compare revenue recorded for each dollar already spent.
 For example, 300 dollars of revenue divided by 100 dollars of spending gives
 3 dollars of revenue per dollar spent. This is revenue return, not profit.
 Show separate results for uses the categories already in your records. It does
-not determine which channel generated a sale. All records combined includes
+not determine which channel generated a sale. Combined return includes
 only the selected dates and any dimension filter, not the dataset's entire history.
 For a fair channel ranking, each sale must be counted once under one channel, with the same tracking method used for every channel. Do not
 give every channel the store's entire revenue. For an overall comparison, you
@@ -268,12 +270,11 @@ then Return on spend. This compares money already spent
 with recorded revenue, not a future budget. It is available for any eligible
 source, not only Meta, Google or Shopify.
 
-Choose the historical dates and currency. With Both in the same dataset, choose
-the revenue and spending columns. Under Show separate results for, select a
-channel or campaign column for individual results; All records combined gives
-one overall result within the selected dates and filters.
-With Revenue and spending in different datasets, name each comparison and select its own revenue and
-spending amounts. A dimension filter can select the channel's sales from a
+Choose Return by channel and the historical dates and currency. With Both in
+the same dataset, choose the revenue and spending columns. Under Show separate
+results for, select a channel or campaign column. With Revenue and spending in
+different datasets, name each channel and select its own revenue and spending
+amounts. A dimension filter can select the channel's sales from a
 shared sales dataset. Do not assign the entire store's revenue to every channel.
 
 Daily totals need every date, including explicit zeros for no activity. Monthly
@@ -287,15 +288,35 @@ proof of incremental sales caused by advertising. Refunds and discounts should
 already be accounted for in revenue, with tax excluded. All amounts must use
 the same currency. Decisionate does not convert currencies here.
 
-Choose Sales records with one channel per sale when each sale belongs to only
-one channel and every channel uses the same tracking method. With Each ad
-platform's own sales figures, returns are displayed separately without an overall
-winner because the same sale may appear in more than one platform's report.
+Check Each sale is credited to one channel using the same tracking method
+only if true. If the figures come from independently reported platform sales,
+leave it unchecked. Returns are displayed separately without a leading
+channel because the same sale may appear in more than one platform's report.
 This release does not infer attribution from total store revenue or estimate
 historical channel contributions from a model. Missing revenue links must be
 resolved in the source records before a fair return comparison is available.
 Choose Compare results and compare the recorded revenue per dollar across
 channels only when the source and coverage checks support a fair comparison.
+
+## Should I use Combined return or Return by channel?
+
+In Business Analysis > Return on spend, the two choices control the result:
+
+- Combined return adds the selected revenue once and divides it by the total
+  selected spend. For example, CA$900 in Shopify sales against CA$100 in
+  Google spend and CA$200 in Meta spend gives CA$3 in sales per CA$1 spent.
+  Without Shopify channel assignments, this is an overall ratio; it does not
+  tell you what either platform earned. Do not add overlapping platform-reported
+  sales to create a combined total.
+- Return by channel divides each channel's sales by that channel's own spend.
+  If both amounts share a channel column in one dataset, choose it under
+  Show separate results for. Otherwise, name each channel, select its revenue
+  and spending, and use Add channel for the next one. Never reuse all Shopify
+  sales as the revenue for both Google and Meta.
+
+If each platform reports its own sales, leave the one-channel-per-sale
+confirmation unchecked. Decisionate shows the separate ratios without naming
+a leading channel. Neither mode shows profit or proves advertising caused the sales.
 
 ## Can Decisionate tell which ads generated sales?
 
@@ -319,7 +340,9 @@ for a sale; it does not prove that the sale would not have happened without it.
 
 Not as a fair revenue-per-dollar ranking. The total store revenue does not say
 which channel earned each sale, and assigning that total to every channel counts
-the same sales more than once. First provide consistently assigned channel
+the same sales more than once. Use Combined return for one store-wide
+sales-to-spend ratio without claiming the ads earned those sales. To compare
+the platforms, first provide consistently assigned channel
 revenue, or keep platform-reported returns separate without declaring a winner.
 
 Compare metrics in Business Analysis can show which spending series moves with
@@ -502,8 +525,10 @@ calculation; it cannot tell you your actual return without an account analysis.
 
 ## Why is there no winning channel or return figure?
 
-Return on spend withholds an overall winner when comparisons are incomplete or
-sales are independently claimed by platforms. Zero spending does not produce an
+Combined return shows one number, not a leading channel. In Return by channel,
+Decisionate withholds a leading channel when comparisons are incomplete or you
+cannot confirm that sales were credited once under the same tracking rule.
+Zero spending does not produce an
 infinite return. Missing revenue, missing spending, gaps in daily totals, partial
 months or incompatible currencies need resolving before a fair comparison.
 

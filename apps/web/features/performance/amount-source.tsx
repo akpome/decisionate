@@ -137,8 +137,8 @@ export function AmountSources({ label, sources, onChange, context, scheduled, li
   </section>
 }
 
-export function GroupChoice({ datasetId, value, onChange, context }: {
-  datasetId: number; value: string | null; onChange: (value: string | null) => void; context: SourceContext
+export function GroupChoice({ datasetId, value, onChange, context, requireChannel = false }: {
+  datasetId: number; value: string | null; onChange: (value: string | null) => void; context: SourceContext; requireChannel?: boolean
 }) {
   const [state, setState] = useState<{ id: number; columns: { column: string; label: string }[] }>({ id: 0, columns: [] })
   const [error, setError] = useState("")
@@ -152,6 +152,6 @@ export function GroupChoice({ datasetId, value, onChange, context }: {
     return () => controller.abort()
   }, [datasetId, context.userId, context.workspaceId, revision])
   return <div><label className="block text-xs font-medium text-gray-600">Show separate results for<select aria-label="Show separate results for" className={field} value={value || ""} disabled={!datasetId} onChange={event => onChange(event.target.value || null)}>
-    <option value="">All records combined</option>{state.id === datasetId && state.columns.map(column => <option key={column.column} value={column.column}>{column.label}</option>)}
+    <option value="">{requireChannel ? "Choose a channel column" : "All records combined"}</option>{state.id === datasetId && state.columns.map(column => <option key={column.column} value={column.column}>{column.label}</option>)}
   </select></label>{error && <p role="alert" className="text-sm text-red-700">{error} <button type="button" className={command} onClick={() => setRevision(value => value + 1)}>Retry</button></p>}</div>
 }

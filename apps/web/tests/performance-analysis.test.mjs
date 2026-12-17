@@ -150,6 +150,25 @@ test("combined comparisons accept multiple sources, check each source and keep p
   assert.match(missingSetup(value), /must stay separate/)
 })
 
+test("return view needs one total or real channel selections", () => {
+  const value = newPerformance("return")
+  value.date_range = { start: "2025-01-01", end: "2025-01-03" }
+  value.amounts_confirmed = true
+  const amount = metric_key => ({ dataset_id: 1, metric_key, date_column: "date", records: "daily" })
+  value.items[0].revenue = amount("revenue")
+  value.items[0].costs = [amount("search_spend"), amount("social_spend")]
+  assert.equal(missingSetup(value, "one"), "")
+  assert.equal(sameDatasetLayout(value), true)
+  assert.match(missingSetup({ ...value, group_column: "channel" }, "one"), /no channel grouping/)
+  assert.match(missingSetup({ ...value, items: [...value.items, value.items[0]] }, "separate"), /one comparison/)
+  value.return_view = "by_channel"
+  assert.match(missingSetup(value, "one"), /column that identifies the channels/)
+  value.group_column = "channel"
+  assert.match(missingSetup(value, "one"), /one spending column/)
+  value.items[0].costs.pop()
+  assert.equal(missingSetup(value, "one"), "")
+})
+
 test("a multi-source cash plan validates the added payment sources, not only the first two", () => {
   const value = newPerformance("cashflow")
   Object.assign(value, {
@@ -217,6 +236,7 @@ test("optional grouping edits keep a confirmed comparison ready but changing dat
   ready.items[0].revenue = { dataset_id: 1, metric_key: "revenue", date_column: "date", records: "daily" }
   ready.items[0].costs = [{ ...ready.items[0].revenue, metric_key: "spend" }]
   ready.amounts_confirmed = true
+  ready.return_view = "by_channel"
   ready.group_column = "campaign"
   for (const group_filter of [{ column: "campaign", values: ["Search"] }, undefined]) {
     change({ ...ready, group_filter }, { preserveConfirmation: true })

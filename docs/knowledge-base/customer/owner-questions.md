@@ -21,10 +21,10 @@ A door counter counts entries, not unique shoppers. These two files cannot tell 
 ## Which ads brought in more sales for each dollar we spent?
 
 1. Open Datasets > Sample datasets > Online and mixed sales. Click Add to workspace beside sales-by-channel.csv. Wait for Added.
-2. Open Business Analysis > Return on spend. Choose Both in the same dataset. Under Dataset, select sales-by-channel.csv.
+2. Open Business Analysis > Return on spend. Choose Return by channel and Both in the same dataset. Under Dataset, select sales-by-channel.csv.
 3. Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD. Use date as the Date column and Daily totals for the records.
 4. Choose net_sales for Revenue column and spend for Spending column. Under Show separate results for choose channel, and keep all rows.
-5. Choose Sales records with one channel per sale. Check the dates, currency and single-counting confirmation. Click Compare results and read Revenue / 1 CAD.
+5. Check Each sale is credited to one channel using the same tracking method. Check the dates, currency and single-counting confirmation. Click Compare results and read Revenue / 1 CAD.
 
 Sample answer: Search returned CAD 4.42 in recorded sales per CAD 1 spent; paid social returned CAD 3.23. For search, CAD 252,061.32 in assigned sales divided by CAD 57,064 in spending gives 4.42.
 

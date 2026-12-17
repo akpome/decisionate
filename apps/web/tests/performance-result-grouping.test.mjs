@@ -63,10 +63,11 @@ function findGrouping(tree) {
 test("Return on spend and Profitability use explicit result grouping labels", () => {
   for (const kind of ["return", "profit"]) {
     const definition = types.newPerformance(kind)
+    if (kind === "return") definition.return_view = "by_channel"
     definition.items[0].revenue.dataset_id = 7
     const html = render(React.createElement(SingleDatasetSetup, { definition, context, onChange() {} }))
     assert.match(html, /Show separate results for<select aria-label="Show separate results for"/)
-    assert.match(html, /<option value="" selected="">All records combined<\/option>/)
+    assert.ok(html.includes(`<option value="" selected="">${kind === "return" ? "Choose a channel column" : "All records combined"}</option>`))
     assert.match(html, /<option value="channel">Channel<\/option>/)
     assert.doesNotMatch(html, /Compare by|Business total/)
   }
@@ -82,9 +83,10 @@ test("Return on spend labels the revenue and spending selectors as columns in bo
   }
 })
 
-test("renaming the field preserves saved categories and clearing restores the overall total", () => {
+test("clearing the grouping keeps the configured sources and requires a new channel in Return by channel", () => {
   for (const kind of ["return", "profit"]) {
     const definition = types.newPerformance(kind)
+    if (kind === "return") definition.return_view = "by_channel"
     definition.items[0].revenue.dataset_id = 7
     definition.group_column = "channel"
     const changes = []
@@ -96,12 +98,14 @@ test("renaming the field preserves saved categories and clearing restores the ov
       control.props.onChange({ target: { value } })
       assert.equal(changes.at(-1).group_column, expected)
       assert.deepEqual(changes.at(-1).items, definition.items)
+      assert.equal(changes.at(-1).return_view, definition.return_view)
     }
   }
 })
 
 test("the grouped Return on spend filter restores saved values and preserves other dataset filters", () => {
   const definition = types.newPerformance("return")
+  definition.return_view = "by_channel"
   definition.items[0].revenue.dataset_id = 7
   definition.items[0].revenue.dimension_filter = { column: "region", values: ["East"] }
   assert.equal(findControl(SingleDatasetSetup({ definition, context, onChange() {} }), GroupFilter), undefined)

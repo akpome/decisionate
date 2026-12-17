@@ -5,9 +5,11 @@ export type AmountSelection = {
   records: "daily" | "monthly" | "transactions"; dimension_filter?: DimensionFilter
 }
 export type PerformanceItem = { name: string; revenue: AmountSelection; additional_revenue?: AmountSelection[]; costs: AmountSelection[] }
+export type ReturnView = "combined" | "by_channel"
 export type PerformanceDefinition = {
   kind: "return" | "profit"; currency: string; date_range: { start: string; end: string }
   items: PerformanceItem[]; group_column: string | null; group_filter?: DimensionFilter | null
+  return_view?: ReturnView
   revenue_basis: "assigned_sales" | "platform_reported"; amounts_confirmed: boolean
 }
 export type PerformanceRow = {
@@ -71,6 +73,11 @@ export const blankAmount = (records: AmountSelection["records"] = "daily"): Amou
 export const blankItem = (name: string): PerformanceItem => ({ name, revenue: blankAmount(), costs: [blankAmount()] })
 export const revenueSources = (item: PerformanceItem) => [item.revenue, ...(item.additional_revenue || [])]
 export const itemSources = (item: PerformanceItem) => [...revenueSources(item), ...item.costs]
+export const returnView = (definition: PerformanceDefinition): ReturnView => definition.return_view ??
+  (definition.group_column || definition.items.length > 1 || definition.revenue_basis === "platform_reported" ? "by_channel" : "combined")
+export const firstComparisonName = (definition: PerformanceDefinition) => definition.kind === "return"
+  ? returnView(definition) === "combined" ? "Combined return" : "Channel 1"
+  : "Business"
 
 function amountsOverlap(a: AmountSelection, b: AmountSelection) {
   if (a.dataset_id !== b.dataset_id || a.metric_key !== b.metric_key) return false
@@ -93,10 +100,11 @@ export function newPerformance(kind: ToolKind): ToolDefinition {
   if (kind === "retention") return { kind, source, date_range, customer_column: "", order_column: "", return_days: 90, amounts_confirmed: false }
   if (kind === "conversion") return { kind, source, date_range, records: "daily", group_column: null, steps: [{ name: "Enquiries", metric_key: "" }, { name: "Sales", metric_key: "" }], amounts_confirmed: false }
   if (kind === "cashflow") return { kind, source, outgoing_source: null, incoming_metric: "", outgoing_metric: "", start_date: "", weeks: 13, currency: "CAD", opening_balance: 0, reserve: 0, income_change_percent: 0, cost_change_percent: 0, collection_delay_days: 0, amounts_confirmed: false }
-  return { kind, currency: "CAD", date_range: { start: "", end: "" }, items: [blankItem("Business")],
+  return { kind, currency: "CAD", date_range: { start: "", end: "" }, items: [blankItem(kind === "return" ? "Combined return" : "Business")],
+    ...(kind === "return" ? { return_view: "combined" } : {}),
     group_column: null, revenue_basis: "assigned_sales", amounts_confirmed: false }
 }
-export function missingSetup(value: ToolDefinition) {
+export function missingSetup(value: ToolDefinition, layout?: "one" | "separate") {
   if (!isMoneyDefinition(value)) {
     if (value.kind === "cashflow") {
       if (!value.start_date) return "Choose when the cash plan starts."
@@ -140,8 +148,17 @@ export function missingSetup(value: ToolDefinition) {
   if (value.items.some(item => !item.name.trim())) return "Name each comparison."
   const sources = value.items.flatMap(itemSources)
   if (sources.length > 30) return "Choose up to 30 amounts across all comparisons."
+  if (value.kind === "return" && value.return_view === "combined" && (value.items.length !== 1 || value.group_column)) {
+    return "Combined return needs one comparison with no channel grouping."
+  }
+  if (value.kind === "return" && value.return_view === "by_channel" && layout === "one" && !value.group_column) {
+    return "Choose the column that identifies the channels for both revenue and spending."
+  }
+  if (value.group_column && value.kind === "return" && value.items[0].costs.length !== 1) {
+    return "Choose one spending column when grouping by channel in a single dataset."
+  }
   if (value.kind === "return" && value.revenue_basis === "platform_reported" &&
-      value.items.some(item => item.additional_revenue?.length || item.costs.length > 1)) {
+      (value.return_view === "combined" || value.items.some(item => item.additional_revenue?.length || item.costs.length > 1))) {
     return "Platform-reported sales must stay separate. Choose one revenue and one spending source per comparison."
   }
   if (sources.some(incompleteSource)) return "Choose a dataset, date column and amount for revenue and costs."
@@ -158,7 +175,8 @@ export function sameDatasetLayout(value: ToolDefinition) {
   if (value.kind === "cashflow") return !value.outgoing_source
   if (!isMoneyDefinition(value)) return true
   if (value.items.length !== 1) return false
-  if (value.items[0].additional_revenue?.length || (value.kind === "return" && value.items[0].costs.length > 1)) return false
+  if (value.kind === "return" && returnView(value) === "by_channel" && !value.group_column) return false
+  if (value.items[0].additional_revenue?.length || (value.kind === "return" && !value.return_view && value.items[0].costs.length > 1)) return false
   const first = value.items[0].revenue
   return value.items[0].costs.every(source => source.dataset_id === first.dataset_id && source.date_column === first.date_column && source.records === first.records && JSON.stringify(source.dimension_filter) === JSON.stringify(first.dimension_filter))
 }

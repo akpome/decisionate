@@ -56,6 +56,30 @@ def pooled_frames():
 
 
 class PerformanceCalculationTests(unittest.TestCase):
+    def test_combined_return_shows_one_ratio_without_assigning_sales(self):
+        item = dict(name="Combined return", revenue=selection(1), costs=[selection(3, "ad_spend"), selection(4, "ad_spend")])
+        result = calculate(pooled_frames(), definition(items=[item], return_view="combined"))
+        self.assertEqual(result["headline"], "Combined sales per dollar spent")
+        self.assertIn("does not attribute sales to any channel", result["basis"])
+        self.assertEqual([(row["revenue"], row["costs"], row["return_per_dollar"]) for row in result["rows"]], [(900, 200, 4.5)])
+        self.assertIsNone(result["winner"])
+        self.assertEqual(result["definition"]["return_view"], "combined")
+
+    def test_return_view_enforces_combining_and_preserves_platform_separation(self):
+        with self.assertRaisesRegex(ValidationError, "one comparison with no channel grouping"):
+            definition(return_view="combined")
+        with self.assertRaisesRegex(ValidationError, "one comparison with no channel grouping"):
+            pooled_definition(return_view="combined", group_column="channel")
+        with self.assertRaisesRegex(ValidationError, "Use Return by channel"):
+            pooled_definition(return_view="combined", revenue_basis="platform_reported")
+        separate = calculate(frames(), definition(return_view="by_channel", revenue_basis="platform_reported"))
+        self.assertEqual([(row["name"], row["return_per_dollar"]) for row in separate["rows"]], [("Channel A", 6), ("Channel B", 2)])
+        self.assertIsNone(separate["winner"])
+        self.assertIn("without a leading channel", separate["headline"])
+        credited = calculate(frames(), definition(return_view="by_channel"))
+        self.assertEqual(credited["winner"], "Channel A")
+        self.assertNotIn("return_view", definition().model_dump())
+
     def test_combined_revenue_and_costs_use_totals_in_both_tools(self):
         for kind in ("return", "profit"):
             result = calculate(pooled_frames(), pooled_definition(kind=kind))

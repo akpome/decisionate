@@ -114,7 +114,7 @@ const faqItems = [
   },
   {
     question: "Which advertising platform gave me better value for past spending?",
-    answer: "Open Business Analysis, then Return on spend. Choose historical dates, revenue and spending, and compare channels in one dataset or named comparisons from separate datasets. Revenue per dollar uses total recorded revenue divided by total spend. For a fair ranking, each sale must belong to only one channel, with the same tracking method used across channels. Each ad platform's own sales figures are shown separately because the same sale may appear in several reports. Missing amounts are not zero, and the tool does not infer attribution from total store revenue. Preview before saving. For products or services, Profitability shows money left after selected costs, not automatically net profit.",
+    answer: "Open Business Analysis > Return on spend. Choose Combined return for total selected sales divided by total selected spend, or Return by channel to use each channel's own sales and spending. Only confirm that each sale was credited once and tracked the same way when your records support it. If platform reports may claim the same sale, read each return separately without a leading channel. Total store revenue cannot tell you which platform earned the sale. Use Profitability to check money left after costs.",
   },
   {
     question: "How can I compare where to spend my budget?",
@@ -487,8 +487,8 @@ const referenceChapters: ReferenceChapter[] = [
       {
         title: "Compare past spending with revenue",
         steps: [
-          "Choose Return on spend, historical dates and currency. Answer Where are your revenue and spending figures stored? Choose Both in the same dataset to select revenue and spending. Under Show separate results for, choose Channel for one result per channel, or All records combined for one overall result. Choose Revenue and spending in different datasets to name each comparison and select its revenue and spending sources; dimension filters can isolate the relevant rows.",
-          "Choose whether the records are daily totals, monthly totals or individual transactions. Answer Where do your revenue figures come from? Use Sales records with one channel per sale when each sale belongs to only one channel and all channels use the same tracking method. Use Each ad platform's own sales figures for separate platform reports; the same sale may appear in several reports, so no overall winner is declared. Check the dates, currency, refunds, discounts, tax and spending before confirming.",
+          "Choose Return on spend, then Combined return for one overall ratio or Return by channel for separate results. Set the dates and currency. In Combined return, add the non-overlapping revenue and spending sources you want included.",
+          "For Return by channel in one dataset, select the channel column under Show separate results for. For separate datasets, choose each channel's own amounts and click Add channel for another. Only check that sales are credited once using the same method if true. Without that confirmation, no leading channel is named. Check dates, currency, refunds, discounts, tax and spending before confirming.",
           "Choose Compare results. Read the amount beside each bar: recorded revenue per dollar spent, not total revenue, profit or proof of attribution. Check the table for the underlying amounts and record warnings. Save comparison after preview, then Create decision when you are ready to record an action.",
         ],
       },
