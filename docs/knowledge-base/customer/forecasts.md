@@ -28,7 +28,9 @@ Missing weeks are left blank.
 The first projected week can be the one in progress, but a Spending Test
 cannot start in a week that has already begun.
 
-Under **Recommended Action**, **Next step** names the first forecast period.
+At the bottom of **Forecasts**, **Recommended Action** names the first forecast
+period under **Next step**. A completed spending test replaces this recommendation
+with its own.
 Compare the actual result for that same day, week, month or quarter after it
 ends. The summary compares the latest actual result with the last forecast
 period, which can be a different number. A rising projection alone is not a

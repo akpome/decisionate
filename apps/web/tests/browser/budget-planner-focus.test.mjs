@@ -217,7 +217,7 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
 
     await page.goto(`${base}/forecast-app?dataset=1`)
     await page.getByRole("button", { name: "Use weekly totals to test a goal" }).click()
-    const forecastOnly = page.getByRole("heading", { name: "Forecast only" })
+    const forecastOnly = page.getByRole("region", { name: "Forecast recommendation" })
     const testRecommendation = page.getByRole("region", { name: "Spending test recommendation" })
     const chartHeading = page.getByRole("heading", { name: "Forecast Trend" })
     const assertBelow = async (below, above) => {
@@ -225,7 +225,8 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
       const lower = await below.boundingBox(), upper = await above.boundingBox()
       assert.ok(lower && upper && lower.y >= upper.y + upper.height)
     }
-    await assertBelow(chartHeading, forecastOnly)
+    await assertBelow(forecastOnly, chartHeading)
+    await assertBelow(forecastOnly, page.getByRole("region", { name: "Plan your next move" }))
     await page.getByText("Next step:", { exact: true }).waitFor()
     assert.equal(await page.getByText(forecastNextStep).count(), 1)
     await page.getByText("Revenue: the latest actual was 1,000. The last forecast period is estimated at 1,102.1 (10.2% higher).").waitFor()

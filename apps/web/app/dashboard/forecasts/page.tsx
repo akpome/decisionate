@@ -1355,22 +1355,6 @@ export default function ForecastsPage() {
           <ForecastBasis basis={forecast.forecast.seasonality} />
           {forecast.dimension_filter && <p className="break-words text-sm text-gray-600">{t("Filter")}: {dimensionFilterLabel(forecast.dimension_filter)}</p>}
 
-          {!testRecommendation && forecastRecommendation && (
-            <div className="mt-5 border-t pt-5" aria-live="polite">
-              <RecommendationCard
-                title={recommendationTitle}
-                decisionBrief={
-                  decisionBrief
-                }
-                reason={recommendationReason}
-                reasonLabel="Next step:"
-                confidence={recommendationConfidence}
-                source={recommendationSource}
-                learningContext={learningContextCopy}
-              />
-            </div>
-          )}
-
           {forecastAnalysis && (testRecommendation ? (
             <details className="mt-5 text-sm">
               <summary className="cursor-pointer font-medium">Forecast analysis before the spending test</summary>
@@ -1439,9 +1423,21 @@ export default function ForecastsPage() {
           canManage={canManageWorkspaceData} canDecide={canCreateDecisions}
           onSpendingTestResult={(result, jobId) => setSpendingPreview(result ? { view: forecastView, result, jobId } : null)}
           useWeeklyTotals={() => { setAggregation("weekly"); setAggregationType("sum") }} /></div>}
-      {testRecommendation && <section aria-label="Spending test recommendation" aria-live="polite" className="border-t pt-5">
-        <RecommendationCard {...testRecommendation} source="Spending test estimate" />
-      </section>}
+      {(testRecommendation || forecastRecommendation) && (
+        <section aria-label={testRecommendation ? "Spending test recommendation" : "Forecast recommendation"} aria-live="polite" className="border-t pt-5">
+          {testRecommendation ? <RecommendationCard {...testRecommendation} source="Spending test estimate" /> : (
+            <RecommendationCard
+              title={recommendationTitle}
+              decisionBrief={decisionBrief}
+              reason={recommendationReason}
+              reasonLabel="Next step:"
+              confidence={recommendationConfidence}
+              source={recommendationSource}
+              learningContext={learningContextCopy}
+            />
+          )}
+        </section>
+      )}
     </div>
   )
 }

@@ -1,9 +1,8 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-16",
-  "base_git_revision": "f02ce9d62e12d814fa8ca9e6d6a6ce26110485e7",
+  "base_git_revision": "04a46d8117f1652ac464716bd8e09159f8dbb87c",
   "referenced_sources_modified_in_worktree": [
-    "apps/api/app/modules/forecasting/services.py",
     "apps/web/app/dashboard/forecasts/page.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
@@ -150,7 +149,7 @@
     "apps/web/app/dashboard/decisions/[id]/page.tsx": "40b837caffc34122fd8cc8c54048d2e17babce8775c86c581ed6fcc83456dce3",
     "apps/web/app/dashboard/decisions/new/page.tsx": "980f0bad30e7cfc3975d38f30d5dc887bbb608c6ef65c97122995369bb8bb69c",
     "apps/web/app/dashboard/decisions/page.tsx": "f1086ea16c13974acc384d14090de10054f1bc6ba92243e9dd885c5be99e3758",
-    "apps/web/app/dashboard/forecasts/page.tsx": "adef26af3eef62448af71e41b3437396cf07ed6a2d03f0c0fb8674f74672477b",
+    "apps/web/app/dashboard/forecasts/page.tsx": "944a06978ea954d3cc0aad484806887f417fa5632d9116a438ae594fac1b89d7",
     "apps/web/app/dashboard/help/page.tsx": "6cc75109d2fef7abd29de93221a4418237209314a03ebb593800051742978d9f",
     "apps/web/app/dashboard/page.tsx": "66ca082ea98368fc8b5074bea5e9b802d63bf3f3307d18dd444abbc603ab45b1",
     "apps/web/app/dashboard/relationships/page.tsx": "0643bd81f9371368125d132b1c5877af1fbbff0442eae17b30a8d4a488e03bcb",
@@ -331,7 +330,7 @@
     "customer/lag-observations.md": "8001929978f4040b3f95c347805469a4ef21d968dd4bb7a9de374e21a077fb5a",
     "customer/relationship-monitors.md": "e2ffff5586008da722e9b2fbe119e4371cb102dc61f015e8c16a485a8fc22b82",
     "customer/anomalies-seasonality.md": "c1cde9db6c04d4e0b8c2ab46a2606b039a12f8e8c55743ccb351acccf07ab799",
-    "customer/forecasts.md": "b655d9cbbb3e083e667f756cbf7c03bb8699d61fb17b2c269fca54cdee736010",
+    "customer/forecasts.md": "d0a38a2a115660ae646a1b354329da97567e226d37f1fcff2527d7c63cd7c3a4",
     "customer/weekly-reports.md": "3f9f43cc896dcb4a78791118decd2a89b335dbc4ac76aa0e93f4684cd88fe6fc",
     "customer/email-branding.md": "b9d50b88154eb6cf223a312197b0b30dd47482cde51de0daa559e1c19d73aead",
     "customer/decisions-outcomes.md": "d8872c0ce1d3039c163055813192e96c4ce688a633ab23a485a7e6ba44d2e971",
