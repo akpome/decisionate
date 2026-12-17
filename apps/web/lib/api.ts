@@ -3831,7 +3831,7 @@ export type DatasetMergeSource = {
 
 export type DatasetMergeValuePair = { left_value: string; right_value: string; output_value: string }
 export type DatasetMergeColumn = { left_column: string; right_column: string; output_name?: string; value_mappings?: DatasetMergeValuePair[] }
-export type DatasetMergeDefinition = { left: DatasetMergeSource; right: DatasetMergeSource; date_name: string; columns: DatasetMergeColumn[] }
+export type DatasetMergeDefinition = { left: DatasetMergeSource; right: DatasetMergeSource; date_name: string; dataset_name?: string | null; columns: DatasetMergeColumn[] }
 export type MergedDataset = { id: number; file_name: string; row_count: number; column_count: number; missing_date_rows: number }
 
 export async function saveMergedDataset(

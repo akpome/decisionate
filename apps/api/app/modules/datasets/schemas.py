@@ -151,7 +151,18 @@ class DatasetMergeRequest(BaseModel):
     left: DatasetMergeSource
     right: DatasetMergeSource
     date_name: str = Field(default="date", min_length=1, max_length=500)
+    dataset_name: str | None = Field(default=None, max_length=120)
     columns: list[DatasetMergeColumn] = Field(min_length=1, max_length=498)
+
+    @field_validator("dataset_name")
+    @classmethod
+    def validate_dataset_name(cls, value: str | None) -> str | None:
+        name = (value or "").strip()
+        if not name:
+            return None
+        if name.lower() in {".", "..", ".parquet"} or "/" in name or "\\" in name or not name.isprintable():
+            raise ValueError("Dataset names cannot be file paths or contain non-printing characters.")
+        return name
 
     @model_validator(mode="after")
     def validate_distinct_sources(self):

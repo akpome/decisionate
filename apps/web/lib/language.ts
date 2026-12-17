@@ -780,6 +780,8 @@ const frenchLandingTranslations: Record<string, string> = {
   "Add column pair": "Ajouter une paire de colonnes",
   "Remove column pair": "Retirer la paire de colonnes",
   "Create merged dataset": "Créer le jeu de données fusionné",
+  "Dataset name": "Nom du jeu de données",
+  "Automatic name": "Nom automatique",
   "Merging datasets...": "Fusion des jeux de données...",
   "Edit merge": "Modifier la fusion",
   "Back to merged dataset": "Retour au jeu de données fusionné",

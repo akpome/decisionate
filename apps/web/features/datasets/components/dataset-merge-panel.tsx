@@ -22,6 +22,7 @@ export function DatasetMergePanel({ datasets, initial, userId, workspaceId }: {
   const [ids, setIds] = useState<Record<Side, string>>(() => initial
     ? { left: String(initial.left.dataset_id), right: String(initial.right.dataset_id) }
     : { left: "", right: "" })
+  const [datasetName, setDatasetName] = useState(initial?.dataset_name ?? "")
   const [busy, setBusy] = useState(false)
   if (datasets.length < 2) return <p role="status" className="text-sm text-gray-600">{t("Add at least two datasets before merging.")}</p>
   const savedFields = initial && sides.every(side => ids[side] === String(initial[side].dataset_id)) ? initial : undefined
@@ -37,13 +38,17 @@ export function DatasetMergePanel({ datasets, initial, userId, workspaceId }: {
           }))} onChange={value => setIds(current => ({ ...current, [side]: value }))} />
       })}
     </div>
+    <label className="block max-w-sm text-xs font-medium text-gray-600">{t("Dataset name")}
+      <input className={input} value={datasetName} maxLength={120} disabled={busy} placeholder={t("Automatic name")}
+        onChange={event => setDatasetName(event.target.value)} />
+    </label>
     {ids.left && ids.right && <MergeFields key={`${ids.left}:${ids.right}`} ids={ids} userId={userId} workspaceId={workspaceId}
-      initial={savedFields} editing={!!initial} busy={busy} setBusy={setBusy} />}
+      initial={savedFields} datasetName={datasetName} editing={!!initial} busy={busy} setBusy={setBusy} />}
   </div>
 }
 
-function MergeFields({ ids, initial, editing, userId, workspaceId, busy, setBusy }: {
-  ids: Record<Side, string>; initial?: DatasetMergeDefinition; editing: boolean
+function MergeFields({ ids, initial, datasetName, editing, userId, workspaceId, busy, setBusy }: {
+  ids: Record<Side, string>; initial?: DatasetMergeDefinition; datasetName: string; editing: boolean
   userId: string; workspaceId?: string; busy: boolean; setBusy: (busy: boolean) => void
 }) {
   const { t } = useDecisionateText()
@@ -133,7 +138,7 @@ function MergeFields({ ids, initial, editing, userId, workspaceId, busy, setBusy
     try {
       const source = (side: Side) => ({ dataset_id: Number(ids[side]), date_column: dates[side], date_order: orders[side] })
       const result = await saveMergedDataset({
-        left: source("left"), right: source("right"), date_name: outputNames[0],
+        left: source("left"), right: source("right"), date_name: outputNames[0], dataset_name: datasetName.trim() || undefined,
         columns: pairs.map(({ left_column, right_column, output_name, mapValues, value_mappings }) => ({
           left_column, right_column, output_name: output_name?.trim() || undefined,
           value_mappings: mapValues && value_mappings?.length ? value_mappings : undefined,

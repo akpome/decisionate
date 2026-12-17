@@ -205,7 +205,7 @@ await page.route("**/*", async route => {
     }))
     mergedDataset = {
       ...calculate("merge", definition, sources), id: 99, source_type: "merged",
-      file_name: "merged-square-product-lines-shopify-product-sku-aliases.parquet",
+      file_name: `${definition.dataset_name || "merged-square-product-lines-shopify-product-sku-aliases"}.parquet`,
       created_at: "2026-11-30T00:00:00Z",
     }
     return json(mergedDataset)
@@ -783,8 +783,10 @@ try {
     await addPair(2, "product_name")
     await addPair(3, "quantity")
     await addPair(4, "net_sales")
+    await fill("Dataset name", "Store and online sales by SKU")
     await role("button", "Create merged dataset").click()
     await page.waitForURL("**/datasets/99")
+    await role("heading", "Store and online sales by SKU.parquet").waitFor()
     await role("cell", "Kitchen item 1 (web)").first().waitFor()
     assert.equal(await role("link", "Edit merge").getAttribute("href"), "/datasets/merge?from=99")
     await shot("merge-records", role("link", "Edit merge"))

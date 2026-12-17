@@ -4661,9 +4661,13 @@ def save_merged_dataset(request: Request, payload: DatasetMergeRequest):
             )
             stems = "-".join(normalize_analytics_identifier(Path(name).stem, "dataset")
                              for name in (left_name, right_name))
-            file_name = f"merged-{stems[:140]}-{uuid.uuid4().hex[:8]}.parquet"
+            storage_name = f"merged-{stems[:140]}-{uuid.uuid4().hex[:8]}.parquet"
+            file_name = payload.dataset_name or storage_name
+            if not file_name.lower().endswith(".parquet"):
+                file_name += ".parquet"
+            # The user-facing name is independent of the unique Parquet object.
             stored_path, provider, stored_reference = persist_joined_dataset_dataframe(
-                dataframe, workspace_id, file_name, kind="merged",
+                dataframe, workspace_id, storage_name, kind="merged",
             )
             dataset = Dataset(
                 user_id=user_id, workspace_id=workspace_id, file_name=file_name,

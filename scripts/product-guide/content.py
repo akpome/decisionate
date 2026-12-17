@@ -229,20 +229,20 @@ GUIDES = {
                 ("Choose both files and their dates", "Choose square-product-lines.csv under First dataset and shopify-product-lines.csv under Second dataset. Set Date column to date for each. The sample dates are year-first."),
                 ("Pair the SKUs without remapping", "Choose sku under First dataset column and Second dataset column. Leave Combined column name blank and Value handling on Keep original values."),
                 ("Keep the other sales fields", "Click Add column pair for product_name, quantity and net_sales. Select the same field from each file. Leave their names unchanged and keep original values for the product names."),
-                ("Create the merge", "Click Create merged dataset to open the table. Check for 64 rows, 32 per source, and use source_dataset to see where each row came from."),
+                ("Name and create the merge", "Enter Store and online product sales under Dataset name, or leave it blank for an automatic name. Click Create merged dataset to open the table. Check for 64 rows, 32 per source."),
             ], "Identical SKUs already share one column. No value mappings are needed to report on those SKUs."),
             ("Map only the SKU that differs", "Datasets > Merge datasets", [
                 ("Use the alias version instead", "Choose square-product-lines.csv first and shopify-product-sku-aliases.csv second. Use date for both. The alias version records P-01 as WEB-01; it is not extra sales."),
                 ("Pair SKUs and turn on mapping", "Select sku from both sources. Under Value handling choose Map values. P-02, P-03 and P-04 match exactly and are not listed for mapping."),
                 ("Select the known equivalent codes", "Select P-01 from the first list and WEB-01 from the second. Replace the suggested Shared value with P-01, then click Add mapping."),
-                ("Keep other values and save", "Add pairs for product_name, quantity and net_sales. Keep original values for product_name. Click Create merged dataset to open the table."),
+                ("Keep other values and save", "Add pairs for product_name, quantity and net_sales. Keep original values for product_name. Enter Store and online sales by SKU under Dataset name. Click Create merged dataset."),
             ], "Do not map P-00 and P-05: they are different products. Mapping a SKU does not rewrite the product name."),
             ("Check the merged sales records", "Datasets", [
                 ("Find the merged table", "After Create merged dataset, the table opens automatically. To reopen it later, select the merged file from Datasets. Use the alias merge to check the SKU mapping."),
                 ("Check both sources remain", "Check for 64 rows. In the preview, the source_dataset column shows whether each row came from Square or the Shopify file."),
                 ("Check the label and the chronology", "Dates run from 2025-01-01 to 2025-02-02. In the alias merge, the first rows for P-01 keep their own names: Kitchen item 1 and Kitchen item 1 (web)."),
                 ("Report on the combined table", "In Business Analysis > Compare metrics click Add dataset and pick the merged file. Set Date column to date and check net_sales. In Analysis settings set Start to 2025-01-01 and End to 2025-02-02, then click Preview analysis."),
-            ], "Beside Dataset Preview, click Edit merge to reuse the setup. Save as new dataset keeps the earlier merge unchanged."),
+            ], "Beside Dataset Preview, click Edit merge to reuse the setup. Change Dataset name, then click Save as new dataset to keep both versions."),
             ("Match shop and online products by SKU", "Datasets > Entity Matching", [
                 ("Choose the two product files", "Set Entity type to Products. Under Datasets, remove other selections with the X. Search for and select square-product-lines.csv, then shopify-product-lines.csv."),
                 ("Choose one identifier in each file", "For each dataset set Identity column to sku and Record date column to date. A product's SKU identifies it; its units and sales are not identifiers."),

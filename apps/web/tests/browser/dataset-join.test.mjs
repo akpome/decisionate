@@ -148,7 +148,7 @@ test("merge opens the table, restores the saved setup for editing, and preserves
         requests.push([request.method(), definition])
         if (requests.length === 1) return route.fulfill({ status: 422, json: { detail: "Please retry this merge." } })
         const id = saved.length + 3, sales = definition.columns[0].output_name
-        const result = { id, file_name: `merged-sales-${id}.parquet`, row_count: 2, column_count: 5, source_type: "merged",
+        const result = { id, file_name: `${definition.dataset_name || `merged-sales-${id}`}.parquet`, row_count: 2, column_count: 5, source_type: "merged",
           source_config: JSON.stringify({ merge_missing_date_rows: 1, merge_definition: {
             ...definition, columns: definition.columns.map(({ value_dictionary, ...pair }) => ({ ...pair, value_mappings: value_dictionary ?? [] })),
           } }),
@@ -261,12 +261,15 @@ test("merge opens the table, restores the saved setup for editing, and preserves
 
     await second.getByRole("radio", { name: "Map values" }).check()
     await row.waitFor()
+    const datasetName = page.getByLabel("Dataset name", { exact: true })
+    await datasetName.fill(" Store and online sales ")
     await create.click()
     await page.waitForURL(`${base}/datasets/3`)
+    await page.getByRole("heading", { name: "Store and online sales.parquet", exact: true }).waitFor()
     await page.getByRole("cell", { name: "Cup", exact: true }).waitFor()
     await page.getByText("1 row kept without a date.").waitFor()
     assert.deepEqual(requests[1], ["POST", {
-      ...expected,
+      ...expected, dataset_name: "Store and online sales",
       columns: [expected.columns[0], {
         ...expected.columns[1], value_dictionary: [{ left_value: "Tumbler", right_value: "Glass cup", output_value: "Cup" }],
       }, expected.columns[2]],
@@ -280,13 +283,17 @@ test("merge opens the table, restores the saved setup for editing, and preserves
     assert.equal(await page.getByRole("group", { name: "store.csv", exact: true }).getByLabel("Date column").inputValue(), "day")
     assert.equal(await page.getByRole("group", { name: "store.csv", exact: true }).getByLabel("Numeric date order").inputValue(), "day_first")
     assert.equal(await first.getByLabel("Combined column name").inputValue(), "Net sales")
+    assert.equal(await datasetName.inputValue(), "Store and online sales")
     assert.ok(await third.getByRole("radio", { name: "Keep original values" }).isChecked())
+    await datasetName.fill("Store and online sales revised")
     await first.getByLabel("Combined column name").fill("Revenue")
     await page.getByRole("button", { name: "Save as new dataset" }).click()
     await page.waitForURL(`${base}/datasets/4`)
+    await page.getByRole("heading", { name: "Store and online sales revised.parquet", exact: true }).waitFor()
     await page.getByRole("columnheader", { name: "Revenue" }).waitFor()
     assert.deepEqual(requests[2], ["POST", {
-      ...requests[1][1], columns: [{ ...expected.columns[0], output_name: "Revenue" }, ...requests[1][1].columns.slice(1)],
+      ...requests[1][1], dataset_name: "Store and online sales revised",
+      columns: [{ ...expected.columns[0], output_name: "Revenue" }, ...requests[1][1].columns.slice(1)],
     }])
     assert.equal(saved[0].columns[1], "Net sales")
     assert.equal(colorReads, 0)

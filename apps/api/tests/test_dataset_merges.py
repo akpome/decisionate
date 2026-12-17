@@ -44,6 +44,13 @@ def frames():
 
 
 class MergeTests(unittest.TestCase):
+    def test_dataset_name_accepts_labels_but_rejects_paths(self):
+        self.assertEqual(merge_request(dataset_name="  Store and online sales  ").dataset_name, "Store and online sales")
+        self.assertIsNone(merge_request(dataset_name=" ").dataset_name)
+        for name in ("../sales", "folder\\sales", "sales\x00", "sales\n2026", "..", "x" * 121):
+            with self.subTest(name=name), self.assertRaises(ValidationError):
+                merge_request(dataset_name=name)
+
     def test_stack_duplicates_nonoverlapping_dates_and_source_names(self):
         merged, missing = build_merged_dataset(*frames(), "online.csv", "shop.parquet", merge_request())
         self.assertEqual(list(merged), ["Sold on", "Net sales", "sku", "source_dataset"])
@@ -209,6 +216,18 @@ class MergeRouteTests(unittest.TestCase):
             self.assertIsNone(db.get(Dataset, copied["id"]))
             self.assertIsNotNone(db.get(Dataset, 2))
         self.assertFalse(saved_path.exists())
+
+    def test_named_merges_keep_separate_storage_and_the_name_appears_in_datasets(self):
+        first = router.save_merged_dataset(self.request, merge_request(dataset_name="Store and online sales"))
+        second = router.save_merged_dataset(self.request, merge_request(dataset_name="Store and online sales.parquet"))
+        self.assertEqual(first["file_name"], "Store and online sales.parquet")
+        self.assertEqual(second["file_name"], first["file_name"])
+        with self.session() as db:
+            saved, copy = (db.get(Dataset, result["id"]) for result in (first, second))
+            self.assertNotEqual(saved.file_path, copy.file_path)
+            self.assertEqual(router.build_dataset_summary_response(saved)["file_name"], first["file_name"])
+            self.assertEqual(json.loads(saved.source_config)["merge_definition"]["dataset_name"], "Store and online sales")
+            self.assertEqual(router.load_dataframe_from_dataset(saved, apply_metric_selection=False)["Net sales"].sum(), 90)
 
     def test_only_dimension_pairs_accept_mappings_and_rules_are_saved_with_the_new_dataset(self):
         metadata = router.get_dataset_join_metadata(self.request, [1, 2], include_dimensions=True)["datasets"]
