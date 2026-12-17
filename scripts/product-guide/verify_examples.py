@@ -244,15 +244,17 @@ class PracticeExamplesTest(unittest.TestCase):
             mode="extra_spending", outcome=dict(reference, metric_key="service_orders"),
             options=[dict(reference, metric_key="workshop_spend", name="Workshops"),
                      dict(reference, metric_key="partner_spend", name="Partnerships")],
-            budget=200, currency="CAD", start_date=MONDAY_ANCHOR + timedelta(days=7),
-            weeks=1, outcome_goal=1119, comparable_spend_confirmed=True, business_context_confirmed=True,
+            currency="CAD", start_date=MONDAY_ANCHOR + timedelta(days=7),
+            weeks=1, comparable_spend_confirmed=True, business_context_confirmed=True,
         )
         result = build_plan({1: uploaded(None, "service-budget-allocation-weekly.csv")}, plan,
                             today=MONDAY_ANCHOR + timedelta(days=4))
         self.assertEqual(result["status"], "ready", result["checks"])
         self.assertEqual(result["recommended_option"], "Workshops")
-        self.assertEqual([(row["extra"], row["suggested_result"]) for row in result["scenarios"]],
-                         [(44.11, 1119.0), (190.50, 1119.0)])
+        self.assertEqual(result["recommended_increase_pct"], 5)
+        self.assertEqual([(row["increase_pct"], row["extra"], row["suggested_result"]) for row in result["scenarios"]],
+                         [(5, 49.25, 1120.65), (10, 98.49, 1136.34), (20, 196.98, 1166.96),
+                          (5, 53.13, 1108.78), (10, 106.27, 1112.79), (20, 212.54, 1120.6)])
 
     def test_repair_shop_overtime_walkthrough(self):
         ds, frame = uploaded(None, "repair-shop-overtime-weekly.csv")
@@ -265,20 +267,20 @@ class PracticeExamplesTest(unittest.TestCase):
                                      aggregation_type="sum", period_filter="all")
         self.assertIn(str(start), forecast["forecast_periods"])
         ref = dict(SOURCE, data_grain="weekly")
-        for goal, status, extra, projected in ((108, "ready", 70.26, 108.0), (111, "needs_evidence", 80.25, 109.14)):
+        for goal in (None, 108, 111):
             with self.subTest(goal=goal):
                 plan = BudgetDefinition(
                     mode="extra_spending", outcome=dict(ref, metric_key="service_orders"),
                     options=[dict(ref, metric_key="overtime_spend", name="Overtime")],
-                    budget=100, currency="CAD", start_date=start, weeks=1, outcome_goal=goal,
+                    currency="CAD", start_date=start, weeks=1, outcome_goal=goal,
                     comparable_spend_confirmed=True, business_context_confirmed=True,
                 )
                 result = build_plan({1: (ds, frame)}, plan, today=MONDAY_ANCHOR + timedelta(days=4))
-                self.assertEqual(result["status"], status, result["checks"])
-                row, = result["scenarios"]
-                self.assertEqual((row["current"], result["usual_result"]), (401.25, 99.59))
-                self.assertEqual((row["extra"], row["suggested_result"]), (extra, projected))
-                self.assertEqual(result.get("recommended_option"), "Overtime" if goal == 108 else None)
+                self.assertEqual(result["status"], "ready", result["checks"])
+                self.assertEqual(result["usual_result"], 99.59)
+                self.assertEqual([(row["increase_pct"], row["current"], row["extra"], row["suggested_result"]) for row in result["scenarios"]],
+                                 [(5, 401.25, 20.06, 102.07), (10, 401.25, 40.13, 104.48), (20, 401.25, 80.25, 109.14)])
+                self.assertEqual((result["recommended_option"], result["recommended_increase_pct"]), ("Overtime", 5))
 
     def test_saved_match_can_be_used_in_both_linked_tools(self):
         for kind, identity, files in (

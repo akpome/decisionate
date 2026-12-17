@@ -10,6 +10,7 @@ from app.modules.reports.history import saved_history_page
 from app.modules.reports.jobs import allowed_job, cancel_job, enqueue, job_response
 from app.modules.reports.payloads import read_payload, store_payload
 from app.modules.reports.router import database, identity, require_report_writer
+from .extra_spending import recommended_scenario
 from .models import BudgetPlan
 from .schemas import BudgetDecision, BudgetDefinition, selections
 from .service import planning_date_window, validate_dates
@@ -143,9 +144,13 @@ async def create_plan_decision(plan_id: str, payload: BudgetDecision, request: R
                 for item in selections(definition)}
     result = read_payload(plan.snapshot)
     if definition.mode == "extra_spending":
-        chosen = next(row for row in result["scenarios"] if row["name"] == result["recommended_option"])
-        recommendation = (f"Test an extra {definition.currency} {chosen['extra']:,.2f} on {chosen['name']}; "
-                          f"keep other spending unchanged. Result goal: {definition.outcome_goal:g}")
+        chosen = recommended_scenario(result)
+        if chosen is None:
+            raise HTTPException(409, "Run the spending test again before creating a decision.")
+        percent = f" ({chosen['increase_pct']}% more)" if "increase_pct" in chosen else ""
+        outcome_label = (result.get("outcome") or {}).get("label") or definition.outcome.metric_key
+        recommendation = (f"Test an extra {definition.currency} {chosen['extra']:,.2f} on {chosen['name']}{percent}; "
+                          f"keep other spending unchanged. Modeled result: {chosen['suggested_result']:g} {outcome_label}.")
     else:
         recommendation = "Suggested allocation: " + "; ".join(f"{item['name']}: {definition.currency} {item['suggested']:,.2f}" for item in result["allocations"])
     recommendation += ". Model-based estimate, not proof of causation. Validate with a measured test."

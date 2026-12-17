@@ -355,10 +355,10 @@ GUIDES = {
             ], "These are worked sample figures for the four-week CAD 8,000 plan, not a universal recommendation to move 20%."),
             ("Could spending more on one expense help?", "Forecasts > Plan your next move", [
                 ("Project weekly orders", "Open Forecasts. Under Dataset choose the latest service-budget-allocation-weekly file. Select service orders and date. Set Group by to Weekly and Aggregate to Sum."),
-                ("Choose your goal", "Under Plan your next move, select Week starting, enter a Weekly goal and click Test extra spending. Enter the maximum extra CAD you would spend, not your total budget."),
+                ("Choose the week", "Under Plan your next move, select Week starting and click Test extra spending. The Weekly goal is optional and used only for comparison."),
                 ("Choose an expense", "Set Records contain to Complete weekly totals (Monday dates). Name Option 1 Workshops, then select the same file, workshop_spend and date. Check the two boxes and click Preview budget."),
-                ("Review and decide", "Compare usual spend, extra spend and expected orders. Each row changes one expense. If an increase is supported, click Create Decision and review it."),
-            ], "This compares the cost of reaching a goal, not how to divide an existing budget."),
+                ("Review and decide", "Compare the cost and estimated orders for 5%, 10%, and 20% more spending. Each row changes one expense. Use Create Decision to record a supported test."),
+            ], "The recommendation is the lowest-cost supported increase. It may not meet an optional goal."),
             ("Can overtime help us finish 108 repair orders?", "Datasets > Sample datasets", [
                 ("Add the repair shop", "Click Planning and weekly review. Beside repair-shop-overtime-weekly.csv, click Add to workspace. Wait for Added. Use the newest dated copy; each row is one complete week."),
                 ("Forecast the shop's orders", "Click Forecasts in the sidebar. Under Dataset select the repair shop file. Under Metric select service orders; under Date column select date. Leave all rows selected."),
@@ -366,17 +366,17 @@ GUIDES = {
                 ("Set a goal, not a budget split", "Enter 108 under Weekly goal for service orders. Click Test extra spending. The spending test opens below the forecast; stay on this page."),
             ], "Orders counts jobs finished. Overtime spend is the weekly overtime bill in CAD, not hours worked."),
             ("Enter the overtime test", "Forecasts > Plan your next move > Test extra spending", [
-                ("Limit the extra money", "Enter Repair shop overtime under Plan name, 100 under Maximum extra spend for this test and CAD under Currency. Keep the selected Monday and 1 planning week."),
-                ("Check the result to improve", "Keep the repair shop file, service orders, date and the goal of 108. Set Records contain once to Complete weekly totals (Monday dates)."),
+                ("Set the plan", "Enter Repair shop overtime under Plan name and choose CAD under Currency. Keep the selected Monday and 1 planning week."),
+                ("Check the result to improve", "Keep the repair shop file, service orders and date. Set Records contain to Complete weekly totals (Monday dates)."),
                 ("Choose the one expense", "Under Option 1 name enter Overtime. Under Overtime dataset select the same repair shop file. Choose overtime spend and date."),
                 ("Run it", "Keep all rows. Do not add another expense or business influence. Check both statements about comparable spending and other influences. Click Preview budget."),
-            ], "CAD 100 is the most you are willing to add. You are not setting your total overtime budget to CAD 100."),
+            ], "The test uses 5%, 10%, and 20% above usual overtime spending. There is no budget amount to enter."),
             ("Read the overtime result and record a test", "Forecasts > Extra spending test > Results", [
                 ("Start with usual spending", "Usual overtime is CAD 401.25. At that spend the model estimates about 100 orders (99.59). This is its own baseline, not the separate forecast above."),
-                ("Read the proposed change", "Test CAD 70.26 more on overtime, bringing it to CAD 471.51 for the week. The estimated gain is 8.41 orders, reaching 108. It is not a promise of extra jobs."),
+                ("Read the three estimates", "Adding CAD 20.06 (5%), 40.13 (10%), or 80.25 (20%) gives estimates of about 102, 104, or 109 orders, respectively. Only the 20% estimate meets 108."),
+                ("Read the recommendation", "Below the test, Recommended Action suggests 5% as the lowest-cost supported increase. It is not a guarantee and is still short of the goal."),
                 ("Record the plan", "Click Create Decision in the spending results. Review Decision name, Action to take, Expected result and Review date. Click Create Decision again; use Open decision to follow up."),
-                ("Try the limit instead", "To try a goal outside the supported range, click Edit setup, change Result goal for the whole plan to 111 and preview again. No increase is suggested: even CAD 80.25 extra falls short."),
-            ], "The model stops at 20% above usual overtime here, even though you allowed an extra CAD 100. No payment is made."),
+            ], "When a scenario goes beyond the highest observed weekly spend, the tool does not show an estimate."),
             ("Save and reopen a forecast with its spending test", "Forecasts > Saved forecasts", [
                 ("Run the test", "From Forecasts, run Preview budget in Test extra spending. Check the result, then read Recommended Action below the spending test."),
                 ("Save both together", "At the top of Forecasts, click Save forecast with spending test. Enter a Forecast name and click Save forecast and spending test."),

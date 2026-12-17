@@ -57,29 +57,32 @@ little history even when the unfiltered dataset looks large.
 ## How do I test extra spending against a forecast goal?
 
 For a supported sales, revenue or orders forecast, select **Use weekly totals to test a
-goal** if you are not already viewing Weekly and Sum. Choose **Week starting**
-and enter your **Weekly goal**. For example, if 100 orders are forecast and you
+goal** if you are not already viewing Weekly and Sum. Choose **Week starting**.
+You can enter a **Weekly goal** to compare against the estimates, or leave it
+blank. For example, if 100 orders are forecast and you
 want 120, the gap is 20 orders. It is not a prediction that extra spending will
 deliver those orders.
 
 Below the chart, in **Plan your next move**, choose **Test extra spending**
 for a Monday within the next four weeks. The form opens with the outcome dataset,
-metric, date column, segment, week and goal already selected. Enter the most
-extra money you would spend, choose one or more relevant expenses, and choose
-**Preview budget** after checking the confirmations. The test changes one expense
-at a time and keeps the others at their usual levels. Do not add its estimated
+metric, date column, segment and week already selected. Choose one or more relevant
+expenses, then choose **Preview budget** after checking the confirmations.
+There is no spending limit or required goal to enter. The test compares 5%, 10%,
+and 20% increases for one expense at a time and keeps the others at their usual
+levels. Do not add its estimated
 gain to the forecast: they are different models. If a test is supported,
 **Create Decision** saves the plan and links the decision to it.
 
-When you edit the test's result goal or start date, the forecast gap above
-the test uses the current settings. The gap is shown only for a one-week
-test using the same result and data selection as the forecast. The spending
-model's estimate at usual spending is a separate baseline and can differ
-from the forecast.
+The gap above the test uses the selected week when it matches a one-week test
+for the same outcome and data selection. To change the goal, close the test,
+update **Weekly goal**, and reopen **Test extra spending**. The spending model's
+estimate at usual spending is a separate baseline and can differ from the forecast.
 
 After a preview for the forecast's outcome and data selection finishes, read
 **Recommended Action** below the test results. It shows the recommended spending
-changes and whether the test estimates that they meet the goal. If the
+change and whether it meets any goal you entered. The recommendation is the
+lowest-cost supported increase, not necessarily the one that meets the goal.
+If the
 evidence does not support an increase, it shows why to leave spending unchanged.
 Editing the test setup clears the recommendation until the next
 preview. Expand **Forecast analysis before the spending test** to see the
@@ -97,11 +100,9 @@ That test is separate from **Test extra spending** in Forecasts.
 
 1. Open **Forecasts**. Choose the sales, revenue or orders dataset and metric,
    select **Weekly** and **Sum**, then go below the chart to **Plan your next move**.
-2. Choose an upcoming **Week starting**, enter your **Weekly goal** and select
+2. Choose an upcoming **Week starting**, optionally enter your **Weekly goal**, and select
    **Test extra spending**. This tests adding money without cutting another expense.
-3. Enter **Maximum extra spend for this test** and check the currency. The
-   limit is what you can add over the entire plan, not what you currently spend.
-   Check the outcome, dates and goal. Under **Records contain**, choose
+3. Check **Currency**, the outcome, and the dates. Under **Records contain**, choose
    **Daily totals** or **Complete weekly totals (Monday dates)** for all
    sources. If the sources use different formats, prepare them at the same
    frequency before previewing. For revenue in the
@@ -117,18 +118,19 @@ That test is separate from **Test extra spending** in Forecasts.
 5. Read **Each row is a separate test**. Both estimates use the same spending
    model: compare usual spending with raising just one expense. Usual spending
    is the last eight complete weeks' average, scaled to the plan length.
-   The model searches for the least extra money estimated to reach the goal,
-   within your limit, 20% above usual spending and the highest observed weekly
-   amount. If a row cannot reach the goal, it shows the estimate at its limit.
-   A model range is for the gain, not a promise about next week's sales.
+   Read the extra dollars, expected result and estimated gain for 5%, 10%,
+   and 20% more per expense. If an increase exceeds the highest weekly amount
+   observed, the row has no estimate; it is not silently lowered. If you
+   entered a goal, **Compared with goal** shows which estimates meet it.
+   The model range is for the gain, not a promise about next week's sales.
 6. Read **Recommended Action** below the test results. It updates after the preview
    with the expense, extra amount, modeled result and what to review, or the
    reason no increase is supported. If a test is suggested, choose **Create
    Decision** in its results, review the extra amount, expected result and
    review date, then confirm. No spending changes automatically.
-   If the usual estimate already meets the goal, history is weak, or no option
-   qualifies, no increase is recommended. Use **Create a decision from this
-   forecast** for a manual test instead. Never add the gain to the separate forecast.
+   If history is weak or no increase passes the checks, keep spending unchanged
+   based on this model. Use **Create a decision from this forecast** for a
+   manual test instead. Never add the gain to the separate forecast.
 
 ## How do I try the repair shop overtime sample in Forecasts?
 
@@ -145,26 +147,23 @@ repair orders next week?" It uses one expense, not a transfer between budgets.
    date column, leave all rows selected and use **Weekly** and **Sum**.
    Under **Plan your next move**, choose next week's Monday, enter **108** as
    the weekly goal and click **Test extra spending**.
-3. Name the plan **Repair shop overtime**. Enter **100** as the maximum extra
-   spend, select **CAD** and keep **1** planning week. Set **Records contain**
+3. Name the plan **Repair shop overtime**, select **CAD**, and keep **1**
+   planning week. Set **Records contain**
    to **Complete weekly totals (Monday dates)**. For the outcome, keep
    **service orders** and **date**.
 4. Name the first spending option **Overtime**. Select the same repair shop
    dataset, **overtime spend** and **date**. Leave all rows selected; do not
    add a second expense. Check the
    two spending and business-context confirmations and click **Preview budget**.
-5. Usual overtime is **CA$401.25** for the week. At that amount the spending
-   model estimates **99.59 orders**. It suggests testing **CA$70.26 more**
-   (CA$471.51 total) for about **8.41 more orders**, reaching 108. This is
-   a model estimate, not a guarantee. Do not add 8.41 to the separate chart
-   forecast. Click **Create Decision** in the results, review the proposed
-   action, expected result and review date, then confirm to track the test.
-
-To see the limit, click **Edit setup**, change **Result goal for the whole
-plan** to **111**, and preview again. Even at CA$80.25 extra (20% above usual
-spending), the estimate is only about 109 orders. The tool does not recommend
-an increase. The CA$100 you entered was a ceiling, not an instruction to
-spend it. Both examples use synthetic data, not your shop's performance.
+5. At the usual **CA$401.25** of overtime, the spending model estimates about
+   **100 orders**. Read the three rows: **5%** adds **CA$20.06** for about
+   **102 orders**; **10%** adds **CA$40.13** for about **104 orders**;
+   **20%** adds **CA$80.25** for about **109 orders**. The suggested small test
+   is 5%, while only 20% is estimated to meet the optional goal of 108.
+6. Read **Recommended Action** below the test. To track the recommended test,
+   click **Create Decision**, review the action, expected result and review
+   date, then confirm. These are estimates from sample data. Do not add the
+   estimated gain to the separate chart forecast.
 
 ## How do I create a decision from a forecast?
 

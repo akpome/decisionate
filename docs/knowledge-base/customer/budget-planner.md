@@ -24,10 +24,15 @@ You choose how much to spend. Spending Tests compares two ways to use that same 
    Check both confirmations below Other business influences: the spending
    options do not overlap and you have considered other influences.
    Choose Preview budget to open Results.
-4. To check a target, enter **Result goal for the whole plan** before previewing. A weekly goal brought over from Forecasts starts as a one-week plan. Review the expected result for the recent split and the suggested split at the same total budget. The model range describes the *difference* between splits, not the chance of reaching your goal. If the evidence is insufficient, no split or goal estimate is offered.
+4. To check a target for the fixed budget, enter **Result goal for the whole plan** before previewing. Review the expected result for the recent split and the suggested split at the same total budget. The model range describes the *difference* between splits, not the chance of reaching your goal. If the evidence is insufficient, no split or goal estimate is offered.
 5. If the checks fail, choose Edit setup and read which records or assumptions need attention. Otherwise save the supported plan, then use Create Decision to record what you will change, the expected result and a review date. You apply any spending changes yourself.
 
 You need at least 104 complete matching weeks of recent history, plus enough separate variation in each option's spending. The data and model checks must pass before a mix is recommended. A recommendation is a test to review, not a guarantee of more sales or proof that a channel caused them. The planner never changes an advertising platform's budget automatically.
+
+To compare spending more on one expense, open **Forecasts** and choose
+**Test extra spending**. It compares 5%, 10%, and 20% above usual spending,
+with the other expenses unchanged. A weekly goal is optional and does not
+affect which increase passes the evidence checks.
 
 To find which channel gave more revenue per dollar in the past, use Business Analysis > Return on spend instead. That needs consistently assigned channel revenue as well as spending. Spending Tests is for deciding what to test next; Ask Decisionate explains the workflow but does not calculate your actual spending split in chat.
 

@@ -8,7 +8,7 @@ from scipy.optimize import lsq_linear, minimize
 from scipy.signal import lfilter
 from .extra_spending import extra_spending_scenarios
 
-VERSION = "budget-scenarios-v1"
+VERSION = "budget-scenarios-v2"
 DECAYS = (0.0, 0.3, 0.6)
 
 

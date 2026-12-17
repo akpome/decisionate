@@ -65,7 +65,9 @@ def build_plan(frames, definition, *, today=None):
         result["limitations"] = [LIMITATIONS[0],
             "Each test raises one expense, spread evenly over the plan, and holds the others at their last eight weeks' average. The spending model estimates both results; do not add its gain to a separate forecast.",
             LIMITATIONS[2], LIMITATIONS[3],
-            "Increases cannot exceed your extra-spend limit, 20% above recent spending, or the highest observed weekly spend. No money is moved automatically."]
+            ("Increases cannot exceed your extra-spend limit, 20% above recent spending, or the highest observed weekly spend. No money is moved automatically."
+             if definition.budget is not None else
+             "The test compares 5%, 10%, and 20% above usual spending. Increases beyond the highest observed weekly spend have no estimate. No money is moved automatically.")]
     def stop(message):
         result["checks"].append(message)
         return result

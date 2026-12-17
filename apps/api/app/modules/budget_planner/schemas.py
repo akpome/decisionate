@@ -35,7 +35,7 @@ class BudgetDefinition(StrictModel):
     outcome_goal: float | None = Field(default=None, gt=0, le=1e12, allow_inf_nan=False)
     options: list[SpendingOption] = Field(min_length=1, max_length=6)
     controls: list[SeriesSelection] = Field(default_factory=list, max_length=3)
-    budget: float = Field(gt=0, le=1e12, allow_inf_nan=False)
+    budget: float | None = Field(default=None, gt=0, le=1e12, allow_inf_nan=False)
     currency: str = Field(pattern=r"^[A-Z]{3}$")
     start_date: date
     weeks: int = Field(default=4, ge=1, le=13)
@@ -46,14 +46,17 @@ class BudgetDefinition(StrictModel):
     def distinct_options(self):
         if self.mode == "fixed_split" and (len(self.options) < 2 or self.contribution_margin_pct is not None):
             raise ValueError("A spending split requires at least two options and does not use a contribution margin")
+        if self.mode == "fixed_split" and self.budget is None:
+            raise ValueError("Enter the total budget for a spending split")
         if self.mode == "extra_spending":
-            if self.outcome_goal is None:
+            # An explicit cap identifies the older goal-based request, including queued jobs.
+            if self.budget is not None and self.outcome_goal is None:
                 raise ValueError("Enter the result you want to reach with extra spending")
             if any(item.minimum is not None or item.maximum is not None for item in self.options):
-                raise ValueError("Use the maximum extra spend rather than fixed allocation limits")
+                raise ValueError("Extra spending tests do not use per-expense minimums or maximums")
         if len({option.name.strip().casefold() for option in self.options}) != len(self.options):
             raise ValueError("Give each spending option a different name")
-        if abs(round(self.budget, 2) - self.budget) > 1e-6:
+        if self.budget is not None and abs(round(self.budget, 2) - self.budget) > 1e-6:
             raise ValueError("Enter a budget with at most two decimal places")
         for index, option in enumerate(self.options):
             for other in self.options[:index]:

@@ -65,20 +65,20 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
   return <section aria-label="Plan your next move" className="min-w-0 space-y-5 border-t py-5">
     <h2 className="text-lg font-semibold">Plan your next move</h2>
     {supportsSpendingTest && <div className="space-y-3">
-      <h3 className="font-semibold">Could extra spending help you reach a goal?</h3>
+      <h3 className="font-semibold">What could extra spending change?</h3>
       {!weekly ? <button type="button" className={command} onClick={useWeeklyTotals}>Use weekly totals to test a goal</button> : point && <>
         {!spendingTest && <div className="flex flex-wrap items-end gap-3">
           <label className="grid gap-1 text-sm">Week starting<select className="h-10 rounded-md border px-2" value={point.date}
             onChange={event => { setSelected(event.target.value); setGoalText(""); onSpendingTestResult?.(null) }}>
             {periods.map(item => <option key={item.date}>{item.date}</option>)}</select></label>
-          <label className="grid min-w-0 gap-1 text-sm">Weekly goal for {name}<input className="h-10 min-w-0 rounded-md border px-2" type="number" min="0" max="1000000000000" step="any"
+          <label className="grid min-w-0 gap-1 text-sm">Weekly goal for {name} (optional)<input className="h-10 min-w-0 rounded-md border px-2" type="number" min="0" max="1000000000000" step="any"
             value={goalText} onChange={event => { setGoalText(event.target.value); onSpendingTestResult?.(null) }} /></label>
         </div>}
         <p aria-live="polite" className="break-words text-sm">Forecast for the week starting {point.date}: <strong>{amount(point.value)}</strong>{validGoal && (goal > point.value
           ? `. You need ${amount(goal - point.value)} more to reach your goal of ${amount(goal)}.` : `. The forecast already meets your goal of ${amount(goal)}.`)}</p>
-        {!spendingTest && (canTest ? <button type="button" className={command} disabled={!validGoal} onClick={() => {
+        {!spendingTest && (canTest ? <button type="button" className={command} disabled={goalText !== "" && !validGoal} onClick={() => {
           const launch: ForecastGoal = { outcome: { dataset_id: data.dataset_id, metric_key: series.value_column, date_column: series.date_column,
-            dimension_filter: data.dimension_filter ?? undefined, data_grain: "daily" }, outcome_goal: goal, start_date: point.date, weeks: 1, mode: "extra_spending" }
+            dimension_filter: data.dimension_filter ?? undefined, data_grain: "daily" }, outcome_goal: validGoal ? goal : undefined, start_date: point.date, weeks: 1, mode: "extra_spending" }
           setSpendingTest({ launch, draft: launch })
           onSpendingTestResult?.(null)
         }}><Wallet size={16} />Test extra spending</button> : <p className="text-sm">Spending tests start on a Monday within the next four weeks. Choose an upcoming forecast week or update your dataset.</p>)}

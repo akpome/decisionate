@@ -10,7 +10,7 @@ import { AnalysisUnavailableError, analysisPhaseLabel, waitForAnalysis, type Ana
 import { SourcePicker } from "./source-picker"
 import { ExtraSpendingResults } from "./extra-spending-results"
 import type { ForecastGoal } from "./forecast-goal"
-import { amount, blankSelection, budgetSetupIssue, budgetStartDateIssue, newBudgetDefinition, recordGrains, sharedBudgetRecordGrain, withBudgetRecordGrain, type BudgetDateWindow, type BudgetDefinition, type BudgetResult, type RecordGrain, type Selection } from "./types"
+import { amount, blankSelection, budgetSetupIssue, budgetStartDateIssue, newBudgetDefinition, recommendedScenario, recordGrains, sharedBudgetRecordGrain, withBudgetRecordGrain, type BudgetDateWindow, type BudgetDefinition, type BudgetResult, type RecordGrain, type Selection } from "./types"
 import styles from "./planner.module.css"
 
 type SavedPlans = { plans: { plan_id: string; name: string; created_at: string }[]; next_offset: number | null }
@@ -25,7 +25,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
     if (archivedResult) return archivedResult.definition
     const initial = {
       ...newBudgetDefinition(), ...forecastGoal, ...(forecastGoal?.mode === "extra_spending"
-        ? { name: "Extra spending test", options: [{ ...blankSelection(), name: "Option 1" }] } : {}),
+        ? { name: "Extra spending test", budget: undefined, options: [{ ...blankSelection(), name: "Option 1" }] } : {}),
     }
     return withBudgetRecordGrain(initial, initial.outcome.data_grain)
   })
@@ -100,7 +100,8 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
         if (!window || controller.signal.aborted || budgetStartDateIssue(definition.start_date, window)) return
         if (result) { requestKey.current = null; setResult(null); setJobId(null); setDecision(null) }
         requestKey.current ||= crypto.randomUUID()
-        const job = await request<AnalysisJob<BudgetResult>>("/jobs", { method: "POST", body: JSON.stringify(definition), headers: { "Idempotency-Key": requestKey.current }, signal: controller.signal })
+        const payload = extra ? { ...definition, budget: undefined } : definition
+        const job = await request<AnalysisJob<BudgetResult>>("/jobs", { method: "POST", body: JSON.stringify(payload), headers: { "Idempotency-Key": requestKey.current }, signal: controller.signal })
         id = job.job_id; setJobId(id)
       }
       const data = await waitForAnalysis<BudgetResult>(request, id, { signal: controller.signal, onUpdate: job => { setPhase(job.phase); if (["failed", "cancelled"].includes(job.status)) { setJobId(null); requestKey.current = null } } })
@@ -158,7 +159,9 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
       <button key={label} disabled={busy || (index === 1 && !result)} aria-current={step === index ? "step" : undefined} onClick={() => setStep(index)}>{index + 1}. {label}</button>)}</nav>}
     {archivedResult && <details className="border-b py-4"><summary>Spending test setup</summary>
       <p className="mt-3">{definition.name} / {definition.weeks} {definition.weeks === 1 ? "week" : "weeks"} starting {definition.start_date}</p>
-      <p>{extra ? "Maximum extra spend" : "Total budget"}: {amount(definition.budget, definition.currency)}</p>
+      <p>{definition.budget != null
+        ? `${extra ? "Maximum extra spend" : "Total budget"}: ${amount(definition.budget, definition.currency)}`
+        : "Increases tested: 5%, 10%, and 20%"}</p>
       <p className="break-words">Result to improve: {archivedSource(definition.outcome)}{definition.outcome_goal != null ? ` / Goal: ${amount(definition.outcome_goal, archivedResult.outcome?.currency)}` : ""}</p>
       {definition.contribution_margin_pct != null && <p>Contribution margin: {definition.contribution_margin_pct}%</p>}
       <ul className="mt-2 space-y-1 break-words">{definition.options.map(option => <li key={option.name}>
@@ -171,7 +174,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
       <fieldset disabled={busy} className="space-y-6 py-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <label>Plan name<input required maxLength={120} value={definition.name} onChange={event => change({ ...definition, name: event.target.value })} /></label>
-          <label>{extra ? "Maximum extra spend for this test" : "Total budget"}<input type="number" required min="0.01" max="1000000000000" step="0.01" value={definition.budget || ""} onChange={event => change({ ...definition, budget: Number(event.target.value) })} /></label>
+          {!extra && <label>Total budget<input type="number" required min="0.01" max="1000000000000" step="0.01" value={definition.budget || ""} onChange={event => change({ ...definition, budget: Number(event.target.value) })} /></label>}
           <label>Currency<select value={definition.currency} onChange={event => change({ ...definition, currency: event.target.value })}>{["CAD", "USD", "EUR", "GBP", "AUD", "NZD", "JPY", "INR", "NGN", "ZAR", "BRL", "MXN", "SGD", "CHF"].map(code => <option key={code}>{code}</option>)}</select></label>
           <label>Starts on Monday<input type="date" required min={dateWindow?.first_monday} max={dateWindow?.last_monday} value={definition.start_date} onChange={event => change({ ...definition, start_date: event.target.value })} /></label>
           <label>Planning weeks<input type="number" required min={1} max={13} value={definition.weeks} onChange={event => change({ ...definition, weeks: Number(event.target.value) })} /></label>
@@ -183,7 +186,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
         <section className="space-y-4 border-t pt-5"><h2>Result to improve</h2><SourcePicker {...picker} label="Outcome" value={definition.outcome} onChange={outcome => change({ ...definition, outcome,
           outcome_goal: outcome.metric_key === definition.outcome.metric_key && outcome.dataset_id === definition.outcome.dataset_id ? definition.outcome_goal : undefined,
           contribution_margin_pct: outcome.metric_key === definition.outcome.metric_key && outcome.dataset_id === definition.outcome.dataset_id ? definition.contribution_margin_pct : undefined })} />
-          <label className="sm:max-w-sm">{extra ? "Result goal for the whole plan" : "Result goal for the whole plan (optional)"}<input type="number" required={extra} min="0" max="1000000000000" step="any" value={definition.outcome_goal ?? ""} onChange={event => change({ ...definition, outcome_goal: event.target.value ? Number(event.target.value) : undefined })} /></label>
+          {!extra && <label className="sm:max-w-sm">Result goal for the whole plan (optional)<input type="number" min="0" max="1000000000000" step="any" value={definition.outcome_goal ?? ""} onChange={event => change({ ...definition, outcome_goal: event.target.value ? Number(event.target.value) : undefined })} /></label>}
           {extra && /sales|revenue/i.test(definition.outcome.metric_key) && <label className="sm:max-w-sm">Share of extra revenue left after variable costs, before this expense (%, optional)<input type="number" min="0" max="100" step="any" value={definition.contribution_margin_pct ?? ""} onChange={event => change({ ...definition, contribution_margin_pct: event.target.value ? Number(event.target.value) : null })} /></label>}
         </section>
         <section aria-label="Spending options" aria-describedby="budget-spending-warning" className="border-t pt-5"><h2>Spending options</h2>
@@ -222,7 +225,8 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
       {!archivedResult && <button onClick={() => setStep(0)}><ArrowLeft size={16} />Edit setup</button>}
     </section>}
     {step === 1 && result?.status === "ready" && <section className="space-y-6 py-6">
-      <div><h2>{result.definition.name}</h2><p>{result.definition.weeks} weeks from {result.definition.start_date} / {amount(result.definition.budget, result.definition.currency)} {extra ? "extra spending limit" : "total"}</p>
+      <div><h2>{result.definition.name}</h2><p>{result.definition.weeks} {result.definition.weeks === 1 ? "week" : "weeks"} from {result.definition.start_date} / {result.definition.budget != null
+        ? `${amount(result.definition.budget, result.definition.currency)} ${extra ? "extra spending limit" : "total"}` : "5%, 10%, and 20% increases"}</p>
         <p className="mt-2 text-sm text-gray-600">{result.plan_id ? "Saved estimate" : "Preview calculated"}: {result.generated_at?.slice(0, 10)}{result.outcome?.dataset_label ? ` / Result: ${result.outcome.dataset_label} / ${result.outcome.label}` : ""}</p></div>
       {extra ? <ExtraSpendingResults result={result} /> : <><div className="grid gap-6 border-y py-5 lg:grid-cols-2"><div><h3>Estimated additional {result.outcome?.label || "result"}</h3><p className="text-2xl font-semibold text-emerald-700">{amount(result.estimate!.additional_result, result.outcome?.currency)}</p><p>Model range: {amount(result.estimate!.lower, result.outcome?.currency)} to {amount(result.estimate!.upper, result.outcome?.currency)}</p></div><p>Compared with keeping the recent spending mix at the same total budget. This is a candidate for a measured test, not a guaranteed improvement.</p></div>
       {result.estimate?.usual_result != null && result.estimate.suggested_result != null && <div>
@@ -240,7 +244,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
       {result.allocations.map(item => <div key={item.name} className="space-y-2">
         <h3>{item.name}</h3>
         {(["current", "suggested"] as const).map(kind => <div key={kind} className="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-3">
-          <MetricBar value={item[kind]} max={result.definition.budget} color={kind === "current" ? "var(--color-gray-400)" : "var(--color-emerald-600)"} height={16} />
+          <MetricBar value={item[kind]} max={result.definition.budget ?? 0} color={kind === "current" ? "var(--color-gray-400)" : "var(--color-emerald-600)"} height={16} />
           <span className="text-right text-sm"><span className="sr-only">{kind === "current" ? "Recent mix at this budget: " : "Suggested test: "}</span>{amount(item[kind], result.definition.currency)}</span>
         </div>)}
         <p className="text-sm">{item.suggested === item.current ? "Keep this amount unchanged" :
@@ -264,9 +268,12 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
           const { definition: plan } = result
           const end = new Date(plan.start_date + "T00:00:00Z")
           end.setUTCDate(end.getUTCDate() + plan.weeks * 7)
-          const chosen = result.scenarios?.find(row => row.name === result.recommended_option)
+          const chosen = recommendedScenario(result)
+          const outcomeLabel = result.outcome?.label || plan.outcome.metric_key
+          const expected = chosen?.increase_pct != null ? `Compare actual ${outcomeLabel} with the modeled result of ${amount(chosen.suggested_result, result.outcome?.currency)} over the test period.`
+            : plan.outcome_goal == null ? "" : `Reach ${amount(plan.outcome_goal, result.outcome?.currency)} in ${outcomeLabel} over the plan period.`
           setDecision({ title: `${plan.name.slice(0, 120)}: spending test`, action: chosen ? `Increase ${chosen.name} by ${amount(chosen.extra, plan.currency)} to ${amount(chosen.suggested, plan.currency)} for the plan period. Keep other spending unchanged.` : `Test this spending split: ${result.allocations.map(item => item.name + ": " + amount(item.suggested, plan.currency)).join("; ")}.`,
-            expected_outcome: plan.outcome_goal == null ? "" : `Reach ${amount(plan.outcome_goal, result.outcome?.currency)} in ${result.outcome?.label || plan.outcome.metric_key} over the plan period.`, review_date: end.toISOString().slice(0, 10) })
+            expected_outcome: expected, review_date: end.toISOString().slice(0, 10) })
         }}><Target size={16} />Create Decision</button>}
       </div>}
       {decision && canDecide && <form aria-label="Spending test decision" className="space-y-4 border-t pt-5" onSubmit={event => { event.preventDefault(); void action(async () => {

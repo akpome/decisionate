@@ -131,6 +131,40 @@ class BudgetEngineTests(unittest.TestCase):
             self.assertEqual(result["status"], "needs_evidence")
             self.assertNotIn("recommended_option", result)
 
+    def test_extra_spending_runs_three_increases_per_expense_without_a_budget_or_goal(self):
+        result = self.calculate(mode="extra_spending", budget=None)
+        self.assertEqual(result["status"], "ready", result)
+        self.assertEqual([(row["name"], row["increase_pct"]) for row in result["scenarios"]],
+                         [(f"Option {option}", pct) for option in (2, 3) for pct in (5, 10, 20)])
+        for row in result["scenarios"]:
+            self.assertAlmostEqual(row["extra"], row["current"] * row["increase_pct"] / 100, delta=.0051)
+            self.assertAlmostEqual(row["suggested_result"] - result["usual_result"], row["additional_result"], delta=.011)
+        self.assertEqual(result["recommended_increase_pct"], 5)
+        self.assertEqual(result, self.calculate(mode="extra_spending", budget=None, outcome_goal=1e6))
+
+    def test_percentage_test_does_not_clamp_or_estimate_spending_above_observed_history(self):
+        spend, _ = observations()
+        spend[-8:, 0] = 1380
+        outcome = 200 + np.log1p(exposure(spend, .3) / 1000) @ [800, 200]
+        result = self.calculate(spend, outcome, mode="extra_spending", budget=None)
+        five, ten, twenty = result["scenarios"][:3]
+        self.assertEqual([row["extra"] for row in (five, ten, twenty)], [276, 552, 1104])
+        self.assertIsNotNone(five["suggested_result"])
+        for row in (ten, twenty):
+            self.assertIsNone(row["suggested_result"])
+            self.assertIsNone(row["lower"])
+            self.assertIn("highest observed", row["reason"])
+
+    def test_percentage_tests_do_not_recommend_negative_responses_or_uncovered_costs(self):
+        spend, _ = observations()
+        outcome = 6000 + np.log1p(exposure(spend, .3) / 1000) @ [-800, 200]
+        result = self.calculate(spend, outcome, mode="extra_spending", budget=None)
+        for row in result["scenarios"][:3]:
+            self.assertLess(row["additional_result"], 0)
+            self.assertIn("consistently support", row["reason"])
+        self.assertEqual(result["recommended_option"], "Option 3")
+        self.assertEqual(self.calculate(mode="extra_spending", budget=None, contribution_margin_pct=0)["status"], "needs_evidence")
+
     def test_weak_data_does_not_create_allocations(self):
         s, y = observations()
         cases = [dict(spend=s[:80], outcome=y[:80]), dict(spend=np.ones_like(s)), dict(spend=np.c_[s[:, 0], s[:, 0]]),
@@ -380,3 +414,29 @@ class BudgetRoutesTests(unittest.TestCase):
             decision = db.query(Decision).one()
             self.assertEqual(len(decision.evidence_metrics), 3)
             self.assertEqual(json.loads(decision.recommendation_context)["evidence_kind"], "budget_plan")
+
+    def test_percentage_plan_decision_uses_the_exact_recommended_row_without_a_goal(self):
+        from app.modules.decisions import router as decisions
+        from app.modules.decisions.models import Decision
+
+        extra = definition(mode="extra_spending", budget=None)
+        preview = self.client.post("/api/v2/budget-plans/jobs", json=extra.model_dump(mode="json"))
+        self.assertEqual(preview.status_code, 202, preview.text)
+        job_id = preview.json()["job_id"]
+        result = {"definition": extra.model_dump(mode="json"), "status": "ready", "recommended_option": "Option 2",
+                  "recommended_increase_pct": 10, "scenarios": [
+                      {"name": "Option 2", "increase_pct": 5, "extra": 50, "suggested_result": 1200},
+                      {"name": "Option 2", "increase_pct": 10, "extra": 100, "suggested_result": 1250},
+                  ]}
+        with self.sessions.begin() as db:
+            job = db.get(ReportAnalysisJob, job_id)
+            job.status, job.result = "succeeded", encode(result)
+        plan = self.client.post(f"/api/v2/budget-plans/jobs/{job_id}/save")
+        self.assertEqual(plan.status_code, 201, plan.text)
+        with patch.object(decisions, "SessionLocal", self.sessions), patch.object(decisions, "require_decision_manager"), patch.object(decisions, "resolve_user_reference", side_effect=lambda value: value):
+            response = self.client.post(f"/api/v2/budget-plans/{plan.json()['plan_id']}/decision", json=dict(
+                title="Percentage spending test", action="Run a measured spending test.",
+                expected_outcome="Review the actual result against the estimate.", review_date="2026-12-01"))
+            self.assertEqual(response.status_code, 201, response.text)
+        with self.sessions() as db:
+            self.assertIn("CAD 100.00 on Option 2 (10% more)", db.query(Decision).one().recommendation_text)

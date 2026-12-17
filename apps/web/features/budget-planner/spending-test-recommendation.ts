@@ -1,4 +1,4 @@
-import { amount, type BudgetResult } from "./types"
+import { amount, isModeledScenario, recommendedScenario, type BudgetResult } from "./types"
 
 export function spendingTestRecommendation(result: BudgetResult) {
   const { definition, estimate, outcome } = result
@@ -13,21 +13,24 @@ export function spendingTestRecommendation(result: BudgetResult) {
     const baseline = usual == null ? "" : `, versus ${outcomeValue(usual)} ${extra ? "at usual spending" : "with the recent mix at the same budget"}`
     const target = goal == null ? "" : projected < goal
       ? ` That is still ${outcomeValue(goal - projected)} below your goal of ${amount(goal, outcome?.currency)}.`
+      : extra && usual != null && usual >= goal
+      ? ` Usual spending already meets the goal of ${amount(goal, outcome?.currency)} in the model.`
       : ` That meets the goal of ${amount(goal, outcome?.currency)} in the model.`
     return `The spending model estimates ${outcomeValue(projected)} for ${period}${baseline}. Estimated gain: ${outcomeValue(gain)} (${amount(lower, outcome?.currency)} to ${amount(upper, outcome?.currency)}).${target}`
   }
 
   if (extra) {
-    const rows = result.scenarios ?? []
-    const suggested = rows.find(row => row.name === result.recommended_option && !row.reason)
-    if (result.status === "ready" && suggested) {
+    const rows = (result.scenarios ?? []).filter(isModeledScenario)
+    const suggested = recommendedScenario(result)
+    if (suggested) {
+      const percent = suggested.increase_pct != null ? ` (${suggested.increase_pct}% more)` : ""
       return {
         title: `Test an extra ${spend(suggested.extra)} on ${suggested.name}`,
-        decisionBrief: `Raise ${suggested.name} from ${spend(suggested.current)} to ${spend(suggested.suggested)} for ${period}. Keep other expenses unchanged.`,
+        decisionBrief: `Raise ${suggested.name} from ${spend(suggested.current)} to ${spend(suggested.suggested)}${percent} for ${period}. Keep other expenses unchanged.`,
         reason: `${comparison(suggested.suggested_result, suggested.additional_result, suggested.lower, suggested.upper)} ${review}`,
       }
     }
-    if (usual != null && goal != null && usual >= goal) {
+    if (definition.budget != null && usual != null && goal != null && usual >= goal) {
       return {
         title: "Keep spending at its usual level",
         decisionBrief: `The spending model estimates ${outcomeValue(usual)} at usual spending for ${period}. That already meets the goal of ${amount(goal, outcome?.currency)} in the model.`,
@@ -52,7 +55,7 @@ export function spendingTestRecommendation(result: BudgetResult) {
     const cents = Math.round(row.suggested * 100) - Math.round(row.current * 100)
     return cents ? [`${cents > 0 ? "increase" : "decrease"} ${row.name} by ${spend(Math.abs(cents) / 100)}`] : []
   })
-  if (result.status === "ready" && estimate?.suggested_result != null && moves.length) {
+  if (result.status === "ready" && definition.budget != null && estimate?.suggested_result != null && moves.length) {
     return {
       title: "Test a different spending split",
       decisionBrief: `Keep the total at ${spend(definition.budget)} for ${period}: ${moves.join("; ")}.`,

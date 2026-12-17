@@ -4,10 +4,10 @@ export type RecordGrain = "daily" | "weekly"
 export type Selection = { dataset_id: number; metric_key: string; date_column: string; dimension_filter?: DimensionFilter; data_grain: RecordGrain }
 export type SpendingOption = Selection & { name: string; minimum?: number | null; maximum?: number | null }
 export type BudgetDateWindow = { first_monday: string; last_monday: string; timezone: string }
-export type BudgetDefinition = { name: string; mode?: "fixed_split" | "extra_spending"; contribution_margin_pct?: number | null; outcome: Selection; outcome_goal?: number | null; options: SpendingOption[]; controls: Selection[]; budget: number; currency: string; start_date: string; weeks: number; comparable_spend_confirmed: boolean; business_context_confirmed: boolean }
-export type SpendingTest = { name: string; current: number; extra: number; suggested: number; suggested_result: number; additional_result: number; lower: number; upper: number; contribution_after_cost: number | null; reason: string | null }
+export type BudgetDefinition = { name: string; mode?: "fixed_split" | "extra_spending"; contribution_margin_pct?: number | null; outcome: Selection; outcome_goal?: number | null; options: SpendingOption[]; controls: Selection[]; budget?: number | null; currency: string; start_date: string; weeks: number; comparable_spend_confirmed: boolean; business_context_confirmed: boolean }
+export type SpendingTest = { name: string; increase_pct?: number; current: number; extra: number; suggested: number; suggested_result: number | null; additional_result: number | null; lower: number | null; upper: number | null; contribution_after_cost: number | null; reason: string | null }
 export type BudgetResult = { status: "ready" | "needs_evidence"; checks: string[]; limitations: string[]; definition: BudgetDefinition; generated_at: string; engine_version: string;
-  plan_id?: string; decision_id?: number; scenarios?: SpendingTest[]; recommended_option?: string; usual_result?: number; history: { start: string; end: string; weeks: number } | null;
+  plan_id?: string; decision_id?: number; scenarios?: SpendingTest[]; recommended_option?: string; recommended_increase_pct?: number; usual_result?: number; history: { start: string; end: string; weeks: number } | null;
   outcome: { label: string; dataset_label: string; currency: string | null } | null;
   allocations: { name: string; current: number; suggested: number; minimum: number; maximum: number; recent_spend?: number; reason?: string }[];
   estimate: { usual_result?: number; suggested_result?: number; additional_result: number; lower: number; upper: number } | null }
@@ -15,6 +15,16 @@ export const recordGrains = [
   { value: "daily", label: "Daily totals" },
   { value: "weekly", label: "Complete weekly totals (Monday dates)" },
 ] as const
+
+export function isModeledScenario(row: SpendingTest): row is SpendingTest & Record<"suggested_result" | "additional_result" | "lower" | "upper", number> {
+  return row.suggested_result != null && row.additional_result != null && row.lower != null && row.upper != null
+}
+
+export function recommendedScenario(result: BudgetResult) {
+  if (result.status !== "ready") return undefined
+  return result.scenarios?.filter(isModeledScenario).find(row => !row.reason && row.name === result.recommended_option
+    && row.increase_pct === result.recommended_increase_pct)
+}
 
 export const blankSelection = (data_grain: RecordGrain = "daily"): Selection => ({ dataset_id: 0, metric_key: "", date_column: "", data_grain })
 export function newBudgetDefinition(startDate = ""): BudgetDefinition {
@@ -45,12 +55,14 @@ export function budgetSetupIssue(definition: BudgetDefinition, window?: BudgetDa
   // but require a shared format before calculating a new preview.
   if (sharedBudgetRecordGrain(definition) === null) return "Choose one record format for all sources before previewing."
   const extra = definition.mode === "extra_spending"
-  if (extra && definition.outcome_goal == null) return "Enter the result you want to reach."
   if (definition.contribution_margin_pct != null && (!Number.isFinite(definition.contribution_margin_pct) || definition.contribution_margin_pct < 0 || definition.contribution_margin_pct > 100)) return "Enter a contribution margin from 0 to 100%."
   if (definition.outcome_goal != null && (!Number.isFinite(definition.outcome_goal) || definition.outcome_goal <= 0 || definition.outcome_goal > 1e12)) return "Enter a positive result goal up to 1 trillion, or leave it blank."
   if (!definition.name.trim()) return "Name this budget plan."
-  if (!Number.isFinite(definition.budget) || definition.budget <= 0 || definition.budget > 1e12) return extra ? "Enter the most extra money you would spend on this test, up to 1 trillion." : "Enter a total budget greater than zero, up to 1 trillion."
-  if (Math.abs(Math.round(definition.budget * 100) / 100 - definition.budget) > 1e-6) return "Use no more than two decimal places for the budget."
+  if (!extra) {
+    const total = definition.budget ?? 0
+    if (!Number.isFinite(total) || total <= 0 || total > 1e12) return "Enter a total budget greater than zero, up to 1 trillion."
+    if (Math.abs(Math.round(total * 100) / 100 - total) > 1e-6) return "Use no more than two decimal places for the budget."
+  }
   if (!/^[A-Z]{3}$/.test(definition.currency)) return "Choose the currency used by all spending options."
   const dateIssue = budgetStartDateIssue(definition.start_date, window)
   if (dateIssue) return dateIssue

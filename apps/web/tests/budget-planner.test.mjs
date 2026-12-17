@@ -113,6 +113,17 @@ const extraResult = {
   outcome: { label: "service orders" }, usual_result: 1104.7, recommended_option: "Workshops",
   scenarios: [{ name: "Workshops", current: 984.91, extra: 142.03, suggested: 1126.94, suggested_result: 1150, additional_result: 45.3, lower: 45.1, upper: 45.6, reason: null }],
 }
+test("percentage tests need neither a budget nor a goal and select the exact recommended increase", () => {
+  assert.equal(helpers.budgetSetupIssue({ ...completeDefinition(), mode: "extra_spending", budget: undefined }), "")
+  const row = extraResult.scenarios[0]
+  const result = { ...extraResult, definition: { ...extraResult.definition, budget: null, outcome_goal: undefined }, recommended_increase_pct: 10,
+    scenarios: [{ ...row, increase_pct: 5, extra: 49.25 }, { ...row, increase_pct: 10, extra: 98.49, suggested: 1083.4 }] }
+  assert.equal(helpers.recommendedScenario(result).extra, 98.49)
+  const recommendation = spendingTestRecommendation(result)
+  assert.match(recommendation.title, /98\.49/)
+  assert.match(recommendation.decisionBrief, /10% more/)
+  assert.doesNotMatch(recommendation.reason, /goal/)
+})
 test("forecast recommendation incorporates the tested action, its own baseline and how to review the result", () => {
   const action = spendingTestRecommendation(extraResult)
   assert.equal(action.title, `Test an extra ${helpers.amount(142.03, "CAD")} on Workshops`)

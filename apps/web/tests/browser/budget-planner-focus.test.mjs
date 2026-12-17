@@ -121,8 +121,12 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
           const definition = route.request().postDataJSON()
           spendingPreview = { status: "ready", definition, outcome: { label: "revenue" }, checks: [], limitations: [],
             allocations: [{name: "Option 1", current: 50, suggested: 60}], estimate: { additional_result: 195.3, lower: 190, upper: 200, usual_result: 1104.7, suggested_result: 1300 } }
-          if (definition.mode === "extra_spending") Object.assign(spendingPreview, { allocations: [], usual_result: 1104.7, recommended_option: "Workshops",
-            scenarios: [{ name: "Workshops", current: 50, extra: 8, suggested: 58, suggested_result: 1200, additional_result: 95.3, lower: 94, upper: 97, reason: null, contribution_after_cost: null }] })
+          if (definition.mode === "extra_spending") Object.assign(spendingPreview, { allocations: [], usual_result: 1104.7, recommended_option: "Workshops", recommended_increase_pct: 5,
+            scenarios: [
+              { name: "Workshops", increase_pct: 5, current: 160, extra: 8, suggested: 168, suggested_result: 1200, additional_result: 95.3, lower: 94, upper: 97, reason: null, contribution_after_cost: null },
+              { name: "Workshops", increase_pct: 10, current: 160, extra: 16, suggested: 176, suggested_result: 1280, additional_result: 175.3, lower: 174, upper: 177, reason: null, contribution_after_cost: null },
+              { name: "Workshops", increase_pct: 20, current: 160, extra: 32, suggested: 192, suggested_result: null, additional_result: null, lower: null, upper: null, reason: "Not supported: above the highest observed weekly spend.", contribution_after_cost: null },
+            ] })
           return route.fulfill({ json: { job_id: "budget-job" } })
         }
         case "/fixture/budget-plans/jobs/budget-job":
@@ -157,10 +161,9 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     assert.equal(await removedTests.count(), 0)
     const budget = page.getByRole("region", { name: "Spending test", exact: true })
     const recommendation = page.getByRole("region", { name: "Recommendation" })
+    await page.getByLabel("Weekly goal for revenue").fill("1200")
     await page.getByRole("button", { name: "Test extra spending" }).click()
-    const extraGoal = budget.getByLabel("Result goal for the whole plan", { exact: true })
-    assert.equal(await extraGoal.inputValue(), "2000")
-    await extraGoal.fill("1200")
+    assert.equal(await budget.getByLabel(/result goal|maximum extra spend/i).count(), 0)
     const latestGap = page.getByText(/You need 97\.9 more to reach your goal of 1,200/)
     await latestGap.waitFor()
     assert.equal(await budget.getByLabel("Planning weeks").inputValue(), "1")
@@ -175,7 +178,6 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     assert.equal(await budget.getByRole("combobox", { name: /records contain/i }).count(), 1)
     assert.deepEqual(await records.locator("option").allTextContents(), ["Daily totals", "Complete weekly totals (Monday dates)"])
     await records.selectOption("weekly")
-    await budget.getByLabel("Maximum extra spend for this test").fill("15")
     await budget.getByLabel("Option 1 name").fill("Workshops")
     await budget.getByRole("combobox", { name: "Workshops dataset" }).click()
     await budget.getByRole("option", { name: "Shop sales" }).click()
@@ -185,6 +187,8 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     await budget.getByRole("checkbox", { name: /considered other influences/ }).check()
     await budget.getByRole("button", { name: "Preview budget" }).click()
     await budget.getByText(/Test an extra .*8.00 on Workshops/).waitFor()
+    for (const pct of [5, 10, 20]) await budget.getByRole("cell", { name: `${pct}%`, exact: true }).waitFor()
+    assert.equal(await budget.getByRole("row").filter({ hasText: "20%" }).getByText("Not estimated", { exact: true }).count(), 3)
     await recommendation.getByRole("heading", { name: /Test an extra .*8.00 on Workshops/ }).waitFor()
     assert.match(await recommendation.innerText(), /1,200 revenue.*1,104\.7 revenue/)
     assert.ok(await latestGap.isVisible())
@@ -192,7 +196,7 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     assert.deepEqual(spendingPreview.definition.outcome.dimension_filter.values, ["North", "South"])
     assert.equal(spendingPreview.definition.mode, "extra_spending")
     assert.equal(spendingPreview.definition.options.length, 1)
-    assert.equal(spendingPreview.definition.budget, 15)
+    assert.equal(spendingPreview.definition.budget, undefined)
     assert.equal(spendingPreview.definition.outcome.data_grain, "weekly")
     assert.equal(spendingPreview.definition.options[0].data_grain, "weekly")
     mixedPlan = { ...spendingPreview, plan_id: "mixed", definition: { ...spendingPreview.definition,
@@ -200,10 +204,10 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     await budget.getByRole("button", { name: "Create Decision" }).click()
     await budget.getByRole("form", { name: "Spending test decision" }).getByRole("button", { name: "Create Decision" }).click()
     await budget.getByRole("link", { name: "Open decision" }).waitFor()
-    assert.match(spendingDecision.action, /Increase Workshops by .*8.00 to .*58.00/)
-    assert.match(spendingDecision.expected_outcome, /1,200/)
+    assert.match(spendingDecision.action, /Increase Workshops by .*8\.00 to .*168\.00/)
+    assert.match(spendingDecision.expected_outcome, /modeled result of 1,200/)
     await budget.getByRole("button", { name: "Edit setup" }).click()
-    await budget.getByLabel("Maximum extra spend for this test").fill("20")
+    await budget.getByLabel("Planning weeks").fill("2")
     await recommendation.getByText("Forecast only").waitFor()
     await page.goto(`${base}/forecasts?readonly`)
     await recommendation.getByText("Forecast only").waitFor()
@@ -221,10 +225,10 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     }
     await assertBelow(chartHeading, forecastOnly)
     assert.equal(await testRecommendation.count(), 0)
-    await page.getByLabel("Weekly goal for revenue").fill("1200")
+    await page.getByLabel("Weekly goal for revenue").waitFor()
     assert.equal(await removedTests.count(), 0)
     await page.getByRole("button", { name: "Test extra spending" }).click()
-    await budget.getByLabel("Maximum extra spend for this test").fill("15")
+    assert.equal(await budget.getByLabel(/result goal|maximum extra spend/i).count(), 0)
     await budget.getByLabel("Option 1 name").fill("Workshops")
     await budget.getByRole("combobox", { name: "Workshops dataset" }).click()
     await budget.getByRole("option", { name: "Shop sales" }).click()
@@ -233,6 +237,7 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     await budget.getByRole("checkbox", { name: /considered other influences/ }).check()
     await budget.getByRole("button", { name: "Preview budget" }).click()
     await testRecommendation.getByRole("heading", { name: /Test an extra .*8.00 on Workshops/ }).waitFor()
+    assert.equal(spendingPreview.definition.outcome_goal, undefined)
     await assertBelow(testRecommendation, budget)
     assert.equal(await forecastOnly.count(), 0)
     const history = page.getByRole("region", { name: "Forecast history" })
