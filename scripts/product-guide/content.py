@@ -353,17 +353,11 @@ GUIDES = {
                 ("Find the lowest allowed spend", "Partnerships can fall at most 20% below its historical pace. Keeping 80% of 4,250.74 gives about 3,400.60, the minimum in spendable cents."),
                 ("Read the green bars", "The sample proposes 3,400.60 for Partnerships and the remaining 4,599.40 for Workshops. Compared with gray, 4,151.93 - 3,400.60 = 751.33 moves. Total: still 8,000."),
             ], "These are worked sample figures for the four-week CAD 8,000 plan, not a universal recommendation to move 20%."),
-            ("Start a one-week spending test from a forecast", "Forecasts > Forecast setup", [
-                ("Project weekly orders", "In Forecasts choose the newest service-budget-allocation-weekly sample, the service_orders metric and date column. Choose Weekly and Sum."),
-                ("Set a goal", "Below the chart under Plan your next move, choose an upcoming Monday under Week starting. Enter your Weekly goal for service orders. Check the gap, then click Test a different split."),
-                ("Test one week", "In Spending Tests on the same page, keep the week and goal. Enter CAD 2,000. Set Records contain once to Complete weekly totals (Monday dates). Map Workshops and Partnerships, confirm the assumptions and click Preview budget."),
-                ("Create the decision", "Compare both spending estimates with Your goal. On a supported preview, click Create Decision, review the proposed action, expected result and review date, then click Create Decision. The plan and decision are linked."),
-            ], "Do not add the estimated gain to the Forecasts number. A target is not a promised result."),
             ("Could spending more on one expense help?", "Forecasts > Plan your next move", [
-                ("Choose your goal", "Use the weekly service_orders forecast. Select Week starting, enter a positive Weekly goal and click Test extra spending. Enter the maximum extra CAD you would spend, not your total budget."),
-                ("Choose an expense", "Set Records contain once to Complete weekly totals (Monday dates). Name Option 1 Workshops. Select the service-budget-allocation-weekly dataset, workshop_spend and date. To compare Partnerships, click Add spending option and use partner_spend."),
-                ("Check the result", "Confirm the two statements and click Preview budget. Each row tests one expense while the others stay unchanged. Compare usual spend, extra spend, expected orders and the gain range. Do not add the rows."),
-                ("Decide what to test", "If there is a supported increase, click Create Decision. Review the expense, amount, goal and review date, then confirm. If no increase is suggested, read the reason; do not treat missing evidence as a reason to spend."),
+                ("Project weekly orders", "Open Forecasts. Under Dataset choose the latest service-budget-allocation-weekly file. Select service orders and date. Set Group by to Weekly and Aggregate to Sum."),
+                ("Choose your goal", "Under Plan your next move, select Week starting, enter a Weekly goal and click Test extra spending. Enter the maximum extra CAD you would spend, not your total budget."),
+                ("Choose an expense", "Set Records contain to Complete weekly totals (Monday dates). Name Option 1 Workshops, then select the same file, workshop_spend and date. Check the two boxes and click Preview budget."),
+                ("Review and decide", "Compare usual spend, extra spend and expected orders. Each row changes one expense. If an increase is supported, click Create Decision and review it."),
             ], "This compares the cost of reaching a goal, not how to divide an existing budget."),
             ("Can overtime help us finish 108 repair orders?", "Datasets > Sample datasets", [
                 ("Add the repair shop", "Click Planning and weekly review. Beside repair-shop-overtime-weekly.csv, click Add to workspace. Wait for Added. Use the newest dated copy; each row is one complete week."),
@@ -383,11 +377,15 @@ GUIDES = {
                 ("Record the plan", "Click Create Decision in the spending results. Review Decision name, Action to take, Expected result and Review date. Click Create Decision again; use Open decision to follow up."),
                 ("Try the limit instead", "To try a goal outside the supported range, click Edit setup, change Result goal for the whole plan to 111 and preview again. No increase is suggested: even CAD 80.25 extra falls short."),
             ], "The model stops at 20% above usual overtime here, even though you allowed an extra CAD 100. No payment is made."),
-            ("Try a cash scenario or record a change", "Forecasts > Plan your next move", [
-                ("Test a late receipt", "Click Test a cash scenario. Choose the payment schedule and columns for expected money in and out. Enter the starting cash. In Cash buffer and what-if changes, set Receipts arrive later (days), then click Preview cash plan."),
+            ("Save and reopen a forecast with its spending test", "Forecasts > Saved forecasts", [
+                ("Run the test", "From Forecasts, run Preview budget in Test extra spending. Check the result and the Recommended Action above the chart."),
+                ("Save both together", "At the top of Forecasts, click Save forecast with spending test. Enter a Forecast name and click Save forecast and spending test."),
+                ("Reopen the saved results", "Open Forecasts in the same workspace. Under Saved forecasts, select your forecast name. Review the original chart, recommendation and Saved spending test."),
+            ], "Saved results do not change when new data arrives. Choose Back to forecast setup to start a new analysis."),
+            ("Record a change without a spending test", "Forecasts > Plan your next move", [
                 ("Record a change you will try", "To act on the forecast without running a spending test, click Create a decision from this forecast. Enter what you will change, what result you want and a review date."),
                 ("Save and follow up", "Click Create decision. You stay on Forecasts. Use Open decision to review the recorded action later."),
-            ], "Cash planning needs payment dates. Forecast sales are not copied in as cash receipts."),
+            ], "For expected payments and bills, open Cash flow planning under Business Analysis."),
             ("Preview a weekly target report", "Weekly Reports > Report setup", [
                 ("Add one dataset", "In Datasets and metrics, click Add dataset. Under Search datasets type weekly-shop-targets, then click the latest dated file. Set Date column to date and check orders and net_sales."),
                 ("Enter both targets", "Under Weekly target (optional), set orders to At least 300 and net_sales to At least 9,300 CAD."),

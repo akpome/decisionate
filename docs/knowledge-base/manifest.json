@@ -1801,11 +1801,15 @@
           "How do I load a saved forecast?",
           "Where can I find my saved forecasts?"
         ],
-        "How do I test whether my spending split could close a forecast gap?": [
-          "How do I test whether my spending split could close a forecast gap?",
+        "How do I test extra spending against a forecast goal?": [
+          "How do I test extra spending against a forecast goal?",
           "How do I use a forecast in Spending Tests?",
-          "How do I use a forecast in Budget Allocation?",
           "What can I do if my sales forecast is below target?"
+        ],
+        "Where do I test a different split without increasing my budget?": [
+          "Where do I test a different split without increasing my budget?",
+          "How do I test whether my spending split could close a forecast gap?",
+          "How do I use a forecast in Budget Allocation?"
         ],
         "How can I tell which expense to increase and by how much?": [
           "How can I tell which expense to increase and by how much?",
@@ -1848,8 +1852,14 @@
         "Does worker readiness verify forecasts?"
       ],
       "routes": [
-        "/forecasts"
+        "/forecasts",
+        "/budget-planner",
+        "/business-analysis/cash-flow"
       ],
+      "section_routes": {
+        "Where do I test a different split without increasing my budget?": "/budget-planner",
+        "How can I test a cash scenario alongside my forecast?": "/business-analysis/cash-flow"
+      },
       "sources": [
         "apps/api/app/modules/forecasting/services.py",
         "apps/api/app/modules/forecasting/router.py",

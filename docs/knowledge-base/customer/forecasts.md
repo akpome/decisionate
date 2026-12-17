@@ -54,7 +54,7 @@ little history even when the unfiltered dataset looks large.
    forecast is unchanged. A plan saved separately in **Spending Tests** is
    not an earlier forecast and does not appear in this list.
 
-## How do I test whether my spending split could close a forecast gap?
+## How do I test extra spending against a forecast goal?
 
 For a supported sales, revenue or orders forecast, select **Use weekly totals to test a
 goal** if you are not already viewing Weekly and Sum. Choose **Week starting**
@@ -62,16 +62,14 @@ and enter your **Weekly goal**. For example, if 100 orders are forecast and you
 want 120, the gap is 20 orders. It is not a prediction that extra spending will
 deliver those orders.
 
-Below the chart, in **Plan your next move**, choose **Test a different split**
-for a Monday within the next four weeks. The Spending Tests form opens on
-Forecasts with the outcome dataset, metric, date column, segment, week and goal
-already selected. Set **Records contain** once for the whole test, enter a
-total budget and at least two spending options you expect to directly affect
-the selected outcome, confirm the assumptions, then
-choose **Preview budget**. Compare both spending estimates with the goal. Do
-not add the estimated improvement to the forecast: they are different models.
-If the preview supports a spending test, **Create Decision** saves the plan and
-links the decision to it.
+Below the chart, in **Plan your next move**, choose **Test extra spending**
+for a Monday within the next four weeks. The form opens with the outcome dataset,
+metric, date column, segment, week and goal already selected. Enter the most
+extra money you would spend, choose one or more relevant expenses, and choose
+**Preview budget** after checking the confirmations. The test changes one expense
+at a time and keeps the others at their usual levels. Do not add its estimated
+gain to the forecast: they are different models. If a test is supported,
+**Create Decision** saves the plan and links the decision to it.
 
 When you edit the test's result goal or start date, the forecast gap above
 the test uses the current settings. The gap is shown only for a one-week
@@ -82,10 +80,18 @@ from the forecast.
 After a preview for the forecast's outcome and data selection finishes, read
 **Recommended Action** above the chart. It shows the recommended spending
 changes and whether the test estimates that they meet the goal. If the
-evidence does not support changing the split, it shows why to keep the
-current mix. Editing the test setup clears the recommendation until the next
+evidence does not support an increase, it shows why to leave spending unchanged.
+Editing the test setup clears the recommendation until the next
 preview. Expand **Forecast analysis before the spending test** to see the
 original forecast interpretation separately.
+
+## Where do I test a different split without increasing my budget?
+
+Open **Spending Tests** in the sidebar. Choose **New plan**, set your total
+budget and at least two spending options, then select **Preview budget**. If
+you started with a forecast, select the same result metric and enter your goal
+for the same dates. The tool compares a different mix at the same total budget.
+That test is separate from **Test extra spending** in Forecasts.
 
 ## How can I tell which expense to increase and by how much?
 
@@ -175,8 +181,8 @@ where the forecast doesn't estimate the effect of that change.
 
 ## How can I test a cash scenario alongside my forecast?
 
-Under **Plan your next move**, choose **Test a cash scenario**. The **Cash
-flow planning** form opens on the same page. Select records with expected
+Open **Business Analysis** in the sidebar and select **Cash flow planning**.
+This tool is separate from Forecasts. Select records with expected
 receipts, bills and their payment dates. Enter your actual opening cash and
 use **Cash buffer and what-if changes** to test a late payment or a different
 amount. Choose **Preview cash plan** and check whether the balance falls below

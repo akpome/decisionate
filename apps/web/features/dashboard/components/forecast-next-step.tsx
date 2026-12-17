@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useState } from "react"
-import { CalendarDays, Target, Wallet } from "lucide-react"
+import { Target, Wallet } from "lucide-react"
 import type { DashboardAggregation, DashboardValueAggregation, ForecastResponse } from "@/lib/api"
 import { BudgetPlanner } from "@/features/budget-planner/budget-planner"
 import { canPlanWeek, type ForecastGoal } from "@/features/budget-planner/forecast-goal"
@@ -10,7 +10,6 @@ import { amount, type BudgetDefinition, type BudgetResult } from "@/features/bud
 import { AnalysisActionForm } from "@/features/decisions/components/analysis-action-form"
 import { createForecastDecision } from "@/features/decisions/lib/forecast-decision"
 import { dimensionFilterLabel } from "@/features/datasets/components/dimension-filter"
-import { PerformanceWorkspace } from "@/features/performance/performance-workspace"
 import { sameDimensionFilter } from "../lib/use-dimension-data"
 
 type Props = {
@@ -28,7 +27,6 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
   const [goalText, setGoalText] = useState("")
   const [selected, setSelected] = useState("")
   const [spendingTest, setSpendingTest] = useState<SpendingTest>()
-  const [cashOpen, setCashOpen] = useState(false)
   const [decisionOpen, setDecisionOpen] = useState(false)
   const [decisionId, setDecisionId] = useState<number>()
   const series = data.forecast
@@ -62,10 +60,12 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
   const plannedReview = goalWeek ? new Date(Date.parse(goalWeek + "T00:00:00Z") + 7 * 86400000).toISOString().slice(0, 10) : undefined
   const canSave = canManage || canDecide
 
+  if (!supportsSpendingTest && !canDecide && !decisionId) return null
+
   return <section aria-label="Plan your next move" className="min-w-0 space-y-5 border-t py-5">
     <h2 className="text-lg font-semibold">Plan your next move</h2>
     {supportsSpendingTest && <div className="space-y-3">
-      <h3 className="font-semibold">Could spending help you reach a goal?</h3>
+      <h3 className="font-semibold">Could extra spending help you reach a goal?</h3>
       {!weekly ? <button type="button" className={command} onClick={useWeeklyTotals}>Use weekly totals to test a goal</button> : point && <>
         {!spendingTest && <div className="flex flex-wrap items-end gap-3">
           <label className="grid gap-1 text-sm">Week starting<select className="h-10 rounded-md border px-2" value={point.date}
@@ -76,20 +76,17 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
         </div>}
         <p aria-live="polite" className="break-words text-sm">Forecast for the week starting {point.date}: <strong>{amount(point.value)}</strong>{validGoal && (goal > point.value
           ? `. You need ${amount(goal - point.value)} more to reach your goal of ${amount(goal)}.` : `. The forecast already meets your goal of ${amount(goal)}.`)}</p>
-        {!spendingTest && (canTest ? <div className="flex flex-wrap gap-3">{(["extra_spending", "fixed_split"] as const).map(mode => <button key={mode} type="button" className={command} disabled={!validGoal} onClick={() => {
+        {!spendingTest && (canTest ? <button type="button" className={command} disabled={!validGoal} onClick={() => {
           const launch: ForecastGoal = { outcome: { dataset_id: data.dataset_id, metric_key: series.value_column, date_column: series.date_column,
-            dimension_filter: data.dimension_filter ?? undefined, data_grain: "daily" }, outcome_goal: goal, start_date: point.date, weeks: 1, mode }
+            dimension_filter: data.dimension_filter ?? undefined, data_grain: "daily" }, outcome_goal: goal, start_date: point.date, weeks: 1, mode: "extra_spending" }
           setSpendingTest({ launch, draft: launch })
           onSpendingTestResult?.(null)
-        }}><Wallet size={16} />{mode === "extra_spending" ? "Test extra spending" : "Test a different split"}</button>)}</div> : <p className="text-sm">Spending tests start on a Monday within the next four weeks. Choose an upcoming forecast week or update your dataset.</p>)}
+        }}><Wallet size={16} />Test extra spending</button> : <p className="text-sm">Spending tests start on a Monday within the next four weeks. Choose an upcoming forecast week or update your dataset.</p>)}
       </>}
     </div>}
 
-    <div className="flex flex-wrap items-center gap-3">
-      {!cashOpen && <button type="button" className={command} onClick={() => setCashOpen(true)}><CalendarDays size={16} />Test a cash scenario</button>}
-      {decisionId ? <span role="status" className="text-sm">Decision created. <Link className="underline" href={`/decisions/${decisionId}`}>Open decision</Link></span>
-        : canDecide && !decisionOpen && <button type="button" className={command} onClick={() => setDecisionOpen(true)}><Target size={16} />Create a decision from this forecast</button>}
-    </div>
+    {decisionId ? <p role="status" className="text-sm">Decision created. <Link className="underline" href={`/decisions/${decisionId}`}>Open decision</Link></p>
+      : canDecide && !decisionOpen && <button type="button" className={command} onClick={() => setDecisionOpen(true)}><Target size={16} />Create a decision from this forecast</button>}
     {canDecide && decisionOpen && <AnalysisActionForm evidence={evidence}
       examples={["For example, add one Saturday shift.", "For example, reach 120 orders next week."]}
       initial={goalWeek ? { expected_outcome: `Reach ${amount(goal)} for ${name} in the week starting ${goalWeek}.`, planned_start_date: goalWeek, review_date: plannedReview } : undefined}
@@ -109,9 +106,6 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
         }
         setSpendingTest(undefined)
       }}>Close spending test</button>
-    </section>}
-    {cashOpen && <section aria-label="Cash scenario" className="border-t pt-5">
-      <PerformanceWorkspace embedded kind="cashflow" userId={userId} workspaceId={workspaceId} canSave={canSave} canManage={canManage} canDecide={canDecide} />
     </section>}
   </section>
 }
