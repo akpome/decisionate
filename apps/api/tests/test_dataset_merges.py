@@ -194,6 +194,7 @@ class MergeRouteTests(unittest.TestCase):
             saved = db.get(Dataset, response["id"])
             self.assertEqual(router.build_dataset_summary_response(saved)["source_label"], "Merged dataset")
             self.assertEqual(json.loads(saved.source_config)["derived_from_dataset_ids"], [1, 2])
+            self.assertEqual(json.loads(saved.source_config)["merge_missing_date_rows"], 1)
             self.assertEqual(router.cleanup_orphaned_derived_datasets(db, [saved]), ([saved], []))
             self.assertEqual(pd.read_parquet(saved.file_path)["Net sales"].tolist(), [10, 10, 10, 40, 20])
             saved_path = Path(saved.file_path)

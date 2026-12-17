@@ -6,6 +6,7 @@ type DatasetSourceConfig = {
   file_format?: string
   stored_file_format?: string
   join_aggregation_type?: string
+  merge_missing_date_rows?: number
 }
 
 function cleanStringValue(
@@ -55,6 +56,7 @@ export function parseDatasetSourceConfig(
             parsedConfig.stored_file_format
           ),
         join_aggregation_type: cleanStringValue(parsedConfig.join_definition?.aggregation_type),
+        merge_missing_date_rows: Number.isSafeInteger(parsedConfig.merge_missing_date_rows) ? parsedConfig.merge_missing_date_rows : undefined,
       }
     }
   } catch {

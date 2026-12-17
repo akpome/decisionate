@@ -66,10 +66,13 @@ up rows that share a date.
    change a mapping, reselect the same two values and choose Update mapping.
    This relabels rows in the merge only; it does not deduplicate them or
    change either source.
-5. Choose Create merged dataset, then Open merged dataset. Check that the row
+5. Choose Create merged dataset. The table opens automatically. Check that the row
    count equals both inputs added together. The source_dataset column holds
    the original dataset name on every row. To compare sources on a dashboard,
    select the merged dataset, then group or filter by source_dataset.
+6. Next to Dataset Preview, select Edit merge to reopen the saved sources, date
+   settings, column pairs and value mappings. Choose Save as new dataset after
+   making changes. The previous merge remains available in Datasets.
 
 Both date columns are normalized to YYYY-MM-DD before stacking. The saved
 dataset is sorted oldest to newest; rows without dates are kept at the end.
@@ -280,7 +283,7 @@ stack distinct sales from both systems into one table.
    and taxes the same way. Check that you aren't counting a sale twice.
 2. Open Datasets > Merge datasets. Choose both date columns, pair their sales
    columns and name the result Net sales. Pair transaction IDs and channels if
-   both sources have them. Choose Create merged dataset and Open merged dataset.
+   both sources have them. Choose Create merged dataset to open the new table.
 3. In Business Analysis > Compare metrics > Add dataset, select the
    combined dataset and Net sales with Sum aggregation. To show totals separately
    by channel in the dashboard, use Edit dashboard > Compare Groups with Net sales

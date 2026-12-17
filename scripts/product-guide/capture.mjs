@@ -784,9 +784,10 @@ try {
     await addPair(3, "quantity")
     await addPair(4, "net_sales")
     await role("button", "Create merged dataset").click()
-    await role("link", "Open merged dataset").click()
+    await page.waitForURL("**/datasets/99")
     await role("cell", "Kitchen item 1 (web)").first().waitFor()
-    await shot("merge-records", role("row", /Kitchen item 1 \(web\)/).first())
+    assert.equal(await role("link", "Edit merge").getAttribute("href"), "/datasets/merge?from=99")
+    await shot("merge-records", role("link", "Edit merge"))
   })
   await capture("matching", async () => {
   await goto("/datasets/join")

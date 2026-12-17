@@ -12,6 +12,12 @@ const fixtures = {
     export const useUser = () => ({ user, isLoaded: true })
     export const useAuth = () => ({ userId: user.id, isLoaded: true, isSignedIn: true })`,
   "next/link": "export default function Link(props) { return <a {...props} /> }",
+  "next/navigation": `
+    const router = { push: path => location.assign(path), replace: path => location.replace(path) }
+    export const useRouter = () => router
+    export const useParams = () => ({ id: location.pathname.split("/").at(-1) })
+    export const usePathname = () => location.pathname
+    export const useSearchParams = () => new URLSearchParams(location.search)`,
 }
 
 function bundleWorkspace(markup) {
@@ -21,7 +27,8 @@ function bundleWorkspace(markup) {
     stdin: { resolveDir: web, loader: "tsx", contents: `
       import { createRoot } from "react-dom/client"
       import { DatasetJoinWorkspace } from "./features/datasets/components/dataset-join-workspace"
-      createRoot(document.querySelector("#root")).render(${markup})
+      import DatasetDetails from "./app/dashboard/datasets/[id]/page"
+      createRoot(document.querySelector("#root")).render(/^\\/datasets\\/\\d+$/.test(location.pathname) ? <DatasetDetails /> : ${markup})
     ` },
     plugins: [{ name: "join-fixtures", setup(builder) {
       builder.onResolve({ filter: /.*/ }, args => args.path in fixtures ? { path: args.path, namespace: "fixture" } : null)
@@ -93,14 +100,14 @@ test("Datasets opens a saved join's settings and saves a separate dataset withou
   }
 })
 
-test("merge can map one pair, keep other values as-is, and preserve the draft on focus", { timeout: 30_000 }, async () => {
-  const bundle = await bundleWorkspace('<DatasetJoinWorkspace mode="merge" />')
+test("merge opens the table, restores the saved setup for editing, and preserves the draft on focus", { timeout: 35_000 }, async () => {
+  const bundle = await bundleWorkspace('<DatasetJoinWorkspace mode="merge" fromId={Number(new URLSearchParams(location.search).get("from")) || undefined} />')
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   let accessGate, releaseAccess, role = "owner", metadataReads = 0, colorReads = 0
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
     page.setDefaultTimeout(5_000)
-    const requests = [], errors = []
+    const requests = [], errors = [], saved = []
     page.on("pageerror", error => errors.push(error.message))
     const datasets = [
       { id: 1, file_name: "online.csv", columns: ["date", "sales", "product", "color"], dimension_columns: ["product", "color"], default_date_column: "date" },
@@ -108,13 +115,13 @@ test("merge can map one pair, keep other values as-is, and preserve the draft on
     ]
     await page.route(`${base}/**`, async route => {
       const request = route.request(), url = new URL(request.url())
-      if (url.pathname === "/datasets/merge") return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
+      if (url.pathname === "/datasets/merge" || /^\/datasets\/\d+$/.test(url.pathname)) return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
       if (url.pathname === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
       if (url.pathname === "/api/organizations/workspaces") {
         await accessGate
         return route.fulfill({ json: [{ owner_user_id: "owner", role }] })
       }
-      if (url.pathname === "/api/datasets/") return route.fulfill({ json: datasets })
+      if (url.pathname === "/api/datasets/") return route.fulfill({ json: [...datasets, ...saved] })
       if (url.pathname === "/api/datasets/join/metadata" && url.searchParams.get("include_dimensions") === "true") {
         metadataReads++
         return route.fulfill({ json: { datasets: datasets.map(item => ({ ...item, dataset_id: item.id })) } })
@@ -137,9 +144,22 @@ test("merge can map one pair, keep other values as-is, and preserve the draft on
           next_offset: offset + 2 < matches.length ? offset + 2 : null } })
       }
       if (url.pathname === "/api/datasets/merge") {
-        requests.push([request.method(), request.postDataJSON()])
-        return route.fulfill({ json: { id: 3, file_name: "merged-sales.parquet", row_count: 50, column_count: 5, missing_date_rows: 1 } })
+        const definition = request.postDataJSON()
+        requests.push([request.method(), definition])
+        if (requests.length === 1) return route.fulfill({ status: 422, json: { detail: "Please retry this merge." } })
+        const id = saved.length + 3, sales = definition.columns[0].output_name
+        const result = { id, file_name: `merged-sales-${id}.parquet`, row_count: 2, column_count: 5, source_type: "merged",
+          source_config: JSON.stringify({ merge_missing_date_rows: 1, merge_definition: {
+            ...definition, columns: definition.columns.map(({ value_dictionary, ...pair }) => ({ ...pair, value_mappings: value_dictionary ?? [] })),
+          } }),
+          missing_date_rows: 1, columns: ["Sold on", sales, "product", "color", "source_dataset"],
+          preview: [{ "Sold on": "2026-12-01", [sales]: 300, product: "Cup", color: "Green", source_dataset: "store.csv" }],
+        }
+        saved.push(result)
+        return route.fulfill({ json: result })
       }
+      const details = /^\/api\/datasets\/(\d+)\/details$/.exec(url.pathname)
+      if (details) return route.fulfill({ json: saved.find(dataset => dataset.id === Number(details[1])) })
       return route.fulfill({ status: 404, json: { detail: "No fixture for this request" } })
     })
     await page.goto(`${base}/datasets/merge`)
@@ -225,11 +245,8 @@ test("merge can map one pair, keep other values as-is, and preserve the draft on
     assert.equal(await third.getByRole("group", { name: "First dataset value", exact: true }).count(), 0)
 
     await create.click()
-    const result = page.getByRole("region", { name: "Merged dataset saved" })
-    await result.waitFor()
-    assert.match(await result.textContent(), /1 row kept without a date/)
-    assert.equal(await result.getByRole("link", { name: "Open merged dataset" }).getAttribute("href"), "/datasets/3")
-    assert.ok(await create.isDisabled())
+    await page.getByText("Please retry this merge.").waitFor()
+    assert.equal(await first.getByLabel("Combined column name").inputValue(), "Net sales")
     const expected = {
       left: { dataset_id: 1, date_column: "date", date_order: "month_first" },
       right: { dataset_id: 2, date_column: "day", date_order: "day_first" },
@@ -245,18 +262,46 @@ test("merge can map one pair, keep other values as-is, and preserve the draft on
     await second.getByRole("radio", { name: "Map values" }).check()
     await row.waitFor()
     await create.click()
-    await result.waitFor()
+    await page.waitForURL(`${base}/datasets/3`)
+    await page.getByRole("cell", { name: "Cup", exact: true }).waitFor()
+    await page.getByText("1 row kept without a date.").waitFor()
     assert.deepEqual(requests[1], ["POST", {
       ...expected,
       columns: [expected.columns[0], {
         ...expected.columns[1], value_dictionary: [{ left_value: "Tumbler", right_value: "Glass cup", output_value: "Cup" }],
       }, expected.columns[2]],
     }])
+    await page.getByRole("link", { name: "Edit merge" }).click()
+    await page.waitForURL(`${base}/datasets/merge?from=3`)
+    await page.getByRole("heading", { name: "Edit merge" }).waitFor()
+    await row.waitFor()
+    assert.equal(await page.getByRole("link", { name: "Back to merged dataset" }).getAttribute("href"), "/datasets/3")
+    assert.equal(await page.getByLabel("Combined date column name").inputValue(), "Sold on")
+    assert.equal(await page.getByRole("group", { name: "store.csv", exact: true }).getByLabel("Date column").inputValue(), "day")
+    assert.equal(await page.getByRole("group", { name: "store.csv", exact: true }).getByLabel("Numeric date order").inputValue(), "day_first")
+    assert.equal(await first.getByLabel("Combined column name").inputValue(), "Net sales")
+    assert.ok(await third.getByRole("radio", { name: "Keep original values" }).isChecked())
+    await first.getByLabel("Combined column name").fill("Revenue")
+    await page.getByRole("button", { name: "Save as new dataset" }).click()
+    await page.waitForURL(`${base}/datasets/4`)
+    await page.getByRole("columnheader", { name: "Revenue" }).waitFor()
+    assert.deepEqual(requests[2], ["POST", {
+      ...requests[1][1], columns: [{ ...expected.columns[0], output_name: "Revenue" }, ...requests[1][1].columns.slice(1)],
+    }])
+    assert.equal(saved[0].columns[1], "Net sales")
     assert.equal(colorReads, 0)
+    // Older one-sided dictionaries must not be silently dropped into an editable draft.
+    const legacy = JSON.parse(saved[0].source_config)
+    legacy.merge_definition.columns[1].value_dictionary = [{ side: "left", source_value: "Tumbler", output_value: "Cup" }]
+    delete legacy.merge_definition.columns[1].value_mappings
+    saved[0].source_config = JSON.stringify(legacy)
+    await page.goto(`${base}/datasets/merge?from=3`)
+    await page.getByText("The original merge settings or sources are unavailable.", { exact: false }).waitFor()
+    assert.equal(await page.getByRole("button", { name: "Save as new dataset" }).count(), 0)
     role = "member"
-    await Promise.all([page.waitForResponse(response => accessRead(response.request())), focus()])
+    await page.goto(`${base}/datasets/merge?from=3`)
     await page.getByText("This shared workspace is read-only.", { exact: false }).waitFor()
-    await create.waitFor({ state: "detached" })
+    assert.equal(await page.getByRole("button", { name: "Save as new dataset" }).count(), 0)
     assert.deepEqual(errors, [])
   } finally {
     releaseAccess?.()

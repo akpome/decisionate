@@ -169,8 +169,8 @@ select a year of dates or daily grouping. More historical data may be needed.
 3. To chart equivalent sales records from two sources as one metric, use Datasets >
    Merge datasets. Choose both date columns and pair the two sales columns.
    Use Keep original values for dimensions that should stay unchanged, or Map
-   values to give two known aliases the same label. Create merged dataset, then
-   Open merged dataset to verify the row count and source_dataset column.
+   values to give two known aliases the same label. Choose Create merged dataset
+   to open the table and verify the row count and source_dataset column.
    This stacks records, including duplicate rows, rather than combining dates.
 4. For "Which records belong to the same customer or product?", open Datasets >
    Entity Matching. Select the source datasets, customer or product, identifier and

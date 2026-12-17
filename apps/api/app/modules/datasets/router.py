@@ -4673,6 +4673,7 @@ def save_merged_dataset(request: Request, payload: DatasetMergeRequest):
                     "stored_file_format": "parquet",
                     "derived_from_dataset_ids": [left.id, right.id],
                     "merge_definition": payload.model_dump(),
+                    "merge_missing_date_rows": missing_dates,
                 }),
             )
             db.add(dataset)

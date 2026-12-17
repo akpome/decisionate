@@ -18,9 +18,11 @@ import {
   BarChart3,
   FileText,
   LineChart,
+  Pencil,
   RefreshCw,
   Table2,
 } from "lucide-react"
+import { useDecisionateText } from "@/app/use-decisionate-language"
 import { MetricCard } from "@/features/dashboard/components/metric-card"
 import { DashboardPageHeader } from "@/features/dashboard/components/dashboard-page-header"
 import { DatasetSelector } from "@/features/dashboard/components/dataset-selector"
@@ -313,6 +315,7 @@ function getSelectedMetricColumns(
 export default function DatasetDetailsPage() {
   const params = useParams()
   const router = useRouter()
+  const { t } = useDecisionateText()
 
   const [dataset, setDataset] =
     useState<DatasetDetails | null>(null)
@@ -859,8 +862,9 @@ export default function DatasetDetailsPage() {
     )
   }
 
-  return (
-    <div className="space-y-8">
+  const isMergedDataset = dataset.source_type === "merged"
+  const missingMergeDates = sourceDetails.config?.merge_missing_date_rows ?? 0
+  const header = (
       <DashboardPageHeader
         leading={
           <Link
@@ -944,7 +948,9 @@ export default function DatasetDetailsPage() {
           </div>
         }
       />
+  )
 
+  const summary = <>
       <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -1108,16 +1114,19 @@ export default function DatasetDetailsPage() {
         <BarChart3 size={16} aria-hidden="true" />{sourceDetails.config?.entity_type === "customer" ? "Compare repeat purchases" : "Compare product sales"}
       </Link>}
       {dataset.entity_totals && <LinkedEntityTotals totals={dataset.entity_totals} />}
+  </>
 
-      {/* Preview */}
-
-      <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
+  const previewHeading = (
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="text-xl font-semibold">
                 Dataset Preview
               </h2>
+              {isMergedDataset && canManageWorkspaceData && datasetId && <Link href={`/datasets/merge?from=${datasetId}`}
+                className="inline-flex min-h-10 items-center gap-2 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                <Pencil size={16} aria-hidden="true" />{t("Edit merge")}
+              </Link>}
               {hasLinkedHistory && (
                 <div role="group" aria-label="Linked dataset view" className="inline-flex rounded-md border border-gray-200 bg-white p-0.5">
                   {([false, true] as const).map(detailsView => (
@@ -1155,6 +1164,9 @@ export default function DatasetDetailsPage() {
             </div>
             {!showLinkedOverview && !showCuratedPicker && <p className="mt-1 max-w-2xl text-sm text-gray-500">
               Decisionate recommends business metrics automatically; use the table checkboxes to choose any columns for metric calculations.
+            </p>}
+            {isMergedDataset && missingMergeDates > 0 && <p className="mt-1 text-sm text-amber-800">
+              {missingMergeDates.toLocaleString()} {t(missingMergeDates === 1 ? "row kept without a date." : "rows kept without a date.")}
             </p>}
           </div>
 
@@ -1195,7 +1207,9 @@ export default function DatasetDetailsPage() {
             </div>
           )}
         </div>
+  )
 
+  const previewMetricControls = <>
         {!showLinkedOverview && dataset.metric_profile && (
           <div className="mb-4 grid gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-950 md:grid-cols-[minmax(0,220px)_1fr]">
             <label className="flex flex-col gap-1 font-medium">
@@ -1310,7 +1324,9 @@ export default function DatasetDetailsPage() {
             ><RefreshCw size={16} aria-hidden="true" className={savingMetricSelection ? "animate-spin" : ""} />Refresh results</button>}
           </div>
         )}
+  </>
 
+  const previewRows = <>
         {previewTableWidth > 0 && (
           <div
             ref={previewTopScrollRef}
@@ -1486,9 +1502,21 @@ export default function DatasetDetailsPage() {
             Recommended metrics are used by default. Select or unselect any source column with the table checkboxes.
           </p>
         ))}
-      </div>
-    </div>
-  )
+  </>
+
+  const preview = <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
+    {previewHeading}
+    {!isMergedDataset && previewMetricControls}
+    {previewRows}
+    {isMergedDataset && <div className="mt-4">{previewMetricControls}</div>}
+  </div>
+
+  return <div className="space-y-8">
+    {header}
+    {isMergedDataset && preview}
+    {summary}
+    {!isMergedDataset && preview}
+  </div>
 }
 
 function AnalyticsField({

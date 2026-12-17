@@ -1,11 +1,11 @@
 "use client"
 
 import { useEffect, useId, useRef, useState } from "react"
-import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Layers2, LoaderCircle, Plus, RefreshCw, X } from "lucide-react"
 import { useDecisionateText } from "@/app/use-decisionate-language"
 import { SearchableSelect } from "@/components/searchable-select"
-import { getDatasetJoinMetadata, saveMergedDataset, type DatasetJoinMetadata, type DatasetMergeColumn, type DatasetMergeSource, type DatasetMergeValuePair, type DatasetSummary, type MergedDataset } from "@/lib/api"
+import { getDatasetJoinMetadata, saveMergedDataset, type DatasetJoinMetadata, type DatasetMergeColumn, type DatasetMergeDefinition, type DatasetMergeSource, type DatasetMergeValuePair, type DatasetSummary } from "@/lib/api"
 import { MergeValueMapping } from "./merge-value-mapping"
 
 const input = "mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 text-sm text-gray-950"
@@ -15,14 +15,16 @@ type Side = typeof sides[number]
 type ColumnPair = DatasetMergeColumn & { key: number; mapValues: boolean }
 const emptyPair = (key: number): ColumnPair => ({ key, left_column: "", right_column: "", output_name: "", mapValues: false })
 
-export function DatasetMergePanel({ datasets, userId, workspaceId }: {
-  datasets: DatasetSummary[]; userId: string; workspaceId?: string
+export function DatasetMergePanel({ datasets, initial, userId, workspaceId }: {
+  datasets: DatasetSummary[]; initial?: DatasetMergeDefinition; userId: string; workspaceId?: string
 }) {
   const { t } = useDecisionateText()
-  const [ids, setIds] = useState<Record<Side, string>>({ left: "", right: "" })
+  const [ids, setIds] = useState<Record<Side, string>>(() => initial
+    ? { left: String(initial.left.dataset_id), right: String(initial.right.dataset_id) }
+    : { left: "", right: "" })
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<MergedDataset | null>(null)
   if (datasets.length < 2) return <p role="status" className="text-sm text-gray-600">{t("Add at least two datasets before merging.")}</p>
+  const savedFields = initial && sides.every(side => ids[side] === String(initial[side].dataset_id)) ? initial : undefined
 
   return <div className="min-w-0 space-y-5">
     <div className="grid max-w-5xl gap-4 sm:grid-cols-2">
@@ -32,38 +34,40 @@ export function DatasetMergePanel({ datasets, userId, workspaceId }: {
           placeholder={t("Choose a dataset")} disabled={busy} value={ids[side]}
           options={datasets.filter(item => String(item.id) !== ids[other]).map(item => ({
             value: String(item.id), label: item.file_name, searchText: `${item.file_name} ${item.id}`,
-          }))} onChange={value => { setIds(current => ({ ...current, [side]: value })); setResult(null) }} />
+          }))} onChange={value => setIds(current => ({ ...current, [side]: value }))} />
       })}
     </div>
     {ids.left && ids.right && <MergeFields key={`${ids.left}:${ids.right}`} ids={ids} userId={userId} workspaceId={workspaceId}
-      busy={busy} setBusy={setBusy} result={result} setResult={setResult} />}
-    {result && <section className="space-y-3 border-t border-gray-200 pt-4" aria-label={t("Merged dataset saved")}>
-      <div role="status">
-        <h2 className="text-base font-semibold">{t("Merged dataset saved")}</h2>
-        <p className="break-words text-sm text-gray-600">{result.file_name} · {result.row_count.toLocaleString()} {t("rows")}</p>
-        {result.missing_date_rows > 0 && <p className="text-sm text-amber-800">{result.missing_date_rows.toLocaleString()} {t(result.missing_date_rows === 1 ? "row kept without a date." : "rows kept without a date.")}</p>}
-      </div>
-      <Link href={`/datasets/${result.id}`} className={button}>{t("Open merged dataset")}</Link>
-    </section>}
+      initial={savedFields} editing={!!initial} busy={busy} setBusy={setBusy} />}
   </div>
 }
 
-function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResult }: {
-  ids: Record<Side, string>; userId: string; workspaceId?: string; busy: boolean; setBusy: (busy: boolean) => void
-  result: MergedDataset | null; setResult: (result: MergedDataset | null) => void
+function MergeFields({ ids, initial, editing, userId, workspaceId, busy, setBusy }: {
+  ids: Record<Side, string>; initial?: DatasetMergeDefinition; editing: boolean
+  userId: string; workspaceId?: string; busy: boolean; setBusy: (busy: boolean) => void
 }) {
   const { t } = useDecisionateText()
+  const router = useRouter()
   const dateNameId = useId()
   const [metadata, setMetadata] = useState<Record<Side, DatasetJoinMetadata> | null>(null)
-  const [dates, setDates] = useState<Record<Side, string>>({ left: "", right: "" })
-  const [orders, setOrders] = useState<Record<Side, DatasetMergeSource["date_order"]>>({ left: "month_first", right: "month_first" })
-  const [dateName, setDateName] = useState("")
-  const [pairs, setPairs] = useState([emptyPair(0)])
-  const nextKey = useRef(1)
+  const [selectedDates, setDates] = useState<Record<Side, string> | undefined>(() => initial && { left: initial.left.date_column, right: initial.right.date_column })
+  const [orders, setOrders] = useState<Record<Side, DatasetMergeSource["date_order"]>>(() => ({
+    left: initial?.left.date_order || "month_first", right: initial?.right.date_order || "month_first",
+  }))
+  const [dateName, setDateName] = useState(initial?.date_name ?? "")
+  const [pairs, setPairs] = useState<ColumnPair[]>(() => initial?.columns.map((pair, key) => ({
+    ...pair, key, mapValues: !!pair.value_mappings?.length,
+  })) || [emptyPair(0)])
+  const nextKey = useRef(pairs.length)
   const pending = useRef(false)
+  const mounted = useRef(false)
   const [retry, setRetry] = useState(0)
   const [loadError, setLoadError] = useState("")
   const [saveError, setSaveError] = useState("")
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
   useEffect(() => {
     let active = true
     const leftId = Number(ids.left), rightId = Number(ids.right)
@@ -72,28 +76,30 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
       const left = datasets.find(row => row.dataset_id === leftId), right = datasets.find(row => row.dataset_id === rightId)
       if (!left || !right) throw new Error(t("Could not load the selected dataset columns."))
       setMetadata({ left, right })
-      setDates({ left: left.default_date_column || "", right: right.default_date_column || "" })
     }).catch(error => {
       if (active) setLoadError(error instanceof Error ? error.message : t("Could not load the selected dataset columns."))
     })
     return () => { active = false }
   }, [ids.left, ids.right, userId, workspaceId, retry, t])
 
+  const dates = selectedDates ?? { left: metadata?.left.default_date_column || "", right: metadata?.right.default_date_column || "" }
   const outputNames = [dateName.trim() || "date", ...pairs.map(pair => pair.output_name?.trim() || pair.left_column), "source_dataset"]
   const duplicateName = new Set(outputNames.map(name => name.trim().toLowerCase())).size < outputNames.length
-  const ready = !!dates.left && !!dates.right && pairs.every(pair => pair.left_column && pair.right_column)
   const available = (side: Side) => (metadata?.[side].columns || []).filter(column => column !== dates[side])
+  const ready = metadata && sides.every(side => {
+    const columns = new Set(available(side))
+    return metadata[side].columns.includes(dates[side]) && pairs.every(pair => columns.has(pair[`${side}_column`]))
+  })
   const canAdd = pairs.length < Math.min(498, available("left").length, available("right").length)
   const mappings = pairs.reduce((count, pair) => count + (pair.mapValues ? pair.value_mappings?.length ?? 0 : 0), 0)
   const overMappingLimit = mappings > 1000
 
   function changed() {
-    setResult(null)
     setSaveError("")
   }
 
   function changeDate(side: Side, column: string) {
-    setDates(current => ({ ...current, [side]: column }))
+    setDates({ ...dates, [side]: column })
     const field = `${side}_column` as const
     setPairs(current => current.map(pair => pair[field] === column
       ? { ...pair, [field]: "", mapValues: false, value_mappings: undefined }
@@ -120,24 +126,26 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
   }
 
   async function save() {
-    if (!ready || duplicateName || overMappingLimit || pending.current || result) return
+    if (!ready || duplicateName || overMappingLimit || pending.current) return
     pending.current = true
     setBusy(true)
     setSaveError("")
     try {
       const source = (side: Side) => ({ dataset_id: Number(ids[side]), date_column: dates[side], date_order: orders[side] })
-      setResult(await saveMergedDataset({
+      const result = await saveMergedDataset({
         left: source("left"), right: source("right"), date_name: outputNames[0],
         columns: pairs.map(({ left_column, right_column, output_name, mapValues, value_mappings }) => ({
           left_column, right_column, output_name: output_name?.trim() || undefined,
           value_mappings: mapValues && value_mappings?.length ? value_mappings : undefined,
         })),
-      }, userId, workspaceId))
+      }, userId, workspaceId)
+      if (mounted.current) router.push(`/datasets/${result.id}`)
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : t("Unable to merge the datasets."))
-    } finally {
       pending.current = false
-      setBusy(false)
+      if (mounted.current) {
+        setSaveError(error instanceof Error ? error.message : t("Unable to merge the datasets."))
+        setBusy(false)
+      }
     }
   }
 
@@ -219,10 +227,10 @@ function MergeFields({ ids, userId, workspaceId, busy, setBusy, result, setResul
       <p className="text-sm text-gray-600">{t("Dates use YYYY-MM-DD, oldest first. Rows without dates appear last.")}</p>
       {ready && duplicateName && <p role="alert" className="text-sm text-red-700">{t("Use a different name for each output column. source_dataset is reserved.")}</p>}
       {overMappingLimit && <p role="alert" className="text-sm text-red-700">{t("A merge can contain at most 1,000 value mappings.")}</p>}
-      <button type="submit" disabled={busy || !ready || duplicateName || overMappingLimit || !!result}
+      <button type="submit" disabled={busy || !ready || duplicateName || overMappingLimit}
         className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[var(--decisionate-brand-primary)] px-4 text-sm font-medium text-[var(--decisionate-brand-primary-surface-text)] disabled:opacity-50">
         {busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <Layers2 size={16} aria-hidden="true" />}
-        {t(busy ? "Merging datasets..." : "Create merged dataset")}
+        {t(busy ? "Merging datasets..." : editing ? "Save as new dataset" : "Create merged dataset")}
       </button>
     </fieldset>
     {saveError && <p role="alert" className="text-sm text-red-700">{saveError}</p>}
