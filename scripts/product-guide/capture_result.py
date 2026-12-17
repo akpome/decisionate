@@ -40,9 +40,9 @@ def main(fixture):
         return build_dataset_relationship(list(inputs.values()), DatasetRelationshipRequest.model_validate(definition).model_dump())
     if kind == "forecast":
         (dataset, frame), = inputs.values()
-        return {"dataset_id": dataset.id, "file_name": dataset.file_name,
-                "forecast": generate_forecast(frame, metric="service_orders", date_column="date",
-                                              aggregation="weekly", aggregation_type="sum", period_filter="all")}
+        series = generate_forecast(frame, **definition)
+        return {"dataset_id": dataset.id, "file_name": dataset.file_name, "source_type": dataset.source_type,
+                "dimension_filter": None, "historical": series.pop("historical"), "forecast": series}
     if kind == "budget":
         result = build_plan(inputs, BudgetDefinition.model_validate(definition), today=date(2026, 11, 30))
     elif kind in ("report", "weekly"):

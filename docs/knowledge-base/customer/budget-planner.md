@@ -32,7 +32,11 @@ You need at least 104 complete matching weeks of recent history, plus enough sep
 To compare spending more on one expense, open **Forecasts** and choose
 **Test extra spending**. It compares 5%, 10%, and 20% above usual spending,
 with the other expenses unchanged. A weekly goal is optional and does not
-affect which increase passes the evidence checks.
+affect which increase passes the evidence checks. In the **Assessment** column,
+**Suggested test** is the lowest-cost supported increase and **Supported increase**
+marks the other rows that also passed. Check **Compared with goal** separately.
+The extra-spending recommendation is at the bottom of **Forecasts**. It does
+not change the total-budget plan you saved in **Spending Tests**.
 
 To find which channel gave more revenue per dollar in the past, use Business Analysis > Return on spend instead. That needs consistently assigned channel revenue as well as spending. Spending Tests is for deciding what to test next; Ask Decisionate explains the workflow but does not calculate your actual spending split in chat.
 

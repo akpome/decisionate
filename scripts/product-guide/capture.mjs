@@ -74,13 +74,10 @@ const datasets = catalog.map(item => ({
 const squareRows = records.get(1).data.map(row => ({ ...row, orders: Number(row.orders), net_sales: Number(row.net_sales) }))
 function calculate(kind, definition, datasetsForRun) {
   return JSON.parse(execFileSync(python, ["-B", fileURLToPath(new URL("capture_result.py", import.meta.url))], {
-    input: JSON.stringify({ definition, kind, datasets: datasetsForRun }), env: { ...process.env, PYTHONPATH: apiRoot },
+    input: JSON.stringify({ definition, kind, datasets: datasetsForRun }), env: { ...process.env, PYTHONPATH: apiRoot, AI_PROVIDER: "" },
     maxBuffer: 12 * 1024 * 1024, timeout: 60_000,
   }))
 }
-const forecast = process.argv.length === 2 || process.argv.includes("forecast")
-  ? calculate("forecast", {}, [{ id: 13, file: "repair-shop-overtime-weekly.csv", pack: null }])
-  : null
 const stubs = {
   "@clerk/nextjs": `
     const user = { id: "practice-owner", fullName: "Practice Owner", primaryEmailAddress: { emailAddress: "practice@example.test" } }
@@ -116,7 +113,6 @@ const bundle = await build({
     import { createRoot } from "react-dom/client"
     import { ReportWorkspace } from "./features/reports/report-workspace"
     import { PerformanceWorkspace } from "./features/performance/performance-workspace"
-    import { ForecastNextStep } from "./features/dashboard/components/forecast-next-step"
     import { BudgetPlanner } from "./features/budget-planner/budget-planner"
     import { WeeklyEmailSettings } from "./features/alerts/weekly-email-settings"
     import { SampleDatasets } from "./features/datasets/components/sample-datasets"
@@ -132,7 +128,6 @@ const bundle = await build({
     import Help from "./app/dashboard/help/page"
     const props = { userId: "practice-owner", canManage: true, canSave: true, canDecide: true, canEditDecisions: true }
     const path = location.pathname
-    const forecast = ${JSON.stringify(forecast)}
     const standalone = {
       "/datasets": <SampleDatasets datasets={[]} canAdd onAdd={() => {}} />,
       "/dashboards": <Dashboards />,
@@ -146,7 +141,6 @@ const bundle = await build({
       "/decisions": <Decisions />,
       "/help": <Help />,
       "/forecasts": <Forecasts />,
-      "/forecast-next-step": forecast && <ForecastNextStep {...props} data={forecast} grouping="weekly" aggregation="sum" useWeeklyTotals={()=>{}} />,
       "/budget-planner": <BudgetPlanner {...props} />,
       "/weekly-reports": <ReportWorkspace {...props} weekly />,
       "/alerts": <WeeklyEmailSettings {...props} />,
@@ -171,6 +165,8 @@ await mkdir(output, { recursive: true })
 const page = await chrome.newPage({ viewport: { width: 1200, height: 680 }, colorScheme: "light" })
 const pageErrors = []
 const jobResults = new Map()
+const forecastPreviews = new Map()
+let savedForecast
 let mergedDataset
 const reference = (dataset_id, metric_key) => ({ dataset_id, metric_key, date_column: "date", aggregation: "sum" })
 const reviewDecision = { id: 7, title: "Add staff at North Shop", action: "Add staff at North Shop", status: "planned", recommendation_context: "{}" }
@@ -302,7 +298,33 @@ await page.route("**/*", async route => {
   }
   if (api.endsWith("/performance-analyses")) return json({ analyses: [], next_offset: null })
   if (api.endsWith("/budget-plans")) return json({ plans: [], next_offset: null })
-  if (api.endsWith("/saved-forecasts")) return json({ forecasts: [], next_offset: null })
+  if (api === "/forecasting/13") {
+    const setup = { aggregation: url.searchParams.get("aggregation") ?? "monthly",
+      aggregation_type: url.searchParams.get("aggregation_type") ?? "sum", period_filter: url.searchParams.get("period_filter") ?? "all",
+      start_date: url.searchParams.get("start_date"), seasonal_business: url.searchParams.get("seasonal_business") === "true" }
+    const definition = { ...setup, metric: url.searchParams.get("metric") ?? "service_orders",
+      date_column: url.searchParams.get("date_column") ?? "date" }
+    const token = JSON.stringify(definition)
+    if (!forecastPreviews.has(token)) {
+      const result = calculate("forecast", definition, [{ id: 13, file: "repair-shop-overtime-weekly.csv", pack: null }])
+      forecastPreviews.set(token, { forecast: { ...result, file_name: catalog[12].dataset_label }, setup })
+    }
+    return json({ ...forecastPreviews.get(token).forecast, save_token: token })
+  }
+  if (api.endsWith("/saved-forecasts")) {
+    if (route.request().method() === "POST") {
+      const { name, preview_token, spending_job_id } = route.request().postDataJSON()
+      const preview = forecastPreviews.get(preview_token)
+      const spending = jobResults.get(spending_job_id)?.result
+      if (!preview || !spending) return route.fulfill({ status: 409, json: { detail: "Complete the practice spending test first." } })
+      const entry = { forecast_id: "repair-shop-outlook", name, created_at: "2026-11-30T12:00:00Z" }
+      savedForecast = { ...entry, ...preview, spending_test: spending, source_names: { 13: catalog[12].dataset_label } }
+      return json(entry)
+    }
+    const forecasts = savedForecast ? [{ forecast_id: savedForecast.forecast_id, name: savedForecast.name, created_at: savedForecast.created_at }] : []
+    return json({ forecasts, next_offset: null })
+  }
+  if (api.endsWith("/saved-forecasts/repair-shop-outlook") && savedForecast) return json(savedForecast)
   if (api.endsWith("/budget-plans/date-window")) return json({ first_monday: "2026-12-07", last_monday: "2026-12-28", timezone: "UTC" })
   const match = api.match(/\/(business-reports|performance-analyses|budget-plans)\/(jobs|weekly-preview-jobs)(?:\/([^/]+))?$/)
   if (match) {
@@ -718,7 +740,11 @@ try {
   await capture("forecast", async () => {
   await goto("/forecasts")
   await shot("forecast-setup", page.getByText("Forecast setup", { exact: true }).first())
-  await goto("/forecast-next-step")
+  await goto("/forecasts?dataset=13")
+  await select("Group by", "weekly")
+  await role("heading", "Forecast Trend").waitFor()
+  await shot("repair-forecast-setup", page.getByText("Forecast setup", { exact: true }).first())
+  await shot("forecast-recommendation", role("region", "Forecast recommendation"))
   await select("Week starting", "2026-12-07")
   await fill("Weekly goal for service orders (optional)", "108")
   await shot("forecast-actions", role("button", "Test extra spending"))
@@ -733,6 +759,16 @@ try {
   await page.getByRole("checkbox", { name: /^I have considered/ }).check()
   await role("button", "Preview budget").click({ timeout: 30_000 })
   await shot("overtime-results", page.getByText("Usual spend", { exact: true }))
+  await shot("forecast-spending-recommendation", role("region", "Spending test recommendation"))
+  await role("button", "Save forecast with spending test").click()
+  await fill("Forecast name", "Repair shop overtime outlook")
+  await shot("forecast-save", field("Forecast name"))
+  await role("button", "Save forecast and spending test").click()
+  await page.getByText("Forecast and spending test saved.").waitFor()
+  await goto("/forecasts")
+  await choose("Saved forecasts", /Repair shop overtime outlook/)
+  await role("region", "Saved spending test").waitFor()
+  await shot("forecast-reopen", role("heading", "Repair shop overtime outlook"))
   })
   await capture("budget", async () => {
   await goto("/budget-planner")

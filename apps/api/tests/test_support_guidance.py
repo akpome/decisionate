@@ -54,6 +54,22 @@ class GuidanceTests(unittest.TestCase):
                 for detail in details:
                     self.assertIn(detail, " ".join(response.answer.split()))
 
+    def test_forecast_guidance_explains_the_current_recommendation_and_saved_workflow(self):
+        for question, details in (
+            ("Where is Recommended Action in Forecasts?",
+             ("bottom of Forecasts", "first forecast period", "last period in the forecast", "same period")),
+            ("What do you mean by Suggested test and Supported increase?",
+             ("lowest extra cost", "Compared with goal", "Only 20%", "108 orders")),
+            ("How do I load a saved forecast?",
+             ("Save forecast and spending test", "Saved forecasts", "bottom of the page", "does not recalculate")),
+        ):
+            with self.subTest(question=question):
+                response = guidance.answer_guidance(GuidanceRequest(question=question))
+                self.assertEqual([item.route for item in response.sources], ["/forecasts"])
+                answer = " ".join(response.answer.replace("**", "").split())
+                for detail in details:
+                    self.assertIn(detail, answer)
+
     def test_knowledge_links_accept_root_application_pages_but_reject_unsafe_destinations(self):
         for route in ("/connections", "/decisions/6", "/business-analysis/returns", "/weekly-reports", "/help", "/hosted-portal", "/dashboard/reports", "/privacy"):
             self.assertIsNotNone(knowledge.KNOWLEDGE_ROUTE.fullmatch(route), route)

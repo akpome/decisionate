@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-16",
-  "base_git_revision": "04a46d8117f1652ac464716bd8e09159f8dbb87c",
+  "base_git_revision": "a8df5b782dd86a802b0a2935a3693383ae0b0868",
   "referenced_sources_modified_in_worktree": [
-    "apps/web/app/dashboard/forecasts/page.tsx"
+    "apps/web/features/support/practice-library.generated.json"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -177,6 +177,7 @@
     "apps/web/features/auth/lib/auth-workspaces.ts": "1e8be9b750ed7abadce02f4d854f305c84d39b3b0c41f6ec0dac7c25da6e3421",
     "apps/web/features/auth/lib/signup-consent.ts": "06b4e23a2e1c1b16cb132585e84cf4a073eaf07bd79227e578235fd02363e1d5",
     "apps/web/features/budget-planner/budget-planner.tsx": "5fdc0503c4a731283bb4bb784c76068fec908e323f220b778726793b2965ea96",
+    "apps/web/features/budget-planner/extra-spending-results.tsx": "bfb682b3c8751a14d08f12804f87fcd41053e961da92f6ea81789d63c6fdf54d",
     "apps/web/features/budget-planner/forecast-goal.ts": "9afb8d0412e4fcbe5b61466a363e4f2dc99f1063be99cc0a8f3944fcad95a6b6",
     "apps/web/features/budget-planner/source-picker.tsx": "f7930fa024af98e58c9e3d86f81d0d774cf8f8f781950dbbb3198ffdec1446f3",
     "apps/web/features/budget-planner/spending-test-recommendation.ts": "fa493e956000bfcb5ea1b0094d7d80c27425c7e63616f79b7fad455e287cf7c9",
@@ -282,7 +283,7 @@
     "apps/web/features/sharing/shared-link-location.ts": "b2ea740dd5030d85e127e685ab346a72d35a3d247fb70990813c979c5e060d3c",
     "apps/web/features/sharing/shared-links.tsx": "6092c574a880d051e179b38a45580b7d16a9967f681bb3c8fb344a8d0965e114",
     "apps/web/features/support/guidance-copy.tsx": "380879f990845718a2a3feadf35a972f2ce8b8cbb6327c59332bf36d736a30ac",
-    "apps/web/features/support/practice-library.generated.json": "610d24a24f866eecadd33cfe9351d2ca4b9c1c25c6e2fb0bd047685885829f75",
+    "apps/web/features/support/practice-library.generated.json": "e17eede496139707d3154ea68b7fa33449a808aa02ef63bcbc445f6bbfba4ea5",
     "apps/web/features/support/practice-library.tsx": "34d63b02c921326eb6a7c02b3377b6c7a9dfc28f505fbd89e6308cc073badf4b",
     "apps/web/features/support/product-guidance.tsx": "4a276c036d283b9ca29ff8cb536ab8fe8c200f76f41341ca671108d6f9c124df",
     "apps/web/features/support/workflow-guides.tsx": "1a708ac823dee92098fd3185fa3eb08a05606c939d20094413e970552541168e",
@@ -311,7 +312,7 @@
     "customer/owner-questions.md": "a24c68c6e77ac7d1abdc8b2bb87b3150531c53e027c35b183e98f696d87282ab",
     "customer/hosted-portals.md": "e0e4cac1282c53e3bd1105be017da6233f44b587660340f0279dfca5ad1e14d8",
     "customer/performance-analysis.md": "1b7131973b84fae30ddbda8b18493423467f834345265c9c0dc9a81a11e9fb93",
-    "customer/budget-planner.md": "17e35d8489377ed9a60054242a40a6c445fbf7d8e3dd9b976535765968eb6ef1",
+    "customer/budget-planner.md": "e0af53d765e4531308930ff72b6ff01e9d164e9e9c0c20c17b97030ffb194463",
     "customer/product-overview.md": "651fdfac3a8e7cece857020897b313fa9654827d11c6f57c0993a2ee78966a5f",
     "customer/getting-started.md": "41fca3ac2311066bd8b84314f45d01af27de9a8b292560af1b73ef2a4544399d",
     "customer/workspaces-access.md": "e7ba7679d5c87acc4d9b5768c121f059f0b402ce6f6aaf0ebbd8d1429fc0576f",
@@ -330,7 +331,7 @@
     "customer/lag-observations.md": "8001929978f4040b3f95c347805469a4ef21d968dd4bb7a9de374e21a077fb5a",
     "customer/relationship-monitors.md": "e2ffff5586008da722e9b2fbe119e4371cb102dc61f015e8c16a485a8fc22b82",
     "customer/anomalies-seasonality.md": "c1cde9db6c04d4e0b8c2ab46a2606b039a12f8e8c55743ccb351acccf07ab799",
-    "customer/forecasts.md": "d0a38a2a115660ae646a1b354329da97567e226d37f1fcff2527d7c63cd7c3a4",
+    "customer/forecasts.md": "7e639a966c2d522129c122bff4487cb5185217e754f15636810309905e4b887a",
     "customer/weekly-reports.md": "3f9f43cc896dcb4a78791118decd2a89b335dbc4ac76aa0e93f4684cd88fe6fc",
     "customer/email-branding.md": "b9d50b88154eb6cf223a312197b0b30dd47482cde51de0daa559e1c19d73aead",
     "customer/decisions-outcomes.md": "d8872c0ce1d3039c163055813192e96c4ce688a633ab23a485a7e6ba44d2e971",

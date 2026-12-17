@@ -1796,6 +1796,11 @@
           "How to use Forecasts?",
           "How do I create a forecast?"
         ],
+        "Why are the forecast values in the summary and Next step different?": [
+          "Why are the forecast values in the summary and Next step different?",
+          "Where is Recommended Action in Forecasts?",
+          "Which forecast value should I compare with actual results?"
+        ],
         "How do I save and reopen a forecast with its spending test?": [
           "How do I save and reopen a forecast with its spending test?",
           "How do I load a saved forecast?",
@@ -1817,11 +1822,18 @@
           "How do I test extra spending on Forecasts?",
           "Can I test increasing just one expense?"
         ],
+        "What do Suggested test and Supported increase mean?": [
+          "What do Suggested test and Supported increase mean?",
+          "What do you mean by Suggested test and Supported increase?",
+          "What is the difference between Suggested test and Supported increase?",
+          "Why is the suggested spending increase below my goal?",
+          "Why does the repair shop example suggest extra overtime for 108 orders but not 111?"
+        ],
         "How do I try the repair shop overtime sample in Forecasts?": [
           "How do I try the repair shop overtime sample in Forecasts?",
           "Which sample dataset should I use to test extra spending?",
           "How do I use the overtime spending example?",
-          "Why does the repair shop example suggest extra overtime for 108 orders but not 111?"
+          "Which overtime increase is estimated to reach 108 repair orders?"
         ],
         "How do I create a decision from a forecast?": [
           "How do I create a decision from a forecast?",
@@ -1870,6 +1882,7 @@
         "apps/web/features/dashboard/components/forecast-next-step.tsx",
         "apps/web/features/dashboard/components/saved-forecasts.tsx",
         "apps/api/app/modules/forecasting/saved.py",
+        "apps/web/features/budget-planner/extra-spending-results.tsx",
         "apps/web/features/budget-planner/spending-test-recommendation.ts",
         "apps/web/features/decisions/lib/forecast-decision.ts",
         "apps/web/features/budget-planner/forecast-goal.ts",

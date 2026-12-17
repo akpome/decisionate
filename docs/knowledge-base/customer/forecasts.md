@@ -25,21 +25,36 @@ tooltip shows the full Monday-Sunday range. The solid line extends across
 the last recorded week and switches to dashes at the first projected
 Monday. The point on that Monday is a forecast for the week ahead.
 Missing weeks are left blank.
-The first projected week can be the one in progress, but a Spending Test
-cannot start in a week that has already begun.
+The forecast can include a week in progress. To start a spending test, choose
+a Monday that has not passed in the planning calendar.
 
-At the bottom of **Forecasts**, **Recommended Action** names the first forecast
-period under **Next step**. A completed spending test replaces this recommendation
-with its own.
-Compare the actual result for that same day, week, month or quarter after it
-ends. The summary compares the latest actual result with the last forecast
-period, which can be a different number. A rising projection alone is not a
-reason to invest more: for example, rising returns may be undesirable.
-Use a spending test only when its own evidence checks support one.
+At the bottom of **Forecasts**, **Recommended Action** gives a forecast-only
+next step. After a spending test finishes, its recommendation replaces the
+forecast-only recommendation in the same spot.
 
 The forecast uses the selected date field and dimension filter. Dashboard period
 defaults do not silently define a forecast's history. A filter can leave too
 little history even when the unfiltered dataset looks large.
+
+## Why are the forecast values in the summary and Next step different?
+
+**Current Value** is what you recorded in the latest period. **Forecast Value**
+is the estimate for the last period in the forecast, and **Change** compares
+those two values. The repair shop example's latest actual is 96 orders, and
+its final forecast is about 93 orders. The summary compares those figures,
+regardless of what the intermediate forecast points do.
+
+At the bottom of **Forecasts**, **Recommended Action** gives you a different
+comparison: **Next step** names the first forecast period and its estimate.
+In the repair shop example, this is about 95 orders. Once that day, week,
+month or quarter ends, compare actuals with the forecast for that same period. In a
+weekly chart, hover over a point to see its Monday-to-Sunday dates. Do not
+compare the first week's actual result with the last week's estimate.
+
+After an extra spending test, **Recommended Action** reflects that test instead.
+To review the earlier forecast commentary, expand **Forecast analysis before
+the spending test**. The spending model's estimate at usual spending is a
+different baseline from the chart forecast. Do not add the test's gain to the chart.
 
 ## How do I save and reopen a forecast with its spending test?
 
@@ -49,10 +64,11 @@ little history even when the unfiltered dataset looks large.
    supported spending change.
 2. At the top of **Forecasts**, click **Save forecast with spending test**
    (or **Save forecast** if you did not run a test). Enter a **Forecast name**,
-   then confirm the save.
+   then choose **Save forecast and spending test** (or **Save forecast only**).
 3. To reopen it, return to **Forecasts** in the same workspace. Under
    **Saved forecasts**, select its name. Review the saved forecast setup,
-   chart and **Saved spending test**. **Recommended Action** is below the saved test.
+   chart and, if included, **Saved spending test**. **Recommended Action** stays
+   at the bottom of the page.
    Opening it does not recalculate the forecast or the test from newer data.
 4. Choose **Back to forecast setup** to run a new forecast. Your saved
    forecast is unchanged. A plan saved separately in **Spending Tests** is
@@ -83,14 +99,10 @@ update **Weekly goal**, and reopen **Test extra spending**. The spending model's
 estimate at usual spending is a separate baseline and can differ from the forecast.
 
 After a preview for the forecast's outcome and data selection finishes, read
-**Recommended Action** below the test results. It shows the recommended spending
-change and whether it meets any goal you entered. The recommendation is the
-lowest-cost supported increase, not necessarily the one that meets the goal.
-If the
-evidence does not support an increase, it shows why to leave spending unchanged.
-Editing the test setup clears the recommendation until the next
-preview. Expand **Forecast analysis before the spending test** to see the
-original forecast interpretation separately.
+**Recommended Action** at the bottom of the page. It shows the recommended
+spending change and whether it meets any goal you entered. If the evidence does
+not support an increase, it shows why to leave spending unchanged. Editing the
+setup brings back the forecast-only recommendation until you preview again.
 
 ## Where do I test a different split without increasing my budget?
 
@@ -127,7 +139,7 @@ That test is separate from **Test extra spending** in Forecasts.
    observed, the row has no estimate; it is not silently lowered. If you
    entered a goal, **Compared with goal** shows which estimates meet it.
    The model range is for the gain, not a promise about next week's sales.
-6. Read **Recommended Action** below the test results. It updates after the preview
+6. Read **Recommended Action** at the bottom of the page. It updates after the preview
    with the expense, extra amount, modeled result and what to review, or the
    reason no increase is supported. If a test is suggested, choose **Create
    Decision** in its results, review the extra amount, expected result and
@@ -135,6 +147,29 @@ That test is separate from **Test extra spending** in Forecasts.
    If history is weak or no increase passes the checks, keep spending unchanged
    based on this model. Use **Create a decision from this forecast** for a
    manual test instead. Never add the gain to the separate forecast.
+
+## What do Suggested test and Supported increase mean?
+
+In **Forecasts**, after running **Test extra spending**, read the **Assessment**
+column in the results. **Suggested test** is the increase with the lowest
+extra cost among all rows that passed the checks. **Supported increase** also
+passed but was not chosen as the suggested test. These labels mean there is
+model evidence for a gain within the observed spending range. If you supplied
+a contribution margin, the lower end of the estimated gain at that margin
+must exceed the extra cost.
+Neither label proves that spending caused the gain.
+
+Read **Compared with goal** separately if you entered an optional weekly goal.
+In the repair shop sample, 5% more overtime is the suggested test, and 10% and
+20% are supported alternatives. Only 20% is estimated to meet the goal of
+108 orders. A higher goal, such as 111 orders, can leave all three rows short
+without changing which increase is the cheapest supported test.
+
+If a test would raise spending above the highest observed weekly amount, its
+outcome shows **Not estimated** and the assessment explains why. If the model
+can make an estimate but the evidence for a gain is weak, read the reason in
+**Assessment**; that row is not a recommendation. Review costs and what you
+can afford before committing to any real change.
 
 ## How do I try the repair shop overtime sample in Forecasts?
 
