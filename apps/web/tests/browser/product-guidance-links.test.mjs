@@ -8,21 +8,28 @@ import tailwind from "@tailwindcss/postcss"
 
 const web = fileURLToPath(new URL("../../", import.meta.url))
 
-test("guidance and related answers open working links without submitting another chat question", { timeout: 25_000 }, async () => {
+test("guidance links open the right tools from Help & Support and Datasets", { timeout: 25_000 }, async () => {
   const styles = await postcss([tailwind()]).process(
-    '@import "tailwindcss" source(none); @source "./features/support/product-guidance.tsx";',
+    '@import "tailwindcss" source(none); @source "./features/support/product-guidance.tsx"; @source "./features/support/workflow-guides.tsx"; @source "./features/datasets/components/dataset-product-guidance.tsx";',
     { from: web + "guidance-test.css" },
   )
   const fixtures = {
     "next/link": "export default function Link({ prefetch, ...props }) { return <a {...props} /> }",
+    "next/dynamic": `import { lazy, Suspense } from "react";
+      export default function dynamic(load) {
+        const View = lazy(async () => ({ default: await load() }));
+        return function DynamicView() { return <Suspense fallback={null}><View /></Suspense> };
+      }`,
     "@/lib/api": "export const askProductGuidance = async () => (await fetch('/chat')).json()",
   }
   const bundle = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     stdin: { resolveDir: web, loader: "tsx", contents: `
       import { createRoot } from "react-dom/client"
+      import { DatasetProductGuidance } from "./features/datasets/components/dataset-product-guidance"
       import { ProductGuidance } from "./features/support/product-guidance"
-      createRoot(document.querySelector("#root")).render(<ProductGuidance userId="user" workspaceId="workspace" onContactSupport={() => {}} />)
+      createRoot(document.querySelector("#root")).render(location.pathname === "/datasets" ? <DatasetProductGuidance /> :
+        <ProductGuidance userId="user" workspaceId="workspace" onContactSupport={() => {}} />)
     ` },
     plugins: [{ name: "guidance-fixtures", setup(builder) {
       builder.onResolve({ filter: /.*/ }, args => args.path in fixtures ? { path: args.path, namespace: "fixture" } : null)
@@ -47,7 +54,7 @@ test("guidance and related answers open working links without submitting another
           related_answers: [{ question: "How do I plan my future spending?", source: related }],
         } })
       }
-      if (pathname === "/help") return route.fulfill({ contentType: "text/html", body: '<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/guide.css"><div id="root"></div><script src="/bundle.js"></script>' })
+      if (["/help", "/datasets"].includes(pathname)) return route.fulfill({ contentType: "text/html", body: '<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/guide.css"><div id="root"></div><script src="/bundle.js"></script>' })
       return route.fulfill({ contentType: "text/html", body: `<h1>${pathname}</h1>` })
     })
     await page.goto(base + "/help")
@@ -81,6 +88,23 @@ test("guidance and related answers open working links without submitting another
     await page.getByRole("button", { name: "Which analysis tool should I use?" }).click()
     await Promise.all([page.waitForURL(base + "/business-analysis/returns"), inline.click()])
     assert.equal(requests, 2)
+
+    for (const [title, route, expected] of [
+      ["Join datasets", "/datasets/join", /two shared periods/],
+      ["Merge datasets", "/datasets/merge", /should give 64 rows/],
+      ["Entity Matching", "/datasets/entity-matching", /51 rows matched across sources/],
+    ]) {
+      await page.goto(base + "/datasets")
+      const guides = page.getByText("Product guidance", { exact: true })
+      await guides.waitFor()
+      assert.equal(await page.getByText("Which tool should I use?", { exact: true }).count(), 0)
+      await guides.click()
+      await page.getByText("Which tool should I use?", { exact: true }).waitFor()
+      await page.locator("summary").getByText(title, { exact: true }).click()
+      await page.getByText(expected).waitFor()
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+      await Promise.all([page.waitForURL(base + route), page.getByRole("link", { name: `Open ${title}` }).click()])
+    }
   } finally {
     await browser.close()
   }

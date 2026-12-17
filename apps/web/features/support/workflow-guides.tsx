@@ -25,6 +25,19 @@ export function filterWorkflowGuides(query: string, category: string) {
 
 type GuideArticle = (typeof guideData)[number]["articles"][number]
 
+function GuideSection({ section, showTitle = true, openLabel = "Open page" }: {
+  section: GuideArticle["sections"][number]; showTitle?: boolean; openLabel?: string | null
+}) {
+  return <section className="max-w-3xl border-l border-gray-200 pl-4">
+    {showTitle && <h4 className="text-sm font-semibold">{section.title}</h4>}
+    <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-gray-600">{guidanceCopy(section.body)}</p>
+    {openLabel && safeGuidanceRoute(section.route) && section.route !== "/help" && <Link href={canonicalWorkspacePathname(section.route)} prefetch={false}
+      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-700 underline">
+      {openLabel} <ArrowUpRight size={13} aria-hidden="true" />
+    </Link>}
+  </section>
+}
+
 function ArticleGuide({ article, expanded }: { article: GuideArticle; expanded: boolean }) {
   const [opened, setOpened] = useState(false)
   return <details open={expanded || undefined} onToggle={event => setOpened(event.currentTarget.open)} className="group/guide border-b border-gray-200">
@@ -33,16 +46,31 @@ function ArticleGuide({ article, expanded }: { article: GuideArticle; expanded: 
       <ChevronDown size={16} aria-hidden="true" className="shrink-0 group-open/guide:rotate-180" />
     </summary>
     {(opened || expanded) && <div className="space-y-5 pb-4">
-      {article.sections.map(section => <section key={section.id} className="max-w-3xl border-l border-gray-200 pl-4">
-        <h4 className="text-sm font-semibold">{section.title}</h4>
-        <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-gray-600">{guidanceCopy(section.body)}</p>
-        {safeGuidanceRoute(section.route) && section.route !== "/help" && <Link href={canonicalWorkspacePathname(section.route)} prefetch={false}
-          className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-700 underline">
-          Open page <ArrowUpRight size={13} aria-hidden="true" />
-        </Link>}
-      </section>)}
+      {article.sections.map(section => <GuideSection key={section.id} section={section} />)}
     </div>}
   </details>
+}
+
+const datasetGuideSections = [
+  ["when-should-i-use-merge-join-or-entity-matching", "Which tool should I use?"],
+  ["join-datasets-by-month", "Join datasets"],
+  ["merge-datasets-by-stacking-rows", "Merge datasets"],
+  ["match-customer-or-product-identities", "Entity Matching"],
+] as const
+
+export function DatasetCombinationGuides() {
+  const article = guideData.find(group => group.id === "data")?.articles.find(item => item.id === "joins-entities")
+  return <div className="max-w-3xl divide-y divide-gray-200">
+    {datasetGuideSections.map(([id, title], index) => {
+      const section = article?.sections.find(item => item.id === `joins-entities:${id}`)
+      return section && <details key={id} open={index === 0 || undefined} className="group/tool py-2">
+        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium">
+          {title}<ChevronDown size={16} aria-hidden="true" className="shrink-0 group-open/tool:rotate-180" />
+        </summary>
+        <GuideSection section={section} showTitle={false} openLabel={index === 0 ? null : `Open ${title}`} />
+      </details>
+    })}
+  </div>
 }
 
 export default function WorkflowGuides() {

@@ -1,9 +1,11 @@
 {
   "schema_version": 1,
-  "reviewed_on": "2026-12-16",
-  "base_git_revision": "801e470d1d1c7f7b511f69a4c155dc5b71859feb",
+  "reviewed_on": "2026-12-17",
+  "base_git_revision": "767a20f92349be10de16b94c95c8b4a0a1fc97be",
   "referenced_sources_modified_in_worktree": [
-    "apps/web/features/support/practice-library.generated.json"
+    "apps/web/app/dashboard/datasets/page.tsx",
+    "apps/web/features/datasets/components/dataset-product-guidance.tsx",
+    "apps/web/features/support/workflow-guides.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -147,6 +149,7 @@
     "apps/web/app/dashboard/dashboards/page.tsx": "b41dec4acbb4048fc1a3a4a269d282ad2df2f0a7c42e9fc84db02dd247141fb2",
     "apps/web/app/dashboard/datasets/entity-matching/page.tsx": "4843cb2f0c947a5f4fe70bd8a4f8b3308a9fbbc2c05b288272b453fc48a70a7d",
     "apps/web/app/dashboard/datasets/join/page.tsx": "20318b34cda4c8910b24212837e279f93670154bf4b35bef97b15c5631ae0cf8",
+    "apps/web/app/dashboard/datasets/page.tsx": "bd752d0dde6fefdd9f4bfe914f6dcdf829d42877d750fa608e57fb70733c3749",
     "apps/web/app/dashboard/decisions/[id]/page.tsx": "40b837caffc34122fd8cc8c54048d2e17babce8775c86c581ed6fcc83456dce3",
     "apps/web/app/dashboard/decisions/new/page.tsx": "980f0bad30e7cfc3975d38f30d5dc887bbb608c6ef65c97122995369bb8bb69c",
     "apps/web/app/dashboard/decisions/page.tsx": "f1086ea16c13974acc384d14090de10054f1bc6ba92243e9dd885c5be99e3758",
@@ -203,6 +206,7 @@
     "apps/web/features/datasets/components/dataset-join-panel.tsx": "b8a8aa0aa8076dddcd566ad881e7f4ec639450d3260b58fbbed644c520e74283",
     "apps/web/features/datasets/components/dataset-list.tsx": "7c753c4a8eb1739964aa73cc08cea3d5ed637c8c6f7f394818399238f887397c",
     "apps/web/features/datasets/components/dataset-merge-panel.tsx": "3b5aaf5ee8d06157fc93368ca63eba81282c01928855b7433119e9f2246b3ffd",
+    "apps/web/features/datasets/components/dataset-product-guidance.tsx": "9cd163df72b9cc4c3f7c3dd6ed3ed40030391d4bbf3b8e481e516adf9931a3de",
     "apps/web/features/datasets/components/dimension-filter.tsx": "cf749b89f5461375c75cea5b85d9a70413e5c90bb7af731debc19fd3e049749c",
     "apps/web/features/datasets/components/merge-value-mapping.tsx": "fc038dc9a2ac33e1557a54d2ef4f37f1c344b7686c1b3991a3c37e51a5d53bec",
     "apps/web/features/datasets/components/sample-datasets.tsx": "d9a109269b6d28017694552c734c2fe93621134f190aae1ab6d1eb1c4300fc3a",
@@ -287,7 +291,7 @@
     "apps/web/features/support/practice-library.generated.json": "e9d44acfb30284ba18cb915960d9ae7271fc70340b8750f69b5da956da87c36f",
     "apps/web/features/support/practice-library.tsx": "34d63b02c921326eb6a7c02b3377b6c7a9dfc28f505fbd89e6308cc073badf4b",
     "apps/web/features/support/product-guidance.tsx": "4a276c036d283b9ca29ff8cb536ab8fe8c200f76f41341ca671108d6f9c124df",
-    "apps/web/features/support/workflow-guides.tsx": "1a708ac823dee92098fd3185fa3eb08a05606c939d20094413e970552541168e",
+    "apps/web/features/support/workflow-guides.tsx": "92e08fdea9b655544a4b3a586f66a4797662c6313b838e5efe6dd302fe31a400",
     "apps/web/features/white-label/hosted-setup.tsx": "7a433c8702d617df6b29626cbc08f891a91b67b327ef63afbfacc57abdd5da1b",
     "apps/web/features/white-label/setup.tsx": "1b6b851ebb2e159208aa2ff806d78990602e97775d3b25fa567e301ee516e8b9",
     "apps/web/features/white-label/state.ts": "1335aa31b14a723f8c0b05d0a73f403ecce090fb0054c2b890a20f89017c2d4b",
@@ -341,7 +345,7 @@
     "customer/sharing-exports.md": "e794b53b059c112d80708d4e9133e347f7fb64f53d48edf86fc09bb4004a4a1c",
     "customer/troubleshooting-support.md": "196b6d286652682308e305fe8187dfd51326aeab3944fab3cbfec101ab6a546e",
     "customer/privacy-preferences.md": "59a03c678c139dde31d82e9351112916d67fe97f56b41d53fc0bc6aeefec1f41",
-    "customer/joins-entities.md": "4efe972609f5d628a72761241c2925f9e2f889c4f8e4b2be0374fd0123778661",
+    "customer/joins-entities.md": "16e721d218bef95c643ad44fdf5980720f70afa7fc982725c47055598867d5f0",
     "operator/architecture.md": "df658dbffd747e149576131d1e71a0b6606a74d3e66784eba050d37a9bde17f6",
     "operator/worker-verification.md": "0361853c7eeee8b3ee28d38e0a0899fd6be66452df559762be49172a321d3432",
     "operator/ai-configuration.md": "8d623c4fdf4cf50cb4f639d3f0b8e50568c25f211f238ff5ca00edd170811f05",

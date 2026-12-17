@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "Decisionate",
   "language": "en",
-  "reviewed_on": "2026-12-16",
+  "reviewed_on": "2026-12-17",
   "verification_scope": "Current source and selected regression contracts; no production configuration or provider-account certification",
   "default_export_audience": "customer",
   "guide_groups": [
@@ -2429,7 +2429,8 @@
           "Can Merge datasets do entity matching?",
           "Is Entity Matching only for customers and products?",
           "When should I merge instead of joining datasets?",
-          "What is the difference between merging, joining and matching datasets?"
+          "What is the difference between merging, joining and matching datasets?",
+          "Where is the product guidance for Join, Merge and Entity Matching?"
         ],
         "Match customer or product identities": [
           "How do I use Entity Matching?",
@@ -2438,7 +2439,8 @@
           "How do I match customer or product records?",
           "What is the point of entity matching?",
           "What the point of entity matching?",
-          "What is Entity Matching used for?"
+          "What is Entity Matching used for?",
+          "How do I practise matching two product datasets by SKU?"
         ],
         "Does Entity Matching create a dataset?": [
           "Does Entity Matching create a dataset?",
@@ -2472,7 +2474,8 @@
           "How do I use Compare data?",
           "How to use Compare data?",
           "How do I join datasets?",
-          "How do I join datasets on a dashboard?"
+          "How do I join datasets on a dashboard?",
+          "How do I try a monthly join with the sample datasets?"
         ]
       },
       "audience": "customer",
@@ -2498,12 +2501,15 @@
         "apps/api/app/modules/datasets/services/joins.py",
         "apps/api/app/modules/datasets/services/entity_resolution.py",
         "apps/api/app/modules/datasets/services/entity_history.py",
+        "apps/web/app/dashboard/datasets/page.tsx",
         "apps/web/app/dashboard/datasets/entity-matching/page.tsx",
         "apps/web/app/dashboard/datasets/join/page.tsx",
         "apps/api/app/modules/datasets/services/merges.py",
+        "apps/web/features/datasets/components/dataset-product-guidance.tsx",
         "apps/web/features/datasets/components/dataset-merge-panel.tsx",
         "apps/web/features/datasets/components/merge-value-mapping.tsx",
-        "apps/web/features/datasets/components/dataset-join-panel.tsx"
+        "apps/web/features/datasets/components/dataset-join-panel.tsx",
+        "apps/web/features/support/workflow-guides.tsx"
       ],
       "related": [
         "dashboards",

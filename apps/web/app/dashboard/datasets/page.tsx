@@ -9,6 +9,7 @@ import { ConnectionPullWidget } from "@/features/datasets/components/connection-
 import { CsvUpload, DatasetUploadNotice, isDatasetUploadBusy, type DatasetUploadStatus } from "@/features/datasets/components/csv-upload"
 import { SignedUrlImport } from "@/features/datasets/components/signed-url-import"
 import { DatasetList } from "@/features/datasets/components/dataset-list"
+import { DatasetProductGuidance } from "@/features/datasets/components/dataset-product-guidance"
 import { SampleDatasets } from "@/features/datasets/components/sample-datasets"
 import { canImportSample, getSampleFile, sampleWorkspaceFilename, type SampleFile } from "@/features/datasets/lib/sample-files"
 import { DashboardPageHeader } from "@/features/dashboard/components/dashboard-page-header"
@@ -306,6 +307,8 @@ export default function DatasetsPage() {
           </button>}
         </>}
       />
+
+      <DatasetProductGuidance />
 
       <WorkspaceAccessNotice
         loading={loadingWorkspaceAccess}

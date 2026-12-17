@@ -25,7 +25,12 @@ whether metric values vary together; neither other operation proves causation.
 Matching values in Merge is enough when your goal is a consistent label in a
 single column. Use Entity Matching when the analysis needs linked identities,
 unmatched records, or a summary by matched customer or product and source.
-Find all three tools in Datasets.
+
+Open **Datasets** in the sidebar. Expand **Product guidance** to read each
+workflow, or choose **Join datasets**, **Merge datasets**, or **Entity Matching**
+at the top to start. Each saves a separate dataset without editing the
+source files. The saved result is a snapshot; it does not refresh when a
+source changes. If you cannot create a dataset, check your workspace access.
 
 ## Merge datasets by stacking rows
 
@@ -40,10 +45,11 @@ up rows that share a date.
    Day / Month / Year if it means April 3. Year-first dates such as 2026-03-04
    work with either choice. A timestamp keeps its written calendar day. Use
    Combined date column name to override the default name, date.
-3. Under Column pairs, choose a column from the first source and the equivalent
-   column from the second. Enter Combined column name to rename the output;
+3. Under Column pairs, select the matching fields under First dataset column
+   and Second dataset column. Enter Combined column name to rename the output;
    leave it blank to use the first source's column name. Choose Add column pair
-   for each additional field. Columns not paired are not copied.
+   for each additional field. Columns not paired are not copied. Use distinct
+   output names; source_dataset is reserved.
 4. Keep original values is the default for each dimension pair. This puts both
    columns into one output column without matching or renaming their values.
    Choose Map values only for a pair that needs it. For example, map different
@@ -73,20 +79,25 @@ as text. Pair fields with the same meaning and units. A merge does not convert
 currencies or remove duplicate sales; overlapping records are kept. The
 original datasets are unchanged, and the saved merge is a snapshot.
 
-To practice, open Datasets > Sample datasets and find Customers and sales.
-Choose Add to workspace for square-product-lines.csv and one Shopify file.
-Use shopify-product-lines.csv to practice keeping original SKUs, or
-shopify-product-sku-aliases.csv to map P-01 and WEB-01 to P-01. The alias file
-contains the same Shopify sales, so do not include both Shopify files.
+To practise, open Datasets > Sample datasets > Customers and sales. Choose
+Add to workspace for square-product-lines.csv and shopify-product-lines.csv.
+In Merge datasets choose date for both dates. Pair sku with sku and use Add
+column pair for product_name, quantity and net_sales. Keep original values for
+SKU and product name. Create merged dataset should give 64 rows: 32 from each
+source. To practise mapping, use shopify-product-sku-aliases.csv **instead of**
+shopify-product-lines.csv. In the SKU pair, map P-01 and WEB-01 to P-01.
+The two Shopify files contain the same sales, so never count both.
 
 ## Join datasets by month
 
 1. Open Datasets > Join datasets. Under Source datasets, select two to five
-   original datasets. For each source, set Date column and select the metrics
-   or columns to include. Add a source dimension filter if needed.
-2. Choose the numeric aggregation and enter Start date and End date if you
-   want to narrow the records. Choose Create joined dataset. It saves only
-   months shared by all selected sources and leaves the originals unchanged.
+   source datasets. For each source, set Date column and check the fields
+   under Metrics or columns to include. Use Unselect all if you only want a few
+   of the default metrics. Add a source dimension filter if needed.
+2. Set Aggregate. For amounts you want to total by month, select Sum. Use
+   Start date and End date if you want to narrow the source records. Choose
+   Create joined dataset. It saves only months shared by all selected sources
+   and leaves the originals unchanged.
 3. Choose Open joined dataset to inspect the result. On a dashboard, select the
    saved join under Dataset. Check the shared periods and chart mappings before
    interpreting the result.
@@ -95,7 +106,15 @@ contains the same Shopify sales, so do not include both Shopify files.
    join, delete that dataset from the Datasets list; changing your draft or
    changing the dashboard selection does not delete anything.
 
-No overlapping normalized dates, invalid date values or overly narrow filters
+To practise, open Datasets > Sample datasets > Customers and sales. Choose
+Add to workspace for square-product-lines.csv and shopify-product-lines.csv.
+In Join datasets select both, set Date column to date, and keep only net_sales
+under Metrics or columns to include for each. Leave both dates blank and set
+Aggregate to Sum. Create joined dataset should show two shared periods:
+January and February 2025, with a separate sales column for each source. The
+samples cover only part of February, so do not treat the totals as full months.
+
+No shared months, invalid date values or overly narrow filters
 can prevent a useful joined comparison. A join does not create missing business
 activity or make different currencies equivalent. Use Reports for a broader
 multi-metric review and a frozen analysis snapshot.
@@ -134,9 +153,11 @@ If you only want to compare ad spend with orders by date, use Business Analysis
    Under Combine totals, one total is ready to fill in. Choose equivalent
    columns to add across sources, then select Add another total below the
    totals if needed.
-   For Products, name a total and choose a sales column from every selected
-   dataset before previewing. Customers can be matched without a total.
-   Columns used in a total are included automatically.
+   For Products, name a total and choose a comparable sales or quantity column
+   from every selected dataset before previewing. Customers can be matched
+   without a total. With any total, confirm the columns measure the same thing
+   in the same unit and no record is counted twice. Columns used in a total
+   are included automatically.
 3. Select Preview matches. Check the proposed groups and unmatched counts.
    Under Matches needing confirmation, approve only groups you know are the
    same entity. Exact shared identifiers are stronger than matching names.
@@ -154,8 +175,16 @@ with a combined sales measure. Pick dates and compare each product's combined
 amount and source contributions. For customers, choose Compare repeat purchases
 and select each source's purchase ID to see where the same buyers return.
 
-Decisionate matches exact values after standardizing their format. It does not
-guess that two different spellings, names or local IDs are the same person.
+To practise product matching, add square-product-lines.csv and
+shopify-product-lines.csv from Datasets > Sample datasets > Customers and sales.
+Choose Products, sku as both Identity columns, and date as both Record date
+columns. Under Combine totals, name the first total Units sold and choose
+quantity for both files. Use Add another total to add Net sales with net_sales
+from both files. Confirm the totals, preview, then save. The sample has 6
+identities, 51 rows matched across sources, and 13 unlinked rows. All 64 rows
+remain in the linked history; each total has its own column in the summary.
+
+Decisionate normalizes exact values. It does not guess at aliases.
 
 Preview matches shows any missing identity or total selections before a run.
 If dataset columns cannot be loaded, Retry dataset columns keeps the chosen
@@ -171,9 +200,9 @@ never automatically added together: a sale and an accounting invoice may be
 the same transaction. Matching is not transaction deduplication.
 
 The linked dataset is available for analysis when it has usable dates and
-approved metrics. Select it as one dataset, in Compare metrics;
-it does not count as two datasets in Multi dataset report. Filter by identity or
-source dimensions as needed. Missing
+approved metrics. In Compare metrics, the linked output counts as one dataset
+even though it contains multiple sources. Filter by identity or source
+dimensions as needed. Missing
 dates, unapproved metrics and gaps remain unavailable; matching does not create
 missing data. Aggregated source history cannot be used as individual source
 records. Entity Matching is optional for reports, forecasts and relationships.
@@ -201,11 +230,7 @@ used as dated analytical history. Rebuild from original source records to create
 the linked dataset; a first retained date on an old total is not transaction
 history.
 
-Exact normalized names are weaker evidence than a trustworthy shared identifier.
-Two unrelated source systems can reuse a local customer or product ID. Confirm
-that a selected key really denotes the same entity across sources rather than
-assuming equal strings prove an identity. Do not submit personal identifiers to
-a public chatbot for matching; use authorized workspace controls.
+Keep personal identifiers inside authorized workspace tools, not public chats.
 
 ## Does Entity Matching create a dataset?
 
@@ -215,8 +240,8 @@ in Datasets. The originals stay unchanged, and every original row is kept.
 
 The linked dataset keeps separate columns for each source and adds shared
 fields such as the customer or product ID, record date and where the row came
-from. You can use it in Business Analysis > Compare metrics > Single dataset
-report once it has usable dates and selected metrics. It is not a live sync;
+from. You can use it in Business Analysis > Compare metrics via Add dataset
+once it has usable dates and selected metrics. It is not a live sync;
 rerun matching and save again to include newer source records.
 
 ## Combine totals across matched records

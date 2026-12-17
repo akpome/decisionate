@@ -20,6 +20,7 @@ from app.modules.correlation.catalog import metric_catalog, prepare_series
 from app.modules.datasets.schemas import DatasetMergeRequest
 from app.modules.datasets.services.entity_history import build_linked_entity_history
 from app.modules.datasets.services.entity_resolution import build_entity_resolution
+from app.modules.datasets.services.joins import build_join_dataset_metadata, build_joined_dataset
 from app.modules.datasets.services.merges import build_merged_dataset
 from app.modules.forecasting.services import generate_forecast
 from app.modules.performance.growth_schemas import definition_adapter
@@ -46,7 +47,7 @@ def uploaded(pack, filename, identity=1):
     data = pd.read_csv(BytesIO(content), keep_default_na=False)
     # These are user-selected upload metrics, not connector-curated metrics.
     selected = data.select_dtypes("number").columns.tolist()
-    return SimpleNamespace(id=identity, file_name=filename, source_type="csv",
+    return SimpleNamespace(id=identity, file_name=filename, source_type="csv", row_count=len(data),
                            source_config=json.dumps({"selected_metric_columns": selected})), data
 
 
@@ -61,6 +62,18 @@ def manuscript(chapter):
 
 
 class PracticeExamplesTest(unittest.TestCase):
+    def test_monthly_join_sample_keeps_separate_sales_columns(self):
+        samples = [uploaded("customers", filename, identity) for identity, filename in
+                   enumerate(("square-product-lines.csv", "shopify-product-lines.csv"), start=1)]
+        sources = [(dataset, frame, build_join_dataset_metadata(dataset, frame)) for dataset, frame in samples]
+        selections = [dict(dataset_id=dataset.id, date_column="date", metric_columns=["net_sales"]) for dataset, _ in samples]
+        result = build_joined_dataset(sources, selections)
+        self.assertEqual(result["matched_period_count"], 2)
+        self.assertEqual([row["period"] for row in result["rows"]], ["2025-01-01", "2025-02-01"])
+        self.assertEqual(len(result["datasets"]), 2)
+        for (_, frame), metric in zip(samples, result["datasets"]):
+            self.assertAlmostEqual(sum(row[metric["label"]] for row in result["rows"]), frame.net_sales.sum())
+
     def test_stack_store_and_online_sales_with_or_without_sku_aliases(self):
         square, store = uploaded("customers", "square-product-lines.csv")
         for filename, mappings in (
