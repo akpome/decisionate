@@ -87,6 +87,7 @@ class PayloadPostgresTests(unittest.TestCase):
         ])
         with patch.object(schema_migrations, "engine", engine):
             schema_migrations._queue_replaced_report_objects()
+            schema_migrations._create_saved_forecasts()
         storage = PrivateStorageFixture(self.enterContext(tempfile.TemporaryDirectory()))
         with patch.object(payloads, "get_object_storage", return_value=storage):
             fixture = {"metrics": [{"value": 100}], "delivery_status": "pending"}
@@ -114,6 +115,18 @@ class PayloadPostgresTests(unittest.TestCase):
                 self.assertEqual(db.query(ExpiredDatasetObject).count(), 2)
                 for row in db.query(ExpiredDatasetObject):
                     payloads.delete_unused_payload(db, storage, row.reference)
+                self.assertEqual(len(list(storage.folder.iterdir())), 0)
+            from app.modules.forecasting.models import SavedForecast
+            with Session(engine) as db, db.begin():
+                marker = payloads.store_payload(db, {"forecast": {}, "spending_test": None}, migrate=True)
+                db.add(SavedForecast(id="forecast", workspace_id="workspace", user_id="owner",
+                                     name="Saved forecast", source_ids="[1]", snapshot=marker))
+            with Session(engine) as db, db.begin():
+                db.query(SavedForecast).filter_by(id="forecast").delete(synchronize_session=False)
+            with Session(engine) as db:
+                reference = "|".join(marker.split("|", 2)[:2])
+                self.assertIsNotNone(db.get(ExpiredDatasetObject, reference))
+                payloads.delete_unused_payload(db, storage, reference)
                 self.assertEqual(len(list(storage.folder.iterdir())), 0)
 
     @staticmethod

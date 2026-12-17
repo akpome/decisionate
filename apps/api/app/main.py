@@ -61,6 +61,7 @@ from app.modules.ai.service import (
 from app.modules.forecasting.router import (
     router as forecasting_router,
 )
+from app.modules.forecasting.saved import router as saved_forecast_router
 
 from app.modules.datasets.services.analytics_engine import (
     build_analytics_engine_status,
@@ -217,6 +218,7 @@ async def enforce_product_route_auth(
         "/ai",
         "/marketing",
         "/api/v2/budget-plans",
+        "/api/v2/saved-forecasts",
         "/api/v2/performance-analyses",
         "/api/v2/share-emails",
     )
@@ -326,6 +328,7 @@ app.include_router(reports_router)
 app.include_router(public_reports_router)
 app.include_router(share_emails_router)
 app.include_router(budget_planner_router)
+app.include_router(saved_forecast_router)
 app.include_router(performance_router)
 
 app.include_router(

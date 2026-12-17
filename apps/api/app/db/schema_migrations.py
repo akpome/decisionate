@@ -19,7 +19,13 @@ def _upgrade_legacy_schema():
 
 
 def _queue_replaced_report_objects():
-    from app.modules.reports.payloads import PAYLOAD_COLUMNS, PREFIX
+    from app.modules.reports.payloads import LEGACY_PAYLOAD_COLUMNS
+
+    _install_report_object_triggers(LEGACY_PAYLOAD_COLUMNS)
+
+
+def _install_report_object_triggers(columns):
+    from app.modules.reports.payloads import PREFIX
 
     if engine.dialect.name != "postgresql":
         return
@@ -44,7 +50,7 @@ def _queue_replaced_report_objects():
             END;
             $body$
         """))
-        for attribute in PAYLOAD_COLUMNS:
+        for attribute in columns:
             table, column = attribute.class_.__tablename__, attribute.key
             connection.execute(text(f"DROP TRIGGER IF EXISTS retire_report_object ON {table}"))
             connection.execute(text(f"""
@@ -53,8 +59,15 @@ def _queue_replaced_report_objects():
             """))
 
 
+def _create_saved_forecasts():
+    from app.modules.forecasting.models import SavedForecast
+
+    SavedForecast.__table__.create(engine, checkfirst=True)
+    _install_report_object_triggers((SavedForecast.snapshot,))
+
+
 # Append new revisions. Never edit a revision that has shipped.
-MIGRATIONS = ((1, _upgrade_legacy_schema), (2, _queue_replaced_report_objects))
+MIGRATIONS = ((1, _upgrade_legacy_schema), (2, _queue_replaced_report_objects), (3, _create_saved_forecasts))
 
 
 def _applied(connection):

@@ -10,16 +10,19 @@ import { AnalysisUnavailableError, analysisPhaseLabel, waitForAnalysis, type Ana
 import { SourcePicker } from "./source-picker"
 import { ExtraSpendingResults } from "./extra-spending-results"
 import type { ForecastGoal } from "./forecast-goal"
-import { amount, blankSelection, budgetSetupIssue, budgetStartDateIssue, newBudgetDefinition, recordGrains, sharedBudgetRecordGrain, withBudgetRecordGrain, type BudgetDateWindow, type BudgetDefinition, type BudgetResult, type RecordGrain } from "./types"
+import { amount, blankSelection, budgetSetupIssue, budgetStartDateIssue, newBudgetDefinition, recordGrains, sharedBudgetRecordGrain, withBudgetRecordGrain, type BudgetDateWindow, type BudgetDefinition, type BudgetResult, type RecordGrain, type Selection } from "./types"
 import styles from "./planner.module.css"
 
 type SavedPlans = { plans: { plan_id: string; name: string; created_at: string }[]; next_offset: number | null }
-export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecastGoal, onDefinitionChange, onPreviewChange }: {
+export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecastGoal, archivedResult, archivedSourceNames, onDefinitionChange, onPreviewChange }: {
   userId: string; workspaceId?: string; canSave: boolean; canDecide: boolean; forecastGoal?: ForecastGoal
+  archivedResult?: BudgetResult
+  archivedSourceNames?: Record<string, string>
   onDefinitionChange?: (definition: BudgetDefinition) => void
-  onPreviewChange?: (result: BudgetResult | null) => void
+  onPreviewChange?: (result: BudgetResult | null, jobId?: string) => void
 }) {
   const [definition, setDefinition] = useState<BudgetDefinition>(() => {
+    if (archivedResult) return archivedResult.definition
     const initial = {
       ...newBudgetDefinition(), ...forecastGoal, ...(forecastGoal?.mode === "extra_spending"
         ? { name: "Extra spending test", options: [{ ...blankSelection(), name: "Option 1" }] } : {}),
@@ -27,8 +30,8 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
     return withBudgetRecordGrain(initial, initial.outcome.data_grain)
   })
   const extra = definition.mode === "extra_spending"
-  const [result, setResult] = useState<BudgetResult | null>(null)
-  const [step, setStep] = useState(0)
+  const [result, setResult] = useState<BudgetResult | null>(archivedResult ?? null)
+  const [step, setStep] = useState(archivedResult ? 1 : 0)
   const [recordGrainBySource, setRecordGrainBySource] = useState(false)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
@@ -66,6 +69,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
     }
   }, [forecastGoal, request])
   useEffect(() => {
+    if (archivedResult) return
     mounted.current = true
     let current = true
     const dates = new AbortController()
@@ -75,7 +79,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
       if (!forecastGoal) void loadPlans()
     })
     return () => { current = false; mounted.current = false; dates.abort(); active.current?.abort() }
-  }, [forecastGoal, loadDates, loadPlans])
+  }, [archivedResult, forecastGoal, loadDates, loadPlans])
   function change(next: BudgetDefinition) {
     active.current?.abort(); pending.current = false; requestKey.current = null; setBusy(false); setDefinition(next); setResult(null); setJobId(null); setDecision(null); setError("")
     onDefinitionChange?.(next)
@@ -101,7 +105,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
         id = job.job_id; setJobId(id)
       }
       const data = await waitForAnalysis<BudgetResult>(request, id, { signal: controller.signal, onUpdate: job => { setPhase(job.phase); if (["failed", "cancelled"].includes(job.status)) { setJobId(null); requestKey.current = null } } })
-      if (!controller.signal.aborted) { setResult(data); setStep(1); onPreviewChange?.(data) }
+      if (!controller.signal.aborted) { setResult(data); setStep(1); onPreviewChange?.(data, id) }
     } catch (failure) { if (!controller.signal.aborted) {
       if (failure instanceof AnalysisUnavailableError) { setJobId(null); requestKey.current = null }
       setError(failure instanceof Error ? failure.message : "Preview could not be completed.")
@@ -129,8 +133,11 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
   const picker = { userId, workspaceId, recordGrainBySource: recordGrain === "mixed" }
   const newSource = () => blankSelection(definition.outcome.data_grain)
   const setupIssue = dateWindow ? budgetSetupIssue(definition, dateWindow) : datesError || "Checking available planning dates..."
+  const archivedSource = (source: Selection) => [archivedSourceNames?.[source.dataset_id] ?? `Dataset ${source.dataset_id}`,
+    source.metric_key, `dated by ${source.date_column}`, source.data_grain === "weekly" ? "weekly totals" : "daily totals",
+    source.dimension_filter && `${source.dimension_filter.column}: ${source.dimension_filter.values.join(", ")}`].filter(Boolean).join(" / ")
   return <div className={styles.planner} aria-busy={busy}>
-    {forecastGoal ? <h3 className="font-semibold">{extra ? "Extra spending test" : "Spending Tests"}</h3> : <>
+    {archivedResult ? <h3 className="font-semibold">Saved spending test</h3> : forecastGoal ? <h3 className="font-semibold">{extra ? "Extra spending test" : "Spending Tests"}</h3> : <>
     <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-5">
       <div><h1>Spending Tests</h1><p className="mt-1 text-sm text-gray-600">See what might happen before you change what you spend.</p></div>
       <Link href="/help">Help &amp; Support</Link>
@@ -148,8 +155,19 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
     {plansError && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-amber-800"><span>{plansError}</span><button disabled={busy} onClick={() => void action(() => loadPlans())}><RefreshCw size={16} />Retry saved plans</button></div>}
     {datesError && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-amber-800"><span>{datesError}</span><button disabled={busy} onClick={() => void action(async () => { await loadDates() })}><RefreshCw size={16} />Retry planning dates</button></div>}
     {error && <p role="alert" className="border-l-2 border-red-600 bg-red-50 p-3 text-red-800">{error}</p>}
-    <nav aria-label="Spending test steps" className="flex flex-wrap gap-2 border-b py-3">{["Set up budget", "Results"].map((label, index) =>
-      <button key={label} disabled={busy || (index === 1 && !result)} aria-current={step === index ? "step" : undefined} onClick={() => setStep(index)}>{index + 1}. {label}</button>)}</nav>
+    {!archivedResult && <nav aria-label="Spending test steps" className="flex flex-wrap gap-2 border-b py-3">{["Set up budget", "Results"].map((label, index) =>
+      <button key={label} disabled={busy || (index === 1 && !result)} aria-current={step === index ? "step" : undefined} onClick={() => setStep(index)}>{index + 1}. {label}</button>)}</nav>}
+    {archivedResult && <details className="border-b py-4"><summary>Spending test setup</summary>
+      <p className="mt-3">{definition.name} / {definition.weeks} {definition.weeks === 1 ? "week" : "weeks"} starting {definition.start_date}</p>
+      <p>{extra ? "Maximum extra spend" : "Total budget"}: {amount(definition.budget, definition.currency)}</p>
+      <p className="break-words">Result to improve: {archivedSource(definition.outcome)}{definition.outcome_goal != null ? ` / Goal: ${amount(definition.outcome_goal, archivedResult.outcome?.currency)}` : ""}</p>
+      {definition.contribution_margin_pct != null && <p>Contribution margin: {definition.contribution_margin_pct}%</p>}
+      <ul className="mt-2 space-y-1 break-words">{definition.options.map(option => <li key={option.name}>
+        <strong>{option.name}:</strong> {archivedSource(option)}
+        {option.minimum != null ? ` / Minimum ${amount(option.minimum, definition.currency)}` : ""}
+        {option.maximum != null ? ` / Maximum ${amount(option.maximum, definition.currency)}` : ""}
+      </li>)}{definition.controls.map((source, index) => <li key={index}><strong>Business influence {index + 1}:</strong> {archivedSource(source)}</li>)}</ul>
+    </details>}
     {step === 0 && <form onSubmit={event => { event.preventDefault(); void preview() }}>
       <fieldset disabled={busy} className="space-y-6 py-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -206,7 +224,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
       <ul className="list-disc space-y-3 pl-5">{[...result.checks, ...result.limitations].map(check => <li key={check}>{check}</li>)}</ul>
       {!extra && result.definition.outcome_goal != null && <p>There is not enough evidence to say whether this budget could reach your goal.</p>}
       <p>No budget changes have been made.</p>
-      <button onClick={() => setStep(0)}><ArrowLeft size={16} />Edit setup</button>
+      {!archivedResult && <button onClick={() => setStep(0)}><ArrowLeft size={16} />Edit setup</button>}
     </section>}
     {step === 1 && result?.status === "ready" && <section className="space-y-6 py-6">
       <div><h2>{result.definition.name}</h2><p>{result.definition.weeks} weeks from {result.definition.start_date} / {amount(result.definition.budget, result.definition.currency)} {extra ? "extra spending limit" : "total"}</p>
@@ -243,9 +261,9 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
         Compare with an unchanged group over the same dates. Check costs and your minimum acceptable result before continuing.
       </p>
       <details className="border-t pt-5"><summary>What this estimate is based on</summary>{result.history && <p className="my-2">{result.history.weeks} shared weeks: {result.history.start} to {result.history.end}.</p>}<ul className="list-disc space-y-2 pl-5">{[...result.checks, ...result.limitations].map(text => <li key={text}>{text}</li>)}</ul></details>
-      <div className="flex flex-wrap gap-3 border-t pt-5">
+      {!archivedResult && <div className="flex flex-wrap gap-3 border-t pt-5">
         <button disabled={busy} onClick={() => setStep(0)}><ArrowLeft size={16} />Edit setup</button>
-        {canSave && !result.plan_id && <button className={styles.primary} disabled={busy || !jobId} onClick={() => void action(async () => { await savePlan() })}><Save size={16} />Save plan</button>}
+        {!forecastGoal && canSave && !result.plan_id && <button className={styles.primary} disabled={busy || !jobId} onClick={() => void action(async () => { await savePlan() })}><Save size={16} />Save plan</button>}
         {result.plan_id && <span className="flex items-center gap-2 text-emerald-800"><Check size={16} />Saved</span>}
         {result.decision_id ? <Link href={`/decisions/${result.decision_id}`}>Open decision</Link> : canDecide && (result.plan_id || (forecastGoal && canSave && jobId)) && !decision && <button disabled={busy} onClick={() => {
           const { definition: plan } = result
@@ -255,7 +273,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
           setDecision({ title: `${plan.name.slice(0, 120)}: spending test`, action: chosen ? `Increase ${chosen.name} by ${amount(chosen.extra, plan.currency)} to ${amount(chosen.suggested, plan.currency)} for the plan period. Keep other spending unchanged.` : `Test this spending split: ${result.allocations.map(item => item.name + ": " + amount(item.suggested, plan.currency)).join("; ")}.`,
             expected_outcome: plan.outcome_goal == null ? "" : `Reach ${amount(plan.outcome_goal, result.outcome?.currency)} in ${result.outcome?.label || plan.outcome.metric_key} over the plan period.`, review_date: end.toISOString().slice(0, 10) })
         }}><Target size={16} />Create Decision</button>}
-      </div>
+      </div>}
       {decision && canDecide && <form aria-label="Spending test decision" className="space-y-4 border-t pt-5" onSubmit={event => { event.preventDefault(); void action(async () => {
         const plan = await savePlan()
         if (!mounted.current) return

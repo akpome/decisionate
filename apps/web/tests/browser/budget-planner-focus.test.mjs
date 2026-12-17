@@ -8,6 +8,7 @@ const web = fileURLToPath(new URL("../../", import.meta.url))
 const fixtureModules = {
   "@clerk/nextjs": `
     const user = { id: "owner", primaryEmailAddress: { emailAddress: "owner@example.test" } }
+    export const useAuth = () => ({ userId: "owner", isLoaded: true, isSignedIn: true })
     export const useUser = () => ({ user, isLoaded: true })`,
   "next/link": "export default function Link(props) { return <a {...props} /> }",
   "next/navigation": "export const useRouter = () => ({push: url => window.location.assign(url)})",
@@ -22,25 +23,30 @@ const fixtureModules = {
     export const getDatasetJoinMetadata = async () => ({ datasets: [] })
     export const getDatasetDimensions = async () => ({ columns: [] })
     export const getDatasetDetails = async () => ({})
-    export const getDatasets = async () => []
+    export const getDatasets = async () => [{ id: 1, file_name: "Shop sales", row_count: 150, source_type: "csv" }]
+    export const getDatasetMetrics = async () => ({ metrics: [{column: "revenue"}], date_columns: ["date"] })
+    export async function getForecast(dataset, user, metric, workspace, options) {
+      return (await fetch("/fixture/forecast?save=" + options.includeSaveToken)).json()
+    }
     export async function createDecision(body, user, workspace, key) {
       return (await fetch("/fixture/decisions", { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": key } })).json()
     }
     export async function getOrganizationWorkspaces() { return (await fetch("/fixture/workspaces")).json() }
     export async function correlationRequest(user, path, init) {
-      if (path.startsWith("/budget-plans") || path.startsWith("/performance-analyses")) return (await fetch("/fixture" + path, init)).json()
+      if (["/budget-plans", "/performance-analyses", "/saved-forecasts"].some(prefix => path.startsWith(prefix))) return (await fetch("/fixture" + path, init)).json()
       return { datasets: [{ dataset_id: 1, dataset_label: "Shop sales", date_columns: ["date"],
         metrics: ["revenue", "spend", "other_spend", "promotions"].map(key => ({ metric_key: key, label: key, unit: "currency", aggregation: "sum" })) }], next_offset: null }
     }`,
 }
 
-test("Forecast interventions and decisions stay on the page; Spending Tests preserves setup on focus and isolates workspaces", { timeout: 40_000 }, async () => {
+test("Forecast interventions, saved forecasts, and spending-test workspace isolation", { timeout: 55_000 }, async () => {
   const bundle = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     stdin: { resolveDir: web, loader: "tsx", contents: `
       import { createRoot } from "react-dom/client";
       import { useState } from "react";
       import BudgetPlannerPage from "./app/dashboard/budget-planner/page";
+      import ForecastsPage from "./app/dashboard/forecasts/page";
       import { ForecastNextStep } from "./features/dashboard/components/forecast-next-step";
       import { RecommendationCard } from "./features/dashboard/components/recommendation-card";
       import { spendingTestRecommendation } from "./features/budget-planner/spending-test-recommendation";
@@ -57,7 +63,7 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
           </section><ForecastNextStep data={forecast} grouping="weekly" aggregation="sum" userId="owner" workspaceId="owner"
             canDecide={!readOnly} canManage={!readOnly} useWeeklyTotals={()=>{}} onSpendingTestResult={setResult} /></>;
       }
-      createRoot(document.querySelector("#root")).render(location.pathname === "/forecasts" ? <ForecastFixture /> : <BudgetPlannerPage />);
+      createRoot(document.querySelector("#root")).render(location.pathname === "/forecasts" ? <ForecastFixture /> : location.pathname === "/forecast-app" ? <ForecastsPage /> : <BudgetPlannerPage />);
     ` },
     plugins: [{ name: "budget-fixtures", setup(builder) {
       builder.onResolve({ filter: /.*/ }, args => args.path in fixtureModules ? { path: args.path, namespace: "fixture" } : null)
@@ -75,6 +81,10 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     let accessGate, planLoads = 0, budgetJobs = 0
     let dateWindow = { first_monday: "2026-12-21", last_monday: "2027-01-11", timezone: "UTC" }
     let decision, spendingPreview, spendingDecision, cashPreview, mixedPlan
+    let savedForecast, forecastRuns = 0
+    const forecastResponse = { dataset_id: 1, file_name: "Shop sales", historical: [{ date: "2026-12-07", revenue: 1000 }],
+      forecast: { value_column: "revenue", date_column: "date", forecast_periods: ["2026-12-21"], forecast: [1102.1],
+        recommendation: { title: "Forecast only", reason: "Check actual results", confidence: "low" } } }
     const base = "https://decisionate.test"
     const holdAccess = () => { accessGate = new Promise(resolve => { releaseAccess = resolve }) }
     await page.route(`${base}/**`, async route => {
@@ -83,6 +93,22 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
         case "/fixture/workspaces":
           await accessGate
           return route.fulfill({ json: [{ owner_user_id: "owner", role: "owner" }, { owner_user_id: "other-workspace", role: "member" }] })
+        case "/fixture/forecast":
+          forecastRuns++
+          assert.equal(new URL(route.request().url()).searchParams.get("save"), "true")
+          return route.fulfill({ json: { ...forecastResponse, save_token: "forecast-preview" } })
+        case "/fixture/saved-forecasts":
+          if (route.request().method() === "POST") {
+            const body = route.request().postDataJSON()
+            assert.deepEqual(body, { name: "December revenue outlook", preview_token: "forecast-preview", spending_job_id: "budget-job" })
+            const entry = { forecast_id: "saved-december", name: body.name, created_at: "2026-12-16T20:45:00Z" }
+            savedForecast = { ...entry, forecast: forecastResponse, spending_test: spendingPreview,
+              setup: { aggregation: "weekly", aggregation_type: "sum", period_filter: "all", start_date: null, seasonal_business: false } }
+            return route.fulfill({ json: entry })
+          }
+          return route.fulfill({ json: { forecasts: savedForecast ? [savedForecast] : [], next_offset: null } })
+        case "/fixture/saved-forecasts/saved-december":
+          return route.fulfill({ json: savedForecast })
         case "/fixture/budget-plans":
           planLoads++
           return route.fulfill({ json: { plans: mixedPlan ? [{ plan_id: "mixed", name: "Mixed records", created_at: "2026-12-15" }] : [], next_offset: null } })
@@ -246,6 +272,35 @@ test("Forecast interventions and decisions stay on the page; Spending Tests pres
     await page.goto(`${base}/forecasts?readonly`)
     await page.getByRole("button", { name: "Test a cash scenario" }).waitFor()
     assert.equal(await page.getByRole("button", { name: /create a decision|test a different split/i }).count(), 0)
+
+    await page.goto(`${base}/forecast-app?dataset=1`)
+    await page.getByRole("button", { name: "Use weekly totals to test a goal" }).click()
+    await page.getByLabel("Weekly goal for revenue").fill("1200")
+    await page.getByRole("button", { name: "Test extra spending" }).click()
+    await budget.getByLabel("Maximum extra spend for this test").fill("15")
+    await budget.getByLabel("Option 1 name").fill("Workshops")
+    await budget.getByRole("combobox", { name: "Workshops dataset" }).click()
+    await budget.getByRole("option", { name: "Shop sales" }).click()
+    await budget.getByLabel("Spending metric").selectOption("spend")
+    await budget.getByRole("checkbox", { name: /spending options do not overlap/ }).check()
+    await budget.getByRole("checkbox", { name: /considered other influences/ }).check()
+    await budget.getByRole("button", { name: "Preview budget" }).click()
+    const history = page.getByRole("region", { name: "Forecast history" })
+    await history.getByRole("button", { name: "Save forecast with spending test" }).click()
+    await history.getByLabel("Forecast name").fill("December revenue outlook")
+    await history.getByRole("button", { name: "Save forecast and spending test" }).click()
+    await history.getByText("Forecast and spending test saved.").waitFor()
+    const runsBeforeOpen = forecastRuns
+    await page.goto(`${base}/forecast-app`)
+    await history.getByRole("combobox", { name: "Saved forecasts" }).click()
+    await history.getByRole("option", { name: /December revenue outlook/ }).click()
+    await page.getByRole("heading", { name: "December revenue outlook" }).waitFor()
+    await page.getByRole("heading", { name: "Forecast Trend" }).waitFor()
+    await page.getByRole("heading", { name: /Test an extra .*8.00 on Workshops/ }).waitFor()
+    await page.getByRole("region", { name: "Saved spending test" }).getByText("Spending test to consider").waitFor()
+    assert.equal(forecastRuns, runsBeforeOpen, "opening saved history must not rerun a forecast")
+    await history.getByRole("button", { name: "Back to forecast setup" }).click()
+    await page.getByRole("heading", { name: "Forecast setup" }).waitFor()
 
     await page.goto(`${base}/budget-planner`)
     await page.getByLabel("Plan name").fill("Holiday test")

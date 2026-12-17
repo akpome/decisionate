@@ -32,6 +32,7 @@ from app.modules.ai.learning import (
 from app.modules.forecasting.services import (
     generate_forecast,
 )
+from app.modules.forecasting.preview_token import issue_preview_token
 from app.modules.datasets.services.dimension_filters import DimensionFilter, apply_dimension_filter
 from app.modules.datasets.services.metric_selection import build_metric_selection_profile, filter_dataframe_to_selected_metrics
 
@@ -126,6 +127,7 @@ async def get_forecast(
     seasonal_business: bool = Query(False),
     date_column: str | None = Query(None, min_length=1, max_length=200),
     dimension_filter: DimensionFilter | None = Body(None),
+    include_save_token: bool = False,
 ):
     user_id = get_user_id(request)
     workspace_id = get_workspace_id(
@@ -239,6 +241,12 @@ async def get_forecast(
             "historical": historical,
             "forecast": forecast,
         }
+        if include_save_token:
+            snapshot = {key: value for key, value in response.items() if key != "source_config"}
+            response["save_token"] = issue_preview_token(snapshot, {
+                "start_date": start_date, "period_filter": period_filter, "aggregation": aggregation,
+                "aggregation_type": aggregation_type, "seasonal_business": seasonal_business,
+            }, user_id, workspace_id)
 
         return response
 

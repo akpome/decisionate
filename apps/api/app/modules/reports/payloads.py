@@ -17,13 +17,14 @@ from sqlalchemy.orm import Session
 from app.db.models import ExpiredDatasetObject, utc_now
 from app.infrastructure.object_storage import get_object_storage
 from app.modules.budget_planner.models import BudgetPlan
+from app.modules.forecasting.models import SavedForecast
 from app.modules.performance.models import PerformanceAnalysis
 
 from .models import BusinessReport, CurrentWeeklyReport, DecisionImpactReview, ReportAnalysisJob
 
 PREFIX = "report-object-v1|"
 KEY_PATTERN = re.compile(r"private/report-payloads/v1/[0-9a-f]{32}\.json")
-PAYLOAD_COLUMNS = (
+LEGACY_PAYLOAD_COLUMNS = (
     BusinessReport.snapshot,
     CurrentWeeklyReport.snapshot,
     DecisionImpactReview.analysis,
@@ -31,6 +32,7 @@ PAYLOAD_COLUMNS = (
     BudgetPlan.snapshot,
     PerformanceAnalysis.snapshot,
 )
+PAYLOAD_COLUMNS = (*LEGACY_PAYLOAD_COLUMNS, SavedForecast.snapshot)
 METADATA_FIELDS = {
     "weekly_report", "weekly_history_kind", "delivery_status", "window",
     "sent_at", "weekly_settings_saved", "delivery_started",

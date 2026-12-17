@@ -37,6 +37,23 @@ The forecast uses the selected date field and dimension filter. Dashboard period
 defaults do not silently define a forecast's history. A filter can leave too
 little history even when the unfiltered dataset looks large.
 
+## How do I save and reopen a forecast with its spending test?
+
+1. Open **Forecasts** in the sidebar and generate the forecast. To include a
+   spending test, run **Preview budget** under **Plan your next move**. A
+   completed test for the same outcome can be saved even if it found no
+   supported spending change.
+2. At the top of **Forecasts**, click **Save forecast with spending test**
+   (or **Save forecast** if you did not run a test). Enter a **Forecast name**,
+   then confirm the save.
+3. To reopen it, return to **Forecasts** in the same workspace. Under
+   **Saved forecasts**, select its name. Review the saved forecast setup,
+   chart, **Recommended Action**, and **Saved spending test** below the chart.
+   Opening it does not recalculate the forecast or the test from newer data.
+4. Choose **Back to forecast setup** to run a new forecast. Your saved
+   forecast is unchanged. A plan saved separately in **Spending Tests** is
+   not an earlier forecast and does not appear in this list.
+
 ## How do I test whether my spending split could close a forecast gap?
 
 For a supported sales, revenue or orders forecast, select **Use weekly totals to test a

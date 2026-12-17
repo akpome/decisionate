@@ -6,6 +6,7 @@ from sqlalchemy import inspect
 
 from app.db.models import WeeklyReportPreference
 from app.modules.budget_planner.models import BudgetPlan
+from app.modules.forecasting.models import SavedForecast
 from app.modules.performance.models import PerformanceAnalysis
 from .models import BusinessReport, CurrentWeeklyReport, DecisionImpactReview, ReportAnalysisJob, ReportShare
 
@@ -52,6 +53,11 @@ def cleanup_source(db, dataset_id):
             selections = [definition["outcome"], *definition["options"], *definition.get("controls", [])]
             if any(item["dataset_id"] == dataset_id for item in selections):
                 db.delete(plan)
+    if inspect(db.connection()).has_table(SavedForecast.__tablename__):
+        identities = [identity for identity, sources in db.query(SavedForecast.id, SavedForecast.source_ids)
+                      if dataset_id in json.loads(sources)]
+        if identities:
+            db.query(SavedForecast).filter(SavedForecast.id.in_(identities)).delete(synchronize_session=False)
     if inspect(db.connection()).has_table(CurrentWeeklyReport.__tablename__):
         for current in db.query(CurrentWeeklyReport):
             if any(item["dataset_id"] == dataset_id for item in json.loads(current.definition)["metrics"]):
@@ -99,6 +105,8 @@ def cleanup_workspace(db, workspace_id):
         db.query(PerformanceAnalysis).filter_by(workspace_id=workspace_id).delete(synchronize_session=False)
     if inspect(db.connection()).has_table(BudgetPlan.__tablename__):
         db.query(BudgetPlan).filter_by(workspace_id=workspace_id).delete(synchronize_session=False)
+    if inspect(db.connection()).has_table(SavedForecast.__tablename__):
+        db.query(SavedForecast).filter_by(workspace_id=workspace_id).delete(synchronize_session=False)
     if inspect(db.connection()).has_table(CurrentWeeklyReport.__tablename__):
         db.query(CurrentWeeklyReport).filter_by(workspace_id=workspace_id).delete(synchronize_session=False)
     if inspect(db.connection()).has_table(DecisionImpactReview.__tablename__):

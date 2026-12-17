@@ -15,6 +15,8 @@ import { ForecastSummaryCard }
   from "@/features/dashboard/components/forecast-summary-card"
 import { ForecastBasis } from "@/features/dashboard/components/forecast-basis"
 import { ForecastNextStep } from "@/features/dashboard/components/forecast-next-step"
+import { formatSavedForecastDate, SavedForecasts, type SavedForecast } from "@/features/dashboard/components/saved-forecasts"
+import { BudgetPlanner } from "@/features/budget-planner/budget-planner"
 import { spendingTestRecommendation } from "@/features/budget-planner/spending-test-recommendation"
 import type { BudgetResult } from "@/features/budget-planner/types"
 import { DatasetDimensionFilter, dimensionFilterLabel } from "@/features/datasets/components/dimension-filter"
@@ -268,10 +270,14 @@ export default function ForecastsPage() {
     setMetricsLoadFailedDatasetId,
   ] = useState<number>()
 
-  const [forecast, setForecast] =
+  const [liveForecast, setForecast] =
     useState<ForecastResponse | null>(null)
   const [forecastOwner, setForecastOwner] = useState("")
-  const [spendingPreview, setSpendingPreview] = useState<{ view: string; result: BudgetResult } | null>(null)
+  const [spendingPreview, setSpendingPreview] = useState<{ view: string; result: BudgetResult; jobId?: string } | null>(null)
+  const [openedForecast, setOpenedForecast] = useState<{ scope: string; record: SavedForecast } | null>(null)
+  const forecastScope = JSON.stringify([user?.id, activeWorkspaceId])
+  const saved = openedForecast?.scope === forecastScope && !loadingWorkspaceAccess ? openedForecast.record : null
+  const forecast = saved?.forecast ?? liveForecast
 
   const [selectedMetric, setSelectedMetric] =
     useState<string>()
@@ -334,7 +340,7 @@ export default function ForecastsPage() {
     ? dateColumns : forecast?.forecast.date_column ? [forecast.forecast.date_column] : []
   const resolvedDateColumn = selectedDateColumn || forecast?.forecast.date_column || ""
   const selectedDatasetSource =
-    selectedDataset
+    selectedDataset && !saved
       ? getDatasetSourceDetails(
           selectedDataset.source_type,
           selectedDataset.source_config,
@@ -369,6 +375,8 @@ export default function ForecastsPage() {
 
     async function loadDefaultDataset() {
       try {
+        setOpenedForecast(null)
+        setSpendingPreview(null)
         setPageError("")
         setDatasets([])
         setSelectedDatasetId(undefined)
@@ -634,6 +642,7 @@ export default function ForecastsPage() {
               aggregationType,
               seasonalBusiness,
               dimensionFilter,
+              includeSaveToken: true,
             }
           )
 
@@ -838,16 +847,18 @@ export default function ForecastsPage() {
         forecast.forecast.ai_analysis
       )
       : ""
-  const forecastView = !loading && !loadingWorkspaceAccess && user && forecast && forecast.dataset_id === selectedDatasetId &&
-    forecastOwner === JSON.stringify([user.id, activeWorkspaceId])
-    ? JSON.stringify([forecastOwner, forecast.dataset_id, forecast.forecast.value_column, forecast.forecast.date_column, forecast.dimension_filter, aggregation, aggregationType])
+  const forecastView = !loading && !loadingWorkspaceAccess && user && liveForecast && liveForecast.dataset_id === selectedDatasetId &&
+    forecastOwner === forecastScope
+    ? JSON.stringify([forecastOwner, liveForecast.dataset_id, liveForecast.forecast.value_column, liveForecast.forecast.date_column, liveForecast.dimension_filter, aggregation, aggregationType])
     : null
-  const testRecommendation = forecastView && spendingPreview?.view === forecastView ? spendingTestRecommendation(spendingPreview.result) : null
+  const activeSpendingPreview = forecastView && spendingPreview?.view === forecastView ? spendingPreview : null
+  const spendingResult = saved ? saved.spending_test : activeSpendingPreview?.result
+  const testRecommendation = spendingResult ? spendingTestRecommendation(spendingResult) : null
   const forecastAnalysis = forecastAIAnalysis && (
     <AIAnalysisPanel
       analysis={forecastAIAnalysis}
       title="Forecast analysis"
-      metric={selectedMetric}
+      metric={forecast?.forecast.value_column}
       className="mt-5 p-4"
     />
   )
@@ -927,7 +938,7 @@ export default function ForecastsPage() {
         <DashboardPageHeader
           title="Forecasts"
           description="Forecast future trends from your datasets so decision reviews can include a clear outlook and confidence signal."
-          actions={
+          actions={!saved &&
             <button
             type="button"
             onClick={refreshForecast}
@@ -944,8 +955,22 @@ export default function ForecastsPage() {
             </button>
           }
         />
+        {user?.id && <SavedForecasts key={forecastScope} userId={user.id} workspaceId={activeWorkspaceId}
+          saved={saved} onOpen={record => setOpenedForecast(record ? { scope: forecastScope, record } : null)}
+          canSave={!loadingWorkspaceAccess && (canManageWorkspaceData || canCreateDecisions)}
+          preview={forecastView && liveForecast?.save_token ? { name: `${formatMetricLabel(liveForecast.forecast.value_column)} forecast`,
+            token: liveForecast.save_token, spendingJob: activeSpendingPreview?.jobId } : undefined} />}
+        {saved && <section className="space-y-2 pt-5" aria-label="Saved forecast setup">
+          <h2 className="break-words text-lg font-semibold">{saved.name}</h2>
+          <p className="text-sm text-gray-600">Saved on {formatSavedForecastDate(saved.created_at)}. Results are shown as saved.</p>
+          <p className="break-words text-sm">{saved.forecast.file_name} / {metricName} / Date column: {saved.forecast.forecast.date_column}</p>
+          <p className="text-sm">Grouped {formatForecastAggregationLabel(saved.setup.aggregation)} / {formatForecastValueAggregationLabel(saved.setup.aggregation_type)}
+            {` / History: ${formatForecastPeriodLabel(saved.setup.period_filter)}`}
+            {saved.setup.start_date ? ` from ${saved.setup.start_date}` : ""}
+            {saved.setup.seasonal_business ? " / Seasonal activity" : ""}</p>
+        </section>}
 
-        <section className="mt-5 rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
+        {!saved && <section className="mt-5 rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-lg font-semibold">
@@ -1215,11 +1240,11 @@ export default function ForecastsPage() {
               "Select a dataset"
             )}
           </p>
-        </section>
+        </section>}
       </div>
 
       {/* Error message section: surfaces forecast and decision creation failures. */}
-      {pageError && (
+      {!saved && pageError && (
         <div
           role="alert"
           className="flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 sm:flex-row sm:items-center sm:justify-between"
@@ -1237,13 +1262,13 @@ export default function ForecastsPage() {
         </div>
       )}
 
-      <WorkspaceAccessNotice
+      {!saved && <WorkspaceAccessNotice
         loading={loadingWorkspaceAccess}
         canManageWorkspaceData={canManageWorkspaceData}
         message="Analysis and metric selection are available in this shared workspace. Workspace managers handle decision creation and data changes."
-      />
+      />}
 
-      {user?.id &&
+      {!saved && user?.id &&
         !datasetsLoading &&
         datasets.length === 0 &&
         !pageError && (
@@ -1393,12 +1418,12 @@ export default function ForecastsPage() {
               <span
                 className="inline-block max-w-full truncate rounded-full border px-3 py-1 text-sm"
                 title={
-                  selectedDataset
+                  selectedDataset && !saved
                     ? selectedDataset.file_name
                     : forecast.file_name
                 }
               >
-                {selectedDataset
+                {selectedDataset && !saved
                   ? selectedDataset.file_name
                   : forecast.file_name}
               </span>
@@ -1421,15 +1446,19 @@ export default function ForecastsPage() {
             </div>
           </div>
 
-          <ForecastChart data={chartData} weekly={aggregation === "weekly"} />
+          <ForecastChart data={chartData} weekly={(saved?.setup.aggregation ?? aggregation) === "weekly"} />
         </div>
       )}
-      {forecastView && user && forecast && <ForecastNextStep
+      {saved?.spending_test && user && <section aria-label="Saved spending test" className="border-t py-5">
+        <BudgetPlanner key={saved.forecast_id} archivedResult={saved.spending_test} archivedSourceNames={saved.source_names}
+          userId={user.id} workspaceId={activeWorkspaceId} canSave={false} canDecide={false} />
+      </section>}
+      {forecastView && user && liveForecast && <div hidden={Boolean(saved)}><ForecastNextStep
           key={forecastView}
-          data={forecast} userId={user.id} workspaceId={activeWorkspaceId} grouping={aggregation} aggregation={aggregationType}
+          data={liveForecast} userId={user.id} workspaceId={activeWorkspaceId} grouping={aggregation} aggregation={aggregationType}
           canManage={canManageWorkspaceData} canDecide={canCreateDecisions}
-          onSpendingTestResult={result => setSpendingPreview(result ? { view: forecastView, result } : null)}
-          useWeeklyTotals={() => { setAggregation("weekly"); setAggregationType("sum") }} />}
+          onSpendingTestResult={(result, jobId) => setSpendingPreview(result ? { view: forecastView, result, jobId } : null)}
+          useWeeklyTotals={() => { setAggregation("weekly"); setAggregationType("sum") }} /></div>}
     </div>
   )
 }

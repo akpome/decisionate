@@ -18,6 +18,7 @@ from app.db.models import (
 from app.infrastructure.ingestion_jobs import cleanup_ingestion_staging, lock_workspace_queue
 from app.infrastructure.object_storage import get_dataset_storage_reference, get_object_storage
 from app.modules.budget_planner.models import BudgetPlan
+from app.modules.forecasting.models import SavedForecast
 from app.modules.correlation.cleanup import delete_analyses
 from app.modules.correlation.models import CorrelationAnalysis, CorrelationEvent, CorrelationRun, CorrelationRunRequest, CorrelationResult, CorrelationInsight
 from app.modules.datasets.services.retention import connector_retention_cutoff_date
@@ -226,6 +227,7 @@ def retire_expired_database_records(db, cutoff):
         db.query(CorrelationRun).filter(CorrelationRun.id.in_(runs)).delete(synchronize_session=False)
     tables = (
         (BudgetPlan, BudgetPlan.id, BudgetPlan.created_at),
+        (SavedForecast, SavedForecast.id, SavedForecast.created_at),
         (PerformanceAnalysis, PerformanceAnalysis.id, PerformanceAnalysis.created_at),
         (DecisionImpactReview, DecisionImpactReview.id, DecisionImpactReview.created_at),
         (DecisionActivity, DecisionActivity.id, DecisionActivity.created_at),

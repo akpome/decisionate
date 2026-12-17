@@ -995,6 +995,7 @@ export type ForecastPeriodFilter =
   | "all"
 
 export type ForecastQueryOptions = {
+  includeSaveToken?: boolean
   dateColumn?: string
   startDate?: string
   periodFilter?: ForecastPeriodFilter
@@ -1638,6 +1639,7 @@ export type PublicDemoDashboardResponse =
   }
 
 export type ForecastResponse = {
+  save_token?: string | null
   dataset_id: number
   file_name: string
   dimension_filter?: DimensionFilter | null
@@ -6917,6 +6919,7 @@ export async function getForecast(
   }
 
   queryParams.set("seasonal_business", String(options?.seasonalBusiness ?? false))
+  if (options?.includeSaveToken) queryParams.set("include_save_token", "true")
   const query = queryParams.toString()
   const forecastQuery = query ? `?${query}` : ""
   const dimensionBody = options?.dimensionFilter ? JSON.stringify(options.dimensionFilter) : ""

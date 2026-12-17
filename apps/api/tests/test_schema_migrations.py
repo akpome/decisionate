@@ -32,9 +32,10 @@ class SchemaMigrationTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "pending"):
             migrations.prepare_runtime_schema()
         self.assertFalse(inspect(self.engine).has_table("datasets"))
-        self.assertEqual(migrations.apply_pending_revisions(), (1, 2))
+        self.assertEqual(migrations.apply_pending_revisions(), (1, 2, 3))
         self.assertTrue(inspect(self.engine).has_table("datasets"))
         self.assertTrue(inspect(self.engine).has_table("report_analysis_jobs"))
+        self.assertTrue(inspect(self.engine).has_table("saved_forecasts"))
         self.assertEqual(migrations.pending_revisions(), ())
 
     def test_legacy_upgrade_preserves_rows_and_is_not_replayed_at_startup(self):
@@ -73,6 +74,14 @@ class SchemaMigrationTests(unittest.TestCase):
         with patch.object(migrations, "MIGRATIONS", ((1, fail), (2, lambda: None))):
             self.assertEqual(migrations.apply_pending_revisions(), (2,))
             self.assertEqual(migrations.pending_revisions(), ())
+
+    def test_saved_forecast_revision_is_applied_to_an_existing_database(self):
+        with patch.object(migrations, "MIGRATIONS", migrations.MIGRATIONS[:2]):
+            migrations.apply_pending_revisions()
+        with self.engine.begin() as connection:
+            connection.execute(text("DROP TABLE saved_forecasts"))
+        self.assertEqual(migrations.apply_pending_revisions(), (3,))
+        self.assertTrue(inspect(self.engine).has_table("saved_forecasts"))
 
 
 @unittest.skipUnless(os.getenv("DECISIONATE_TEST_POSTGRES_URL"), "An isolated PostgreSQL test database is required")

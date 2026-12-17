@@ -5,6 +5,7 @@ def register_models():
     import app.modules.correlation.models  # noqa: F401
     import app.modules.decisions.activity_models  # noqa: F401
     import app.modules.decisions.models  # noqa: F401
+    import app.modules.forecasting.models  # noqa: F401
     import app.modules.marketing.models  # noqa: F401
     import app.modules.performance.models  # noqa: F401
     import app.modules.platform_admin  # noqa: F401

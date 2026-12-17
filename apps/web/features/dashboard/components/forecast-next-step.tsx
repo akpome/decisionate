@@ -16,7 +16,7 @@ import { sameDimensionFilter } from "../lib/use-dimension-data"
 type Props = {
   data: ForecastResponse; grouping: DashboardAggregation; aggregation: DashboardValueAggregation
   userId: string; workspaceId?: string; canManage: boolean; canDecide: boolean; useWeeklyTotals: () => void
-  onSpendingTestResult?: (result: BudgetResult | null) => void
+  onSpendingTestResult?: (result: BudgetResult | null, jobId?: string) => void
 }
 const command = "inline-flex min-h-10 items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium disabled:opacity-50"
 type SpendingTest = {
@@ -101,7 +101,7 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
     {spendingTest && <section aria-label="Spending test" className="border-t pt-5">
       <BudgetPlanner forecastGoal={spendingTest.launch} userId={userId} workspaceId={workspaceId} canSave={canSave} canDecide={canDecide}
         onDefinitionChange={next => setSpendingTest(current => current && { ...current, draft: next })}
-        onPreviewChange={result => onSpendingTestResult?.(result && matchesOutcome(result.definition.outcome) ? result : null)} />
+        onPreviewChange={(result, jobId) => onSpendingTestResult?.(result && matchesOutcome(result.definition.outcome) ? result : null, jobId)} />
       <button type="button" className={command} onClick={() => {
         if (point) {
           setSelected(point.date)
