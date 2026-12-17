@@ -5,6 +5,7 @@ export const money = (value: number | null, currency: string) => value == null ?
 
 export function PerformanceResults({ result }: { result: PerformanceResult }) {
   const returns = result.definition.kind === "return", currency = result.definition.currency
+  const pooledChannel = result.definition.return_view === "by_channel" && result.definition.items.some(item => item.costs.length > 1)
   const value = (row: PerformanceResult["rows"][number]) => returns ? row.return_per_dollar : row.money_left
   const shown = result.rows.filter(row => row.ready).slice(0, 8)
   const max = Math.max(1, ...shown.map(row => Math.abs(value(row) || 0)))
@@ -14,6 +15,7 @@ export function PerformanceResults({ result }: { result: PerformanceResult }) {
     <section className="border-b border-gray-200 pb-5">
       <p className="mb-2 text-sm text-gray-600">{result.definition.date_range.start} to {result.definition.date_range.end} / {currency}</p>
       <h2 className="break-words text-xl font-semibold">{result.headline}</h2>
+      {pooledChannel && <p className="mt-2 text-sm text-amber-800">This result combines multiple spending sources in a single channel. It does not show their separate returns.</p>}
       <p className="mt-3 text-sm text-gray-700">{result.next_action}</p>
       {returns && <p className="mt-2 text-sm text-gray-600">{result.basis}</p>}
     </section>

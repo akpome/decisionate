@@ -154,8 +154,11 @@ export function missingSetup(value: ToolDefinition, layout?: "one" | "separate")
   if (value.kind === "return" && value.return_view === "by_channel" && layout === "one" && !value.group_column) {
     return "Choose the column that identifies the channels for both revenue and spending."
   }
-  if (value.group_column && value.kind === "return" && value.items[0].costs.length !== 1) {
+  if (value.kind === "return" && (value.group_column || (value.return_view === "by_channel" && layout === "one")) && value.items[0].costs.length !== 1) {
     return "Choose one spending column when grouping by channel in a single dataset."
+  }
+  if (value.kind === "return" && value.return_view === "by_channel" && value.items.some(item => item.costs.length !== 1)) {
+    return "Choose one spending source per channel. Use Add channel for a different channel, or Combined return to total the spending sources."
   }
   if (value.kind === "return" && value.revenue_basis === "platform_reported" &&
       (value.return_view === "combined" || value.items.some(item => item.additional_revenue?.length || item.costs.length > 1))) {

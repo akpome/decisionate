@@ -75,7 +75,7 @@ export function SeparateDatasetSetup({ definition, onChange, context }: {
       <div className="grid min-w-0 gap-6 xl:grid-cols-2">
         <AmountSources label="Revenue" context={context} limit={limit} sources={revenueSources(item)}
           onChange={([revenue, ...additional_revenue]) => update(index, { ...item, revenue, additional_revenue })} />
-        <AmountSources label={definition.kind === "return" ? "Spending" : "Cost"} context={context} limit={limit}
+        <AmountSources label={definition.kind === "return" ? "Spending" : "Cost"} context={context} limit={channel ? 1 : limit}
           sources={item.costs} onChange={costs => update(index, { ...item, costs })} />
       </div>
       </div>

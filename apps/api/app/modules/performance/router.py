@@ -49,6 +49,9 @@ def response(analysis):
 @router.post("/jobs", status_code=202)
 def preview(request: Request, payload: ToolDefinition, db=Depends(database)):
     user, workspace = identity(request)
+    # Validate new runs here so saved comparisons and their decisions still open.
+    if isinstance(payload, PerformanceDefinition) and payload.return_view == "by_channel" and any(len(item.costs) != 1 for item in payload.items):
+        raise HTTPException(422, "Choose one spending source per channel. Use Add channel for a different channel, or Combined return to total spending sources.")
     if not payload.amounts_confirmed:
         raise HTTPException(422, "Confirm the selected records and coverage before comparing.")
     return job_response(enqueue(db, user, workspace, "performance",

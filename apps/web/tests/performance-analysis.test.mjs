@@ -162,6 +162,7 @@ test("return view needs one total or real channel selections", () => {
   assert.match(missingSetup({ ...value, group_column: "channel" }, "one"), /no channel grouping/)
   assert.match(missingSetup({ ...value, items: [...value.items, value.items[0]] }, "separate"), /one comparison/)
   value.return_view = "by_channel"
+  assert.match(missingSetup(value, "separate"), /one spending source per channel/)
   assert.match(missingSetup(value, "one"), /column that identifies the channels/)
   value.group_column = "channel"
   assert.match(missingSetup(value, "one"), /one spending column/)

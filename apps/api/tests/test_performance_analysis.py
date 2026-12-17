@@ -354,6 +354,24 @@ class PerformanceRoutesTests(unittest.TestCase):
         self.assertEqual(self.client.delete(f"/api/v2/performance-analyses/{identity}").status_code, 200)
         self.assertEqual(self.client.post(path).status_code, 410)
 
+    def test_return_by_channel_rejects_pooled_spend_on_new_previews_but_opens_saved_reports(self):
+        base = "/api/v2/performance-analyses"
+        item = dict(name="Paid social", revenue=selection(1), costs=[selection(1, "ad_spend"), selection(2, "ad_spend")])
+        legacy = definition(items=[item], return_view="by_channel")
+        rejected = self.client.post(f"{base}/jobs", json=legacy.model_dump(mode="json"))
+        self.assertEqual(rejected.status_code, 422)
+        self.assertIn("Choose one spending source per channel", rejected.json()["detail"])
+
+        # Simulate a job already calculated before the split was enforced.
+        job = self.preview(definition(items=[item]), "archived")
+        self.complete(job, calculate(frames(), legacy))
+        saved = self.client.post(f"{base}/jobs/{job}/save")
+        self.assertEqual(saved.status_code, 201, saved.text)
+        self.assertEqual(self.client.get(f"{base}/{saved.json()['analysis_id']}").json(), saved.json())
+
+        self.preview(definition(items=[item], return_view="combined"), "combined")
+        self.preview(definition(return_view="by_channel"), "split")
+
     def test_polling_does_not_lock_the_worker_job_row(self):
         job = self.preview()
         with patch.object(router, "allowed_job", wraps=router.allowed_job) as lookup:

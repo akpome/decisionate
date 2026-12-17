@@ -135,6 +135,8 @@ test("return view controls whether the setup pools sources or separates channels
     const credited = page.getByRole("checkbox", { name: "Each sale is credited to one channel using the same tracking method." })
     assert.equal(await credited.isChecked(), false)
     assert.equal(await page.getByRole("button", { name: "Add spending source" }).count(), 0)
+    await credited.check()
+    assert.equal(await page.getByRole("button", { name: "Add spending source" }).count(), 0)
     await page.getByRole("button", { name: "Remove spending source 2" }).click()
     await page.getByRole("button", { name: "Add channel" }).click()
     assert.equal(await page.getByLabel("Channel name", { exact: true }).count(), 2)

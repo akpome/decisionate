@@ -60,7 +60,8 @@ Use it to compare revenue recorded for each dollar already spent.
    and Revenue column, and the Spending dataset and Spending column. With
    Combined return, use Add revenue source and Add spending source to add
    non-overlapping amounts. With Return by channel, enter a Channel name and
-   choose that channel's own amounts. Click Add channel to enter another set.
+   choose that channel's revenue and one spending source. Click Add channel
+   to pair a different spending source with that other channel's own revenue.
 5. Review Date column and Records contain for each source, and set any filters.
    For a channel comparison, only check Each sale is credited to one channel
    using the same tracking method if that is true for your records. Otherwise,
@@ -311,8 +312,11 @@ In Business Analysis > Return on spend, the two choices control the result:
 - Return by channel divides each channel's sales by that channel's own spend.
   If both amounts share a channel column in one dataset, choose it under
   Show separate results for. Otherwise, name each channel, select its revenue
-  and spending, and use Add channel for the next one. Never reuse all Shopify
-  sales as the revenue for both Google and Meta.
+  and one spending source, and use Add channel for the next one. For the
+  sample files, pair paid-social-sales.csv with meta-ads-daily.csv in one row
+  and paid-search-sales.csv with google-ads-daily.csv in a second row. Both
+  spending files in one row would combine them, so that setup cannot run in
+  Return by channel. Never reuse all Shopify sales as the revenue for both.
 
 If each platform reports its own sales, leave the one-channel-per-sale
 confirmation unchecked. Decisionate shows the separate ratios without naming

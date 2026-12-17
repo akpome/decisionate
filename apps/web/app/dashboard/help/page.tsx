@@ -488,7 +488,7 @@ const referenceChapters: ReferenceChapter[] = [
         title: "Compare past spending with revenue",
         steps: [
           "Choose Return on spend, then Combined return for one overall ratio or Return by channel for separate results. Set the dates and currency. In Combined return, add the non-overlapping revenue and spending sources you want included.",
-          "For Return by channel in one dataset, select the channel column under Show separate results for. For separate datasets, choose each channel's own amounts and click Add channel for another. Only check that sales are credited once using the same method if true. Without that confirmation, no leading channel is named. Check dates, currency, refunds, discounts, tax and spending before confirming.",
+          "For Return by channel in one dataset, select the channel column under Show separate results for. For separate datasets, pair each channel's revenue with one spending source and click Add channel for the next pair. Only check that sales are credited once using the same method if true. Without that confirmation, no leading channel is named. Check dates, currency, refunds, discounts, tax and spending before confirming.",
           "Choose Compare results. Read the amount beside each bar: recorded revenue per dollar spent, not total revenue, profit or proof of attribution. Check the table for the underlying amounts and record warnings. Save comparison after preview, then Create decision when you are ready to record an action.",
         ],
       },
