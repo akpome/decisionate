@@ -15,7 +15,7 @@ function load(path, imports = {}) {
 }
 const { WeeklyIntelligenceReport } = load("../features/reports/weekly-intelligence.tsx", {
   "next/link": ({ children, ...props }) => React.createElement("a", props, children),
-  "./types": { formatReportValue: value => value === null ? "Unavailable" : String(value) },
+  "./types": { formatReportValue: value => value === null ? "Unavailable" : new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(value) },
   "@/features/datasets/components/dimension-filter": { dimensionFilterLabel: value => `${value.column}: ${value.values.join(", ")}` },
   "./report-anomalies": { ReportAnomalies: ({ title }) => React.createElement("h4", null, title) },
 })
@@ -40,12 +40,39 @@ test("weekly report places findings and their actions before the charts without 
     const next = html.indexOf(label); assert.ok(next > position); position = next
   }
   assert.match(html, /Supporting evidence/); assert.match(html, /Create decision/)
+  assert.match(html, /Sales fell by 10%/)
   assert.equal(html.split("Review the store records.").length - 1, 1)
   assert.match(html, /Result to track: Sales/)
   assert.match(html, /Daily and whole-week anomaly checks/)
   assert.match(html, /Whole-week anomaly detection/); assert.match(html, /Daily anomaly detection/)
   assert.match(html, /2026-11-09 09:00:00 UTC/)
   assert.equal(JSON.stringify(value), before)
+})
+
+test("daily alerts explain the recorded result and its distance from the historical range before the next step", () => {
+  const value = report()
+  const finding = value.intelligence.findings[0]
+  finding.evidence.assessment_grain = "daily"
+  finding.evidence.unusual_periods = [
+    { period: "2026-11-07", value: 78, lower: 23.81, upper: 70.44, expected: 47.13, deviation: 30.87, direction: "high" },
+    { period: "2026-11-08", value: 19, lower: 24, upper: 50, expected: 37, deviation: -18, direction: "low" },
+  ]
+  const html = render(value)
+  assert.match(html, /2026-11-07:<\/strong> Recorded 78\. The expected daily range was 23\.81 to 70\.44\. The result was 7\.56 above the upper end/)
+  assert.match(html, /2026-11-08:<\/strong> Recorded 19\. The expected daily range was 24 to 50\. The result was 5 below the lower end/)
+  assert.match(html, /The range is based on earlier records\. It is not a target/)
+  assert.ok(html.indexOf("Why it was flagged") < html.indexOf("Next step"))
+  assert.ok(html.indexOf("Recorded 78") < html.indexOf("Supporting evidence"))
+})
+
+test("whole-week alerts use the full report week and do not round a small gap to zero", () => {
+  const value = report()
+  const { evidence } = value.intelligence.findings[0]
+  evidence.assessment_grain = "weekly"
+  evidence.unusual_periods = [{ period: window.start, value: 90, lower: 90.004, upper: 120, direction: "low" }]
+  const html = render(value)
+  assert.match(html, /2026-11-02 to 2026-11-08:<\/strong> Recorded 90\. The expected weekly range was 90 to 120\. The result was slightly below the lower end of that range before rounding/)
+  assert.doesNotMatch(html, /0 below the lower end/)
 })
 
 test("read-only, limited coverage and active-decision reports do not invite duplicate adoption", () => {

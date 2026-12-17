@@ -16,14 +16,40 @@ function Notes({ values }: { values: string[] }) {
   return values.length ? <ul className="list-disc space-y-2 pl-5 text-sm text-gray-600">{values.map((value, index) => <li key={index} className="break-words">{value.replaceAll("_", " ")}</li>)}</ul> : null
 }
 
+function UnusualResults({ item, currency }: { item: IntelligenceFinding; currency?: string | null }) {
+  const weekly = item.evidence.assessment_grain === "weekly"
+  const value = (number: number) => formatReportValue(number, currency)
+  return <div className="space-y-1 text-sm leading-6">
+    <h5 className="font-semibold">Why it was flagged</h5>
+    <ul className="space-y-2">
+      {item.evidence.unusual_periods.map(point => {
+        const above = point.direction === "high"
+        const gap = value(Math.abs(point.value - (above ? point.upper : point.lower)))
+        const position = above ? "above the upper end" : "below the lower end"
+        const comparison = gap === value(0) ? `slightly ${position} of that range before rounding` : `${gap} ${position} of that range`
+        const period = weekly ? `${item.window.start} to ${item.window.end}` : point.period
+        return <li key={point.period} className="break-words">
+          <strong>{period}:</strong> Recorded {value(point.value)}. The expected {weekly ? "weekly" : "daily"} range was {value(point.lower)} to {value(point.upper)}.
+          {` The result was ${comparison}.`}
+        </li>
+      })}
+    </ul>
+    <p className="text-gray-600">The range is based on earlier records. It is not a target and does not explain the cause.</p>
+  </div>
+}
+
 function Finding({ item, report, actions, onReview, busy }: { item: IntelligenceFinding; report: BusinessReport;
   actions: WeeklyIntelligence["recommendations"]; onReview?: (findingId: string) => void; busy: boolean }) {
   const metric = report.metrics.find(value => value.id === item.metric_ids[0])
   const value = (number: number | null) => formatReportValue(number, metric?.currency)
+  const hasUnusualResults = item.evidence.unusual_periods.length > 0
   const decisionId = item.related_decision_id || actions.find(action => action.related_decision_id)?.related_decision_id
   return <article id={item.id} className="min-w-0 space-y-2 border-l-2 border-blue-500 pl-4">
     <h4 className="break-words font-medium">{item.title}</h4>
-    <p className="break-words text-sm leading-6">{item.observation}</p>
+    {hasUnusualResults ? <>
+      {metric && <p className="break-words text-sm text-gray-600">{metric.dataset_label}</p>}
+      <UnusualResults item={item} currency={metric?.currency} />
+    </> : <p className="break-words text-sm leading-6">{item.observation}</p>}
     <p className="text-xs text-gray-600">{item.continuity}</p>
     {actions.map(action => <div key={action.id} className="space-y-2 pt-2" aria-label="Recommended next step">
       <h5 className="text-sm font-semibold">Next step</h5>
@@ -38,7 +64,6 @@ function Finding({ item, report, actions, onReview, busy }: { item: Intelligence
         <div><dt className="text-xs text-gray-500">Previous week</dt><dd>{value(item.evidence.previous)}</dd><dd className="text-xs text-gray-500">{item.previous_window.start} to {item.previous_window.end}</dd></div>
         <div><dt className="text-xs text-gray-500">Change</dt><dd>{value(item.evidence.change)}</dd><dd className="text-xs text-gray-500">{item.evidence.coverage.join(" / ")} daily periods covered</dd></div>
       </dl>
-      {item.evidence.unusual_periods.map(point => <p key={point.period}>{point.period}: {value(point.value)}; expected range {value(point.lower)} to {value(point.upper)}.</p>)}
       <p>{item.relevance}</p><p className="text-xs text-gray-500">Priority basis: {item.rank_basis}</p>
       <Notes values={item.limitations} />
     </details>
