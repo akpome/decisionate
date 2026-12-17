@@ -6,6 +6,9 @@ Compare metrics previews show coverage,
 then What matters and Next steps before the detailed charts. Next steps uses
 calculated results, even when AI selects the summary wording. It can suggest
 a small test, a specific check or keeping the current plan.
+Anomalies shows the number of distinct flagged periods and the total number
+of metric flags. Two flagged metrics in the same week count as one unusual
+week and two metric flags. For weekly grouping, the dates are week starts.
 More next steps preserves additional actions. Interpretation
 source and cautions keeps provider/fallback details and risks available.
 These are evidence-based suggestions, not measured profit or proof of causation.
@@ -57,8 +60,15 @@ A 10% increase is a test size, not an optimal budget or a predicted 10% gain.
 The input must precede the outcome. A strong positive relationship (at least
 0.7) must pass adjusted reliability checks and repeat at the same delay in
 changes across two separate periods. The spending total needs a known currency
-and usable history. A higher outcome must be desirable. Incomplete data,
-unusual results or existing targets can rule out a test.
+and usable history. A higher outcome must be desirable. Incomplete data
+or existing targets can rule out a test.
+
+If the selected outcome or spending metric has flagged periods, the report
+checks that the same positive relationship and delay are still supported
+without those periods in the timing history. Flags on unrelated metrics do
+not block this check. The forecast, totals and anomaly table keep the original
+records. If the test depends on the flagged periods, or recent spending is
+unusual, check the source records before changing spending.
 
 For example, a seven-day average of $100 a day gives a possible test of $110
 a day. At least three of the last 28 days must have reached $110. Otherwise
@@ -95,7 +105,9 @@ to directly affect the outcome and they do not overlap. Hold other
 changes steady and review actual results after both indicated delays. Nothing
 is spent automatically. Unknown or different currencies, too little usable
 history or an unclear advantage can rule out a transfer. Do not use the shares
-to invent one. Older saved snapshots do not gain a new calculation; preview
+to invent one. When relevant periods are flagged, the refitted model must
+still support the same proposed change for it to appear in Next steps.
+Older saved snapshots do not gain a new calculation; preview
 the setup again to check it against the current data.
 
 ## Read a business-change result

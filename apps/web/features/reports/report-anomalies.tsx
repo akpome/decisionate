@@ -17,6 +17,24 @@ function statusLabel(metric: ReportAnomalyMetric) {
   return metric.status === "limited_history" ? `${findings} / Partial assessment` : findings
 }
 
+export function ReportAnomalySummary({ analysis, grain }: { analysis?: ReportAnomalyAnalysis; grain: string }) {
+  if (!analysis?.metrics.length) return null
+  const periodNames: Record<string, string> = { daily: "day", weekly: "week", monthly: "month", quarterly: "quarter" }
+  const period = periodNames[grain] || "period"
+  const flagged = analysis.metrics.filter(metric => metric.anomalies.length > 0)
+  const points = flagged.flatMap(metric => metric.anomalies)
+  if (!points.length) return <p className="text-sm text-gray-600"><strong>Anomalies: </strong>
+    {analysis.metrics.some(metric => metric.evaluated_observations > 0) ? `None detected in the ${period}s assessed.` : `No ${period}s could be assessed.`}
+  </p>
+  const dates = [...new Set(points.map(point => point.period))].sort()
+  const low = points.filter(point => point.direction === "low").length
+  const listed = dates.slice(0, 5).join(", ")
+  return <div className="space-y-1 break-words text-sm leading-6 text-gray-800">
+    <p><strong>Anomalies: </strong>{dates.length} unusual {period}{dates.length === 1 ? "" : "s"}, with {points.length} metric {points.length === 1 ? "flag" : "flags"} across {flagged.length} {flagged.length === 1 ? "metric" : "metrics"} ({low} below expected, {points.length - low} above).</p>
+    <p>{grain === "daily" ? "Dates" : "Period starts"}: {listed}{dates.length > 5 ? `, plus ${dates.length - 5} more in Anomaly detection` : ""}.</p>
+  </div>
+}
+
 export function ReportAnomalies({ analysis, title = "Anomaly detection", enabled = true }: { analysis?: ReportAnomalyAnalysis; title?: string; enabled?: boolean }) {
   return <section aria-label={title} className="min-w-0 space-y-4 border-t border-gray-200 pt-5">
     <h3 className="text-lg font-semibold">{title}</h3>

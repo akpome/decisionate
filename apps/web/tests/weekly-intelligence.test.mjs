@@ -17,7 +17,8 @@ const { WeeklyIntelligenceReport } = load("../features/reports/weekly-intelligen
   "next/link": ({ children, ...props }) => React.createElement("a", props, children),
   "./types": { formatReportValue: value => value === null ? "Unavailable" : new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(value) },
   "@/features/datasets/components/dimension-filter": { dimensionFilterLabel: value => `${value.column}: ${value.values.join(", ")}` },
-  "./report-anomalies": { ReportAnomalies: ({ title }) => React.createElement("h4", null, title) },
+  "./report-anomalies": { ...load("../features/reports/report-anomalies.tsx", { "./types": {} }),
+    ReportAnomalies: ({ title }) => React.createElement("h4", null, title) },
 })
 const { intelligenceDraft } = load("../features/decisions/lib/intelligence-draft.ts")
 const { completedWeek } = load("../features/reports/weekly-timezone.tsx")
@@ -57,7 +58,11 @@ test("daily alerts explain the recorded result and its distance from the histori
     { period: "2026-11-07", value: 78, lower: 23.81, upper: 70.44, expected: 47.13, deviation: 30.87, direction: "high" },
     { period: "2026-11-08", value: 19, lower: 24, upper: 50, expected: 37, deviation: -18, direction: "low" },
   ]
+  value.anomaly_analysis = { metrics: [{ anomalies: finding.evidence.unusual_periods }] }
+  value.weekly_anomaly_analysis = { metrics: [{ anomalies: [], evaluated_observations: 1 }] }
   const html = render(value)
+  assert.match(html, /2 unusual days, with 2 metric flags across 1 metric/)
+  assert.match(html, /None detected in the weeks assessed/)
   assert.match(html, /2026-11-07:<\/strong> Recorded 78\. The expected daily range was 23\.81 to 70\.44\. The result was 7\.56 above the upper end/)
   assert.match(html, /2026-11-08:<\/strong> Recorded 19\. The expected daily range was 24 to 50\. The result was 5 below the lower end/)
   assert.match(html, /The range is based on earlier records\. It is not a target/)

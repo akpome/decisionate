@@ -2,6 +2,7 @@ import { getAIAnalysisProvenance } from "@/features/ai/lib/analysis-copy"
 import type { BusinessReport } from "./types"
 import { reportNextSteps } from "./report-workflow"
 import { forecastTakeaways } from "./forecast-takeaways"
+import { ReportAnomalySummary } from "./report-anomalies"
 
 export function ReportTakeaways({ report, forecastOnly = false }: { report: BusinessReport; forecastOnly?: boolean }) {
   const analysis = forecastOnly ? undefined : report.ai_analysis
@@ -18,6 +19,7 @@ export function ReportTakeaways({ report, forecastOnly = false }: { report: Busi
         onClick={() => document.getElementById("report-outcome-forecast")?.focus()}>View forecast details</button>
     </div>}
     {summary && <p className="break-words text-sm leading-6 text-gray-800">{summary}</p>}
+    {!forecastOnly && <ReportAnomalySummary analysis={report.anomaly_analysis} grain={report.grain} />}
     {(!forecastOnly || actions.length > 0) && <div className="space-y-2"><h4 className="text-sm font-semibold">Next steps</h4>
       {actions.length ? <ul className="list-disc space-y-2 pl-5 text-sm leading-6">{actions.slice(0, 3).map(action => <li key={action} className="break-words">{action}</li>)}</ul>
         : <p className="text-sm text-gray-600">No supported next step was identified in this report.</p>}

@@ -3,8 +3,10 @@
 import random
 import unittest
 from datetime import date
+from types import SimpleNamespace
 from unittest.mock import patch
 
+import numpy as np
 import pandas as pd
 
 from app.modules.reports.intelligence import build_intelligence
@@ -27,9 +29,16 @@ class RecommendationTests(unittest.TestCase):
         self.source = {"dataset_id": 1, "metric_key": "spend"}
 
     def report(self, **options):
-        args = definition(relationship_roles={"outcome": self.outcome, "inputs": [self.source]},
-                          lag={"enabled": True, "maximum": 4}, include_anomalies=False, **options)
+        args = definition(**{"relationship_roles": {"outcome": self.outcome, "inputs": [self.source]},
+                            "lag": {"enabled": True, "maximum": 4}, "include_anomalies": False, **options})
         return build_report(self.frames, args, history_anchor=date(2026, 3, 30))
+
+    def with_flags(self, metric, *dates):
+        # Inject known flags at the anomaly engine boundary. The live relationship,
+        # forecast, validation and recommendation still run on the original data.
+        anomaly = {"metrics": [{"metric_id": metric, "grain": "daily", "anomalies": [{"period": day} for day in dates]}]}
+        with patch("app.modules.reports.service.report_anomalies", return_value=anomaly):
+            return self.report(include_anomalies=True, date_range={"start": "2026-01-01", "end": "2026-03-29"})
 
     def test_bounded_trial_requires_repeated_timing_and_observed_spend(self):
         report = self.report()
@@ -48,6 +57,59 @@ class RecommendationTests(unittest.TestCase):
             action = self.report()["recommendations"][0]
             self.assertIn("Do not raise or cut", action)
             self.assertNotIn("Test a", action)
+
+    def test_naming_all_anomalies_and_retesting_a_stable_lead_are_independent(self):
+        report = self.with_flags("2:net_sales", "2026-01-20", "2026-03-01")
+        action = report["action_plan"]["2:net_sales"]
+        self.assertIn("Check all 2 unusual days", action)
+        self.assertIn("Test a 10% increase", action)
+        self.assertIn("Allow 2 days", action)
+        self.assertIn("passed the checks without the flagged periods", action)
+        self.assertNotIn("2026-01-20", action)
+        self.assertEqual(report["metrics"][1]["observations"], 88)
+
+    def test_flagged_recent_spend_is_not_used_as_a_test_baseline(self):
+        report = self.with_flags("1:spend", "2026-03-27")
+        actions = str(report["action_plan"])
+        self.assertIn("Verify unusual recent spending", actions)
+        self.assertNotIn("Test a", actions)
+
+    def test_a_relationship_driven_by_flagged_spikes_is_not_a_spending_test(self):
+        rng = random.Random(80)
+        self.frames[2][1]["net_sales"] = [rng.randrange(290, 510) for _ in self.spend]
+        flags = []
+        for offset in (16, 60):
+            self.frames[1][1].loc[offset, "spend"] = 10_000
+            self.frames[2][1].loc[offset + 2, "net_sales"] = 40_000
+            flags.append(str(self.frames[2][1].loc[offset + 2, "date"].date()))
+        self.assertIn("Test a 10% increase", self.report()["recommendations"][0])
+        report = self.with_flags("2:net_sales", *flags)
+        action = report["action_plan"]["2:net_sales"]
+        self.assertIn("did not have enough support when flagged periods were left out", action)
+        self.assertNotIn("Test a", action)
+
+    def test_same_budget_test_must_still_qualify_after_exclusions(self):
+        rng = np.random.default_rng(167)
+        dates = pd.date_range(end="2026-03-29", periods=300)
+        a, b = rng.uniform(70, 130, size=(2, len(dates)))
+        sales = 2 * pd.Series(a).shift(1) + 6 * pd.Series(b).shift(2) + rng.uniform(0, 2, size=len(dates))
+        self.frames[3] = SimpleNamespace(id=3, source_type="csv", file_name="Second expense.csv",
+                                        source_config='{"selected_metric_columns":["spend"]}'), None
+        for identity, key, values in ((1, "spend", a), (2, "net_sales", sales.fillna(800)), (3, "spend", b)):
+            self.frames[identity] = self.frames[identity][0], pd.DataFrame({"date": dates, key: values, "currency": "CAD"})
+        flags = {"metrics": [{"metric_id": "2:net_sales", "grain": "daily", "anomalies": [{"period": "2026-02-05"}]}]}
+        options = dict(include_anomalies=True, date_range={"start": str(dates[0].date()), "end": "2026-03-29"},
+                       metrics=[dict(dataset_id=i, metric_key=key, date_column="date", aggregation="sum")
+                                for i, key in ((1, "spend"), (2, "net_sales"), (3, "spend"))],
+                       relationship_roles={"outcome": self.outcome, "inputs": [self.source, {"dataset_id": 3, "metric_key": "spend"}]})
+        with patch("app.modules.reports.service.report_anomalies", return_value=flags):
+            action = self.report(**options)["action_plan"]["2:net_sales"]
+            self.assertIn("Same-budget spending test", action)
+            self.assertIn("passed the checks without the flagged periods", action)
+            flags["metrics"][0]["anomalies"][0]["period"] = "2026-03-29"
+            action = self.report(**options)["action_plan"]["2:net_sales"]
+            self.assertNotIn("Same-budget spending test", action)
+            self.assertIn("did not have enough support when flagged periods were left out", action)
 
     def test_two_spikes_are_not_spending_headroom_and_five_percent_can_qualify(self):
         for supported, expected in [(2, "does not support"), (3, "Test a 5% increase")]:
@@ -93,6 +155,12 @@ class RecommendationTests(unittest.TestCase):
         action = build_intelligence(report)["recommendations"][0]["action"]
         self.assertIn("Test a 10% increase", action)
         self.assertIn("Allow 1 week", action)
+        anomaly = {"metrics": [{"metric_id": "2:net_sales", "grain": "daily", "anomalies": [{"period": "2026-03-25"}]}]}
+        with patch("app.modules.reports.service.report_anomalies", return_value=anomaly):
+            flagged = build_report(self.frames, {**args, "include_anomalies": True}, history_anchor=date(2026, 3, 30),
+                                   weekly_intelligence=True, summary_grain="daily", relationship_history_end="2026-03-22")
+        self.assertIn("Test a 10% increase", flagged["action_plan"]["2:net_sales"])
+        self.assertIn("outside the history used to check timing", flagged["action_plan"]["2:net_sales"])
         report["source_quality"][0]["warnings"].append("Import failed.")
         actions = build_intelligence(report)["recommendations"]
         self.assertIn("Import failed", actions[0]["action"])

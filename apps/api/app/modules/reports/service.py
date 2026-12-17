@@ -427,7 +427,8 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
                     "warnings": [f"{catalog['dataset_label']}: latest available observation is {latest or 'unavailable'}; the report week ends {window['end']}."]
                     if not latest or latest < window["end"] else []})
     if not impact:
-        plan = action_plan(result, forecast_metadata, forecast_series, unavailable=bool(unavailable))
+        plan = action_plan(result, forecast_metadata, forecast_series, unavailable=bool(unavailable),
+                           history=historical, relationship_definition=relationship_definition)
         result["action_plan"] = plan
         result["recommendations"] = list(plan.values())[:5] or [metric_step(m) for m in (movements or metrics)[:3]]
         if unavailable:

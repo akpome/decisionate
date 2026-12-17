@@ -1544,6 +1544,7 @@
         "apps/web/features/reports/report-takeaways.tsx",
         "apps/web/features/reports/forecast-takeaways.ts",
         "apps/api/app/modules/reports/next_steps.py",
+        "apps/api/app/modules/reports/recommendation_evidence.py",
         "apps/api/app/modules/reports/spending_shift.py",
         "apps/web/features/reports/analysis-jobs.ts",
         "apps/api/app/modules/reports/router.py",
@@ -1934,6 +1935,9 @@
           "How do I use weekly targets?",
           "How to use weekly targets?",
           "How do I know if a metric met its weekly target?"
+        ],
+        "Dates and historical context": [
+          "Does Weekly Reports analyze the whole week as well as each day?"
         ],
         "Practise weekly targets with one dataset": [
           "How do I test weekly targets with the sample dataset?",

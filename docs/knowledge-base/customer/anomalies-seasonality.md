@@ -69,6 +69,11 @@ This is not simply calculating the standard deviation of all raw values.
 
 ## Read a finding
 
+The report summary counts distinct flagged dates separately from metric flags.
+If orders and net sales are both unusual in the same four weeks, that is four
+unusual weeks and eight metric flags. With weekly grouping, each date is a
+week start. The Anomaly detection table still shows every result per metric.
+
 Review actual value, expected value, expected range, deviation, direction and
 the history/model warnings. The displayed range is an exploratory anomaly
 threshold, not a guaranteed confidence interval or proof of a business cause.

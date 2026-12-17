@@ -8,7 +8,7 @@ from app.modules.correlation.engine import adjust_bh, compute_pair, metric_id
 VERSION = "historical_timing.v1"
 
 
-def validate_timing(left, right, series, definition, selected, direction):
+def validate_timing(left, right, series, definition, selected, direction, *, excluded_periods=()):
     result = {"version": VERSION, "status": "unavailable", "lag": selected["lag"],
               "grain": definition["grain"], "reporting_timezone": definition.get("reporting_timezone"),
               "lead_metric": selected["lead_metric"], "checks": []}
@@ -25,6 +25,10 @@ def validate_timing(left, right, series, definition, selected, direction):
         paired = paired.loc[paired.first_valid_index():]
     if paired[["a", "b"]].isna().any().any():
         return {**result, "message": "Timing could not be checked because shared history has gaps."}
+    # Mask intentional exclusions only after rejecting gaps in the original data.
+    # Keeping the calendar rows prevents shifts or differences across a deleted date.
+    if excluded_periods:
+        paired.loc[paired.index.isin(excluded_periods), ["a", "b"]] = float("nan")
     minimum = max(12, math.ceil(definition["filters"]["minimum_observations"] / 2))
     split = len(paired) // 2
     checks, rows = [], []

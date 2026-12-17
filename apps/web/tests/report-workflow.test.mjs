@@ -88,8 +88,20 @@ const reportTypes = load("../features/reports/types.ts", { "@/features/relations
 const forecastCopy = load("../features/reports/forecast-takeaways.ts", { "./types": reportTypes })
 const { ReportTakeaways } = load("../features/reports/report-takeaways.tsx", {
   "./forecast-takeaways": forecastCopy,
+  "./report-anomalies": load("../features/reports/report-anomalies.tsx", { "./types": reportTypes }),
   "./report-workflow": workflow, "@/features/ai/lib/analysis-copy": { getAIAnalysisProvenance: () => "Rules fallback" },
 })
+test("report takeaways distinguish four shared anomaly dates from eight metric flags", () => {
+  const periods = ["2026-03-16", "2026-03-23", "2026-07-20", "2026-07-27"]
+  const anomalies = periods.map((period, index) => ({ period, direction: index === 2 ? "high" : "low" }))
+  const report = { grain: "weekly", recommendations: [], observations: [], ai_analysis: { summary: "Sales changed.", risks: [] },
+    anomaly_analysis: { metrics: [{ anomalies }, { anomalies }] } }
+  const html = renderToStaticMarkup(React.createElement(ReportTakeaways, { report }))
+  assert.match(html, /4 unusual weeks, with 8 metric flags across 2 metrics \(6 below expected, 2 above\)/)
+  assert.match(html, /Period starts: 2026-03-16, 2026-03-23, 2026-07-20, 2026-07-27/)
+  for (const date of periods) assert.equal(html.split(date).length, 2)
+})
+
 test("forecast summary separates revenue outlook, predictive shares and a qualified spending test", () => {
   const metric = { label: "Net sales", currency: "CAD" }
   const forecast = { metric, status: "ready", grain: "weekly", recent_average: 850, forecast_average: 800,

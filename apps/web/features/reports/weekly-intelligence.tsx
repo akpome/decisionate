@@ -6,7 +6,7 @@ import { ArrowRight } from "lucide-react"
 import { dimensionFilterLabel } from "@/features/datasets/components/dimension-filter"
 import { formatReportValue, type BusinessReport } from "./types"
 import type { IntelligenceFinding, WeeklyIntelligence } from "./weekly-intelligence-types"
-import { ReportAnomalies } from "./report-anomalies"
+import { ReportAnomalies, ReportAnomalySummary } from "./report-anomalies"
 
 const section = "min-w-0 space-y-4 border-b border-gray-200 pb-6"
 const heading = "text-lg font-semibold"
@@ -86,6 +86,8 @@ export function WeeklyIntelligenceReport({ report, snapshot, outlook, forecast, 
     <section className={section} aria-label="Weekly intelligence summary"><h3 className={heading}>This week at a glance</h3>
       {report.status !== "ready" && <p role="status" className="border-l-2 border-amber-500 pl-3 text-sm text-amber-900">{single ? "The selected dataset has no usable results for this week. Update it before creating a decision or emailing the report." : "Some selected datasets have no usable results for this week. Creating a decision or emailing this report requires usable results from at least two datasets."}</p>}
       <p className="break-words text-sm leading-7">{intelligence.summary}</p>
+      <ReportAnomalySummary analysis={report.anomaly_analysis} grain="daily" />
+      <ReportAnomalySummary analysis={report.weekly_anomaly_analysis} grain="weekly" />
       <p className="text-xs text-gray-500">{intelligence.narrative_source === "rules" ? "Evidence-based summary" : "AI-selected summary from verified evidence"} / {intelligence.reporting_timezone}</p>
     </section>
     {outlook}

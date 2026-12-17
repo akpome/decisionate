@@ -54,7 +54,8 @@ report is edited; saving never sends an immediate email or changes additional ad
 
 In Report preview, This week at a glance is followed by What deserves attention,
 before the detailed charts. Look for **Next step** and **Result to track** under
-each finding with a supported recommendation. **Why it was flagged** shows an
+each finding with a supported recommendation. The summary counts unusual days
+and whole weeks separately from metric flags. **Why it was flagged** shows an
 unusual day's or week's recorded result and how far it fell outside its
 historical range. Create decision opens the central form with that
 finding's evidence; it does not execute an action or assume improvement.
@@ -117,6 +118,9 @@ With a single spending input, a repeated strong positive pattern may support
 a 10% or 5% spending test within the observed range. A weak pattern alone
 does not justify cutting spending. With several inputs a separately validated
 model may support a same-budget transfer. Do not add the tests together.
+Flagged periods in the selected outcome or inputs are set aside for a spending
+check. The recommendation must still be supported without those periods. This
+does not remove the flags or values from the report.
 
 Use Create decision to record what you will test. If a linked decision is
 already open, choose View existing decision and review it before starting
