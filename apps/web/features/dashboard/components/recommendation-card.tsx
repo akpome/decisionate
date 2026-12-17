@@ -4,6 +4,7 @@ import { useDecisionateText } from "@/app/use-decisionate-language"
 interface RecommendationCardProps {
     title: string
     reason: string
+    reasonLabel?: "Why:" | "Next step:"
     confidence?: string
     decisionBrief: string
     source?: string
@@ -28,6 +29,7 @@ export function RecommendationCard({
     source,
     learningContext,
     reason,
+    reasonLabel = "Why:",
 }: RecommendationCardProps) {
     const { t } = useDecisionateText()
 
@@ -55,7 +57,7 @@ export function RecommendationCard({
 
                     <p className="mt-3 break-words text-sm leading-6 text-gray-600">
                         <span className="font-semibold text-gray-800">
-                            {t("Why:")}
+                            {t(reasonLabel)}
                         </span>
                         {" "}
                         {reason}

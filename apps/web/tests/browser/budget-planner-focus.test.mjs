@@ -82,9 +82,11 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     let dateWindow = { first_monday: "2026-12-21", last_monday: "2027-01-11", timezone: "UTC" }
     let decision, spendingPreview, spendingDecision, mixedPlan
     let savedForecast, forecastRuns = 0
+    const forecastNextStep = "When the week of Dec 21 to 27, 2026 ends, compare the actual revenue with the forecast of 1,102.1."
     const forecastResponse = { dataset_id: 1, file_name: "Shop sales", historical: [{ date: "2026-12-07", revenue: 1000 }],
       forecast: { value_column: "revenue", date_column: "date", forecast_periods: ["2026-12-21"], forecast: [1102.1],
-        recommendation: { title: "Forecast only", reason: "Check actual results", confidence: "low" } } }
+        recommendation: { title: "Forecast only", reason: forecastNextStep, confidence: "low" },
+        ai_analysis: { source: "rules", summary: "The last forecast is higher than the latest actual.", confidence: "low", risks: [], recommendations: [forecastNextStep] } } }
     const base = "https://decisionate.test"
     const holdAccess = () => { accessGate = new Promise(resolve => { releaseAccess = resolve }) }
     await page.route(`${base}/**`, async route => {
@@ -224,6 +226,9 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
       assert.ok(lower && upper && lower.y >= upper.y + upper.height)
     }
     await assertBelow(chartHeading, forecastOnly)
+    await page.getByText("Next step:", { exact: true }).waitFor()
+    assert.equal(await page.getByText(forecastNextStep).count(), 1)
+    await page.getByText("Revenue: the latest actual was 1,000. The last forecast period is estimated at 1,102.1 (10.2% higher).").waitFor()
     assert.equal(await testRecommendation.count(), 0)
     await page.getByLabel("Weekly goal for revenue").waitFor()
     assert.equal(await removedTests.count(), 0)

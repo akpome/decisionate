@@ -99,9 +99,9 @@ function getForecastUnavailableMessage(
 }
 
 function formatForecastNumber(
-  value: number | null
+  value: number
 ) {
-  return (value ?? 0).toLocaleString()
+  return value.toLocaleString()
 }
 
 function getConservativeConfidence(
@@ -361,11 +361,6 @@ export default function ForecastsPage() {
           .value_column
       )
       : ""
-
-  const verb =
-    metricName.endsWith("s")
-      ? "are"
-      : "is"
 
   // Load datasets for this page; only an explicit URL dataset is preselected.
   useEffect(() => {
@@ -801,30 +796,11 @@ export default function ForecastsPage() {
         ) * 100
     )
 
-  const direction =
-    forecast?.forecast.summary
-      ?.direction ??
-    (
-      growth > 0
-        ? "increase"
-        : growth < 0
-          ? "decrease"
-          : "stable"
-    )
-  const directionPhrase =
-    direction === "stable"
-      ? "remain stable"
-      : direction === "increase"
-        ? "show an increase"
-        : "show a decrease"
-
-  // Decision recommendation copy: reused when saving a forecast as a decision.
-  const decisionBrief =
-    forecast
-      ? `${metricName} ${verb} projected to ${directionPhrase} from ${formatForecastNumber(currentValue)} to ${formatForecastNumber(forecastValue)} (${growth.toFixed(
-        1
-      )}%).`
-      : ""
+  const changeLabel = currentValue != null && currentValue > 0 && Math.abs(growth) >= 0.05
+    ? ` (${Math.abs(growth).toFixed(1)}% ${growth < 0 ? "lower" : "higher"})` : ""
+  const decisionBrief = currentValue != null && forecastValue != null
+    ? `${metricName}: the latest actual was ${formatForecastNumber(currentValue)}. The last forecast period is estimated at ${formatForecastNumber(forecastValue)}${changeLabel}.`
+    : ""
 
   const forecastRecommendation =
     forecast?.forecast.recommendation
@@ -840,7 +816,7 @@ export default function ForecastsPage() {
         forecastAIAnalysis.confidence,
       )
       : forecastRecommendation?.confidence ?? "low"
-  const recommendationSource = "deterministic forecast rules"
+  const recommendationSource = "Forecast and recorded results"
   const learningContextCopy =
     forecast?.forecast.ai_analysis
       ? getAIAnalysisLearningContext(
@@ -856,7 +832,10 @@ export default function ForecastsPage() {
   const testRecommendation = spendingResult ? spendingTestRecommendation(spendingResult) : null
   const forecastAnalysis = forecastAIAnalysis && (
     <AIAnalysisPanel
-      analysis={forecastAIAnalysis}
+      analysis={testRecommendation ? forecastAIAnalysis : {
+        ...forecastAIAnalysis,
+        recommendations: forecastAIAnalysis.recommendations.filter(item => item !== recommendationReason),
+      }}
       title="Forecast analysis"
       metric={forecast?.forecast.value_column}
       className="mt-5 p-4"
@@ -1384,6 +1363,7 @@ export default function ForecastsPage() {
                   decisionBrief
                 }
                 reason={recommendationReason}
+                reasonLabel="Next step:"
                 confidence={recommendationConfidence}
                 source={recommendationSource}
                 learningContext={learningContextCopy}

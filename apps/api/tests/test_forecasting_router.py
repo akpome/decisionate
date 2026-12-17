@@ -25,6 +25,7 @@ from app.modules.forecasting.services import (
     build_recommendation,
     build_forecast_period_labels,
     build_forecast_summary,
+    forecast_follow_up,
     generate_forecast,
     generate_recommendation,
 )
@@ -575,6 +576,41 @@ class ForecastingRouterTests(unittest.TestCase):
             recommendation["confidence"],
             MEDIUM_DECISION_CONFIDENCE,
         )
+
+    def test_tiny_rise_between_forecast_weeks_does_not_override_the_drop_from_actuals(self):
+        frame = pd.DataFrame({"date": pd.date_range("2026-11-16", periods=4, freq="W-MON"),
+                              "service_orders": [1136, 1150, 1170, 1248]})
+        forecasts = [1101.79, 1102.10, 1102.37]
+        periods = ["2026-12-14", "2026-12-21", "2026-12-28"]
+        model = (forecasts, periods, {"reliability": "limited"}, {"seasonalities": [], "warnings": []})
+        with patch("app.modules.forecasting.services.build_calendar_forecast", return_value=model), \
+                patch("app.modules.forecasting.services.generate_structured_analysis", return_value={"source": "rules"}) as analysis:
+            result = generate_forecast(frame, metric="service_orders", aggregation="weekly", aggregation_type="sum")
+
+        self.assertEqual(result["forecast"], forecasts)
+        self.assertEqual(result["summary"]["current_value"], 1248)
+        self.assertEqual(result["summary"]["forecast_value"], 1102.37)
+        action = result["recommendation"]
+        self.assertEqual(action["title"], "Check the forecast against actual results")
+        self.assertIn("lower than the latest actual result", action["message"])
+        self.assertEqual(action["reason"], "When the week of Dec 14 to 20, 2026 ends, compare the actual service orders with the forecast of 1,101.79.")
+        approved = analysis.call_args.kwargs["approved_statements"]
+        self.assertEqual(approved["summary"]["finding0"], action["message"])
+        self.assertEqual(approved["recommendations"]["action0"], action["reason"])
+
+    def test_follow_up_period_matches_the_selected_grouping(self):
+        for grain, period, expected in (
+            ("weekly", "2026-12-28", "Dec 28, 2026 to Jan 3, 2027"),
+            ("monthly", "2026-12-01", "December 2026 ends"),
+            ("daily", "2026-12-14", "Dec 14, 2026 ends"),
+            ("quarterly", "2027-01-01", "quarter starting Jan 1, 2027 ends"),
+            (None, "2026-12-14", "period starting Dec 14, 2026 ends"),
+            (None, "F1", "first forecast period ends"),
+        ):
+            with self.subTest(grain=grain, period=period):
+                reason = forecast_follow_up("service_orders", period, 1100, grain)
+                self.assertIn(expected, reason)
+                self.assertIn("actual service orders with the forecast of 1,100.", reason)
 
     def test_generate_recommendation_uses_decision_confidence_vocabulary(self):
         expected_confidences = [

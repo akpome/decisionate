@@ -28,8 +28,10 @@ Missing weeks are left blank.
 The first projected week can be the one in progress, but a Spending Test
 cannot start in a week that has already begun.
 
-The follow-up identifies the first projected period and value. Compare the
-actual result when that period closes. A rising projection alone is not a
+Under **Recommended Action**, **Next step** names the first forecast period.
+Compare the actual result for that same day, week, month or quarter after it
+ends. The summary compares the latest actual result with the last forecast
+period, which can be a different number. A rising projection alone is not a
 reason to invest more: for example, rising returns may be undesirable.
 Use a spending test only when its own evidence checks support one.
 

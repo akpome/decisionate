@@ -1,5 +1,5 @@
 import warnings
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pandas as pd
 import numpy as np
@@ -951,15 +951,13 @@ def generate_forecast(
         build_recommendation(
             title="Plan for seasonal variation",
             message="The projection includes validated recurring calendar patterns.",
-            reason="Use the seasonal outlook for capacity and cash-flow planning. A recurring peak or trough alone does not justify changing investment.",
+            reason="Compare the forecast with the recorded result when the period ends.",
             confidence=MEDIUM_DECISION_CONFIDENCE,
-        ) if seasonality["seasonalities"] else generate_recommendation(forecasts),
+        ) if seasonality["seasonalities"] else generate_recommendation(forecasts, latest_actual=values[-1]),
         model_quality,
     )
-    recommendation["reason"] = (
-        f"Compare actual {value_column} for {forecast_periods[0]} with the projection of {float(forecasts[0]):,.2f} "
-        f"once that period closes. {recommendation['reason']}"
-    )
+    if forecasts and forecast_periods:
+        recommendation["reason"] = forecast_follow_up(value_column, forecast_periods[0], forecasts[0], aggregation)
     ai_facts = {
         "dimension_filter": dimension_filter,
         "date_column": str(date_column),
@@ -995,8 +993,6 @@ def generate_forecast(
         fallback_risks=(
             ["The projection is below the latest observation; recurring calendar effects may explain the difference."]
             if summary["direction"] == "decrease" and seasonality["seasonalities"]
-            else ["The projected value is below the latest observation."]
-            if summary["direction"] == "decrease"
             else []
         ) + seasonality["warnings"],
         workspace_id=workspace_id,
@@ -1024,9 +1020,40 @@ def generate_forecast(
     }
 
 
-def generate_recommendation(
-    forecasts: list[float],
-):
+def forecast_follow_up(metric, period, value, grain):
+    label = " ".join(str(metric).replace("_", " ").split())
+    when = "When the first forecast period ends"
+    try:
+        start = date.fromisoformat(period)
+    except (ValueError, TypeError):
+        pass
+    else:
+        def display(day, *, year=True):
+            return f"{day:%b} {day.day}" + (f", {day.year}" if year else "")
+
+        if grain == "weekly":
+            end = start + timedelta(days=6)
+            if start.month == end.month:
+                dates = f"{display(start, year=False)} to {end.day}, {end.year}"
+            else:
+                dates = f"{display(start, year=start.year != end.year)} to {display(end)}"
+            when = f"When the week of {dates} ends"
+        elif grain == "monthly":
+            when = f"After {start:%B %Y} ends"
+        elif grain == "quarterly":
+            when = f"When the quarter starting {display(start)} ends"
+        elif grain == "daily":
+            when = f"After {display(start)} ends"
+        else:
+            when = f"When the period starting {display(start)} ends"
+    number = to_finite_forecast_number(value)
+    if number is None:
+        return f"{when}, compare the actual {label} with the forecast."
+    formatted = f"{number:,.2f}".rstrip("0").rstrip(".")
+    return f"{when}, compare the actual {label} with the forecast of {formatted}."
+
+
+def generate_recommendation(forecasts: list[float], *, latest_actual: float | None = None):
     finite_forecasts = [
         forecast
         for forecast in (
@@ -1038,7 +1065,8 @@ def generate_recommendation(
         if forecast is not None
     ]
 
-    if len(finite_forecasts) < 2:
+    actual = to_finite_forecast_number(latest_actual)
+    if not finite_forecasts or (actual is None and len(finite_forecasts) < 2):
         return build_recommendation(
             title="Insufficient Data",
             message="Not enough data to generate a recommendation.",
@@ -1046,29 +1074,28 @@ def generate_recommendation(
             confidence=LOW_DECISION_CONFIDENCE,
         )
 
-    first_value = finite_forecasts[0]
+    baseline = actual if actual is not None else finite_forecasts[0]
+    comparison = "the latest actual result" if actual is not None else "the first forecast period"
     last_value = finite_forecasts[-1]
-
+    first_value = finite_forecasts[0]
+    confidence = LOW_DECISION_CONFIDENCE
     if last_value > first_value:
-        return build_recommendation(
-            title="Check the projected rise",
-            message="The last projected value is above the first.",
-            reason="Check whether a higher value helps your goal. Compare the busiest periods with capacity and costs before committing more resources.",
-            confidence=MEDIUM_DECISION_CONFIDENCE,
-        )
-    if last_value < first_value:
-        return build_recommendation(
-            title="Check the projected decline",
-            message="The last projected value is below the first.",
-            reason="Check whether the decline puts your target at risk. Compare the largest segments with the previous period before changing spending.",
-            confidence=HIGH_DECISION_CONFIDENCE if first_value > 0 and last_value < .9 * first_value else LOW_DECISION_CONFIDENCE,
-        )
+        confidence = MEDIUM_DECISION_CONFIDENCE
+    elif first_value > 0 and last_value < .9 * first_value:
+        confidence = HIGH_DECISION_CONFIDENCE
+
+    if last_value > baseline:
+        description = "higher than"
+    elif last_value < baseline:
+        description = "lower than"
+    else:
+        description = "the same as"
 
     return build_recommendation(
-        title="Monitor Closely",
-        message="The first and last projections are equal.",
-        reason="Check for peaks between those periods. Keep the plan steady unless actual results move outside your limits.",
-        confidence=LOW_DECISION_CONFIDENCE,
+        title="Check the forecast against actual results",
+        message=f"The estimate for the last forecast period is {description} {comparison}.",
+        reason="Compare the forecast with the recorded result when the period ends.",
+        confidence=confidence,
     )
 
 
