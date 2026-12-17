@@ -110,6 +110,21 @@ class GuidanceTests(unittest.TestCase):
         for detail in ("CA$3 in sales per CA$1 spent", "does not tell you what either platform earned", "Add channel", "Never reuse all Shopify sales"):
             self.assertIn(detail, answer)
 
+    def test_return_by_channel_explains_the_label_and_matches_each_spend_to_sales(self):
+        for question in ("What does Channel 1 mean in Return on spend?",
+                         "If spend is the channel why are you describing the widget as channel?"):
+            with self.subTest(question=question):
+                result = guidance.answer_guidance(GuidanceRequest(question=question))
+                self.assertEqual(result.sources[0].route, "/business-analysis/returns")
+                answer = " ".join(result.answer.replace("**", "").split())
+                self.assertIn("Channel 1 is the default name", answer)
+                self.assertIn("Channel name", answer)
+                self.assertIn("does not assign sales", answer)
+                source = " ".join(result.sources[0].content.split())
+                for detail in ("Add channel", "paid-social-sales.csv", "meta-ads-daily.csv",
+                               "paid-search-sales.csv", "google-ads-daily.csv"):
+                    self.assertIn(detail, source)
+
     def test_business_impact_answers_start_with_the_tab_and_mobile_location(self):
         for question in ("How do I use Business impact?", "Where is Business impact now?",
                          "Where is the Business impact tab?", "How do I use the Business impact tab?"):

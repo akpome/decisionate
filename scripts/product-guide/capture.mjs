@@ -684,6 +684,46 @@ try {
     })
   }
 
+  await capture("returns-channel-pairs", async () => {
+    await goto("/business-analysis/returns")
+    await page.getByText("Return by channel", { exact: true }).click()
+    await select("Where are your revenue and spending figures stored?", "separate")
+    await fill("From", "2026-01-01")
+    await fill("To", "2026-11-29")
+    const comparisons = role("region", "Named comparisons")
+    for (const [index, [name, spending, column, sales]] of [
+      ["Meta Ads", "meta-ads-daily.csv", "spend", "paid-social-sales.csv"],
+      ["Google Ads", "google-ads-daily.csv", "cost", "paid-search-sales.csv"],
+    ].entries()) {
+      if (index) await role("button", "Add channel").click()
+      const pair = comparisons.locator(":scope > details").nth(index)
+      await pair.getByLabel("Channel name", { exact: true }).fill(name)
+      for (const [label, file, amount] of [["Spending", spending, column], ["Revenue", sales, "net_sales"]]) {
+        await pair.getByRole("combobox", { name: `${label} dataset`, exact: true }).click()
+        await role("option", file).click()
+        await pair.getByRole("combobox", { name: `${label} column`, exact: true }).selectOption(amount)
+      }
+    }
+    await role("checkbox", "Each sale is credited to one channel using the same tracking method.").check()
+    assert.equal(await role("button", "Add spending source").count(), 0)
+    const viewport = page.viewportSize()
+    try {
+      // At desktop width each pair shows revenue and spending side by side.
+      await page.setViewportSize({ width: 1360, height: 820 })
+      await shot("returns-channel-pairs", comparisons)
+      await role("checkbox", "I have checked the following:").check()
+      await role("button", "Compare results").click()
+      const result = role("region", "All comparison amounts")
+      const google = result.getByRole("row", { name: /^Google Ads/ })
+      const meta = result.getByRole("row", { name: /^Meta Ads/ })
+      await google.getByText("CA$4.42", { exact: true }).waitFor()
+      await meta.getByText("CA$3.23", { exact: true }).waitFor()
+      await shot("returns-channel-results", result)
+    } finally {
+      await page.setViewportSize(viewport)
+    }
+  })
+
   await capture("returns-combined", async () => {
     await goto("/business-analysis/returns")
     assert.ok(await role("radio", "Combined return").isChecked())

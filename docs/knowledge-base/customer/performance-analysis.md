@@ -62,6 +62,7 @@ Use it to compare revenue recorded for each dollar already spent.
    non-overlapping amounts. With Return by channel, enter a Channel name and
    choose that channel's revenue and one spending source. Click Add channel
    to pair a different spending source with that other channel's own revenue.
+   Channel 1 is the first pair's default label, not an extra data source.
 5. Review Date column and Records contain for each source, and set any filters.
    For a channel comparison, only check Each sale is credited to one channel
    using the same tracking method if that is true for your records. Otherwise,
@@ -321,6 +322,42 @@ In Business Analysis > Return on spend, the two choices control the result:
 If each platform reports its own sales, leave the one-channel-per-sale
 confirmation unchecked. Decisionate shows the separate ratios without naming
 a leading channel. Neither mode shows profit or proves advertising caused the sales.
+
+## What does Channel 1 mean in Return on spend?
+
+**Spend** is the amount paid. A **channel** is where you spent it, such as Meta
+Ads or Google Ads. **Channel 1** is the default name for the first pair of
+revenue and spending inputs when you choose **Return by channel** and use
+separate datasets. You can replace it under **Channel name**. The name labels
+the result; it does not assign sales or determine which records are included.
+
+To compare the example Meta and Google channels:
+
+1. In **Datasets > Sample datasets > Online and mixed sales**, click **Add to
+   workspace** for paid-social-sales.csv, paid-search-sales.csv,
+   meta-ads-daily.csv and google-ads-daily.csv.
+2. Open **Business Analysis > Return on spend**. Choose **Return by channel**
+   and **Revenue and spending in different datasets**. Set **From** to
+   2026-01-01, **To** to 2026-11-29, and **Currency** to CAD for these samples.
+3. Under **Channel 1**, set **Channel name** to Meta Ads. Under **Spending
+   dataset**, select meta-ads-daily.csv and choose spend under **Spending
+   column**. Under **Revenue dataset**, select paid-social-sales.csv and
+   choose net sales under **Revenue column**.
+4. Click **Add channel** and name it Google Ads. Choose google-ads-daily.csv
+   and cost for spending, and paid-search-sales.csv and net sales for revenue.
+5. Open **Dates and filters** for each source. Select date_start for the Meta
+   spending file and date for the other three files. Choose **Daily totals**
+   under **Records contain**. Leave the sample records unfiltered.
+6. For these sample sales records, check **Each sale is credited to one
+   channel using the same tracking method**. Review and check **I have
+   checked the following**, then click **Compare results**. The table shows
+   two rows: Meta Ads at CA$3.23 and Google Ads at CA$4.42 in recorded revenue
+   per CA$1 spent. This is revenue, not profit.
+
+Each channel uses one spending source. **Add channel** adds a new revenue and
+spending pair; it does not split your sales automatically. If you only have
+total Shopify sales and two ad spend files, use **Combined return** instead.
+That gives one overall sales-to-spend ratio, not one return per platform.
 
 ## Can Decisionate tell which ads generated sales?
 

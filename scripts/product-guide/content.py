@@ -182,12 +182,18 @@ GUIDES = {
                 ("Keep the figures separate", "Leave Each sale is credited to one channel using the same tracking method unchecked. Check I have checked the following and click Compare results."),
                 ("Read the result carefully", "The platform gives its own estimate of revenue. Don't add its return to recorded sales or treat estimates from different platforms as separate sales."),
             ], "The Meta Ads file has spending and traffic, but not assigned sales for this exercise."),
+            ("Pair Meta and Google sales with their spend", "Business Analysis > Return on spend", [
+                ("Choose the result and dates", "Click New comparison if needed. Select Return by channel and Revenue and spending in different datasets. Set From to 2026-01-01, To to 2026-11-29, and Currency to CAD."),
+                ("Name the first pair", "In Channel 1, set Channel name to Meta Ads. Choose meta-ads-daily.csv and spend under Spending. Choose paid-social-sales.csv and net sales under Revenue."),
+                ("Add the second pair", "Click Add channel. Set Channel name to Google Ads. Choose google-ads-daily.csv and cost under Spending. Choose paid-search-sales.csv and net sales under Revenue."),
+                ("Check the inputs and run", "Open Dates and filters for each source. Choose date_start for Meta spend and date for the rest. Use Daily totals with no filters. Check both confirmations, then click Compare results."),
+            ], "Channel 1 is a default label. A name does not credit orders. Each channel pairs its recorded sales with one spending source."),
             ("Use two sales files and two spending files", "Business Analysis > Return on spend", [
                 ("Choose the layout", "Click New comparison if a result is open. Select Combined return and Revenue and spending in different datasets. Set From to 2026-01-01, To to 2026-11-29, and Currency to CAD."),
                 ("Add recorded revenue", "Under Revenue dataset choose paid-social-sales.csv; under Revenue column choose net_sales. Click Add revenue source and select paid-search-sales.csv and net_sales."),
                 ("Add the matching costs", "Under Spending dataset choose meta-ads-daily.csv and spend. Click Add spending source and select google-ads-daily.csv and cost. Do not use either platform's sales estimate."),
                 ("Check dates and run", "Open Dates and filters for each source. Choose date_start for Meta, date for the other three, and Daily totals for each. Confirm the records are not counted twice and click Compare results."),
-            ], "One comparison gives one blended return. To rank channels, use the sales-by-channel exercise instead. Never add that file to its two extracts."),
+            ], "This gives one overall return. Use Return by channel for separate results. Never add sales-by-channel.csv to its two extracts."),
         ],
     },
     "customers": {
@@ -491,6 +497,8 @@ WORKFLOW_SCREENS = {
     "Check a relationship between two metrics": [("relationships", "Select the outcome on the Relationships page")],
     "Compare recorded revenue per dollar": [("returns", "Map sales and spending columns"),
                                             ("returns-results", "Read recorded revenue for each dollar spent")],
+    "Pair Meta and Google sales with their spend": [("returns-channel-pairs", "Name each pair and select one spending source per channel"),
+                                                     ("returns-channel-results", "Read the separate Google Ads and Meta Ads returns")],
     "Use two sales files and two spending files": [("returns-combined", "Read one return for the selected sales and spending")],
     "Count customers who bought again": [("retention", "Map dates, customer IDs and purchase IDs"),
                                          ("retention-results", "Check the repeat rate and follow-up window")],

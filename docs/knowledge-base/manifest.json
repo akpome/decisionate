@@ -334,6 +334,7 @@
         "How do I use Cash flow planning?": "/business-analysis/cash-flow",
         "Which advertising platform gave better value for my money?": "/business-analysis/returns",
         "Should I use Combined return or Return by channel?": "/business-analysis/returns",
+        "What does Channel 1 mean in Return on spend?": "/business-analysis/returns",
         "Can Decisionate tell which ads generated sales?": "/business-analysis/returns",
         "Can I compare channels with only ad spend and total store revenue?": "/business-analysis/returns",
         "Does a return of 3 mean I made 3 dollars of profit?": "/business-analysis/returns",
@@ -413,6 +414,12 @@
           "How do I compare one Shopify sales dataset with Google and Meta spending?",
           "Why are my Google and Meta spending figures shown together?",
           "Why are two spending sources treated as a single channel?"
+        ],
+        "What does Channel 1 mean in Return on spend?": [
+          "What does Channel 1 mean in Return on spend?",
+          "Isn't the spend the channel in Return on spend?",
+          "If spend is the channel why are you describing the widget as channel?",
+          "How do I set up separate Meta and Google returns with the sample files?"
         ],
         "How do I use Profitability?": [
           "How do I use Profitability?",

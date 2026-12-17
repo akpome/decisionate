@@ -1,13 +1,10 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-17",
-  "base_git_revision": "d0c6a2d7496619c0987ec9a8d37805b8d3f91c3f",
+  "base_git_revision": "97bb9fa55d524558c524f0f816a01405073cd209",
   "referenced_sources_modified_in_worktree": [
-    "apps/api/app/modules/performance/router.py",
     "apps/web/app/dashboard/help/page.tsx",
-    "apps/web/features/performance/performance-results.tsx",
-    "apps/web/features/performance/performance-setup.tsx",
-    "apps/web/features/performance/types.ts"
+    "apps/web/features/support/practice-library.generated.json"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -157,7 +154,7 @@
     "apps/web/app/dashboard/decisions/new/page.tsx": "980f0bad30e7cfc3975d38f30d5dc887bbb608c6ef65c97122995369bb8bb69c",
     "apps/web/app/dashboard/decisions/page.tsx": "f1086ea16c13974acc384d14090de10054f1bc6ba92243e9dd885c5be99e3758",
     "apps/web/app/dashboard/forecasts/page.tsx": "944a06978ea954d3cc0aad484806887f417fa5632d9116a438ae594fac1b89d7",
-    "apps/web/app/dashboard/help/page.tsx": "296ea558e42e9fdef3a24f1f3eb0734808502eb5bdb92465f836a5a311d1dfa8",
+    "apps/web/app/dashboard/help/page.tsx": "d07a996958b7acf7d36db71296f2236d4b8835f62543fdf88e4a44ef0a136788",
     "apps/web/app/dashboard/page.tsx": "66ca082ea98368fc8b5074bea5e9b802d63bf3f3307d18dd444abbc603ab45b1",
     "apps/web/app/dashboard/relationships/page.tsx": "0643bd81f9371368125d132b1c5877af1fbbff0442eae17b30a8d4a488e03bcb",
     "apps/web/app/dashboard/reports/combined/page.tsx": "3ef973956705f169c5d3b7d137bead3794cbe92859bfb798fbcee7cf3d2ae8b1",
@@ -291,7 +288,7 @@
     "apps/web/features/sharing/shared-link-location.ts": "b2ea740dd5030d85e127e685ab346a72d35a3d247fb70990813c979c5e060d3c",
     "apps/web/features/sharing/shared-links.tsx": "6092c574a880d051e179b38a45580b7d16a9967f681bb3c8fb344a8d0965e114",
     "apps/web/features/support/guidance-copy.tsx": "380879f990845718a2a3feadf35a972f2ce8b8cbb6327c59332bf36d736a30ac",
-    "apps/web/features/support/practice-library.generated.json": "d29f936f2656dc24da38a08f7d4c2f2d8cc67d3a0ac87b00066a78d5e64ad809",
+    "apps/web/features/support/practice-library.generated.json": "fdd03f719c5bc987ce07358978308c5ba15262a2c349a7ff89d453b94cbf4fe4",
     "apps/web/features/support/practice-library.tsx": "34d63b02c921326eb6a7c02b3377b6c7a9dfc28f505fbd89e6308cc073badf4b",
     "apps/web/features/support/product-guidance.tsx": "4a276c036d283b9ca29ff8cb536ab8fe8c200f76f41341ca671108d6f9c124df",
     "apps/web/features/support/workflow-guides.tsx": "92e08fdea9b655544a4b3a586f66a4797662c6313b838e5efe6dd302fe31a400",
@@ -319,7 +316,7 @@
   "article_sha256": {
     "customer/owner-questions.md": "28cb2bbf217a2d97fbccdd7e8815a37ac479634a0b21936176c0e8feb41a118b",
     "customer/hosted-portals.md": "e0e4cac1282c53e3bd1105be017da6233f44b587660340f0279dfca5ad1e14d8",
-    "customer/performance-analysis.md": "b143b8e77ccc175f7150c6c45712ff72ffd54ae4bcfe85deb74202163aefdb01",
+    "customer/performance-analysis.md": "1615237224ef916570830b145bcd979096992c8408fd98e155b407fa8ba77fab",
     "customer/budget-planner.md": "e0af53d765e4531308930ff72b6ff01e9d164e9e9c0c20c17b97030ffb194463",
     "customer/product-overview.md": "651fdfac3a8e7cece857020897b313fa9654827d11c6f57c0993a2ee78966a5f",
     "customer/getting-started.md": "9cedd7069a5fcce1b1c7fcd7d51220cfb6ebcda9eee6695add96a49023c8215e",

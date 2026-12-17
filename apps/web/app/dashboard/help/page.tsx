@@ -489,6 +489,7 @@ const referenceChapters: ReferenceChapter[] = [
         steps: [
           "Choose Return on spend, then Combined return for one overall ratio or Return by channel for separate results. Set the dates and currency. In Combined return, add the non-overlapping revenue and spending sources you want included.",
           "For Return by channel in one dataset, select the channel column under Show separate results for. For separate datasets, pair each channel's revenue with one spending source and click Add channel for the next pair. Only check that sales are credited once using the same method if true. Without that confirmation, no leading channel is named. Check dates, currency, refunds, discounts, tax and spending before confirming.",
+          "Channel 1 is a default result label. Under Channel name, enter a name such as Meta Ads. Pair its spending with the sales credited to Meta, then click Add channel to pair Google spend with Google sales. The names do not assign sales; use Combined return if you only have total store sales.",
           "Choose Compare results. Read the amount beside each bar: recorded revenue per dollar spent, not total revenue, profit or proof of attribution. Check the table for the underlying amounts and record warnings. Save comparison after preview, then Create decision when you are ready to record an action.",
         ],
       },
