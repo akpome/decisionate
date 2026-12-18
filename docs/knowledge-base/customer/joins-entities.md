@@ -71,14 +71,14 @@ up rows that share a date.
    values, open Edit merge, check that both values are selected under Map
    values, and click Save changes.
 5. Below First dataset and Second dataset, keep the suggested Dataset name
-   or edit it. Choose Create merged dataset. The table opens
-   automatically. Check that the row
+   or edit it. Choose Create merged dataset. Dataset details opens
+   automatically. Scroll to Dataset Preview at the bottom. Check that the row
    count equals both inputs added together. The source_dataset column holds
    the original dataset name on every row. To compare sources on a dashboard,
    select the merged dataset, then group or filter by source_dataset.
-6. Next to Dataset Preview, select Edit merge to reopen the saved sources, date
+6. At the bottom of the page beside Dataset Preview, select Edit merge to reopen the saved sources, date
    settings, column pairs and value mappings. Click Save changes to update the
-   same dataset and reopen its table. This does not create another dataset.
+   same dataset and reopen its details. This does not create another dataset.
 
 Both date columns are normalized to YYYY-MM-DD before stacking. The saved
 dataset is sorted oldest to newest; rows without dates are kept at the end.
@@ -103,7 +103,7 @@ Open Datasets > Merge datasets. Choose the two sources. Below the First dataset
 and Second dataset selectors, Dataset name is filled from both source names.
 Keep that suggestion for the automatic name, or change it to a name such as
 Store and online sales by SKU. Choose the date columns and column pairs, then
-click Create merged dataset. The table opens automatically.
+click Create merged dataset. Dataset details opens automatically.
 Look for Store and online sales by SKU.parquet at the top of the result and in
 Datasets. You do not need to type the extension.
 
@@ -113,7 +113,7 @@ column, and neither field renames either source dataset.
 ## How do I edit a saved merge?
 
 1. Open Datasets and select the saved merged dataset by name.
-2. Next to Dataset Preview, click Edit merge. It reopens the selected sources,
+2. Scroll to Dataset Preview at the bottom and click Edit merge. It reopens the selected sources,
    date settings, column pairs and saved mappings.
 3. Update the settings you need. To rename the result, change Dataset name.
    Click Save changes. The updated table opens at the same dataset link.
@@ -196,7 +196,7 @@ Business Analysis > Compare metrics without matching identities first.
    remain separate.
 4. The linked dataset contains every original row, including unmatched
    rows. The source datasets are unchanged.
-5. In Dataset Preview, inspect the saved records.
+5. Scroll to Dataset Preview at the bottom to inspect the saved records.
    The table contains Date, Identity (the original selected identifier),
    Source, Match status and one column for each named total.
    Rows are sorted by date. Use the metric checkboxes and Save column
@@ -262,7 +262,7 @@ Keep personal identifiers inside authorized workspace tools, not public chats.
 ## How do I edit a saved match?
 
 1. Open Datasets and select the linked dataset you want to change.
-2. Beside Dataset Preview, click Edit match. The saved sources, identity
+2. Scroll to Dataset Preview at the bottom and click Edit match. The saved sources, identity
    columns, date columns and combined totals reopen.
 3. Under Dataset name change the name if needed. Review the saved column
    selections and make any other changes. Older matches may require

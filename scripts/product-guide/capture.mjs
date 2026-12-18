@@ -827,7 +827,13 @@ try {
     await shopifyRow.getByRole("cell", { name: "P-01", exact: true }).waitFor()
     assert.equal(await role("cell", "WEB-01").count(), 0)
     assert.equal(await role("link", "Edit merge").getAttribute("href"), "/datasets/merge?from=99")
-    await shot("merge-records", role("link", "Edit merge"))
+    const viewport = page.viewportSize()
+    try {
+      await page.setViewportSize({ width: 1360, height: 880 })
+      await shot("merge-records", page.getByRole("table", { name: "Preview rows for Store and online sales by SKU.parquet" }))
+    } finally {
+      await page.setViewportSize(viewport)
+    }
     await role("link", "Edit merge").click()
     await role("heading", "Edit merge").waitFor()
     await role("button", "Save changes").waitFor()
@@ -880,7 +886,7 @@ try {
       const table = page.getByRole("table", { name: "Preview rows for linked-products-9-10.parquet" })
       await table.waitFor()
       assert.deepEqual(await table.getByRole("columnheader").allTextContents(), ["Date", "Identity", "Source", "Match status", "Units sold", "Net sales"])
-      await shot("linked-dataset", page.getByRole("heading", { name: "Dataset Preview" }))
+      await shot("linked-dataset", table)
       await page.getByText("Match summary", { exact: true }).click()
       await shot("linked-summary", page.getByRole("heading", { name: "Combined totals by match" }))
       await page.getByRole("link", { name: "Edit match", exact: true }).click()

@@ -229,7 +229,7 @@ GUIDES = {
                 ("Choose both files and their dates", "Choose square-product-lines.csv under First dataset and shopify-product-lines.csv under Second dataset. Set Date column to date for each. The sample dates are year-first."),
                 ("Pair the SKUs without remapping", "Choose sku under First dataset column and Second dataset column. Leave Combined column name blank and Value handling on Keep original values."),
                 ("Keep the other sales fields", "Click Add column pair for product_name, quantity and net_sales. Select the same field from each file. Leave their names unchanged and keep original values for the product names."),
-                ("Name and create the merge", "Under Dataset name, keep the suggestion from both sources or change it to Store and online product sales. Click Create merged dataset to open the table. Check for 64 rows, 32 per source."),
+                ("Name and create the merge", "Under Dataset name, keep the suggestion or enter Store and online product sales. Click Create merged dataset. Scroll to Dataset Preview at the bottom of the details page. Check for 64 rows."),
             ], "Identical SKUs already share one column. No value mappings are needed to report on those SKUs."),
             ("Map only the SKU that differs", "Datasets > Merge datasets", [
                 ("Use the alias version instead", "Choose square-product-lines.csv first and shopify-product-sku-aliases.csv second. Use date for both. The alias version records P-01 as WEB-01; it is not extra sales."),
@@ -238,14 +238,14 @@ GUIDES = {
                 ("Keep other values and save", "Add pairs for product_name, quantity and net_sales. Keep original values for product_name. Enter Store and online sales by SKU under Dataset name. Click Create merged dataset to apply the mapping."),
             ], "Keep P-00 and P-05 separate: they are different products. Only the paired SKU values are relabelled."),
             ("Check the merged sales records", "Datasets", [
-                ("Find the merged table", "After Create merged dataset, the table opens automatically. To reopen it later, select the merged file from Datasets. Use the alias merge to check the SKU mapping."),
+                ("Find the merged table", "After Create merged dataset, the details page opens automatically. Scroll to Dataset Preview at the bottom. To reopen it later, select the merged file from Datasets."),
                 ("Check both sources remain", "Check for 64 rows. In the preview, the source_dataset column shows whether each row came from Square or the Shopify file."),
                 ("Check the label and the chronology", "Dates run from 2025-01-01 to 2025-02-02. In the alias merge, the first rows for P-01 keep their own names: Kitchen item 1 and Kitchen item 1 (web)."),
                 ("Report on the combined table", "In Business Analysis > Compare metrics click Add dataset and pick the merged file. Set Date column to date and check net_sales. In Analysis settings set Start to 2025-01-01 and End to 2025-02-02, then click Preview analysis."),
             ], "Dataset name names the result. Combined column name changes only one column."),
             ("Update a saved merge", "Datasets", [
-                ("Open the saved merge", "From Datasets, select Store and online sales by SKU.parquet. If you just created the merge, its table is already open."),
-                ("Reopen the setup", "Click Edit merge beside Dataset Preview. Check that the two sources, date columns, column pairs and SKU mapping have carried over."),
+                ("Open the saved merge", "From Datasets, select Store and online sales by SKU.parquet. If you just created the merge, its details page is already open."),
+                ("Reopen the setup", "Scroll to Dataset Preview at the bottom and click Edit merge. Check that the two sources, date columns, column pairs and SKU mapping have carried over."),
                 ("Rename the merge", "Below First dataset and Second dataset, enter Store and online sales by SKU - revised under Dataset name. Click Save changes."),
                 ("Check the updated table", "The table reopens under the new name at the same link. Datasets shows one updated merge. If you rename or remove a column, update dashboards or reports that use it."),
             ], "Saving changes updates the merged dataset only. The source datasets are unchanged."),
@@ -258,11 +258,11 @@ GUIDES = {
             ("Save the product match and check the totals", "Datasets > Entity Matching", [
                 ("Save your match", "Continue from Match shop and online products by SKU. Check that the selected identity column is sku for both files, then click Save matches."),
                 ("Resolve only uncertain identities", "An exact SKU needs no manual confirmation in Products mode. If Matches needing confirmation appears, confirm only known links and click Save matches again."),
-                ("Inspect your dataset", "The linked dataset opens automatically. The table has 64 rows and 6 columns. Use the metric checkboxes and Save column selection to select Units sold and Net sales."),
+                ("Inspect your dataset", "The linked dataset opens automatically. Scroll to Dataset Preview at the bottom. The table has 64 rows and 6 columns. Select Units sold and Net sales and click Save column selection."),
                 ("Check the match summary", "Below Metrics, expand Match summary. Expect 6 identities, 51 rows matched across sources and 13 unlinked source rows. Inspect Combined totals by match and Entity summary by source."),
             ], "P-00 occurs only in Square and P-05 only in Shopify. A missing store contribution is not an observed zero."),
             ("Update a saved entity match", "Datasets > linked product dataset", [
-                ("Open the saved dataset", "In Datasets select the linked product dataset from the preceding exercise. Beside Dataset Preview, click Edit match."),
+                ("Open the saved dataset", "In Datasets select the linked product dataset from the preceding exercise. Scroll to Dataset Preview at the bottom and click Edit match."),
                 ("Review the saved setup", "Check Entity type, Datasets, Identity column, Record date column and the two combined totals. Older matches may require you to confirm recovered columns."),
                 ("Rename the dataset", "Under Dataset name enter Store and online products - revised. Confirm the same-unit and no-double-counting statement."),
                 ("Save the edited dataset", "Click Save matches. Confirm uncertain identities if requested and click Save matches again. The renamed dataset reopens at the same link."),

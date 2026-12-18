@@ -160,6 +160,14 @@ test("linked dataset shows each row's original name and quantity and retains the
     assert.equal(await page.getByRole("link", { name: "Edit match", exact: true }).getAttribute("href"), "/datasets/entity-matching?from=1")
     await page.getByRole("heading", { name: "Metrics", exact: true }).waitFor()
     await page.getByRole("heading", { name: "Source", exact: true }).waitFor()
+    const assertPreviewLast = async () => {
+      const headings = await page.getByRole("heading", { level: 2 }).allTextContents()
+      assert.ok(headings.indexOf("Metrics") >= 0)
+      assert.ok(headings.indexOf("Dataset metric") >= 0)
+      assert.ok(headings.indexOf("Source") >= 0)
+      assert.equal(headings.at(-1), "Dataset Preview")
+    }
+    await assertPreviewLast()
     assert.equal(await table.getByRole("checkbox").count(), 2)
     const quantity = table.getByRole("checkbox", { name: "Use Quantity as a metric" })
     assert.equal(await quantity.isChecked(), true)
@@ -178,6 +186,22 @@ test("linked dataset shows each row's original name and quantity and retains the
     assert.deepEqual(await sourceSummary.getByRole("row", { name: /store\.csv/ }).getByRole("cell").allTextContents(), ["store.csv", "2"])
     assert.deepEqual(await sourceSummary.getByRole("row", { name: /online\.csv/ }).getByRole("cell").allTextContents(), ["online.csv", "0"])
     await page.getByRole("link", { name: "Compare product sales" }).waitFor()
+
+    compactDetails = {
+      ...dataset, source_type: "merged", file_name: "merged-products.parquet",
+      source_config: JSON.stringify({ stored_file_format: "parquet", merge_missing_date_rows: 0 }),
+      columns: ["date", "sku", "quantity", "source_dataset"], column_count: 4, row_count: 2,
+      preview: [{ date: "2026-11-12", sku: "LAMP", quantity: 2, source_dataset: "store.csv" },
+        { date: "2026-11-12", sku: "LAMP", quantity: 0, source_dataset: "online.csv" }],
+      numeric_columns: ["quantity"], selected_metric_columns: ["quantity"],
+      metrics: [{ column: "quantity", total: 2 }],
+      metric_profile: { objective: "general_business", recommended_metric_columns: ["quantity"],
+        available_metric_columns: ["quantity"], fields: [{ column: "quantity", role: "metric", status: "recommended" }] },
+    }
+    await page.reload()
+    await page.getByRole("table", { name: "Preview rows for merged-products.parquet" }).waitFor()
+    await assertPreviewLast()
+    assert.equal(await page.getByRole("link", { name: "Edit merge", exact: true }).getAttribute("href"), "/datasets/merge?from=1")
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

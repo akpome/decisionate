@@ -1,16 +1,10 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-17",
-  "base_git_revision": "c7d9fba6c301a7b1c6901b1286536af08ac1ce72",
+  "base_git_revision": "acbbd20411da8617d879dee60368f67f4602eaff",
   "referenced_sources_modified_in_worktree": [
-    "apps/api/app/modules/datasets/router.py",
-    "apps/api/app/modules/datasets/schemas.py",
-    "apps/api/app/modules/datasets/services/entity_history.py",
     "apps/web/app/dashboard/datasets/[id]/page.tsx",
-    "apps/web/app/dashboard/datasets/entity-matching/page.tsx",
-    "apps/web/app/dashboard/help/page.tsx",
-    "apps/web/features/support/practice-library.generated.json",
-    "apps/web/lib/api.ts"
+    "apps/web/features/support/practice-library.generated.json"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -153,7 +147,7 @@
     "apps/web/app/dashboard/connections/page.tsx": "d8ace6686797c825b4e60b092dc8796c9bdc81c804c015d91f919f3c4ca11732",
     "apps/web/app/dashboard/dashboard-shell.tsx": "3ba7398842f7b8e9c69b28c6a84a3c22360236f4cf84af7386aa41c8a31f16c0",
     "apps/web/app/dashboard/dashboards/page.tsx": "b41dec4acbb4048fc1a3a4a269d282ad2df2f0a7c42e9fc84db02dd247141fb2",
-    "apps/web/app/dashboard/datasets/[id]/page.tsx": "4cfdf6a55e98d6fee3e2d137e704b48b99421eba3e4f0e7bd3b8a8d93164b22f",
+    "apps/web/app/dashboard/datasets/[id]/page.tsx": "1f692f58364bef2bd90ab7d75fc48215595715c7ea622d957dca5ad432c27c25",
     "apps/web/app/dashboard/datasets/entity-matching/page.tsx": "cf7874269deea6fa131f1997890ec8bc285c5c23b7a57a991051546aa84198cf",
     "apps/web/app/dashboard/datasets/join/page.tsx": "20318b34cda4c8910b24212837e279f93670154bf4b35bef97b15c5631ae0cf8",
     "apps/web/app/dashboard/datasets/merge/page.tsx": "b974016d74c9a7710da9c2e68879144af4705cc77412991df3b8c72dde3ca9d2",
@@ -300,7 +294,7 @@
     "apps/web/features/sharing/shared-link-location.ts": "b2ea740dd5030d85e127e685ab346a72d35a3d247fb70990813c979c5e060d3c",
     "apps/web/features/sharing/shared-links.tsx": "6092c574a880d051e179b38a45580b7d16a9967f681bb3c8fb344a8d0965e114",
     "apps/web/features/support/guidance-copy.tsx": "380879f990845718a2a3feadf35a972f2ce8b8cbb6327c59332bf36d736a30ac",
-    "apps/web/features/support/practice-library.generated.json": "2a335e968f490e365945f8e064f103524e5cc16194558cd8f9ae46e78ed2503b",
+    "apps/web/features/support/practice-library.generated.json": "e588dd8078a5e11e36822687a0264c2aea1cb4fc871c7d52193997d69c00bb3e",
     "apps/web/features/support/practice-library.tsx": "34d63b02c921326eb6a7c02b3377b6c7a9dfc28f505fbd89e6308cc073badf4b",
     "apps/web/features/support/product-guidance.tsx": "4a276c036d283b9ca29ff8cb536ab8fe8c200f76f41341ca671108d6f9c124df",
     "apps/web/features/support/workflow-guides.tsx": "92e08fdea9b655544a4b3a586f66a4797662c6313b838e5efe6dd302fe31a400",
@@ -357,7 +351,7 @@
     "customer/sharing-exports.md": "e794b53b059c112d80708d4e9133e347f7fb64f53d48edf86fc09bb4004a4a1c",
     "customer/troubleshooting-support.md": "8dd1c7b3baeb10cb1fcdbaf4ebf96e47554e2a4398abd80f616022917ea9ae70",
     "customer/privacy-preferences.md": "59a03c678c139dde31d82e9351112916d67fe97f56b41d53fc0bc6aeefec1f41",
-    "customer/joins-entities.md": "c9c801edb76baf640cc53fad171cc52e51867725e35a1b41deebb1306af63472",
+    "customer/joins-entities.md": "17bae6c04075812fdbc78972742e02ffae44f3dd4bca6fe09f1c7d674d6573a6",
     "operator/architecture.md": "df658dbffd747e149576131d1e71a0b6606a74d3e66784eba050d37a9bde17f6",
     "operator/worker-verification.md": "0361853c7eeee8b3ee28d38e0a0899fd6be66452df559762be49172a321d3432",
     "operator/ai-configuration.md": "8d623c4fdf4cf50cb4f639d3f0b8e50568c25f211f238ff5ca00edd170811f05",

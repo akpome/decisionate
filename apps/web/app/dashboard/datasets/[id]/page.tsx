@@ -870,7 +870,6 @@ export default function DatasetDetailsPage() {
   }
 
   const isMergedDataset = dataset.source_type === "merged"
-  const previewFirst = isMergedDataset || isCompactLinkedDataset
   const linkedAnalysisLink = hasLinkedHistory && (sourceDetails.config?.entity_type === "customer" || dataset.entity_totals) && <Link
     href={`/business-analysis/${sourceDetails.config?.entity_type === "customer" ? "retention" : "product-sales"}?linked_dataset=${datasetId}`}
     className="inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100">
@@ -1540,17 +1539,15 @@ export default function DatasetDetailsPage() {
 
   const preview = <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
     {previewHeading}
-    {!previewFirst && previewMetricControls}
+    {previewMetricControls}
     {previewRows}
-    {previewFirst && <div className="mt-4">{previewMetricControls}</div>}
   </div>
 
   return <div className="space-y-8">
     {header}
     {dataset.entity_match_summary?.warnings?.map(warning => <p key={warning} className="text-sm text-amber-800">{warning}</p>)}
-    {previewFirst && preview}
     {summary}
-    {!previewFirst && preview}
+    {preview}
   </div>
 }
 
