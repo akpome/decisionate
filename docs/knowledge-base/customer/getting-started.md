@@ -188,8 +188,10 @@ select a year of dates or daily grouping. More historical data may be needed.
 1. For a hosted agency, open Settings, set up the branded portal, save a draft
    and preview it before activating. A preview alone does not publish the portal.
 2. In Client Workspaces, enter a new client's workspace name and owner email.
-   Choose Create and invite owner once. If the owner already has a workspace
-   to link, use Link an existing workspace instead. The owner must agree.
+   Choose Create and invite owner once. If that owner has an eligible detached
+   client workspace without independent access, the same button sends a
+   reconnection invitation. For an existing workspace, you can also choose
+   Link an existing workspace. The owner must agree before it is linked.
 3. The client opens the invitation, uses the invited address and verifies it
    if prompted. If delivery is unconfirmed, resend the existing invitation
    rather than creating another workspace.

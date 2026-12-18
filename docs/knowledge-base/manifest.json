@@ -901,6 +901,8 @@
           "Where can an unlinked client start a trial or join another agency?",
           "Can I start a trial using my existing client workspace?",
           "Can another agency add my existing workspace?",
+          "How do I reinvite a client who unlinked their agency?",
+          "Can an agency invite a detached client back?",
           "Can the agency delete my workspace after I accept the invitation?"
         ],
         "Working with a client": [

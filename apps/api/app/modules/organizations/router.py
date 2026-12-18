@@ -26,7 +26,7 @@ from app.modules.auth_context import (
 )
 from app.modules.identity.clerk import get_verified_clerk_primary_email
 from app.modules.hosted_subdomains.context import current_portal, portal_for_workspace
-from app.modules.organizations.email_association import require_unassigned_workspace_email, WORKSPACE_EMAIL_CONFLICT
+from app.modules.organizations.email_association import find_detached_client_for_email, require_unassigned_workspace_email, WORKSPACE_EMAIL_CONFLICT
 from app.modules.organizations.invitations import send_invitation_email
 from app.modules.organizations.ownership import (
     client_owner_member, has_accepted_owner, independent_client, is_workspace_owner,
@@ -61,6 +61,7 @@ from app.modules.platform_admin import delete_workspace_records
 from app.modules.organizations.schemas import (
     OrganizationCreate,
     ClientWorkspaceCreate,
+    ExistingClientInvitationResponse,
     ClientWorkspaceStatusUpdate,
     ClientWorkspaceDeleteResponse,
     OrganizationInviteCreate,
@@ -77,7 +78,7 @@ from app.modules.organizations.schemas import (
     DatasetPreferenceUpdate,
     DatasetPreferenceResponse,
 )
-from app.modules.organizations.agency_accounts import router as agency_accounts_router
+from app.modules.organizations.agency_accounts import router as agency_accounts_router, send_existing_client_invitation
 from app.modules.workspace_lifecycle import workspace_is_paused
 
 router = APIRouter()
@@ -1830,7 +1831,7 @@ async def create_organization(
 
 @router.post(
     "/client-workspaces",
-    response_model=OrganizationWorkspaceResponse,
+    response_model=OrganizationWorkspaceResponse | ExistingClientInvitationResponse,
 )
 def create_client_workspace(
     request: Request,
@@ -1885,6 +1886,19 @@ def create_client_workspace(
                 status_code=403,
                 detail="Client workspaces are available only on Agency plans",
             )
+        existing_client = find_detached_client_for_email(db, client_email)
+        if existing_client is not None:
+            independent_subscription = db.query(WorkspaceSubscription).filter_by(workspace_id=existing_client.owner_user_id).first()
+            if independent_subscription and (
+                (independent_subscription.provider_subscription_id and independent_subscription.status not in {"canceled", "incomplete_expired"})
+                or build_subscription_access_state(independent_subscription).access_allowed
+            ):
+                raise HTTPException(409, "This email belongs to a workspace with independent billing or access. Use Link an existing workspace to invite its owner. Any independent paid subscription must be canceled before joining.")
+            # Do not provision a second workspace or charge for capacity before
+            # the verified owner accepts the invitation to reconnect.
+            return ExistingClientInvitationResponse(**send_existing_client_invitation(
+                db, agency_organization, client_email, workspace=existing_client,
+            ))
         require_unassigned_workspace_email(db, client_email)
         additional_client_workspaces = int(
             subscription.additional_client_workspaces

@@ -263,6 +263,104 @@ class AgencyClientOwnershipTests(unittest.TestCase):
             self.assertEqual(db.get(Dataset, 21).workspace_id, self.workspace)
             require_workspace_active(self.workspace, db)
 
+    def test_normal_client_creation_reinvites_a_detached_owner_without_new_workspace_or_billing(self):
+        self.assertEqual(self.client_request("leave-agency").status_code, 200)
+        with self.Session() as db:
+            db.get(AppUser, "client").email = "client@example.test"
+            db.commit()
+            original_count = db.query(Organization).count()
+            owner_memberships = db.query(OrganizationMember).count()
+        self.actor, self.email = "agency", "agency@example.test"
+        with patch.object(router, "add_deferred_client_workspace_capacity") as add_capacity:
+            result = self.client.post("/organizations/client-workspaces", headers=self.headers(), json={"name": "Do not replace original", "client_email": " CLIENT@example.test "})
+            self.assertEqual(result.status_code, 200, result.text)
+            add_capacity.assert_not_called()
+        data = result.json()
+        self.assertTrue(data["existing_workspace_invitation"])
+        self.assertEqual(data["email_status"], "sent")
+        self.send.assert_not_called()
+        self.assertEqual(self.mail.call_args.args[0], "client@example.test")
+        sign_in = urlsplit(next(word for word in self.mail.call_args.args[2].split() if word.startswith("https://")))
+        destination = urlsplit(parse_qs(sign_in.query)["redirect_url"][0])
+        self.assertEqual(destination.path, "/settings")
+        self.assertEqual(parse_qs(destination.query)["workspace_id"], [self.workspace])
+        with self.Session() as db:
+            self.assertEqual(db.query(Organization).count(), original_count)
+            self.assertEqual(db.get(Organization, 2).name, "Client Shop")
+            self.assertIsNone(db.get(Organization, 2).managing_agency_workspace_id)
+            self.assertEqual(db.query(OrganizationMember).count(), owner_memberships)
+            self.assertEqual(db.get(AgencyClientInvitation, data["id"]).organization_id, 2)
+            self.assertEqual(db.get(AgencyClientInvitation, data["id"]).status, "pending")
+        listing = self.client.get("/organizations/workspaces?include_managed_client_workspaces=true", headers=self.headers())
+        self.assertFalse(any(item["id"] == 2 for item in listing.json()))
+        self.assertEqual(self.client.get("/datasets/21", headers=self.headers(self.workspace)).status_code, 403)
+        self.assertEqual(self.client_request("agency-invitations", "get").json()[0]["id"], data["id"])
+        self.assertEqual(self.client_request(f"agency-invitations/{data['id']}/accept").status_code, 200)
+        with self.Session() as db:
+            self.assertEqual(db.get(Organization, 2).managing_agency_workspace_id, "agency")
+            self.assertFalse(db.get(Organization, 2).is_paused)
+            self.assertFalse(db.get(Organization, 2).agency_owner_access_enabled)
+            self.assertEqual(db.get(Dataset, 21).workspace_id, self.workspace)
+        self.actor, self.email = "other", "other@example.test"
+        linked = self.client.post("/organizations/client-workspaces", headers=self.headers(), json={"name": "Duplicate", "client_email": "client@example.test"})
+        self.assertEqual(linked.status_code, 409, linked.text)
+        # Reinviting just after a second unlink is a new consent request, not
+        # a retry of the previously accepted delivery.
+        self.assertEqual(self.client_request("leave-agency").status_code, 200)
+        self.actor, self.email = "agency", "agency@example.test"
+        again = self.client.post("/organizations/client-workspaces", headers=self.headers(), json={"name": "Client Shop", "client_email": "client@example.test"})
+        self.assertEqual(again.status_code, 200, again.text)
+        self.assertTrue(again.json()["existing_workspace_invitation"])
+        self.assertEqual(again.json()["id"], data["id"])
+
+    def test_normal_creation_cannot_reinvite_a_detached_member_or_independently_subscribed_owner(self):
+        self.detach()
+        with self.Session() as db:
+            db.get(AppUser, "client").email = "client@example.test"
+            db.add(AppUser(id="member", email="member@example.test"))
+            db.add(OrganizationMember(organization_id=2, clerk_user_id="member", role="client_user"))
+            subscription = db.query(WorkspaceSubscription).filter_by(workspace_id=self.workspace).one()
+            subscription.status, subscription.provider_subscription_id = "active", "sub_independent"
+            subscription.current_period_end = utc_now() + timedelta(days=30)
+            db.commit()
+        for email in ("client@example.test", "member@example.test"):
+            result = self.client.post("/organizations/client-workspaces", headers=self.headers(), json={"name": "Duplicate", "client_email": email})
+            self.assertEqual(result.status_code, 409, result.text)
+        self.mail.assert_not_called()
+        self.send.assert_not_called()
+
+    def test_active_independent_trial_requires_the_explicit_existing_workspace_flow(self):
+        self.detach()
+        self.assertEqual(self.client_request("independent-trial").status_code, 200)
+        with self.Session() as db:
+            db.get(AppUser, "client").email = "client@example.test"
+            db.commit()
+        self.actor, self.email = "agency", "agency@example.test"
+        result = self.client.post("/organizations/client-workspaces", headers=self.headers(), json={"name": "Client Shop", "client_email": "client@example.test"})
+        self.assertEqual(result.status_code, 409, result.text)
+        self.assertIn("Link an existing workspace", result.json()["detail"])
+        self.mail.assert_not_called()
+
+    def test_targeted_reconnection_cannot_be_accepted_for_a_different_workspace(self):
+        self.detach()
+        with self.Session() as db:
+            db.get(AppUser, "client").email = "client@example.test"
+            db.commit()
+        result = self.client.post("/organizations/client-workspaces", headers=self.headers(), json={"name": "Client Shop", "client_email": "client@example.test"})
+        self.assertEqual(result.status_code, 200, result.text)
+        invitation_id = result.json()["id"]
+        other_workspace = "other:client:detached-two"
+        with self.Session() as db:
+            db.add(Organization(id=5, name="Another workspace", owner_user_id=other_workspace, agency_detached_at=utc_now()))
+            db.add(OrganizationMember(organization_id=5, clerk_user_id="client", role="client_owner"))
+            db.commit()
+        self.actor, self.email = "client", "client@example.test"
+        self.assertEqual(self.client.get("/organizations/agency-invitations", headers=self.headers(other_workspace)).json(), [])
+        for action in ("accept", "decline"):
+            response = self.client.post(f"/organizations/agency-invitations/{invitation_id}/{action}", headers=self.headers(other_workspace))
+            self.assertEqual(response.status_code, 404, response.text)
+        self.assertEqual(self.client_request(f"agency-invitations/{invitation_id}/accept").status_code, 200)
+
     def test_other_users_and_unverified_addresses_cannot_accept_an_invitation(self):
         self.detach(); invitation = self.invite()
         self.actor, self.email = "agency", "client@example.test"

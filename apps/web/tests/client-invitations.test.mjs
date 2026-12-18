@@ -68,6 +68,23 @@ test("a double submission cannot create two client workspaces while the request 
   assert.equal(h.context.clientCreationPending.current, false)
 })
 
+test("reinviting an unlinked client waits for consent without adding a managed workspace", async () => {
+  const h = creationHarness(async () => ({ existing_workspace_invitation: true, id: "reconnect", email_status: "sent" }))
+  await h.create()
+  assert.equal(h.requests.length, 1)
+  assert.equal(h.context.workspaces.length, 0)
+  assert.equal(h.context.selected, undefined)
+  assert.match(h.context.notice, /Reconnection invitation sent to client@example.test/)
+  assert.match(h.context.notice, /owner must accept/)
+  assert.equal(h.context.clientWorkspaceEmail, "")
+  const unconfirmed = creationHarness(async () => ({ existing_workspace_invitation: true, id: "reconnect", email_status: "unknown", email_error: "Check the inbox." }))
+  await unconfirmed.create()
+  assert.equal(unconfirmed.context.workspaces.length, 0)
+  assert.match(unconfirmed.context.notice, /invitation saved/)
+  assert.equal(unconfirmed.context.error, "Check the inbox.")
+  assert.ok(unconfirmed.context.clientWorkspaceEmail)
+})
+
 test("an unconfirmed automatic email keeps the created workspace and shows recovery without claiming delivery", async () => {
   for (const invitation_email_status of ["unknown", "failed"]) {
     const h = creationHarness(async () => ({ ...created, invitation_email_status }))

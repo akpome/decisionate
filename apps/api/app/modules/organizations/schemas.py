@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, StrictBool
 
@@ -24,6 +24,13 @@ class OrganizationCreate(BaseModel):
 class ClientWorkspaceCreate(BaseModel):
     name: str
     client_email: str
+
+
+class ExistingClientInvitationResponse(BaseModel):
+    existing_workspace_invitation: Literal[True] = True
+    id: str
+    email_status: str
+    email_error: str | None = None
 
 
 class ClientWorkspaceStatusUpdate(BaseModel):

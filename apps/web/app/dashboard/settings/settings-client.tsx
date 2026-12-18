@@ -900,6 +900,18 @@ export function SettingsClient({
           userId
         )
 
+      if ("existing_workspace_invitation" in workspace) {
+        if (workspace.email_status === "sent") {
+          setClientWorkspaceName("")
+          setClientWorkspaceEmail("")
+          setClientWorkspaceNotice(`Reconnection invitation sent to ${cleanEmail}. The owner must accept before the existing workspace appears in your agency. No new workspace was created.`)
+        } else {
+          setClientWorkspaceNotice("Reconnection invitation saved. No new workspace was created.")
+          setClientWorkspaceError(workspace.email_error || "Email delivery was not confirmed. Check the recipient's inbox before resending.")
+        }
+        return
+      }
+
       setOrganizationWorkspaces(
         currentWorkspaces => [
           ...currentWorkspaces.filter(
@@ -1705,7 +1717,7 @@ export function SettingsClient({
             </h2>
 
             <p className="mt-1 text-sm text-gray-500">
-              Accepted client workspaces belong to their owners. Their data stays separate from the agency.
+              Accepted client workspaces belong to their owners. Their data stays separate from the agency. An eligible unlinked client can be invited back to their existing workspace.
             </p>
           </div>
 

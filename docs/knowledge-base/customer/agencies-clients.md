@@ -26,7 +26,7 @@ which invites an individual collaborator.
 ## Invitations and first sign-in
 
 In Settings > Client Workspaces, enter the client workspace name and Workspace
-owner email, then choose Create and invite owner. This single action creates
+owner email, then choose Create and invite owner. For a new client, this single action creates
 the workspace and its owner invitation together and sends the invitation email
 automatically; no separate invitation action is needed. The
 email names the agency and client workspace and links
@@ -52,9 +52,14 @@ Link an existing workspace is a separate, collapsed option for a client who
 already owns a workspace. Invite to agency asks that owner to approve linking
 their existing workspace; it is not a second step when creating a new one.
 If the email is already tied to another workspace through ownership, membership
-or a pending invitation, Decisionate blocks a new workspace or email invitation.
-Use Link an existing workspace to reconnect a former client without deleting
-their data. To replace a workspace instead, only its owner can delete it.
+or a pending invitation, Decisionate blocks creation of a duplicate workspace.
+For a former client with an unlinked workspace and no active independent plan
+or uncanceled paid subscription, Create and invite owner now sends a reconnection
+invitation to the existing workspace instead. The same agency or another agency
+can use it. The original name and workspace ID are retained, and the workspace
+does not appear in the agency's list until its verified owner accepts. You can
+also choose Link an existing workspace and enter the owner's email to invite
+them directly. To replace a workspace instead, only its owner can delete it.
 
 For an existing pending invitation, the agency owner can select the client under
 Settings > Client Workspaces and choose Resend invitation, or Send invitation
@@ -70,8 +75,9 @@ An email problem does not undo client workspace creation. If the screen says the
 invitation email was not confirmed, keep the existing workspace and use Send
 invitation; do not create the client again. Email sent means the email service
 accepted the message, not that it reached the inbox. If sending or verified-email
-lookup remains unavailable, contact support. A paused client must be resumed
-before an invitation can be sent or accepted.
+lookup remains unavailable, contact support. An agency-paused linked client must
+be resumed before a pending owner invitation can be sent or accepted. A detached
+client can review an agency invitation while its analysis access is paused.
 
 ## Pause, resume or delete a client account
 
@@ -150,13 +156,21 @@ for 30 days. It does not create a replacement workspace or move any data. Each
 workspace can start this independent trial only once; joining and leaving agencies
 does not reset it. After the trial, choose a plan in Billing to continue.
 
-An agency owner can choose Link an existing workspace in Settings and send
-an invitation to the client's sign-in email. The same agency or a different agency
-can do this. Sending the invitation alone grants no access. The verified client
-owner opens Settings in their existing workspace and chooses Join agency or
-Decline under Agency invitations. The agency needs an active Agency plan and an
-available client slot when the owner accepts. A live independent paid subscription
-must first be canceled in Billing to avoid overlapping subscriptions.
+1. Sign in as the agency owner. Open Settings > Client Workspaces. For a
+   detached client who has not started an active independent plan, enter the
+   existing client's name and current sign-in email, then click Create and
+   invite owner. The confirmation says a reconnection invitation was sent, not
+   that another workspace was created. Alternatively, expand Link an existing
+   workspace, enter the existing workspace owner email, and click Invite to agency.
+2. The same agency or a different agency can send the invitation. Sending it
+   does not grant access, reserve a slot, or purchase additional capacity. If
+   email delivery was not confirmed, check the inbox before retrying.
+3. The verified client owner signs in, opens Settings in their existing workspace,
+   and chooses Join agency or Decline under Agency invitations. A reconnection
+   invitation opened from the email leads to the existing workspace's settings.
+   The agency needs an active Agency plan and an available client slot when the
+   owner accepts. A live independent paid subscription must first be canceled in
+   Billing to avoid overlapping subscriptions.
 
 Joining preserves the same workspace and its records, uses the new agency's
 billing and branding, and leaves agency data access off until the client owner

@@ -832,7 +832,7 @@ const referenceChapters: ReferenceChapter[] = [
           "To put a hosted portal online, choose an available address, save a draft, preview it, and activate or publish it. Switching editors does not publish changes. If a trial ends without an active paid plan, the address is released, but the workspace is not deleted by that release.",
           "Manage agency members, client workspace access, one client owner and one client user per client workspace, invitations, ownership assignments, and invitation revocation where those controls are available to your plan and role.",
           "Once a client accepts ownership, only that client owner can delete the workspace. An agency can remove it from its list without deleting the client's data.",
-          "In client Settings, use Agency access to control whether the agency may enter the workspace, or Unlink agency to end the relationship. A removed client owner can open Billing to start a 30-day trial in the existing workspace if eligible, choose an independent plan, or approve another agency invitation.",
+          "In client Settings, use Agency access to control whether the agency may enter the workspace, or Unlink agency to end the relationship. An agency can invite a detached client again using Create and invite owner or Link an existing workspace in Settings. An eligible detached workspace is reused only after its owner selects Join agency. The owner can instead open Billing to start an eligible trial or choose an independent plan.",
           "Manage weekly report recipients and timing in Weekly Reports -> Scheduled email.",
           "Save one section at a time and verify the resulting workspace name, branding, and access behavior in a fresh page load.",
         ],

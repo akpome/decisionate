@@ -6464,6 +6464,7 @@ export async function getActiveMaintenanceNotice(): Promise<MaintenanceNotice | 
 }
 
 export type AgencyClientInvitation = { id: string; agency_name: string }
+export type ExistingClientInvitationResult = { existing_workspace_invitation: true; id: string; email_status: string; email_error?: string | null }
 type AgencyInvitationResponse = { accepted: true; workspace_id: string; portal_origin?: string | null } | { declined: true }
 
 async function clientAccountRequest<T>(path: string, userId: string, workspaceId: string, method = "GET", body?: unknown): Promise<T> {
@@ -6544,7 +6545,7 @@ export async function createOrganization(
 export async function createClientWorkspace(
   payload: ClientWorkspaceCreatePayload,
   userId: string
-): Promise<OrganizationWorkspaceRecord> {
+): Promise<OrganizationWorkspaceRecord | ExistingClientInvitationResult> {
   const response =
     await fetchOrganizationRequest(
       `${API_URL}/organizations/client-workspaces`,

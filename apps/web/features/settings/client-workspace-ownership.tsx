@@ -41,6 +41,7 @@ export function ExistingClientInvitation({ userId }: { userId: string }) {
 
   return <details className="mt-5 border-t border-gray-100 pt-5">
     <summary className="cursor-pointer text-sm font-semibold">Link an existing workspace</summary>
+    <p className="mt-2 text-xs text-gray-600">Use the current owner email to reinvite a client who has unlinked. The existing workspace and its data are retained.</p>
     <form onSubmit={event => { event.preventDefault(); void invite() }}>
     <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
       <label className="min-w-0 flex-1 text-xs text-gray-600">Existing workspace owner email<input type="email" required value={email} onChange={event => setEmail(event.target.value)} disabled={busy} className="mt-1 h-10 w-full rounded-md border border-gray-200 bg-white px-3 text-sm" /></label>

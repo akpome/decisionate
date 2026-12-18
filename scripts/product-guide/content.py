@@ -30,7 +30,7 @@ GUIDES = {
             ("Review workspace settings and access", "Settings", [
                 ("Check the current workspace", "Confirm the name in the workspace selector before changing settings or inviting anyone."),
                 ("Check member access", "Under Workspace Members, invite only the people who should see the workspace's data."),
-                ("For agency workspaces", "Under Client Workspaces, invite a client owner or link an eligible existing workspace. Agency and client access are separate."),
+                ("For agency workspaces", "Under Client Workspaces, choose Create and invite owner. For an eligible detached client, use their existing owner email to send a reconnection invitation. The client must accept in Settings."),
                 ("Find related pages", "Use Billing in the sidebar to review your plan. Use Help & Support for written guidance and account help."),
             ], "Don't include account credentials in a support request."),
         ],
