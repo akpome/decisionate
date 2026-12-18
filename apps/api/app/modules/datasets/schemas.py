@@ -315,6 +315,8 @@ class EntityMatchingRequest(BaseModel):
     metric_columns: Dict[str, List[str]] = Field(default_factory=dict)
     date_columns: Dict[str, str] = Field(default_factory=dict)
     approved_match_keys: List[str] = Field(default_factory=list, max_length=100)
+    review_uncertain_matches: bool = False
+    reviewed_match_keys: List[str] = Field(default_factory=list, max_length=100)
     include_summary: bool = True
     metric_totals: list[EntityMetricTotal] = Field(default_factory=list, max_length=5)
     confirm_distinct_records: bool = False
@@ -370,6 +372,12 @@ class EntityMatchingRunResponse(BaseModel):
     summary: list[dict] = Field(default_factory=list)
     entity_totals: dict | None = None
     warnings: list[str] = Field(default_factory=list)
+
+
+class EntityMatchingReviewResponse(BaseModel):
+    review_required: Literal[True] = True
+    review_groups: list[dict]
+    review_group_count: int
 
 
 class DataSourceConnectionCreate(BaseModel):

@@ -190,19 +190,19 @@ Business Analysis > Compare metrics without matching identities first.
    quantity column from every dataset. Customers can be matched without
    a total. Confirm the same unit and that no record is counted twice.
    Columns used in a total are included automatically.
-3. Select Preview matches. Check the proposed groups and unmatched counts.
-   Under Matches needing confirmation, approve only groups you know are the
-   same entity. Exact shared identifiers are stronger than matching names.
-4. Choose Save linked history. This creates a separate dataset with every
-   original row, including unmatched rows. The source datasets are unchanged.
-   Entity summary by source appears automatically for selected totals.
-5. In the saved result, click Open followed by the linked filename, or find
-   the file in Datasets.
+3. Click Save matches. Exact matches save directly and open the dataset.
+   If Matches needing confirmation appears, approve only groups you know
+   are the same entity, then click Save matches again. Unchecked groups
+   remain separate.
+4. The linked dataset contains every original row, including unmatched
+   rows. The source datasets are unchanged.
+5. In Dataset Preview, inspect the saved records.
    The table contains Date, Identity (the original selected identifier),
    Source, Match status and one column for each named total.
    Rows are sorted by date. Use the metric checkboxes and Save column
    selection to choose the measures for analysis. In Business Analysis > Compare metrics > Add
-   dataset, select the linked file and its approved metrics.
+   dataset, select the linked file and its approved metrics. Expand Match
+   summary below Metrics to see match counts and Entity summary by source.
 
 For a product ranking, use Compare product sales after saving a product match
 with a combined sales measure. Pick dates and compare each product's combined
@@ -214,17 +214,16 @@ shopify-product-lines.csv from Datasets > Sample datasets > Customers and sales.
 Choose Products, sku as both Identity columns, and date as both Record date
 columns. Under Combine totals, name the first total Units sold and choose
 quantity for both files. Use Add another total to add Net sales with net_sales
-from both files. Confirm the totals, preview, then save. The sample has 6
+from both files. Confirm the totals and click Save matches. The sample has 6
 identities, 51 rows matched across sources, and 13 unlinked rows. All 64 rows
 remain; Units sold and Net sales each have one column.
 
 Decisionate normalizes exact values. It does not guess at aliases.
 
-Preview matches shows any missing identity or total selections before a run.
+Save matches is disabled until identity and total selections are complete.
 If dataset columns cannot be loaded, Retry dataset columns keeps the chosen
-sources and valid column selections. After saving, Linked history saved prevents
-another identical save. Changing match approvals allows an updated save;
-changing source or column selections requires another preview.
+sources and valid column selections. After saving, the dataset opens directly.
+Use Edit match to change the matching setup.
 
 Linked means the identity occurs across sources; Unlinked means it did not
 link across sources. Each row's combined metric is that source's own value,
@@ -240,13 +239,13 @@ cannot be used as individual records. Entity Matching is optional for reports,
 forecasts and relationships.
 
 Shared emails and SKUs are stronger exact keys. Matches that depend on names,
-phone numbers, custom columns or reused local IDs need confirmation in the
-preview. Unconfirmed links remain separate; other supported links are retained.
-The preview displays up to 100 uncertain groups and 20 records per group.
+phone numbers, custom columns or reused local IDs may need confirmation when
+saving. Unconfirmed links remain separate; other supported links are retained.
+The review displays up to 100 uncertain groups and 20 records per group.
 Refine the identity columns if a group is too large to confirm.
 
 Entity summary by source shows one row per entity and source for up to 100
-identified entities after saving. Each named measure, such as Units sold or
+identified entities in Match summary on the dataset details page. Each named measure, such as Units sold or
 Net sales, has its own column showing that source's contribution. Customers
 matched without a total have no metric summary. Unidentified rows are retained
 but not assigned to an entity summary.
@@ -269,8 +268,9 @@ Keep personal identifiers inside authorized workspace tools, not public chats.
    selections and make any other changes. Older matches may require
    confirming recovered mappings.
 4. Confirm the same-unit and no-double-counting statement when totals are
-   selected. Click Preview matches. Verify any matches needing confirmation.
-5. Click Save changes. The updated table reopens at the same dataset link.
+   selected. Click Save matches. Verify any matches needing confirmation and
+   click Save matches again if necessary.
+5. The updated table reopens at the same dataset link.
    No new dataset is created. The original source datasets are unchanged.
 
 If you rename or remove a combined metric, update saved dashboards and reports
@@ -279,9 +279,10 @@ Entity Matching setup before saving linked history.
 
 ## Does Entity Matching create a dataset?
 
-Yes. In Datasets > Entity Matching, Preview matches lets you check the proposed links
-without creating a dataset. Save linked history creates a separate dataset
-in Datasets. The originals stay unchanged, and every original row is kept.
+Yes. In Datasets > Entity Matching, Save matches creates a separate dataset
+and opens its details page. If uncertain identities need confirmation,
+review them before the dataset is created. The originals stay unchanged,
+and every original row is kept.
 
 The linked dataset keeps Date, Identity, Source, Match status
 and one shared column per named combined metric. You can use it in
@@ -303,16 +304,17 @@ each total or leave the first total blank to match identities only. Use
 Add another total for a second measure, such as Net sales.
 You pick those columns only once. Confirm that the columns measure the same
 thing in the same unit and that none of the records are counted twice.
-Preview matches, confirm uncertain links, and Save linked history. Look for
-Combined totals by match in the saved result. Each matched customer or product has its own row in this summary, with a separate
+Click Save matches. Confirm uncertain links if requested, then click Save
+matches again. On the saved dataset, expand Match summary below Metrics.
+Each matched customer or product has its own row in Combined totals by match, with a separate
 column for each named total, such as Units sold and Net sales. These totals
 cover the saved records, not an independently selected
 date range. Only measures that can be added are supported; money must have the
 same recorded currency. If a match is missing a record or amount in any source
 selected for that total, the result shows Missing source data instead of a
 partial total. The table displays the first 100 cross-source matches.
-Click Open followed by the linked filename to see the underlying dated records, including
-unlinked identities. Each named total is also a single chart metric.
+Dataset Preview shows the underlying dated records, including unlinked
+identities. Each named total is also a single chart metric.
 Matching does not remove duplicate transactions.
 
 ## Combine sales from two datasets

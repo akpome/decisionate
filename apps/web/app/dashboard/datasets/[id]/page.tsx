@@ -36,9 +36,10 @@ import {
 import {
   AnalysisStatus,
 } from "@/features/ai/components/analysis-status"
-import { ApiError, getDatasetAIAnalysis, getDatasetDetails, isDatasetNotFound, type AIAnalysis, type DatasetMetricRecommendations, type LinkedEntityTotals as EntityTotals } from "@/lib/api"
+import { ApiError, getDatasetAIAnalysis, getDatasetDetails, isDatasetNotFound, type AIAnalysis, type DatasetMetricRecommendations, type LinkedEntityTotals as EntityTotals, type EntityMatchSummary } from "@/lib/api"
 import { CuratedMetricPicker, getRecommendedMetricKeys } from "@/features/datasets/components/curated-metric-picker"
 import { LinkedEntityTotals } from "@/features/datasets/components/linked-entity-totals"
+import { EntitySummaryBySource } from "@/features/datasets/components/entity-summary-by-source"
 import { refreshDatasetMetrics, saveMetricSelectionWithRecovery } from "@/features/datasets/lib/metric-selection-save"
 import {
   useActiveWorkspace,
@@ -134,6 +135,7 @@ type DatasetDetails = {
   anomalies?: Record<string, unknown> | null
   preview?: DatasetRow[]
   entity_totals?: EntityTotals | null
+  entity_match_summary?: EntityMatchSummary | null
 }
 
 type MetricSelectionRetry =
@@ -1121,6 +1123,23 @@ export default function DatasetDetailsPage() {
 
       {linkedAnalysisLink}
       {!isCompactLinkedDataset && dataset.entity_totals && <LinkedEntityTotals totals={dataset.entity_totals} />}
+      {isCompactLinkedDataset && dataset.entity_match_summary && (
+        <details className="border-t border-gray-200 py-4">
+          <summary className="cursor-pointer text-sm font-semibold">{t("Match summary")}</summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            {([
+              ["Identities", dataset.entity_match_summary.identity_count],
+              ["Rows matched across sources", dataset.entity_match_summary.linked_row_count],
+              ["Unlinked source rows", dataset.entity_match_summary.unlinked_row_count],
+            ] as const).map(([label, value]) => <div key={label}>
+              <p className="text-xs text-gray-600">{t(label)}</p>
+              <p className="mt-1 text-lg font-semibold tabular-nums">{value.toLocaleString()}</p>
+            </div>)}
+          </div>
+          {dataset.entity_totals && <div className="mt-4"><LinkedEntityTotals totals={dataset.entity_totals} /></div>}
+          <EntitySummaryBySource summary={dataset.entity_match_summary.summary} datasets={dataset.entity_match_summary.datasets} totals={dataset.entity_match_summary.totals} />
+        </details>
+      )}
   </>
 
   const previewHeading = (
@@ -1528,6 +1547,7 @@ export default function DatasetDetailsPage() {
 
   return <div className="space-y-8">
     {header}
+    {dataset.entity_match_summary?.warnings?.map(warning => <p key={warning} className="text-sm text-amber-800">{warning}</p>)}
     {previewFirst && preview}
     {summary}
     {!previewFirst && preview}

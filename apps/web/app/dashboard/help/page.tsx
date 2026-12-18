@@ -123,7 +123,7 @@ const faqItems = [
   {
     question: "Does Entity Matching create an analysis dataset?",
     answer:
-      "Yes. Preview matches, confirm uncertain links, then Save linked history. Each source row and its date are retained, including unmatched rows, and original datasets are unchanged. For a product match, name the required combined total, select an equivalent sales column from every selected dataset, and confirm that their units match and records do not overlap. Combined totals are optional for customer matches. The output is a snapshot; rerun matching for updated source data. Matching does not deduplicate transactions across systems.",
+      "Yes. Click Save matches to create and open the linked dataset. If uncertain identities need confirmation, review them and click Save matches again. Every source row and date is retained, including unmatched rows, and original datasets are unchanged. For a product match, name the required combined total, select an equivalent sales column from every selected dataset, and confirm that their units match and records do not overlap. Combined totals are optional for customer matches. The output is a snapshot; rerun matching for updated source data. Matching does not deduplicate transactions across systems.",
   },
   {
     question: "What is Decisionate for?",

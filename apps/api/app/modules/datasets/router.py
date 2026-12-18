@@ -91,6 +91,7 @@ from app.modules.datasets.schemas import EntityMatchingPreviewResponse
 from app.modules.datasets.schemas import EntityMatchingMetadataResponse
 from app.modules.datasets.schemas import EntityMatchingRequest
 from app.modules.datasets.schemas import EntityMatchingRunResponse
+from app.modules.datasets.schemas import EntityMatchingReviewResponse
 
 from app.modules.datasets.services.dataset_loader import (
     load_dataset,
@@ -204,7 +205,7 @@ from app.modules.datasets.services.entity_resolution import (
     infer_entity_columns,
 )
 from app.modules.datasets.services.entity_history import (
-    build_linked_entity_history, compact_linked_entity_history, linked_entity_totals,
+    build_linked_entity_history, compact_linked_entity_history, linked_entity_source_summary, linked_entity_totals,
     public_linked_entity_columns, public_linked_entity_history, summarize_linked_entities, validate_linked_metric_totals,
 )
 from app.modules.datasets.services.source_metadata import (
@@ -1825,6 +1826,13 @@ def build_dataset_details_response(
     if history_contract.get("metric_totals") and "canonical_entity_key" in linked_records:
         response["entity_totals"] = _safe_dataset_detail_section(
             "entity_totals", lambda: linked_entity_totals(linked_records, history_contract["metric_totals"]),
+            None, dataset, detail_warnings,
+        )
+    if history_contract.get("public_columns") is not None and "canonical_entity_key" in linked_records:
+        response["entity_match_summary"] = _safe_dataset_detail_section(
+            "entity_match_summary",
+            lambda: {**linked_entity_source_summary(linked_records, history_contract.get("metric_totals", [])),
+                     "warnings": parse_dataset_source_config(dataset).get("matching_warnings", [])},
             None, dataset, detail_warnings,
         )
 
@@ -4103,7 +4111,7 @@ def preview_entity_matching(
 
 @router.post(
     "/entity-matching/run",
-    response_model=EntityMatchingRunResponse,
+    response_model=EntityMatchingRunResponse | EntityMatchingReviewResponse,
 )
 def run_entity_matching(
     request: Request,
@@ -4112,7 +4120,7 @@ def run_entity_matching(
     return _write_entity_matching_dataset(request, payload)
 
 
-@router.put("/{dataset_id}/entity-matching", response_model=EntityMatchingRunResponse)
+@router.put("/{dataset_id}/entity-matching", response_model=EntityMatchingRunResponse | EntityMatchingReviewResponse)
 def update_entity_matching_dataset(request: Request, dataset_id: int, payload: EntityMatchingRequest):
     return _write_entity_matching_dataset(request, payload, dataset_id=dataset_id)
 
@@ -4167,6 +4175,16 @@ def _write_entity_matching_dataset(request: Request, payload: EntityMatchingRequ
             resolved_key_columns,
             payload.approved_match_keys,
         )
+        if payload.review_uncertain_matches:
+            reviewed = set(payload.reviewed_match_keys) | set(payload.approved_match_keys)
+            # Only pause for groups that can be reviewed. Recompute on the next
+            # save so changed source records cannot reuse a stale approval.
+            if any(group["match_count"] <= len(group["sources"]) and group["review_key"] not in reviewed
+                   for group in result["review_groups"]):
+                if metric_totals:
+                    validate_linked_metric_totals(frames, resolved_metric_columns, metric_totals)
+                return {"review_required": True, "review_groups": result["review_groups"],
+                        "review_group_count": result["review_group_count"]}
         previous_unified_reference = (
             get_dataset_storage_reference(existing_unified_dataset)
             if existing_unified_dataset
@@ -4289,7 +4307,7 @@ def _write_entity_matching_dataset(request: Request, payload: EntityMatchingRequ
         linked_file_name = payload.dataset_name or (existing_unified_dataset.file_name if existing_unified_dataset else default_name)
         if not linked_file_name.lower().endswith(".parquet"):
             linked_file_name += ".parquet"
-        definition = payload.model_dump()
+        definition = payload.model_dump(exclude={"review_uncertain_matches", "reviewed_match_keys"})
         definition.update(dataset_name=linked_file_name, key_columns=resolved_key_columns,
                           metric_columns=resolved_metric_columns, date_columns=history_contract["date_columns"])
         # Store the original column pairs, not the shared output column names.
@@ -4309,6 +4327,7 @@ def _write_entity_matching_dataset(request: Request, payload: EntityMatchingRequ
             "matched_row_count": result["matched_row_count"],
             "unmatched_row_count": result["unmatched_row_count"],
             "match_confidence": confidence_breakdown,
+            "matching_warnings": warnings,
             "generated_at": utc_now().isoformat(),
         }
         if existing_unified_dataset:

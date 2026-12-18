@@ -62,6 +62,41 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
             self.assertEqual(db.query(Dataset).count(), 3)
             self.assertEqual(db.query(CanonicalEntity).count(), 0)
 
+    def test_save_only_pauses_for_reviewable_uncertain_identities(self):
+        self.frames[1] = pd.DataFrame({"name": ["Sam"], "date": ["2025-01-01"]})
+        self.frames[2] = pd.DataFrame({"name": ["Sam"], "date": ["2025-01-02"]})
+        changes = {"key_columns": {"1": ["name"], "2": ["name"]}, "metric_columns": {"1": [], "2": []},
+                   "review_uncertain_matches": True}
+        review = self.save(**changes)
+        self.assertTrue(review["review_required"])
+        self.assertEqual(len(self.outputs), 0)
+        with self.Session() as db:
+            self.assertEqual(db.query(Dataset).count(), 3)
+            self.assertEqual(db.query(CanonicalEntity).count(), 0)
+        original_key = review["review_groups"][0]["review_key"]
+
+        # A changed source must not reuse a review or approval from old rows.
+        for frame in self.frames.values():
+            frame["name"] = "Alex"
+        changed = self.save(**changes, reviewed_match_keys=[original_key], approved_match_keys=[original_key])
+        self.assertTrue(changed["review_required"])
+        key = changed["review_groups"][0]["review_key"]
+        self.assertNotEqual(key, original_key)
+        self.assertEqual(len(self.outputs), 0)
+
+        separate = self.save(**changes, reviewed_match_keys=[key])
+        self.assertEqual(separate["matched_row_count"], 0)
+        self.assertEqual(separate["unified_dataset_row_count"], 2)
+        approved = self.save(**changes, reviewed_match_keys=[key], approved_match_keys=[key])
+        self.assertEqual(approved["unified_dataset_id"], separate["unified_dataset_id"])
+        self.assertEqual(approved["matched_row_count"], 2)
+
+    def test_exact_identities_save_without_a_preview_or_review(self):
+        saved = self.save(review_uncertain_matches=True)
+        self.assertNotIn("review_required", saved)
+        self.assertEqual(saved["matched_row_count"], 4)
+        self.assertEqual(len(self.outputs), 1)
+
     def test_metadata_does_not_offer_text_fields_as_default_metrics(self):
         self.frames[1] = pd.DataFrame({"email": ["alice@example.net", "bob@example.net"], "location": ["West", "East"]})
         metadata = router.get_entity_matching_metadata(SimpleNamespace(), [1], "customer")["datasets"][0]
@@ -188,6 +223,12 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
             linked = db.get(Dataset, result["unified_dataset_id"])
             details = router.build_dataset_details_response(linked, self.outputs[0], include_ai_analysis=False)
             self.assertEqual(details["entity_totals"], totals)
+            match_summary = details["entity_match_summary"]
+            self.assertEqual((match_summary["identity_count"], match_summary["linked_row_count"], match_summary["unlinked_row_count"]), (4, 6, 1))
+            lamp_summary = next(row for row in match_summary["summary"] if row["name"] == "lamp")
+            self.assertEqual({(metric["source_dataset_id"], metric["source_column"]): metric["value"] for metric in lamp_summary["metrics"]},
+                             {("1", "Units sold"): 5, ("2", "Units sold"): 3, ("1", "Net sales"): 100, ("2", "Net sales"): 60})
+            self.assertTrue(any(row["name"] == "bowl" for row in match_summary["summary"]))
             expected = [*LINKED_COLUMNS, "Units sold", "Net sales"]
             self.assertEqual(linked.column_count, len(expected))
             self.assertEqual(details["columns"], expected)

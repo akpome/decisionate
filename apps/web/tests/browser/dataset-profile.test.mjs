@@ -139,7 +139,17 @@ test("linked dataset shows each row's original name and quantity and retains the
         available_metric_columns: combinedMetrics, dimension_columns: ["identity", "source_dataset", "match_status"],
         time_columns: ["record_date"], fields: combinedMetrics.map(column => ({ column, role: "metric", status: "recommended" })) },
       metrics: [{ column: "Net Sales", total: 29 }, { column: "Quantity", total: 2 }],
-      entity_totals: { metrics: [{ name: "Quantity", unit: "count", currency: null }], rows: [], limited: false },
+      entity_totals: { metrics: [{ name: "Quantity", unit: "count", currency: null }],
+        rows: [{ canonical_key: "sku:lamp", name: "lamp", values: [2] }], limited: false },
+      entity_match_summary: {
+        identity_count: 1, linked_row_count: 2, unlinked_row_count: 0, warnings: [],
+        datasets: [{ id: 153, file_name: "store.csv" }, { id: 154, file_name: "online.csv" }],
+        totals: [{ name: "Quantity", columns: { 153: "Quantity", 154: "Quantity" } }],
+        summary: [{ canonical_key: "sku:lamp", name: "lamp", metrics: [
+          { source_dataset_id: "153", source_column: "Quantity", label: "Quantity", value: 2, unit: "count", aggregation: "SUM" },
+          { source_dataset_id: "154", source_column: "Quantity", label: "Quantity", value: 0, unit: "count", aggregation: "SUM" },
+        ] }],
+      },
     }
     await page.reload()
     await table.getByText("LAMP", { exact: true }).first().waitFor()
@@ -160,6 +170,13 @@ test("linked dataset shows each row's original name and quantity and retains the
     assert.equal(await quantity.isChecked(), false)
     assert.equal(await page.getByRole("button", { name: "Source details", exact: true }).count(), 0)
     assert.equal(await page.getByRole("region", { name: "Combined totals by match" }).count(), 0)
+    await page.getByText("Match summary", { exact: true }).click()
+    const combined = page.getByRole("region", { name: "Combined totals by match" })
+    await combined.getByRole("cell", { name: "2", exact: true }).waitFor()
+    const sourceSummary = page.getByRole("region", { name: "Entity summary by source" })
+    assert.deepEqual(await sourceSummary.getByRole("columnheader").allTextContents(), ["Entity", "Source", "Quantity"])
+    assert.deepEqual(await sourceSummary.getByRole("row", { name: /store\.csv/ }).getByRole("cell").allTextContents(), ["store.csv", "2"])
+    assert.deepEqual(await sourceSummary.getByRole("row", { name: /online\.csv/ }).getByRole("cell").allTextContents(), ["online.csv", "0"])
     await page.getByRole("link", { name: "Compare product sales" }).waitFor()
     assert.deepEqual(errors, [])
   } finally {

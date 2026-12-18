@@ -287,6 +287,8 @@ export type EntityMatchingPayload = {
   metric_columns?: Record<string, string[]>
   date_columns?: Record<string, string>
   approved_match_keys?: string[]
+  review_uncertain_matches?: boolean
+  reviewed_match_keys?: string[]
   include_summary?: boolean
   metric_totals?: EntityMetricTotal[]
   confirm_distinct_records?: boolean
@@ -335,6 +337,12 @@ export type EntityMatchingPreview = {
   }>
 }
 
+export type EntityMatchingReview = {
+  review_required: true
+  review_groups: EntityMatchingPreview["review_groups"]
+  review_group_count: number
+}
+
 export type EntityMatchingRun = {
   entity_type: EntityType
   dataset_count: number
@@ -369,6 +377,16 @@ export type EntityMatchingRun = {
       method: string
     }>
   }>
+}
+
+export type EntityMatchSummary = {
+  identity_count: number
+  linked_row_count: number
+  unlinked_row_count: number
+  summary: EntityMatchingRun["summary"]
+  datasets: Pick<DatasetSummary, "id" | "file_name">[]
+  totals: EntityMetricTotal[]
+  warnings: string[]
 }
 
 export type MetricRecommendation = {
@@ -3711,7 +3729,7 @@ export async function runEntityMatching(
   userId: string,
   workspaceId?: string,
   editId?: number,
-): Promise<EntityMatchingRun> {
+): Promise<EntityMatchingRun | EntityMatchingReview> {
   const cleanDatasetIds = Array.from(
     new Set(
       payload.dataset_ids.map(datasetId =>
@@ -3739,7 +3757,8 @@ export async function runEntityMatching(
   if (!response.ok) {
     await throwApiError(response, "Failed to save entity matching")
   }
-  const result: EntityMatchingRun = await response.json()
+  const result: EntityMatchingRun | EntityMatchingReview = await response.json()
+  if ("review_required" in result) return result
   const workspace = getWorkspaceCacheIdentity(userId, workspaceId)
   invalidateApiReadCache([
     `datasets:${workspace}`,

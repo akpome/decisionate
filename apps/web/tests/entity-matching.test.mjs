@@ -17,7 +17,7 @@ walk(ast)
 const datasets = [1, 2].map(id => ({ id, file_name: `source-${id}.csv`, source_type: "csv", row_count: 3 }))
 const metadata = datasets.map(item => ({ dataset_id: item.id, columns: ["email", "date", "revenue"],
   metric_columns: ["revenue"], default_metric_columns: ["revenue"], default_key_columns: ["email"], date_columns: ["date"], default_date_column: "date" }))
-const preview = { output_format: "linked_history", datasets: [], candidate_row_count: 6, matched_group_count: 2, matched_row_count: 6, unmatched_row_count: 0,
+const review = { review_required: true,
   review_group_count: 1, review_groups: [{ canonical_key: "weak", review_key: "weak", display_name: "Sam", confidence: .75, match_count: 2,
     sources: [{ dataset_id: 1, file_name: "a", row: 1, keys: ["name:sam"] }, { dataset_id: 2, file_name: "b", row: 1, keys: ["name:sam"] }] }] }
 
@@ -26,7 +26,7 @@ function harness(updates = {}, canManage = true) {
     dateColumns: { 1: "date", 2: "date" }, loading: false, ...updates }
   let cursor = 0, refCursor = 0
   const refs = []
-  const writes = [], loaded = { exports: {} }
+  const writes = [], navigations = [], loaded = { exports: {} }
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText, {
     module: loaded, exports: loaded.exports, require: name => {
       if (name === "react") return { ...React, useEffect() {}, useRef: initial => refs[refCursor++] ||= { current: initial }, useMemo: fn => fn(), useState: initial => {
@@ -39,11 +39,14 @@ function harness(updates = {}, canManage = true) {
       if (name === "@/app/use-decisionate-language") return { useDecisionateText: () => ({ t: value => value }) }
       if (name === "@/components/searchable-select") return { SearchableSelect: "dataset-search" }
       if (name === "@/lib/api") return {
-        previewEntityMatching: async payload => { writes.push(payload); return updates.apiPreview ?? preview },
-        runEntityMatching: async payload => { writes.push(payload); return { canonical_entity_count: 1, source_row_count: 6, unified_dataset_row_count: 6, unified_dataset_name: "linked.parquet", matched_row_count: 6, unmatched_row_count: 0, entities: [] } },
+        runEntityMatching: async payload => {
+          writes.push(payload)
+          if (updates.apiReview && writes.length === 1) return updates.apiReview
+          return updates.apiResult ?? { unified_dataset_id: 5, unified_dataset_name: "linked.parquet" }
+        },
       }
       if (name === "next/link") return { __esModule: true, default: "a" }
-      if (name === "next/navigation") return { useSearchParams: () => new URLSearchParams(), useRouter: () => ({ replace() {} }) }
+      if (name === "next/navigation") return { useSearchParams: () => new URLSearchParams(), useRouter: () => ({ replace: path => navigations.push(path), push: path => navigations.push(path) }) }
       if (name.includes("entity-matching-definition")) return { savedEntityMatchingDefinition: () => undefined }
       if (name.includes("dashboard-page-header")) return { DashboardPageHeader: () => null }
       if (name.includes("workspace-access-notice")) return { WorkspaceAccessNotice: () => null }
@@ -70,83 +73,95 @@ function harness(updates = {}, canManage = true) {
   }
   const text = value => typeof value === "string" ? value : Array.isArray(value) ? value.map(text).join("") : value?.props ? text(value.props.children) : ""
   const button = label => nodes(element => element.type === "button" && text(element) === label)[0]
-  return { states, writes, nodes, button }
+  return { states, writes, navigations, nodes, button }
 }
 
-test("linked history can only be saved after preview and dates accompany each request", async () => {
+test("exact matches save in one request and open the returned dataset", async () => {
   const h = harness()
-  assert.equal(h.button("Save linked history"), undefined)
-  await h.button("Preview matches").props.onClick()
+  assert.equal(h.button("Preview matches"), undefined)
+  await h.button("Save matches").props.onClick()
   await new Promise(resolve => setImmediate(resolve))
-  assert.ok(h.button("Save linked history"))
+  assert.equal(h.writes.length, 1)
+  assert.deepEqual(h.navigations, ["/datasets/5"])
   assert.deepEqual(JSON.parse(JSON.stringify(h.writes[0].date_columns)), { 1: "date", 2: "date" })
-  assert.deepEqual(Array.from(h.states.approvedMatches), [])
+  assert.deepEqual(Array.from(h.writes[0].approved_match_keys), [])
 })
 
-test("date changes invalidate the preview and previous result", () => {
-  const h = harness({ preview, result: null })
+test("date changes invalidate a pending review", () => {
+  const h = harness({ review })
   h.nodes(element => element.props["aria-label"] === "source-1.csv record date column")[0].props.onChange({ target: { value: "date" } })
-  assert.equal(h.states.preview, null)
-  assert.equal(h.states.result, null)
-  assert.equal(h.button("Save linked history"), undefined)
+  assert.equal(h.states.review, null)
+  assert.equal(h.states.savedId, null)
+  assert.ok(h.button("Save matches"))
 })
 
-test("choosing another identity column replaces the first and invalidates the preview", async () => {
-  const h = harness({ preview, columnMetadata: [{ ...metadata[0], columns: [...metadata[0].columns, "customer_email"] }, metadata[1]] })
+test("choosing another identity column replaces the first and invalidates the review", async () => {
+  const h = harness({ review, columnMetadata: [{ ...metadata[0], columns: [...metadata[0].columns, "customer_email"] }, metadata[1]] })
   const picker = h.nodes(element => element.props["aria-label"] === "source-1.csv identity column")[0]
   assert.equal(picker.props.value, "email")
   assert.equal(picker.props.multiple, undefined)
   picker.props.onChange({ target: { value: "customer_email" } })
-  assert.equal(h.states.preview, null)
-  await h.button("Preview matches").props.onClick()
+  assert.equal(h.states.review, null)
+  await h.button("Save matches").props.onClick()
   assert.deepEqual(JSON.parse(JSON.stringify(h.writes[0].key_columns)), { 1: ["customer_email"], 2: ["email"] })
 })
 
-test("uncertain matches are opt-in and the summary is requested automatically", async () => {
-  const h = harness({ preview, approvedMatches: ["weak"] })
-  await h.button("Save linked history").props.onClick()
-  await new Promise(resolve => setImmediate(resolve))
-  assert.deepEqual(Array.from(h.writes[0].approved_match_keys), ["weak"])
-  assert.equal(h.writes[0].include_summary, true)
-  assert.equal(h.writes[0].replace_existing, true)
+test("only uncertain matches pause for confirmation; unconfirmed links stay separate", async () => {
+  for (const approved of [false, true]) {
+    const h = harness({ apiReview: review })
+    await h.button("Save matches").props.onClick()
+    await new Promise(resolve => setImmediate(resolve))
+    assert.deepEqual(h.navigations, [])
+    assert.equal(h.states.review, review)
+    const checkbox = h.nodes(node => node.type === "input" && node.props.type === "checkbox" && node.props.className?.includes("mt-1"))[0]
+    assert.equal(checkbox.props.checked, false)
+    if (approved) checkbox.props.onChange({ target: { checked: true } })
+    await h.button("Save matches").props.onClick()
+    await new Promise(resolve => setImmediate(resolve))
+    assert.deepEqual(Array.from(h.writes[1].approved_match_keys), approved ? ["weak"] : [])
+    assert.deepEqual(Array.from(h.writes[1].reviewed_match_keys), ["weak"])
+    assert.equal(h.writes[1].include_summary, true)
+    assert.deepEqual(h.navigations, ["/datasets/5"])
+  }
 })
 
-test("read-only access and incomplete metadata disable preview", () => {
-  assert.equal(harness({}, false).button("Preview matches").props.disabled, true)
-  assert.equal(harness({ columnMetadata: [] }).button("Preview matches").props.disabled, true)
-  assert.equal(harness({ preview }, false).button("Save linked history").props.disabled, true)
+test("read-only access and incomplete metadata disable saving", () => {
+  assert.equal(harness({}, false).button("Save matches").props.disabled, true)
+  assert.equal(harness({ columnMetadata: [] }).button("Save matches").props.disabled, true)
+  assert.equal(harness({ review }, false).button("Save matches").props.disabled, true)
 })
 
-test("oversized uncertain groups cannot be approved from a partial preview", () => {
-  const h = harness({ preview: { ...preview, review_groups: [{ ...preview.review_groups[0], match_count: 21 }] } })
+test("oversized uncertain groups cannot be approved from a partial review", () => {
+  const h = harness({ review: { ...review, review_groups: [{ ...review.review_groups[0], match_count: 21 }] } })
   const inputs = h.nodes(element => element.type === "input" && element.props.type === "checkbox")
   assert.ok(inputs.some(input => input.props.disabled === true && input.props.checked === false))
 })
 
-test("an older API cannot silently save a collapsed summary", async () => {
-  const h = harness({ preview, apiPreview: { ...preview, output_format: undefined } })
-  await h.button("Preview matches").props.onClick()
+test("a response without a saved dataset ID does not navigate", async () => {
+  const h = harness({ apiResult: {} })
+  await h.button("Save matches").props.onClick()
   await new Promise(resolve => setImmediate(resolve))
-  assert.equal(h.button("Save linked history"), undefined)
-  assert.match(h.states.error, /API version/)
+  assert.deepEqual(h.navigations, [])
+  assert.match(h.states.error, /saved dataset could not be confirmed/)
+  assert.equal(h.button("Save matches").props.disabled, false)
 })
 
 test("missing identity choices and failed metadata have a visible readiness message and cannot submit", async () => {
   for (const patch of [{ selectedKeyColumns: {} }, { metadataFailed: true }]) {
     const h = harness(patch)
-    assert.equal(h.button("Preview matches").props.disabled, true)
+    assert.equal(h.button("Save matches").props.disabled, true)
     assert.ok(h.nodes(node => node.props.id === "matching-setup-issue").length)
-    await h.button("Preview matches").props.onClick()
+    await h.button("Save matches").props.onClick()
     assert.equal(h.writes.length, 0)
   }
 })
 
-test("the dataset picker adds available sources and removing a chip invalidates the preview", () => {
-  const h = harness({ datasets: [...datasets, { ...datasets[0], id: 3, file_name: "source-3.csv" }], preview })
+test("the dataset picker adds available sources and removing a chip invalidates the review", () => {
+  const h = harness({ datasets: [...datasets, { ...datasets[0], id: 3, file_name: "source-3.csv" }], review })
   const picker = () => h.nodes(node => node.type === "dataset-search")[0]
   assert.deepEqual(Array.from(picker().props.options, option => option.value), ["3"])
   picker().props.onChange("3")
-  assert.equal(h.states.preview, null)
+  assert.equal(h.states.review, null)
   assert.deepEqual(Array.from(h.states.selectedIds), [1, 2, 3])
   assert.equal(picker().props.disabled, true)
   h.nodes(node => node.props["aria-label"] === "Remove dataset: source-1.csv")[0].props.onClick()
@@ -161,32 +176,30 @@ test("customer identities can be matched without selecting any metrics", async (
   assert.equal(totals()[0].props.value, "")
   h.button("Add another total").props.onClick()
   assert.equal(totals().length, 2)
-  assert.equal(h.button("Preview matches").props.disabled, true)
+  assert.equal(h.button("Save matches").props.disabled, true)
   h.nodes(node => node.props["aria-label"] === "Remove combined total 2")[0].props.onClick()
   totals()[0].props.onChange({ target: { value: "Sales" } })
-  assert.equal(h.button("Preview matches").props.disabled, true)
+  assert.equal(h.button("Save matches").props.disabled, true)
   h.nodes(node => node.props["aria-label"] === "Clear combined total 1")[0].props.onClick()
   assert.equal(totals().length, 1)
-  assert.equal(h.button("Preview matches").props.disabled, false)
-  await h.button("Preview matches").props.onClick()
+  assert.equal(h.button("Save matches").props.disabled, false)
+  await h.button("Save matches").props.onClick()
   assert.deepEqual(JSON.parse(JSON.stringify(h.writes[0].metric_columns)), { 1: [], 2: [] })
   assert.equal(h.writes[0].metric_totals, undefined)
 })
 
-test("saving is guarded against rapid repeats and a saved result stays saved until an approval changes", async () => {
-  const h = harness({ preview })
-  const save = h.button("Save linked history")
+test("saving is guarded against rapid repeats and cannot save again after success", async () => {
+  const h = harness()
+  const save = h.button("Save matches")
   save.props.onClick(); save.props.onClick()
   await new Promise(resolve => setImmediate(resolve))
   assert.equal(h.writes.length, 1)
-  assert.equal(h.button("Linked history saved").props.disabled, true)
-  const approve = h.nodes(node => node.type === "input" && node.props.type === "checkbox" && node.props.className?.includes("mt-1"))[0]
-  approve.props.onChange({ target: { checked: true } })
-  assert.equal(h.button("Save linked history").props.disabled, false)
+  assert.equal(h.button("Saved").props.disabled, true)
+  assert.deepEqual(h.navigations, ["/datasets/5"])
 })
 
 test("combined columns are included once and need no separate metric selection", async () => {
-  const h = harness({ apiPreview: { ...preview, metric_totals_validated: true },
+  const h = harness({
     columnMetadata: [{ ...metadata[0], columns: [...metadata[0].columns, "orders"], default_metric_columns: ["revenue", "orders"] },
       { ...metadata[1], columns: ["email", "date", "net_sales"], default_metric_columns: ["net_sales"] }],
   })
@@ -196,23 +209,20 @@ test("combined columns are included once and need no separate metric selection",
   pickers[0].props.onChange({ target: { value: "revenue" } })
   pickers[1].props.onChange({ target: { value: "net_sales" } })
   assert.equal(h.nodes(node => node.type === "summary" && node.props.children === "Additional metrics").length, 0)
-  assert.equal(h.button("Preview matches").props.disabled, true)
+  assert.equal(h.button("Save matches").props.disabled, true)
   const confirmation = h.nodes(node => node.type === "input" && node.props.className?.includes("mt-0.5"))[0]
   confirmation.props.onChange({ target: { checked: true } })
-  await h.button("Preview matches").props.onClick()
-  await new Promise(resolve => setImmediate(resolve))
-  await h.button("Save linked history").props.onClick()
-  await new Promise(resolve => setImmediate(resolve))
+  await h.button("Save matches").props.onClick()
   for (const write of h.writes) {
     assert.deepEqual(JSON.parse(JSON.stringify(write.metric_totals)), [{ name: "Total sales", columns: { 1: "revenue", 2: "net_sales" } }])
     assert.deepEqual(JSON.parse(JSON.stringify(write.metric_columns)), { 1: ["revenue"], 2: ["net_sales"] })
     assert.equal(write.confirm_distinct_records, true)
   }
-  assert.equal(h.writes.length, 2)
+  assert.equal(h.writes.length, 1)
 })
 
 test("product matching starts with a total and suggests the only numeric column common to both sources", async () => {
-  const h = harness({ entityType: "product", apiPreview: { ...preview, metric_totals_validated: true } })
+  const h = harness({ entityType: "product" })
   assert.equal(h.nodes(node => node.type === "h3" && node.props.children === "Combine totals").length, 1)
   assert.equal(h.nodes(node => node.type === "button" && node.props["aria-label"] === "Remove combined total 1").length, 0)
   const total = h.nodes(node => node.type === "input" && node.props.maxLength === 80)[0]
@@ -225,9 +235,9 @@ test("product matching starts with a total and suggests the only numeric column 
   assert.equal(placeholders.length, 2)
   assert.ok(placeholders.every(node => node.props.disabled))
   total.props.onChange({ target: { value: "Net sales" } })
-  assert.equal(h.button("Preview matches").props.disabled, true)
+  assert.equal(h.button("Save matches").props.disabled, true)
   h.nodes(node => node.type === "input" && node.props.className?.includes("mt-0.5"))[0].props.onChange({ target: { checked: true } })
-  await h.button("Preview matches").props.onClick()
+  await h.button("Save matches").props.onClick()
   await new Promise(resolve => setImmediate(resolve))
   assert.deepEqual(JSON.parse(JSON.stringify(h.writes[0].metric_totals)), [{ name: "Net sales", columns: { 1: "revenue", 2: "revenue" } }])
 })
@@ -237,7 +247,7 @@ test("product totals cannot skip a third matched dataset", () => {
     columnMetadata: [...metadata, { ...metadata[0], dataset_id: 3 }], selectedKeyColumns: { 1: "email", 2: "email", 3: "email" },
     confirmedTotals: true,
     totalDrafts: [{ id: 1, name: "Net sales", columns: { 1: "revenue", 2: "revenue" } }] })
-  assert.equal(h.button("Preview matches").props.disabled, true)
+  assert.equal(h.button("Save matches").props.disabled, true)
   assert.equal(h.nodes(node => node.props.id === "matching-setup-issue")[0].props.children, "Choose a sales column from every selected dataset.")
   assert.equal(h.nodes(node => node.type === "select" && node.props.required && node.props.value === "").length, 1)
 })

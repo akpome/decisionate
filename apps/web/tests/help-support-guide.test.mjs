@@ -43,8 +43,9 @@ test("dashboard guidance documents the Filters tab and retained date and dimensi
 
 test("dashboard date guidance matches the explicit one-year-to-date range", () => {
   const text = chapter("dashboards"), page = read("../app/dashboard/page.tsx")
-  assert.match(text, /Start date and End date default to the same calendar date last year through today/)
-  assert.match(text, /Saved custom dates are retained/)
+  assert.match(text, /Start date and End date normally default to the past year through today/)
+  assert.match(text, /If that window misses all records, the dashboard uses the available historical dates/)
+  assert.match(text, /Click Use available dates if a custom selection has no records/)
   assert.match(page, /useState\(\(\) => dashboardDateRange\(\)\)/)
   assert.doesNotMatch(page, /<option value="5y"|<option value="all"|\["5y", "5Y"\]|\["all", "All"\]/)
   assert.match(JSON.stringify(faqItems), /Start date and End date/)
@@ -68,12 +69,19 @@ test("Business Analysis is the documented analysis entry and date and dimension 
 test("all business tools have focused setup guidance and current decision entry labels", () => {
   const text = chapter("analysis")
   for (const label of ["Analysis tool dropdown", "Return on spend", "Profitability", "Customer retention", "Sales conversion", "Cash flow planning", "Spending Tests", "Assess a recorded business change"]) assert.ok(text.includes(label), label)
-  for (const limit of ["not automatically net profit", "Too early to tell", "same people or opportunities", "Week-end balances", "same sale may appear in several reports"]) assert.ok(text.includes(limit), limit)
+  for (const limit of ["not automatically net profit", "Too early to tell", "same people or opportunities", "Week-end balances", "Only check that sales are credited once using the same method if true", "Without that confirmation, no leading channel is named"]) assert.ok(text.includes(limit), limit)
   assert.match(chapter("decisions"), /Create decision opens the form/)
   assert.match(chapter("decisions"), /Continue decision reopens an unfinished decision/)
   assert.doesNotMatch(source, /Decision draft link|Decision draft opens/)
   assert.match(JSON.stringify(faqItems), /Business Analysis in the sidebar, then select the Business impact tab next to Compare metrics/)
   assert.match(text, /Business impact tab next to Compare metrics\. On smaller screens, choose Business impact from the Analysis tool dropdown/)
+})
+
+test("entity matching saves directly and only pauses for uncertain identities", () => {
+  const answer = faqItems.find(item => item.question === "Does Entity Matching create an analysis dataset?").answer
+  assert.match(answer, /Click Save matches to create and open the linked dataset/)
+  assert.match(answer, /If uncertain identities need confirmation/)
+  assert.doesNotMatch(answer, /Preview matches|Save linked history/)
 })
 
 test("report timing guidance matches the 30-observation daily default and pair-specific calendar lags", () => {

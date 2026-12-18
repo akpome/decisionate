@@ -13,10 +13,10 @@ const fixtures = {
     export const useAuth = () => ({ userId: user.id, isLoaded: true, isSignedIn: true })`,
   "next/link": "export default function Link(props) { return <a {...props} /> }",
   "next/navigation": `export const useSearchParams = () => new URLSearchParams(location.search)
-    export const useRouter = () => ({ replace: path => history.replaceState(null, "", path) })`,
+    export const useRouter = () => ({ replace: path => history.replaceState(null, "", path), push: path => history.pushState(null, "", path) })`,
 }
 
-test("match by one identity column and see the named measures side by side by source", { timeout: 20_000 }, async () => {
+test("save exact matches directly, reopen the dataset setup and review only uncertain matches", { timeout: 20_000 }, async () => {
   const bundle = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     define: { "process.env": JSON.stringify({ NEXT_PUBLIC_API_URL: `${base}/api` }) },
@@ -35,6 +35,7 @@ test("match by one identity column and see the named measures side by side by so
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
     page.setDefaultTimeout(5_000)
     const errors = [], previews = [], saves = []
+    let needsReview = false
     page.on("pageerror", error => errors.push(error.message))
     const datasets = ["store.csv", "warehouse.csv", "online.csv", "retail.csv"].map((file_name, index) => ({
       id: index + 1, file_name, source_type: "csv", row_count: 3, column_count: 5,
@@ -62,6 +63,12 @@ test("match by one identity column and see the named measures side by side by so
           saves.push(definition)
           const editing = url.pathname === "/api/datasets/5/entity-matching"
           assert.equal(route.request().method(), editing ? "PUT" : "POST")
+          if (needsReview && !definition.reviewed_match_keys?.includes("weak")) {
+            return route.fulfill({ json: { review_required: true, review_group_count: 1,
+              review_groups: [{ canonical_key: "weak", review_key: "weak", display_name: "Lamp", confidence: 0.75, match_count: 2,
+                sources: [{ dataset_id: 1, file_name: "store.csv", row: 1, keys: ["custom:lamp"] },
+                  { dataset_id: 3, file_name: "online.csv", row: 1, keys: ["custom:lamp"] }] }] } })
+          }
           const file_name = definition.dataset_name + ".parquet"
           const savedDataset = { id: 5, file_name, source_type: "entity_matching", row_count: 6, column_count: 6,
             source_config: JSON.stringify({ entity_type: definition.entity_type, entity_history: {}, entity_matching_definition: definition }) }
@@ -118,25 +125,17 @@ test("match by one identity column and see the named measures side by side by so
     await total(2).getByRole("combobox", { name: "store.csv", exact: true }).selectOption("net_sales")
     await total(2).getByRole("combobox", { name: "online.csv", exact: true }).selectOption("net_sales")
     await page.getByRole("checkbox", { name: /These columns measure the same thing/ }).check()
-    await page.getByRole("button", { name: "Preview matches" }).click()
-    await page.getByRole("heading", { name: "Match preview" }).waitFor()
-    assert.deepEqual(previews.map(({ dataset_ids, metric_columns, metric_totals }) => ({ dataset_ids, metric_columns, metric_totals })), [{
+    assert.equal(await page.getByRole("button", { name: "Preview matches" }).count(), 0)
+    await page.getByRole("button", { name: "Save matches" }).click()
+    await page.waitForURL(`${base}/datasets/5`)
+    assert.deepEqual(saves.map(({ dataset_ids, metric_columns, metric_totals }) => ({ dataset_ids, metric_columns, metric_totals })), [{
       dataset_ids: [1, 3], metric_columns: { 1: ["quantity", "net_sales"], 3: ["units_sold", "net_sales"] },
       metric_totals: [{ name: "Units sold", columns: { 1: "quantity", 3: "units_sold" } },
         { name: "Net sales", columns: { 1: "net_sales", 3: "net_sales" } }],
     }])
     assert.equal(await page.getByText("Additional metrics", { exact: true }).count(), 0)
     assert.equal(await page.getByRole("checkbox", { name: "Include entity summary by source" }).count(), 0)
-    assert.deepEqual(previews[0].key_columns, { 1: ["sku"], 3: ["sku"] })
-    await page.getByRole("button", { name: "Save linked history" }).click()
-    await page.getByRole("heading", { name: "Saved linked history" }).waitFor()
-    const totals = page.getByRole("region", { name: "Combined totals by match", exact: true })
-    assert.deepEqual(await totals.getByRole("columnheader").allTextContents(), ["Matched name", "Units sold", "Net sales (CAD)"])
-    assert.deepEqual(await totals.getByRole("row", { name: /^Lamp/ }).getByRole("cell").allTextContents(), ["5", "125"])
-    const summary = page.getByRole("region", { name: "Entity summary by source", exact: true })
-    assert.deepEqual(await summary.getByRole("columnheader").allTextContents(), ["Entity", "Source", "Units sold", "Net sales"])
-    assert.deepEqual(await summary.getByRole("row", { name: /store\.csv/ }).getByRole("cell").allTextContents(), ["store.csv", "2", "50 CAD"])
-    assert.deepEqual(await summary.getByRole("row", { name: /online\.csv/ }).getByRole("cell").allTextContents(), ["online.csv", "3", "75 CAD"])
+    assert.equal(previews.length, 0)
     assert.equal(saves.length, 1)
     assert.deepEqual(saves[0].key_columns, { 1: ["sku"], 3: ["sku"] })
     assert.equal(saves[0].include_summary, true)
@@ -152,8 +151,7 @@ test("match by one identity column and see the named measures side by side by so
     assert.equal(await total(2).getByRole("combobox", { name: "store.csv", exact: true }).inputValue(), "net_sales")
     await datasetName.fill("Revised product analysis")
     await page.getByRole("checkbox", { name: /These columns measure the same thing/ }).check()
-    await page.getByRole("button", { name: "Preview matches" }).click()
-    await page.getByRole("button", { name: "Save changes", exact: true }).click()
+    await page.getByRole("button", { name: "Save matches", exact: true }).click()
     await page.waitForURL(`${base}/datasets/5`)
     assert.equal(saves.length, 2)
     assert.equal(saves[1].dataset_name, "Revised product analysis")
@@ -177,6 +175,20 @@ test("match by one identity column and see the named measures side by side by so
     assert.equal(await total(1).getByRole("combobox", { name: "online.csv", exact: true }).inputValue(), "units_sold")
     assert.equal(await total(2).getByRole("combobox", { name: "store.csv", exact: true }).inputValue(), "net_sales")
     assert.equal(await datasetName.inputValue(), "Revised product analysis")
+    needsReview = true
+    await page.getByRole("checkbox", { name: /These columns measure the same thing/ }).check()
+    await page.getByRole("button", { name: "Save matches" }).click()
+    await page.getByRole("heading", { name: "Matches needing confirmation" }).waitFor()
+    assert.equal(page.url(), `${base}/datasets/entity-matching?from=5`)
+    const uncertain = page.getByRole("checkbox", { name: /Confirm same product: Lamp/ })
+    assert.equal(await uncertain.isChecked(), false)
+    await uncertain.check()
+    await page.getByRole("button", { name: "Save matches" }).click()
+    await page.waitForURL(`${base}/datasets/5`)
+    assert.equal(saves.length, 4)
+    assert.deepEqual(saves[3].reviewed_match_keys, ["weak"])
+    assert.deepEqual(saves[3].approved_match_keys, ["weak"])
+    assert.equal(previews.length, 0)
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

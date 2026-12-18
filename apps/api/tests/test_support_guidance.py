@@ -257,9 +257,9 @@ class GuidanceTests(unittest.TestCase):
 
     def test_real_workflow_questions_answer_directly_with_the_current_controls(self):
         for question, route, steps in (
-            ("What the point of entity matching?", "/datasets/entity-matching", ("Identity columns by dataset", "Combine totals", "Entity summary by source", "Preview matches", "Save linked history")),
-            ("Does the entity matching create a dataset?", "/datasets/entity-matching", ("without creating a dataset", "creates a separate dataset", "originals stay unchanged")),
-            ("How do I rename a matched dataset?", "/datasets", ("Edit match", "Dataset name", "Preview matches", "Save changes", "No new dataset is created")),
+            ("What the point of entity matching?", "/datasets/entity-matching", ("Identity columns by dataset", "Combine totals", "Entity summary by source", "Save matches", "Match summary")),
+            ("Does the entity matching create a dataset?", "/datasets/entity-matching", ("Save matches", "creates a separate dataset", "originals stay unchanged")),
+            ("How do I rename a matched dataset?", "/datasets", ("Edit match", "Dataset name", "Save matches", "No new dataset is created")),
             ("How do I combine sales from two datasets?", "/datasets/merge", ("Net sales", "Datasets > Merge datasets", "distinct sales", "not $200")),
             ("How do I merge two datasets?", "/datasets/merge", ("Numeric date order", "Combined column name", "YYYY-MM-DD", "source_dataset")),
             ("Where is the Dataset name field in Merge datasets?", "/datasets/merge", ("First dataset and Second dataset", "Dataset name", "automatic name", "SKU.parquet")),

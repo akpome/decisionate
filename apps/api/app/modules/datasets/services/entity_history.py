@@ -273,6 +273,33 @@ def linked_entity_totals(history, mappings, limit=100):
             "rows": rows, "limited": len(entities) > limit}
 
 
+def linked_entity_source_summary(history, mappings, limit=100):
+    """Summarize the saved records, including identities found in only one source."""
+    entities = history[["canonical_entity_key", "canonical_name"]].dropna(subset=["canonical_entity_key"])
+    entities = entities.drop_duplicates("canonical_entity_key")
+    rows = {key: {"canonical_key": key, "name": name, "metrics": []}
+            for key, name in entities.head(limit).itertuples(index=False, name=None)}
+    sample = history.loc[history["canonical_entity_key"].isin(rows)]
+    for mapping in mappings:
+        for source, column in mapping["columns"].items():
+            source_rows = sample.loc[sample["source_dataset_id"].eq(source)]
+            values = pd.to_numeric(source_rows[column], errors="coerce").replace([float("inf"), -float("inf")], float("nan"))
+            grouped = values.groupby(source_rows["canonical_entity_key"], sort=False)
+            # Do not present a subtotal with missing amounts as a complete total.
+            for key, value in grouped.sum(min_count=1).where(grouped.count().eq(grouped.size())).items():
+                if pd.notna(value) and math.isfinite(float(value)):
+                    rows[key]["metrics"].append({"label": mapping["name"], "value": float(value), "aggregation": "SUM",
+                        "unit": mapping["unit"], "currency": mapping["currency"], "source_dataset_id": source, "source_column": column})
+    sources = history[["source_dataset_id", "source_dataset"]].drop_duplicates("source_dataset_id")
+    linked = int(history["match_status"].eq("Linked").sum())
+    return {
+        "identity_count": len(entities), "linked_row_count": linked, "unlinked_row_count": len(history) - linked,
+        "summary": list(rows.values()),
+        "datasets": [{"id": int(source), "file_name": name} for source, name in sources.itertuples(index=False, name=None)],
+        "totals": [{"name": item["name"], "columns": item["columns"]} for item in mappings],
+    }
+
+
 def entity_history_profile(dataframe, contract, objective="general_business"):
     public = public_linked_entity_columns(contract)
     fields = [deepcopy(field) for field in contract["fields"]

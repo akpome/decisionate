@@ -273,6 +273,18 @@ await page.route("**/*", async route => {
       default_metric_columns: catalog[id - 1].numeric_columns,
     })),
   })
+  if (api === "/datasets/entity-matching/run") {
+    const definition = route.request().postDataJSON()
+    assert.deepEqual([...definition.dataset_ids].sort((a, b) => a - b), [9, 10])
+    assert.ok(definition.confirm_distinct_records)
+    assert.deepEqual(definition.key_columns, { 9: ["sku"], 10: ["sku"] })
+    assert.deepEqual(definition.metric_totals, [
+      { name: "Units sold", columns: { 9: "quantity", 10: "quantity" } },
+      { name: "Net sales", columns: { 9: "net_sales", 10: "net_sales" } },
+    ])
+    linkedDashboard = calculate("linked-dashboard", {}, definition.dataset_ids.map(id => ({ id, file: catalog[id - 1].dataset_label, pack: "customers" })))
+    return json({ unified_dataset_id: linkedDashboard.id, unified_dataset_name: linkedDashboard.file_name })
+  }
   if (api.startsWith("/alerts/weekly-report")) {
     if (api.endsWith("delivery-config")) return json({ email_delivery_configured: true, scheduler_configured: true })
     if (api.endsWith("delivery-history")) return json([])
@@ -850,7 +862,12 @@ try {
   const secondTotal = page.getByRole("group", { name: "Combined total 2" })
   await secondTotal.getByLabel("Total name").fill("Net sales")
   for (const name of ["square-product-lines.csv", "shopify-product-lines.csv"]) await secondTotal.getByLabel(labelPrefix(name)).selectOption("net_sales")
+  await page.getByRole("checkbox", { name: /These columns measure the same thing/ }).check()
   await shot("entity-totals", secondTotal.getByLabel("Total name"))
+  await role("button", "Save matches").click()
+  await page.waitForURL("**/datasets/98")
+  await role("heading", "Dataset Preview").waitFor()
+  linkedDashboard = undefined
   })
   await capture("linked-dashboard", async () => {
     linkedDashboard = calculate("linked-dashboard", {}, [9, 10].map(id => ({ id, file: catalog[id - 1].dataset_label, pack: "customers" })))
@@ -864,6 +881,8 @@ try {
       await table.waitFor()
       assert.deepEqual(await table.getByRole("columnheader").allTextContents(), ["Date", "Identity", "Source", "Match status", "Units sold", "Net sales"])
       await shot("linked-dataset", page.getByRole("heading", { name: "Dataset Preview" }))
+      await page.getByText("Match summary", { exact: true }).click()
+      await shot("linked-summary", page.getByRole("heading", { name: "Combined totals by match" }))
       await page.getByRole("link", { name: "Edit match", exact: true }).click()
       await page.waitForURL("**/datasets/entity-matching?from=98")
       await role("heading", "Edit match").waitFor()

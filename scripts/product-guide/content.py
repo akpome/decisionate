@@ -253,19 +253,19 @@ GUIDES = {
                 ("Choose the two product files", "Set Entity type to Products. Under Datasets remove other selections with the X, then select square-product-lines.csv and shopify-product-lines.csv. Keep or edit Dataset name."),
                 ("Choose one identifier in each file", "For each dataset set Identity column to sku and Record date column to date. A product's SKU identifies it; its units and sales are not identifiers."),
                 ("Set the first total", "In Combine totals, enter Units sold under Total name. Select quantity under BOTH filenames. This puts the two stores' quantities into one measure."),
-                ("Add sales as a second measure", "Click Add another total, name it Net sales, then select net_sales for BOTH files. Confirm the same-unit and no-double-counting statement. Click Preview matches."),
+                ("Add sales as a second measure", "Click Add another total, name it Net sales, then select net_sales for BOTH files. Confirm the same-unit and no-double-counting statement."),
             ], "Use separate totals for units and dollars. Neither total changes which SKUs match."),
-            ("Save the product match and check the totals", "Datasets > Entity Matching > Match preview", [
-                ("Check the preview", "Continue from Match shop and online products by SKU. Check that the selected identity column is sku for both files and that each has 32 rows."),
-                ("Resolve only uncertain identities", "An exact SKU needs no manual confirmation in Products mode. If Matches needing confirmation appears, confirm only identities you know are the same."),
-                ("Save the result", "Click Save linked history. In Saved linked history, expect 6 identities, 51 rows matched across sources and 13 unlinked source rows. Unlinked does not mean deleted."),
-                ("Inspect your dataset", "In Saved linked history, click Open followed by the linked filename. The table has 64 rows and 6 columns. Use the metric checkboxes and Save column selection to select Units sold and Net sales."),
+            ("Save the product match and check the totals", "Datasets > Entity Matching", [
+                ("Save your match", "Continue from Match shop and online products by SKU. Check that the selected identity column is sku for both files, then click Save matches."),
+                ("Resolve only uncertain identities", "An exact SKU needs no manual confirmation in Products mode. If Matches needing confirmation appears, confirm only known links and click Save matches again."),
+                ("Inspect your dataset", "The linked dataset opens automatically. The table has 64 rows and 6 columns. Use the metric checkboxes and Save column selection to select Units sold and Net sales."),
+                ("Check the match summary", "Below Metrics, expand Match summary. Expect 6 identities, 51 rows matched across sources and 13 unlinked source rows. Inspect Combined totals by match and Entity summary by source."),
             ], "P-00 occurs only in Square and P-05 only in Shopify. A missing store contribution is not an observed zero."),
             ("Update a saved entity match", "Datasets > linked product dataset", [
                 ("Open the saved dataset", "In Datasets select the linked product dataset from the preceding exercise. Beside Dataset Preview, click Edit match."),
                 ("Review the saved setup", "Check Entity type, Datasets, Identity column, Record date column and the two combined totals. Older matches may require you to confirm recovered columns."),
-                ("Rename the dataset", "Under Dataset name enter Store and online products - revised. Confirm the same-unit and no-double-counting statement. Click Preview matches and review the groups."),
-                ("Save the edited dataset", "Click Save changes. The renamed dataset reopens at the same link. Check that both combined metrics remain available."),
+                ("Rename the dataset", "Under Dataset name enter Store and online products - revised. Confirm the same-unit and no-double-counting statement."),
+                ("Save the edited dataset", "Click Save matches. Confirm uncertain identities if requested and click Save matches again. The renamed dataset reopens at the same link."),
             ], "You can also change sources or mappings during editing. Reselect any renamed metrics in existing reports or dashboards."),
             ("Display linked product history on a dashboard", "Dashboards > General Business Overview", [
                 ("Choose your linked records", f"{OPEN_OVERVIEW} Under Dataset, select the linked product dataset from the preceding exercise. Open Filters and choose record_date under Date column."),
@@ -282,7 +282,7 @@ GUIDES = {
             ("Match customers who bought in store and online", "Datasets > Entity Matching", [
                 ("Select the purchase extracts", "Set Entity type to Customers. Under Datasets remove unrelated files, then search for and select store-member-purchases.csv and web-member-purchases.csv."),
                 ("Set the customer identity", "For each dataset choose email under Identity column and date under Record date column. Leave Combine totals blank: this exercise counts repeat purchases, not dollars."),
-                ("Preview and save", "Click Preview matches. Review the selected fields and groups. Click Save linked history, then Compare repeat purchases."),
+                ("Save the customer match", "Click Save matches. If confirmation is requested, review uncertain identities and click Save matches again. On the resulting dataset click Compare repeat purchases."),
                 ("Identify purchases", "In Customer retention, choose Customers matched across sources under Purchase records. Select the saved history under Linked customers. For each source select its order_id under Purchase ID."),
             ], "Use only these two extracts together. The separate square-customer-purchases sample already contains those transactions."),
             ("Check whether buyers returned within 60 days", "Business Analysis > Customer retention", [
@@ -529,7 +529,8 @@ WORKFLOW_SCREENS = {
     "Update a saved merge": [("merge-edit-name", "Change Dataset name in the saved merge setup")],
     "Match shop and online products by SKU": [("entity-matching", "Select the two product files and their identifiers"),
                                               ("entity-totals", "Set separate combined totals for units and sales")],
-    "Save the product match and check the totals": [("linked-dataset", "Open the flat matched dataset; each combined metric has one column")],
+    "Save the product match and check the totals": [("linked-dataset", "Save matches opens the linked dataset; each combined metric has one column"),
+                                                     ("linked-summary", "Expand Match summary to see the matched totals and source contributions")],
     "Update a saved entity match": [("linked-edit-name", "Edit the existing match and change Dataset name")],
     "Display linked product history on a dashboard": [("linked-dashboard", "Show the linked product metrics over their recorded dates")],
     "Rank linked products and inspect a sale": [("product-sales", "Find the linked products and sales measure")],

@@ -176,8 +176,8 @@ select a year of dates or daily grouping. More historical data may be needed.
    Entity Matching. Select the source datasets, customer or product, identifier and
    date columns, and measures to include. Prefer a shared customer identifier
    or SKU to names that two different people or products might share.
-5. Preview matches and inspect uncertain groups before approving them. Save
-   linked history to use its dated records as one dataset. Unmatched rows remain
+5. Click Save matches to open the linked dataset. Review uncertain groups
+   if requested, then click Save matches again. Unmatched rows remain
    separate and the originals are unchanged. A matched invoice and sale can
    still represent the same money; matching does not remove duplicate transactions.
 

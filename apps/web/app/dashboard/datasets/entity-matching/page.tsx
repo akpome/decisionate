@@ -9,7 +9,6 @@ import {
   Plus,
   RefreshCw,
   Save,
-  ScanSearch,
   UsersRound,
   X,
 } from "lucide-react"
@@ -17,12 +16,10 @@ import {
 import {
   getEntityMatchingMetadata,
   getDatasets,
-  previewEntityMatching,
   runEntityMatching,
   type DatasetSummary,
   type EntityMatchingDatasetMetadata,
-  type EntityMatchingPreview,
-  type EntityMatchingRun,
+  type EntityMatchingReview,
   type EntityMetricTotal,
   type EntityType,
 } from "@/lib/api"
@@ -31,8 +28,6 @@ import { useWorkspaceAccess } from "@/lib/use-workspace-access"
 import { SearchableSelect } from "@/components/searchable-select"
 import { DashboardPageHeader } from "@/features/dashboard/components/dashboard-page-header"
 import { WorkspaceAccessNotice } from "@/features/dashboard/components/workspace-access-notice"
-import { EntitySummaryBySource } from "@/features/datasets/components/entity-summary-by-source"
-import { LinkedEntityTotals } from "@/features/datasets/components/linked-entity-totals"
 import { savedEntityMatchingDefinition } from "@/features/datasets/lib/entity-matching-definition"
 import { useDecisionateText } from "@/app/use-decisionate-language"
 
@@ -79,18 +74,22 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
   const [nameOverride, setNameOverride] = useState<string>()
   const [editIssue, setEditIssue] = useState("")
   const [recoveredSetup, setRecoveredSetup] = useState(false)
-  const [preview, setPreview] = useState<EntityMatchingPreview | null>(null)
-  const [result, setResult] = useState<EntityMatchingRun | null>(null)
+  const [review, setReview] = useState<EntityMatchingReview | null>(null)
+  const [savedId, setSavedId] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-  const [statusMessage, setStatusMessage] = useState("")
   const [refreshVersion, setRefreshVersion] = useState(0)
   const [metadataFailed, setMetadataFailed] = useState(false)
   const [loadingMetadata, setLoadingMetadata] = useState(false)
   const pending = useRef(false)
   const initialized = useRef(false)
   const nextTotalId = useRef(0)
+  const reviewRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (review) reviewRef.current?.scrollIntoView({ block: "nearest" })
+  }, [review])
 
   useEffect(() => {
     if (!user?.id) return
@@ -233,9 +232,8 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
   const duplicateTotalName = new Set(metricTotals.map(total => total.name.toLowerCase())).size !== metricTotals.length
 
   function invalidateTotals() {
-    setPreview(null)
-    setResult(null)
-    setStatusMessage("")
+    setReview(null)
+    setSavedId(null)
     setConfirmedTotals(false)
   }
 
@@ -275,56 +273,22 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
     : totalsIncomplete ? product ? "Choose a sales column from every selected dataset."
       : requireEverySource ? "Choose a metric from both datasets." : "Choose columns from at least two datasets."
     : duplicateTotalName ? "Give each combined total a different name."
-    : metricTotals.length && !confirmedTotals ? "Confirm the columns and records before previewing."
+    : metricTotals.length && !confirmedTotals ? "Confirm the columns and records before saving."
     : ""
 
   function refresh() {
     if (pending.current) return
-    setPreview(null); setResult(null); setError(""); setStatusMessage("")
+    setReview(null); setSavedId(null); setError("")
     setConfirmedTotals(false)
     setLoading(true)
     setRefreshVersion(current => current + 1)
   }
 
-  async function handlePreview() {
-    if (!user?.id || pending.current || !canManageWorkspaceData || setupIssue) return
-    pending.current = true
-    setBusy(true)
-    setError("")
-    setStatusMessage("")
-    setResult(null)
-    setPreview(null)
-    try {
-      const nextPreview = await previewEntityMatching({
-        dataset_ids: selectedIds,
-        entity_type: entityType,
-        key_columns: getMatchingKeyColumns(),
-        metric_columns: includedMetrics,
-        date_columns: dateColumns,
-        ...(metricTotals.length ? { metric_totals: metricTotals, confirm_distinct_records: confirmedTotals } : {}),
-      }, user.id, activeWorkspaceId)
-      if (nextPreview.output_format !== "linked_history") {
-        throw new Error("Linked history is not available from this API version yet. Refresh after the API deployment finishes.")
-      }
-      if (metricTotals.length && !nextPreview.metric_totals_validated) {
-        throw new Error("Combined totals are not available from this API version yet. Refresh after the API deployment finishes.")
-      }
-      setPreview(nextPreview)
-      setApprovedMatches(existing => existing.filter(key => nextPreview.review_groups.some(group => group.review_key === key)))
-    } catch (previewError) {
-      setError(getErrorMessage(previewError, "Unable to preview entity matches."))
-    } finally {
-      pending.current = false
-      setBusy(false)
-    }
-  }
-
   async function handleSave() {
-    if (!user?.id || !preview || result || pending.current || !canManageWorkspaceData || setupIssue) return
+    if (!user?.id || savedId || pending.current || !canManageWorkspaceData || setupIssue) return
     pending.current = true
     setBusy(true)
     setError("")
-    setStatusMessage("")
     try {
       const saved = await runEntityMatching({
         dataset_ids: selectedIds,
@@ -334,20 +298,23 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
         metric_columns: includedMetrics,
         date_columns: dateColumns,
         approved_match_keys: approvedMatches,
+        review_uncertain_matches: true,
+        reviewed_match_keys: review?.review_groups.map(group => group.review_key) ?? [],
         include_summary: true,
         ...(metricTotals.length ? { metric_totals: metricTotals, confirm_distinct_records: confirmedTotals } : {}),
         replace_existing: true,
       }, user.id, activeWorkspaceId, editId)
-      if (editing) {
-        if (saved.unified_dataset_id !== editId) throw new Error("The updated dataset could not be confirmed.")
-        setResult(saved)
-        router.replace(`/datasets/${editId}`)
+      if ("review_required" in saved) {
+        setReview(saved)
+        setApprovedMatches(existing => existing.filter(key => saved.review_groups.some(group => group.review_key === key)))
         return
       }
-      setResult(saved)
-      setStatusMessage(
-        `${t("Saved")} ${saved.unified_dataset_row_count ?? saved.source_row_count} ${t("source records in")} ${saved.unified_dataset_name ?? t("linked history")}.`
-      )
+      const id = saved.unified_dataset_id
+      if (!id || (editing && id !== editId)) throw new Error("The saved dataset could not be confirmed.")
+      setSavedId(id)
+      setReview(null)
+      if (editing) router.replace(`/datasets/${id}`)
+      else router.push(`/datasets/${id}`)
     } catch (saveError) {
       setError(getErrorMessage(saveError, "Unable to save entity matches."))
     } finally {
@@ -384,7 +351,6 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
       {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}
         {metadataFailed && <button type="button" onClick={refresh} disabled={busy || loading || loadingMetadata} className="ml-3 inline-flex items-center gap-1 font-medium"><RefreshCw size={14} />{t("Retry dataset columns")}</button>}
       </div>}
-      {statusMessage && <div role="status" className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{statusMessage}</div>}
       {recoveredSetup && <p className="text-sm text-amber-800">{t("Review the recovered column selections before saving this match.")}</p>}
 
       <fieldset disabled={busy || !canManageWorkspaceData || Boolean(editIssue) || loading} className="min-w-0 border-y border-gray-200 py-5">
@@ -444,7 +410,7 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
         <label className="mt-4 block max-w-md text-xs font-medium text-gray-600">
           {t("Dataset name")}
           <input value={nameOverride ?? suggestedName} maxLength={120} placeholder={t("Automatic name")}
-            onChange={event => { setNameOverride(event.target.value); setResult(null); setStatusMessage("") }}
+            onChange={event => { setNameOverride(event.target.value); setSavedId(null) }}
             className="mt-1 h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm font-normal" />
         </label>
 
@@ -488,8 +454,8 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
                             value={dateColumns[dataset.id] ?? ""}
                             onChange={event => {
                               setDateColumns(existing => ({ ...existing, [dataset.id]: event.target.value }))
-                              setPreview(null)
-                              setResult(null)
+                              setReview(null)
+                              setSavedId(null)
                             }}
                             className="mt-1 h-10 w-full min-w-0 rounded-md border border-gray-200 bg-white px-3">
                             {!metadata.date_columns.length && <option value="">{t("No date column available")}</option>}
@@ -559,7 +525,7 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
             {metricTotals.length > 0 && (
               <label className="mt-3 flex items-start gap-2 text-sm text-gray-700">
                 <input type="checkbox" checked={confirmedTotals} onChange={event => {
-                  setPreview(null); setResult(null); setConfirmedTotals(event.target.checked)
+                  setReview(null); setSavedId(null); setConfirmedTotals(event.target.checked)
                   if (event.target.checked) setTotalDrafts(totalDrafts.map((draft, index) => ({ ...draft, ...resolvedTotals[index] })))
                 }} className="mt-0.5 shrink-0 accent-blue-600" />
                 {t("These columns measure the same thing in the same unit, and no record is counted twice.")}
@@ -567,87 +533,38 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
             )}
           </section>
         )}
+        {review && (
+          <div ref={reviewRef} className="mt-5 border-t border-gray-200 pt-4">
+            <h3 className="font-semibold">{t("Matches needing confirmation")}</h3>
+            <p className="mt-1 text-sm text-amber-800">{t("Unconfirmed matches stay separate. Source records are retained.")}</p>
+            <div className="mt-3 max-h-80 overflow-y-auto divide-y border-y border-gray-200">
+              {review.review_groups.map(group => (
+                <label key={group.canonical_key} className="flex items-start gap-3 py-3 text-sm">
+                  <input type="checkbox" className="mt-1 shrink-0 accent-blue-600" disabled={busy || !canManageWorkspaceData || group.match_count > group.sources.length}
+                    checked={approvedMatches.includes(group.review_key)}
+                    onChange={event => setApprovedMatches(existing => event.target.checked
+                      ? [...existing, group.review_key] : existing.filter(key => key !== group.review_key))} />
+                  <span className="min-w-0 break-words">
+                    <span className="block font-medium">{t("Confirm same")} {t(entityType)}: {group.display_name}</span>
+                    {group.match_count > group.sources.length && <span className="block text-amber-800">{t("Too many records for individual review. This group will remain separate; use stronger identity columns.")}</span>}
+                    {group.sources.map(source => <span key={`${source.dataset_id}:${source.row}`} className="block text-xs text-gray-600">
+                      {source.file_name} / {t("row")} {source.row}: {source.keys.join(", ")}
+                    </span>)}
+                  </span>
+                </label>
+              ))}
+            </div>
+            {review.review_group_count > review.review_groups.length && <p className="mt-2 text-sm text-amber-800">{t("More matches need review. Additional matches will remain separate.")}</p>}
+          </div>
+        )}
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => void handlePreview()} disabled={busy || !canManageWorkspaceData || Boolean(setupIssue)} aria-describedby={setupIssue ? "matching-setup-issue" : undefined} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"><ScanSearch size={16} />{t(busy ? "Working..." : "Preview matches")}</button>
+          <button type="button" onClick={() => void handleSave()} disabled={busy || Boolean(savedId) || !canManageWorkspaceData || Boolean(setupIssue)} aria-describedby={setupIssue ? "matching-setup-issue" : undefined} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"><Save size={16} />{t(busy ? "Saving..." : savedId ? "Saved" : "Save matches")}</button>
           <span className="text-xs text-gray-500">{selectedDatasets.length} {t("selected")}</span>
+          {savedId && <Link href={`/datasets/${savedId}`} className="text-sm text-blue-700 underline">{t("Open dataset")}</Link>}
         </div>
         {setupIssue && <p id="matching-setup-issue" role="status" className="mt-3 text-sm text-gray-600">{t(setupIssue)}</p>}
       </fieldset>
-
-      {preview && (
-        <section className="min-w-0 border-b border-gray-200 pb-5">
-          <h2 className="text-lg font-semibold text-gray-950">{t("Match preview")}</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <Summary label={t("Source rows")} value={(preview.matched_row_count + preview.unmatched_row_count).toLocaleString()} />
-            <Summary label={t("Proposed groups")} value={preview.matched_group_count.toLocaleString()} />
-            <Summary label={t("Proposed linked rows")} value={preview.matched_row_count.toLocaleString()} />
-          </div>
-          <div className="mt-5 overflow-x-auto">
-            <table className="min-w-[32rem] w-full text-left text-sm">
-              <thead className="border-b text-xs uppercase tracking-wide text-gray-500"><tr><th className="px-2 py-2">Dataset</th><th className="px-2 py-2">Identity column</th><th className="px-2 py-2">Rows</th><th className="px-2 py-2">Unmatched</th></tr></thead>
-              <tbody>{preview.datasets.map(dataset => <tr key={dataset.dataset_id} className="border-b last:border-0"><td className="px-2 py-3 font-medium text-gray-800">{dataset.file_name}</td><td className="px-2 py-3 text-gray-600">{dataset.key_columns.join(", ") || "No supported key"}</td><td className="px-2 py-3 text-gray-600">{dataset.candidate_row_count.toLocaleString()}</td><td className="px-2 py-3 text-gray-600">{dataset.unmatched_row_count.toLocaleString()}</td></tr>)}</tbody>
-            </table>
-          </div>
-          {preview.review_group_count > 0 && (
-            <div className="mt-5">
-              <h3 className="font-semibold">{t("Matches needing confirmation")}</h3>
-              <p className="mt-1 text-sm text-amber-800">{t("Unconfirmed matches stay separate. Source records are retained.")}</p>
-              <div className="mt-3 max-h-80 overflow-y-auto divide-y border-y border-gray-200">
-                {preview.review_groups.map(group => (
-                  <label key={group.canonical_key} className="flex items-start gap-3 py-3 text-sm">
-                    <input type="checkbox" className="mt-1 shrink-0 accent-blue-600" disabled={busy || !canManageWorkspaceData || group.match_count > group.sources.length}
-                      checked={approvedMatches.includes(group.review_key)}
-                      onChange={event => { setResult(null); setStatusMessage(""); setApprovedMatches(existing => event.target.checked
-                        ? [...existing, group.review_key] : existing.filter(key => key !== group.review_key)) }} />
-                    <span className="min-w-0 break-words">
-                      <span className="block font-medium">{t("Confirm same")} {t(entityType)}: {group.display_name}</span>
-                      {group.match_count > group.sources.length && <span className="block text-amber-800">{t("Too many records for individual review. This group will remain separate; use stronger identity columns.")}</span>}
-                      {group.sources.map(source => <span key={`${source.dataset_id}:${source.row}`} className="block text-xs text-gray-600">
-                        {source.file_name} / {t("row")} {source.row}: {source.keys.join(", ")}
-                      </span>)}
-                    </span>
-                  </label>
-                ))}
-              </div>
-              {preview.review_group_count > preview.review_groups.length && <p className="mt-2 text-sm text-amber-800">{t("More matches need review. Additional matches will remain separate.")}</p>}
-            </div>
-          )}
-          <div className="mt-5 flex flex-wrap items-center gap-4">
-            <button type="button" onClick={() => void handleSave()} disabled={busy || !canManageWorkspaceData || Boolean(result) || Boolean(setupIssue)}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
-              <Save size={16} />{t(busy ? "Saving..." : editing ? "Save changes" : result ? "Linked history saved" : "Save linked history")}
-            </button>
-          </div>
-        </section>
-      )}
-
-      {result && (
-        <section className="min-w-0 border-b border-gray-200 pb-5">
-          {result.warnings?.map(warning => <p key={warning} className="mb-2 text-sm text-amber-800">{warning}</p>)}
-          <h2 className="text-lg font-semibold text-gray-950">{t("Saved linked history")}</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3"><Summary label={t("Identities")} value={result.canonical_entity_count.toLocaleString()} /><Summary label={t("Rows matched across sources")} value={result.matched_row_count.toLocaleString()} /><Summary label={t("Unlinked source rows")} value={result.unmatched_row_count.toLocaleString()} /></div>
-          {result.unified_dataset_id && <div className="mt-4 flex flex-wrap gap-2">
-            <Link
-              href={`/datasets/${result.unified_dataset_id}`}
-              className="inline-flex items-center rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium hover:bg-gray-50"
-            >
-              {t("Open")} {result.unified_dataset_name ?? t("unified dataset")}
-            </Link>
-            {(entityType === "customer" || result.entity_totals) && <Link
-              href={`/business-analysis/${entityType === "product" ? "product-sales" : "retention"}?linked_dataset=${result.unified_dataset_id}`}
-              className="inline-flex items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100"
-            >{t(entityType === "product" ? "Compare product sales" : "Compare repeat purchases")}</Link>}
-          </div>}
-          {result.entity_totals && <div className="mt-5"><LinkedEntityTotals totals={result.entity_totals} /></div>}
-          <div className="mt-5 overflow-x-auto"><table className="min-w-[32rem] w-full text-left text-sm"><thead className="border-b text-xs uppercase tracking-wide text-gray-500"><tr><th className="px-2 py-2">Canonical name</th><th className="px-2 py-2">Sources</th><th className="px-2 py-2">Rows</th><th className="px-2 py-2">Match evidence</th></tr></thead><tbody>{result.entities.map(entity => <tr key={entity.id} className="border-b last:border-0"><td className="px-2 py-3 font-medium text-gray-800">{entity.display_name || entity.canonical_key}</td><td className="px-2 py-3 text-gray-600">{entity.source_count}</td><td className="px-2 py-3 text-gray-600">{entity.match_count}</td><td className="px-2 py-3 text-gray-600">{t(entity.confirmed ? "Confirmed" : entity.source_count > 1 ? "Exact shared key" : "One source")}</td></tr>)}</tbody></table></div>
-          <EntitySummaryBySource summary={result.summary ?? []} datasets={selectedDatasets} totals={metricTotals} />
-        </section>
-      )}
     </div>
   )
-}
-
-function Summary({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-lg border border-gray-100 bg-gray-50 px-4 py-3"><p className="text-xs uppercase tracking-wide text-gray-500">{label}</p><p className="mt-1 text-xl font-semibold text-gray-950">{value}</p></div>
 }
