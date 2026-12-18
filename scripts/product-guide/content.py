@@ -259,7 +259,7 @@ GUIDES = {
                 ("Check the preview", "Continue from Match shop and online products by SKU. Check that the selected identity column is sku for both files and that each has 32 rows."),
                 ("Resolve only uncertain identities", "An exact SKU needs no manual confirmation in Products mode. If Matches needing confirmation appears, confirm only identities you know are the same."),
                 ("Save the result", "Click Save linked history. In Saved linked history, expect 6 identities, 51 rows matched across sources and 13 unlinked source rows. Unlinked does not mean deleted."),
-                ("Inspect your dataset", "In Combined totals by match, read Units sold and Net sales separately. In Saved linked history, click Open followed by the linked filename. The table has 64 rows and 7 columns, including both named measures."),
+                ("Inspect your dataset", "In Saved linked history, click Open followed by the linked filename. The table has 64 rows and 6 columns. Use the metric checkboxes and Save column selection to select Units sold and Net sales."),
             ], "P-00 occurs only in Square and P-05 only in Shopify. A missing store contribution is not an observed zero."),
             ("Display linked product history on a dashboard", "Dashboards > General Business Overview", [
                 ("Choose your linked records", f"{OPEN_OVERVIEW} Under Dataset, select the linked product dataset from the preceding exercise. Open Filters and choose record_date under Date column."),

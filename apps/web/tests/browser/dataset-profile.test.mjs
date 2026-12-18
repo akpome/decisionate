@@ -59,12 +59,20 @@ test("linked dataset shows each row's original name and quantity and retains the
       source_config: JSON.stringify({ entity_type: "product" }), row_count: 3, column_count: columns.length,
     }
     let compactDetails = null
+    let compactSelection = null
     await page.route(`${base}/**`, route => {
       switch (new URL(route.request().url()).pathname) {
         case "/fixture.js": return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
         case "/datasets/1": return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
         case "/api/organizations/workspaces": return route.fulfill({ json: [{ owner_user_id: "owner", role: "owner" }] })
         case "/api/datasets/": return route.fulfill({ json: [dataset] })
+        case "/api/datasets/1/metric-selection": {
+          compactSelection = route.request().postDataJSON().selected_metric_columns
+          compactDetails.selected_metric_columns = compactSelection
+          return route.fulfill({ json: { dataset_id: 1, file_name: dataset.file_name,
+            numeric_columns: compactDetails.numeric_columns, selected_metric_columns: compactSelection,
+            metric_profile: compactDetails.metric_profile } })
+        }
         case "/api/datasets/1/details": return route.fulfill({ json: compactDetails ?? {
           ...dataset, columns, preview: [preview, otherSource, unnamed],
           entity_totals: { metrics: [{ name: "Total units", unit: "count", currency: null }], rows: [
@@ -123,16 +131,32 @@ test("linked dataset shows each row's original name and quantity and retains the
       { record_date: "2026-11-12", identity: "lamp", source_dataset: "online.csv", match_status: "Linked", canonical_name: "lamp", "Net Sales": 0, Quantity: 0 },
     ]
     const compactColumns = Object.keys(compactRows[0])
+    const combinedMetrics = ["Net Sales", "Quantity"]
     compactDetails = { ...dataset, column_count: compactColumns.length, row_count: 2,
-      columns: compactColumns, preview: compactRows, selected_metric_columns: ["Net Sales", "Quantity"],
+      columns: compactColumns, preview: compactRows, selected_metric_columns: combinedMetrics,
+      numeric_columns: combinedMetrics,
+      metric_profile: { objective: "general_business", recommended_metric_columns: combinedMetrics,
+        available_metric_columns: combinedMetrics, dimension_columns: ["identity", "source_dataset", "match_status"],
+        time_columns: ["record_date"], fields: combinedMetrics.map(column => ({ column, role: "metric", status: "recommended" })) },
       metrics: [{ column: "Net Sales", total: 29 }, { column: "Quantity", total: 2 }],
       entity_totals: { metrics: [{ name: "Quantity", unit: "count", currency: null }], rows: [], limited: false },
     }
     await page.reload()
     await table.getByText("LAMP", { exact: true }).first().waitFor()
-    assert.deepEqual(await headers.allTextContents(), ["Date", "Identity", "Source", "Match status", "Matched name", "Net Sales", "Quantity"])
+    assert.deepEqual(await headers.allTextContents(), ["Date", "Identity", "Source", "Match status", "Net Sales", "Quantity"])
     assert.deepEqual(await table.getByRole("row", { name: /store\.csv/ }).getByRole("cell").allTextContents(),
-      ["2026-11-12", "LAMP", "store.csv", "Linked", "lamp", "29", "2"])
+      ["2026-11-12", "LAMP", "store.csv", "Linked", "29", "2"])
+    await page.getByRole("heading", { name: "Dataset metric", exact: true }).waitFor()
+    await page.getByRole("heading", { name: "Metrics", exact: true }).waitFor()
+    await page.getByRole("heading", { name: "Source", exact: true }).waitFor()
+    assert.equal(await table.getByRole("checkbox").count(), 2)
+    const quantity = table.getByRole("checkbox", { name: "Use Quantity as a metric" })
+    assert.equal(await quantity.isChecked(), true)
+    await quantity.uncheck()
+    await page.getByRole("button", { name: "Save column selection" }).click()
+    await page.getByText("Metrics saved.", { exact: true }).waitFor()
+    assert.deepEqual(compactSelection, ["Net Sales"])
+    assert.equal(await quantity.isChecked(), false)
     assert.equal(await page.getByRole("button", { name: "Source details", exact: true }).count(), 0)
     assert.equal(await page.getByRole("region", { name: "Combined totals by match" }).count(), 0)
     await page.getByRole("link", { name: "Compare product sales" }).waitFor()

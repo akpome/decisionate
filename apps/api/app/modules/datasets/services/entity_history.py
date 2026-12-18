@@ -19,8 +19,8 @@ LEGACY_SUMMARY_MESSAGE = (
     "Rebuild it from the original datasets in Entity Matching before using it for analysis."
 )
 
-LINKED_COLUMNS = ("record_date", "identity", "source_dataset", "match_status", "canonical_name")
-LINEAGE_COLUMNS = ("source_dataset_id", "source_row", "canonical_entity_key")
+LINKED_COLUMNS = ("record_date", "identity", "source_dataset", "match_status")
+LINEAGE_COLUMNS = ("source_dataset_id", "source_row", "canonical_entity_key", "canonical_name")
 PURCHASE_KEYS = ("order_id", "order_number", "purchase_id", "transaction_id", "receipt_id", "sale_id", "invoice_id")
 RESERVED_TOTAL_NAMES = {*LINKED_COLUMNS, *LINEAGE_COLUMNS, "date", "source", "match status", "matched name"}
 
@@ -225,9 +225,15 @@ def compact_linked_entity_history(history, contract, key_columns, entity_type):
                      "metric_totals": mappings, "public_columns": public, "purchase_columns": purchases}
 
 
+def public_linked_entity_columns(contract):
+    """Keep previously saved compact matches compatible without rewriting their files."""
+    columns = contract.get("public_columns")
+    return None if columns is None else [column for column in columns if column != "canonical_name"]
+
+
 def public_linked_entity_history(dataframe, contract):
     """Project the analytical dataset without exposing internal record references."""
-    columns = contract.get("public_columns")
+    columns = public_linked_entity_columns(contract)
     if columns is None:
         return dataframe  # Older linked datasets retain their saved schema.
     return dataframe.loc[:, columns].copy()
@@ -267,8 +273,10 @@ def linked_entity_totals(history, mappings, limit=100):
             "rows": rows, "limited": len(entities) > limit}
 
 
-def entity_history_profile(dataframe, contract):
-    fields = [deepcopy(field) for field in contract["fields"] if field["column"] in dataframe]
+def entity_history_profile(dataframe, contract, objective="general_business"):
+    public = public_linked_entity_columns(contract)
+    fields = [deepcopy(field) for field in contract["fields"]
+              if field["column"] in dataframe and (public is None or field["column"] in public)]
     for field in fields:
         series = dataframe[field["column"]]
         field.setdefault("completeness", float(series.notna().mean()) if len(series) else 0)
@@ -278,7 +286,7 @@ def entity_history_profile(dataframe, contract):
         field.setdefault("confidence", 0)
         field.setdefault("exclusion_reason", None)
     selected = [key for key in contract["policy"]["selected"] if key in dataframe]
-    return {"version": 1, "source_type": "entity_matching", "objective": "general_business",
+    return {"version": 1, "source_type": "entity_matching", "objective": objective,
             "fields": fields, "recommended_metric_columns": selected, "available_metric_columns": selected,
             "ambiguous_metric_columns": [], "advanced_metric_columns": [],
             "dimension_columns": [field["column"] for field in fields if field["role"] == "dimension"],

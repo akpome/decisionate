@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.db.models import Dataset, CanonicalEntity, EntityIdentity
 from app.modules.datasets import router
-from app.modules.datasets.schemas import EntityMatchingRequest, EntityMatchingPreviewResponse
+from app.modules.datasets.schemas import DatasetMetricSelectionUpdate, EntityMatchingRequest, EntityMatchingPreviewResponse
 from app.modules.datasets.services.dataset_loader import load_dataframe_from_dataset
 from app.modules.datasets.services.entity_history import LINKED_COLUMNS, LINEAGE_COLUMNS
 from tests import test_entity_history as fixtures
@@ -140,6 +140,7 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
             self.assertEqual(details["columns"], expected)
             self.assertEqual(details["selected_metric_columns"], ["Units sold", "Net sales"])
             self.assertEqual(set(details["preview"][0]), set(expected))
+            self.assertNotIn("canonical_name", details["metric_profile"]["dimension_columns"])
             with patch("app.modules.datasets.services.dataset_loader.load_dataset_dataframe", return_value=self.outputs[0]):
                 public = load_dataframe_from_dataset(linked, apply_metric_selection=False)
                 self.assertEqual(list(public.columns), expected)
@@ -148,6 +149,40 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
                 self.assertEqual(public["Units sold"].sum(), 13)
                 self.assertEqual(list(load_dataframe_from_dataset(linked, apply_metric_selection=False,
                                                                    include_linked_lineage=True).columns), list(self.outputs[0].columns))
+
+            # Earlier compact files still list canonical_name as a public field.
+            # Project it out on read without modifying the stored lineage.
+            config = json.loads(linked.source_config)
+            contract = config["entity_history"]
+            contract["public_columns"].insert(4, "canonical_name")
+            contract["fields"].append({"column": "canonical_name", "role": "dimension", "status": "available"})
+            linked.source_config = json.dumps(config)
+            linked.column_count += 1
+            db.commit()
+            previous = router.build_dataset_details_response(linked, self.outputs[0], include_ai_analysis=False)
+            self.assertEqual(previous["column_count"], len(expected))
+            self.assertEqual(previous["columns"], expected)
+            self.assertEqual(previous["entity_totals"], totals)
+            self.assertNotIn("canonical_name", previous["metric_profile"]["dimension_columns"])
+            self.assertEqual(router.build_dataset_summary_response(linked)["column_count"], len(expected))
+            with patch("app.modules.datasets.services.dataset_loader.load_dataset_dataframe", return_value=self.outputs[0]):
+                self.assertEqual(list(load_dataframe_from_dataset(linked, apply_metric_selection=False).columns), expected)
+                self.assertIn("canonical_name", load_dataframe_from_dataset(linked, apply_metric_selection=False,
+                                                                            include_linked_lineage=True))
+
+        with patch.object(router, "load_dataframe_from_dataset", side_effect=lambda dataset, *args: self.outputs[0].loc[:, expected]):
+            saved = router.update_dataset_metric_selection(SimpleNamespace(), result["unified_dataset_id"],
+                DatasetMetricSelectionUpdate(selected_metric_columns=["Net sales"]))
+            self.assertEqual(saved["selected_metric_columns"], ["Net sales"])
+            with self.assertRaises(HTTPException):
+                router.update_dataset_metric_selection(SimpleNamespace(), result["unified_dataset_id"],
+                    DatasetMetricSelectionUpdate(selected_metric_columns=["identity"]))
+        with self.Session() as db:
+            linked = db.get(Dataset, result["unified_dataset_id"])
+            with patch("app.modules.datasets.services.dataset_loader.load_dataset_dataframe", return_value=self.outputs[0]):
+                filtered = load_dataframe_from_dataset(linked)
+                self.assertEqual(list(filtered.columns), [*LINKED_COLUMNS, "Net sales"])
+                self.assertEqual(filtered["Net sales"].sum(), 270)
 
     def test_totals_require_confirmation_and_report_compatible_currencies(self):
         self.frames[1]["currency"] = "CAD"

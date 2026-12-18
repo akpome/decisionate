@@ -198,8 +198,9 @@ Business Analysis > Compare metrics without matching identities first.
 5. In the saved result, click Open followed by the linked filename, or find
    the file in Datasets.
    The table contains Date, Identity (the original selected identifier),
-   Source, Match status, Matched name and one column for each named total.
-   Rows are sorted by date. In Business Analysis > Compare metrics > Add
+   Source, Match status and one column for each named total.
+   Rows are sorted by date. Use the metric checkboxes and Save column
+   selection to choose the measures for analysis. In Business Analysis > Compare metrics > Add
    dataset, select the linked file and its approved metrics.
 
 For a product ranking, use Compare product sales after saving a product match
@@ -267,7 +268,7 @@ Yes. In Datasets > Entity Matching, Preview matches lets you check the proposed 
 without creating a dataset. Save linked history creates a separate dataset
 in Datasets. The originals stay unchanged, and every original row is kept.
 
-The linked dataset keeps Date, Identity, Source, Match status, Matched name
+The linked dataset keeps Date, Identity, Source, Match status
 and one shared column per named combined metric. You can use it in
 Business Analysis > Compare metrics via Add dataset
 once it has usable dates and selected metrics. You can also open Dashboard from
@@ -331,5 +332,5 @@ Merge datasets creates one column for the date, one for each pair you select,
 and one for the source dataset name. For example, mapping Date, Channel and Net
 sales from files with 100 and 80 rows gives 180 rows and four columns, including
 source_dataset. Entity Matching also stacks records and creates one column
-per combined total, but includes the original identity, matched name and
+per combined total, but includes the original identity and
 match status so you can analyze the same customer or product across sources.

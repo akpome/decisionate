@@ -509,9 +509,9 @@ export default function DatasetDetailsPage() {
   const hasLinkedHistory = dataset?.source_type === "entity_matching" &&
     previewColumns.includes("record_date") && previewColumns.includes("match_status") &&
     (isCompactLinkedDataset || previewColumns.includes("source_dataset_id"))
-  const showLinkedOverview = isCompactLinkedDataset || (hasLinkedHistory && !showLinkedSourceDetails)
+  const showLinkedOverview = hasLinkedHistory && !isCompactLinkedDataset && !showLinkedSourceDetails
   const columnsInView: PreviewColumn[] = isCompactLinkedDataset
-    ? previewColumns.map(key => ({ key, label: LINKED_PREVIEW_COLUMNS.get(key) ?? key }))
+    ? previewColumns.filter(key => key !== "canonical_name").map(key => ({ key, label: LINKED_PREVIEW_COLUMNS.get(key) ?? key }))
     : showLinkedOverview
     ? linkedOverviewColumns(previewColumns, getSelectedMetricColumns(dataset))
     : previewColumns.map(key => ({ key, label: key }))
@@ -868,6 +868,7 @@ export default function DatasetDetailsPage() {
   }
 
   const isMergedDataset = dataset.source_type === "merged"
+  const previewFirst = isMergedDataset || isCompactLinkedDataset
   const linkedAnalysisLink = hasLinkedHistory && (sourceDetails.config?.entity_type === "customer" || dataset.entity_totals) && <Link
     href={`/business-analysis/${sourceDetails.config?.entity_type === "customer" ? "retention" : "product-sales"}?linked_dataset=${datasetId}`}
     className="inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100">
@@ -889,7 +890,7 @@ export default function DatasetDetailsPage() {
         description={
           <>
             {dataset.row_count} rows •{" "}
-            {dataset.column_count} columns •{" "}
+            {isCompactLinkedDataset ? columnsInView.length : dataset.column_count} columns •{" "}
             {sourceDetails.label}
             {sourceDetails.originalFileName && (
               <span className="mt-1 block break-all text-xs text-gray-400">
@@ -1119,7 +1120,7 @@ export default function DatasetDetailsPage() {
       </div>
 
       {linkedAnalysisLink}
-      {dataset.entity_totals && <LinkedEntityTotals totals={dataset.entity_totals} />}
+      {!isCompactLinkedDataset && dataset.entity_totals && <LinkedEntityTotals totals={dataset.entity_totals} />}
   </>
 
   const previewHeading = (
@@ -1169,7 +1170,9 @@ export default function DatasetDetailsPage() {
               </label>
             </div>
             {!showLinkedOverview && !showCuratedPicker && <p className="mt-1 max-w-2xl text-sm text-gray-500">
-              Decisionate recommends business metrics automatically; use the table checkboxes to choose any columns for metric calculations.
+              {isCompactLinkedDataset
+                ? "Use the table checkboxes to choose the combined metrics for analysis."
+                : "Decisionate recommends business metrics automatically; use the table checkboxes to choose any columns for metric calculations."}
             </p>}
             {isMergedDataset && missingMergeDates > 0 && <p className="mt-1 text-sm text-amber-800">
               {missingMergeDates.toLocaleString()} {t(missingMergeDates === 1 ? "row kept without a date." : "rows kept without a date.")}
@@ -1396,7 +1399,7 @@ export default function DatasetDetailsPage() {
                       className="border-b px-4 py-3 text-left font-medium text-gray-600"
                     >
                       <label className="flex min-w-0 items-center gap-2">
-                        {!showLinkedOverview && !showCuratedPicker && <input
+                        {!showLinkedOverview && !showCuratedPicker && (!isCompactLinkedDataset || numericMetricColumns.has(column)) && <input
                           type="checkbox"
                           checked={selectedMetricColumnSet.has(column)}
                           disabled={
@@ -1505,29 +1508,25 @@ export default function DatasetDetailsPage() {
           </p>
         ) : (
           <p className="mt-3 text-sm text-gray-500">
-            Recommended metrics are used by default. Select or unselect any source column with the table checkboxes.
+            {isCompactLinkedDataset
+              ? "Combined metrics are selected by default. Select or unselect them with the table checkboxes."
+              : "Recommended metrics are used by default. Select or unselect any source column with the table checkboxes."}
           </p>
         ))}
   </>
 
   const preview = <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
     {previewHeading}
-    {!isMergedDataset && previewMetricControls}
+    {!previewFirst && previewMetricControls}
     {previewRows}
-    {isMergedDataset && <div className="mt-4">{previewMetricControls}</div>}
-  </div>
-
-  if (isCompactLinkedDataset) return <div className="space-y-8">
-    {header}
-    {preview}
-    {linkedAnalysisLink}
+    {previewFirst && <div className="mt-4">{previewMetricControls}</div>}
   </div>
 
   return <div className="space-y-8">
     {header}
-    {isMergedDataset && preview}
+    {previewFirst && preview}
     {summary}
-    {!isMergedDataset && preview}
+    {!previewFirst && preview}
   </div>
 }
 

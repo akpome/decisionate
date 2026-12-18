@@ -205,7 +205,7 @@ from app.modules.datasets.services.entity_resolution import (
 )
 from app.modules.datasets.services.entity_history import (
     build_linked_entity_history, compact_linked_entity_history, linked_entity_totals,
-    public_linked_entity_history, summarize_linked_entities, validate_linked_metric_totals,
+    public_linked_entity_columns, public_linked_entity_history, summarize_linked_entities, validate_linked_metric_totals,
 )
 from app.modules.datasets.services.source_metadata import (
     build_connector_dataset_filename,
@@ -1492,6 +1492,8 @@ def cleanup_deleted_dataset_relationships(
 def build_dataset_summary_response(
     dataset,
 ):
+    public_columns = (public_linked_entity_columns(parse_dataset_source_config(dataset).get("entity_history") or {})
+                      if getattr(dataset, "source_type", None) == "entity_matching" else None)
     return {
         "id": dataset.id,
         "user_id": dataset.user_id,
@@ -1503,7 +1505,7 @@ def build_dataset_summary_response(
             dataset
         ),
         "row_count": dataset.row_count,
-        "column_count": dataset.column_count,
+        "column_count": len(public_columns) if public_columns is not None else dataset.column_count,
         "analytics": build_dataset_analytics_manifest(
             dataset
         ),

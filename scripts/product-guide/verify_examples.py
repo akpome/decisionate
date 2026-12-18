@@ -315,7 +315,7 @@ class PracticeExamplesTest(unittest.TestCase):
                                      source_config=json.dumps({"entity_type": kind, "entity_history": contract,
                                                                "selected_metric_columns": list(measures)}))
                 public = public_linked_entity_history(history, contract)
-                self.assertEqual(list(public.columns), ["record_date", "identity", "source_dataset", "match_status", "canonical_name", *measures])
+                self.assertEqual(list(public.columns), ["record_date", "identity", "source_dataset", "match_status", *measures])
                 self.assertTrue(public["record_date"].is_monotonic_increasing)
                 common = dict(source=dict(dataset_id=3, date_column="record_date"), amounts_confirmed=True)
                 if kind == "product":
