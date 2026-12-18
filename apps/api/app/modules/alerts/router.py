@@ -43,7 +43,7 @@ from app.modules.alerts.schemas import (
 )
 from app.modules.auth_context import (
     get_auth_context,
-    is_client_workspace_role,
+    is_workspace_owner_role,
 )
 from app.modules.organizations.branding import get_managing_agency
 from app.modules.ai.service import (
@@ -1457,11 +1457,7 @@ def require_alerts_scheduler_secret(
 def require_weekly_report_manager(
     workspace_role: str,
 ):
-    if (
-        workspace_role != "owner" and
-        workspace_role != "managed_client" and
-        not is_client_workspace_role(workspace_role)
-    ):
+    if workspace_role != "managed_client" and not is_workspace_owner_role(workspace_role):
         raise HTTPException(
             status_code=403,
             detail="Only workspace owners, client workspace owners, or approved agency owners can change alert analysis",

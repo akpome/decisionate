@@ -120,7 +120,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app.modules.auth_context import (
     get_auth_context,
-    is_client_workspace_role,
+    is_workspace_owner_role,
+    WORKSPACE_ANALYSIS_WRITER_ROLES,
 )
 from app.modules.identity.service import (
     resolve_user_reference,
@@ -154,7 +155,7 @@ router = APIRouter(
 def require_decision_manager(
     request: Request,
 ):
-    if is_client_workspace_role(get_auth_context(request).workspace_role):
+    if get_auth_context(request).workspace_role not in WORKSPACE_ANALYSIS_WRITER_ROLES:
         raise HTTPException(
             status_code=403,
             detail="Client users can review decisions but cannot modify them",
@@ -440,11 +441,12 @@ def is_workspace_owner(
     if membership and membership.role == "owner":
         return True
 
-    # Client workspace owners use the client role so they remain client-scoped.
+    # Legacy client and client_owner memberships represent ownership, not the
+    # client_user collaborator role.
     return bool(
         ":client:" in str(organization.owner_user_id or "")
         and membership
-        and membership.role in {"client", "client_owner", "client_user"}
+        and is_workspace_owner_role(membership.role)
     )
 
 
@@ -453,6 +455,7 @@ def require_decision_owner_or_workspace_owner(
     decision: Decision,
     request: Request,
 ):
+    require_decision_manager(request)
     auth_context = get_auth_context(request)
     if auth_context.workspace_role == "managed_client":
         raise HTTPException(
@@ -1604,10 +1607,7 @@ async def export_decisions(
     ),
 ):
     workspace_role = get_auth_context(request).workspace_role
-    if (
-        workspace_role != "owner" and
-        not is_client_workspace_role(workspace_role)
-    ):
+    if not is_workspace_owner_role(workspace_role):
         raise HTTPException(
             status_code=403,
             detail="Only workspace owners can export decisions",
@@ -2890,6 +2890,7 @@ async def get_decision_lifecycle_access(
         is_owner = is_workspace_owner(db, request)
         can_manage_lifecycle = (
             auth_context.workspace_role != "managed_client"
+            and auth_context.workspace_role in WORKSPACE_ANALYSIS_WRITER_ROLES
             and (is_decision_owner or is_owner)
         )
 

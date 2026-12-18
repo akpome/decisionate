@@ -14,7 +14,7 @@ from app.modules.hosted_subdomains.context import oauth_application_scope, save_
 from app.db.models import DataSourceConnection
 from app.db.models import OAuthConnectionState
 from app.db.models import OAuthCredential
-from app.modules.auth_context import get_auth_context
+from app.modules.auth_context import get_auth_context, is_workspace_owner_role
 from app.modules.datasets.router import (
     build_source_connection_response,
     filter_source_connections_for_workspace,
@@ -437,7 +437,7 @@ async def start_oauth_connection(
     connection_id: int,
 ):
     auth_context = get_auth_context(request)
-    if auth_context.workspace_role != "owner":
+    if not is_workspace_owner_role(auth_context.workspace_role):
         raise HTTPException(
             status_code=403,
             detail="Only workspace owners can authorize connectors",
@@ -518,7 +518,7 @@ async def refresh_sage_businesses(
     connection_id: int,
 ):
     auth_context = get_auth_context(request)
-    if auth_context.workspace_role != "owner":
+    if not is_workspace_owner_role(auth_context.workspace_role):
         raise HTTPException(
             status_code=403,
             detail="Only workspace owners can refresh Sage businesses",
@@ -609,7 +609,7 @@ async def cancel_oauth_authorization(
     connection_id: int,
 ):
     auth_context = get_auth_context(request)
-    if auth_context.workspace_role != "owner":
+    if not is_workspace_owner_role(auth_context.workspace_role):
         raise HTTPException(
             status_code=403,
             detail="Only workspace owners can cancel connector authorization",

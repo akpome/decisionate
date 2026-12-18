@@ -194,7 +194,7 @@ const dashboardNavGroups: DashboardNavGroup[] = [
         href: "/connections",
         label: "Connections",
         icon: <Plug size={18} />,
-        roles: ["owner", "client", "client_owner", "client_user"],
+        roles: ["owner", "client", "client_owner"],
       },
     ],
   },

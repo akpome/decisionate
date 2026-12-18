@@ -123,7 +123,7 @@ function BillingPageContent() {
   ])
 
   useEffect(() => {
-    if (!user?.id || !access.canConfigureWorkspace || returnMismatch) return
+    if (!user?.id || !access.canManageBilling || returnMismatch) return
     const userId = user.id
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -251,7 +251,7 @@ function BillingPageContent() {
   }, [
     user?.id,
     activeWorkspaceId,
-    access.canConfigureWorkspace,
+    access.canManageBilling,
     returnMismatch,
     key,
     checkout,
@@ -352,7 +352,7 @@ function BillingPageContent() {
     if (
       !user?.id ||
       !current ||
-      !access.canConfigureWorkspace ||
+      !access.canManageBilling ||
       operation.current ||
       returnMismatch
     )
@@ -445,7 +445,7 @@ function BillingPageContent() {
         </Link>
       </div>
     )
-  if (!access.canConfigureWorkspace)
+  if (!access.canManageBilling)
     return (
       <div className="space-y-5">
         {header}

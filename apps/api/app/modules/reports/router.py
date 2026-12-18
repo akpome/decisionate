@@ -14,7 +14,7 @@ from app.modules.ai.service import generate_structured_analysis
 from app.modules.correlation.catalog import metric_catalog, reporting_timezone
 from app.modules.correlation.engine import metric_id
 from app.modules.correlation.service import allowed_run, authorize_datasets, dataset_scope, encode
-from app.modules.auth_context import is_client_workspace_role
+from app.modules.auth_context import WORKSPACE_ANALYSIS_WRITER_ROLES
 from app.modules.datasets.services.auth import get_user_id, get_workspace_id, get_workspace_role, require_workspace_data_manager
 from app.modules.datasets.services.dataset_loader import load_dataframe_from_dataset
 from app.modules.datasets.services.dimension_filters import DimensionFilterError
@@ -306,7 +306,7 @@ def cancel_analysis(job_id: str, request: Request, db=Depends(database)):
 
 def require_report_writer(request):
     role = get_workspace_role(request)
-    if role not in {"owner", "member", "managed_client"} and not is_client_workspace_role(role):
+    if role not in WORKSPACE_ANALYSIS_WRITER_ROLES:
         raise HTTPException(403, "Read-only users cannot save shared reports")
 
 

@@ -823,7 +823,13 @@
       ],
       "sources": [
         "apps/web/app/dashboard/help/page.tsx",
+        "apps/web/lib/use-workspace-access.ts",
         "apps/api/app/modules/auth_context.py",
+        "apps/api/app/modules/datasets/services/auth.py",
+        "apps/api/app/modules/oauth/router.py",
+        "apps/api/app/modules/decisions/router.py",
+        "apps/api/app/modules/reports/router.py",
+        "apps/api/app/modules/alerts/router.py",
         "apps/api/app/modules/identity/clerk.py",
         "apps/api/app/modules/identity/service.py",
         "apps/api/app/modules/identity/repair.py",
@@ -837,6 +843,11 @@
         "privacy-preferences"
       ],
       "direct_questions": {
+        "Roles and visibility": [
+          "What is the difference between a client owner and a client user?",
+          "Can a client owner upload datasets and manage connections?",
+          "What permissions does a client user have?"
+        ],
         "Manage workspace settings": [
           "How do I use Settings?",
           "How to use Settings?",

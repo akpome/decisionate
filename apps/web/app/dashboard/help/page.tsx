@@ -253,8 +253,8 @@ const referenceChapters: ReferenceChapter[] = [
         steps: [
           "Workspace owners manage workspace configuration, members, branding, billing, connections, and data permissions available to the workspace.",
           "Workspace members can analyze permitted data and create or work with decisions according to the permissions assigned to them. Members do not see the Manage group or configuration links.",
-          "Client workspace owners manage the client workspace and can grant approved agency-owner access where that workflow is enabled.",
-          "Client users have the same client-workspace data and analysis access as the client owner. Only the client owner can grant the agency owner access to client data.",
+          "Client workspace owners can manage datasets and connections, dashboards and saved analyses, weekly email and decisions in their own active workspace. They control sharing and agency access in Settings. The agency retains its subscription and inherited branding controls.",
+          "Client users can view permitted data and saved results and preview analyses, but cannot modify datasets or connections, save shared analyses, change decisions, share dashboards or manage weekly email. Only the client owner can grant the agency owner access to client data.",
           "An agency owner may switch to an authorized client workspace. In that client context, the agency owner can use the permitted analysis and decision features but does not get the client Data group for adding datasets or connection parameters.",
         ],
       },

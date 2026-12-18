@@ -1,8 +1,9 @@
-from fastapi import Request
+from fastapi import HTTPException, Request
 
 from app.modules.auth_context import (
     get_auth_context,
-    is_client_workspace_role,
+    WORKSPACE_OWNER_ROLES,
+    WORKSPACE_ANALYSIS_WRITER_ROLES,
 )
 
 auth_context_cache_key = "_decisionate_auth_context"
@@ -70,9 +71,7 @@ def get_workspace_role(
     ).workspace_role
 
 
-def require_workspace_data_manager(
-    request: Request,
-):
+def _require_workspace_roles(request: Request, roles, detail: str):
     request_state = getattr(
         request,
         "state",
@@ -94,57 +93,17 @@ def require_workspace_data_manager(
     ):
         return
 
-    workspace_role = get_workspace_role(
-        request,
-    )
-
-    if (
-        workspace_role != "owner" and
-        not is_client_workspace_role(workspace_role)
-    ):
-        from fastapi import HTTPException
-
-        raise HTTPException(
-            status_code=403,
-            detail="Only workspace owners can modify workspace data setup",
-        )
+    if get_workspace_role(request) not in roles:
+        raise HTTPException(status_code=403, detail=detail)
 
 
-def require_workspace_connection_viewer(
-    request: Request,
-):
-    request_state = getattr(
-        request,
-        "state",
-        None,
-    )
+def require_workspace_data_manager(request: Request):
+    _require_workspace_roles(request, WORKSPACE_OWNER_ROLES, "Only workspace owners can modify workspace data setup")
 
-    if (
-        not hasattr(
-            request,
-            "headers",
-        )
-        and not (
-            request_state is not None
-            and hasattr(
-                request_state,
-                auth_context_cache_key,
-            )
-        )
-    ):
-        return
 
-    workspace_role = get_workspace_role(
-        request,
-    )
+def require_workspace_connection_viewer(request: Request):
+    _require_workspace_roles(request, WORKSPACE_OWNER_ROLES, "Connection access is not available to workspace members")
 
-    if (
-        workspace_role != "owner" and
-        not is_client_workspace_role(workspace_role)
-    ):
-        from fastapi import HTTPException
 
-        raise HTTPException(
-            status_code=403,
-            detail="Connection access is not available to workspace members",
-        )
+def require_workspace_analysis_writer(request: Request):
+    _require_workspace_roles(request, WORKSPACE_ANALYSIS_WRITER_ROLES, "Read-only users cannot save shared analysis")

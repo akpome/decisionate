@@ -29,10 +29,16 @@ CLIENT_WORKSPACE_ROLES = frozenset(
         "client_user",
     }
 )
+WORKSPACE_OWNER_ROLES = frozenset({"owner", "client", "client_owner"})
+WORKSPACE_ANALYSIS_WRITER_ROLES = WORKSPACE_OWNER_ROLES | {"member", "managed_client"}
 
 
 def is_client_workspace_role(role: str | None) -> bool:
     return str(role or "").strip().lower() in CLIENT_WORKSPACE_ROLES
+
+
+def is_workspace_owner_role(role: str | None) -> bool:
+    return str(role or "").strip().lower() in WORKSPACE_OWNER_ROLES
 
 
 def is_organization_management_path(path: str) -> bool:

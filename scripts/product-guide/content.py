@@ -33,6 +33,12 @@ GUIDES = {
                 ("For agency workspaces", "Under Client Workspaces, choose Create and invite owner. For an eligible detached client, use their existing owner email to send a reconnection invitation. The client must accept in Settings."),
                 ("Find related pages", "Use Billing in the sidebar to review your plan. Use Help & Support for written guidance and account help."),
             ], "Don't include account credentials in a support request."),
+            ("Check client owner and client user permissions", "Datasets", [
+                ("Check the client role", "Sign in to the client's workspace. A Client Owner can manage their own workspace data. A Client User can view it but cannot modify the shared setup."),
+                ("Check owner data access", "As Client Owner, open Datasets. Use Add data for an upload, Sample datasets for a practice file, or the join, merge and matching tools. Open Connections to manage connectors."),
+                ("Work with analysis and decisions", "Client Owners can edit dashboards, save reports and forecasts, manage scheduled weekly email and create or review decisions. Client Users can review saved results and preview permitted analyses."),
+                ("Keep agency settings separate", "In the client Settings, use Share workspace or Allow agency access to manage access. The client does not manage the agency subscription or inherited branding."),
+            ], "An agency-paused workspace remains paused until it is resumed or disconnected from the agency."),
         ],
     },
     "storefront": {

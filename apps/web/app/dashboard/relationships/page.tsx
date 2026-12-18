@@ -21,6 +21,7 @@ import {
   type DimensionFilter,
 } from "@/lib/api"
 import { useActiveWorkspace } from "@/lib/use-active-workspace"
+import { useWorkspaceAccess } from "@/lib/use-workspace-access"
 import { DashboardPageHeader } from "@/features/dashboard/components/dashboard-page-header"
 import { useDecisionateText } from "@/app/use-decisionate-language"
 import { DatasetDimensionFilter, dimensionFilterLabel } from "@/features/datasets/components/dimension-filter"
@@ -119,6 +120,7 @@ function RelationshipsWorkspace() {
   const { t } = useDecisionateText()
   const { user } = useUser()
   const { activeWorkspaceId, workspaceVersion } = useActiveWorkspace(user?.id)
+  const { canCreateDecisions: canSaveRelationships } = useWorkspaceAccess(user?.id, { backgroundRefresh: true })
   const [datasets, setDatasets] = useState<DatasetSummary[]>([])
   const [metadata, setMetadata] = useState<DatasetJoinMetadata[]>([])
   const [relationships, setRelationships] = useState<DatasetRelationship[]>([])
@@ -353,7 +355,7 @@ function RelationshipsWorkspace() {
   }
 
   async function handleSave() {
-    if (!user?.id || pending.current || !result || result.id) return
+    if (!user?.id || !canSaveRelationships || pending.current || !result || result.id) return
     const payload = buildPayload()
     if (!payload) return
     pending.current = true
@@ -383,7 +385,7 @@ function RelationshipsWorkspace() {
   }
 
   async function handleDelete(relationship: DatasetRelationship) {
-    if (!user?.id) return
+    if (!user?.id || !canSaveRelationships) return
     if (!relationship.id || deletingRelationshipId !== null) return
 
     const confirmed = window.confirm(
@@ -605,7 +607,7 @@ function RelationshipsWorkspace() {
       {result && (
         <>
           <RelationshipResult relationship={result} />
-          {!result.id && <button type="button" onClick={() => void handleSave()} disabled={busy || Boolean(issue)}
+          {canSaveRelationships && !result.id && <button type="button" onClick={() => void handleSave()} disabled={busy || Boolean(issue)}
             className="inline-flex items-center gap-2 rounded-lg bg-[var(--decisionate-brand-primary)] px-4 py-2.5 text-sm font-medium text-[var(--decisionate-brand-primary-surface-text)] disabled:opacity-60">
             <Save size={16} />{t(busy && !updatingDirection ? "Saving..." : "Save relationship")}
           </button>}
@@ -641,7 +643,7 @@ function RelationshipsWorkspace() {
                       ? t(unavailableCorrelationLabel(relationship))
                       : `${relationship.direction} ${formatCorrelation(relationship.correlation)}`}
                   </span>
-                  <button
+                  {canSaveRelationships && <button
                     type="button"
                     onClick={() => void handleDelete(relationship)}
                     disabled={busy || deletingRelationshipId !== null || !relationship.id}
@@ -650,7 +652,7 @@ function RelationshipsWorkspace() {
                     title={t("Delete relationship")}
                   >
                     <Trash2 size={16} />
-                  </button>
+                  </button>}
                 </div>
               </div>
             ))}

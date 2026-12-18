@@ -302,6 +302,7 @@ from app.modules.datasets.services.dashboard_groups import (
 from app.modules.datasets.services.auth import (
     get_user_id,
     get_workspace_id,
+    require_workspace_analysis_writer,
     require_workspace_connection_viewer,
     require_workspace_data_manager,
 )
@@ -4550,6 +4551,14 @@ def get_dataset_join_cache(
             or cached_result.get("join_version") != JOIN_RESULT_VERSION
         )
         if source_changed or not existing_derived_dataset:
+            try:
+                require_workspace_data_manager(request)
+            except HTTPException as error:
+                if error.status_code == 403:
+                    # Read-only users can chart the stored dataset but must not
+                    # rematerialize a legacy dashboard join during a read.
+                    return None
+                raise
             lock_workspace_queue(db, workspace_id, wait=False)
             # Editing a legacy join may have detached this cache while the
             # source fingerprints were being checked.
@@ -4715,6 +4724,8 @@ async def join_datasets(
     request: Request,
     payload: DatasetJoinRequest,
 ):
+    if payload.dashboard_key:
+        require_workspace_data_manager(request)
     return await _join_datasets(request, payload)
 
 
@@ -5286,6 +5297,7 @@ async def create_dataset_relationship(
     request: Request,
     payload: DatasetRelationshipRequest,
 ):
+    require_workspace_analysis_writer(request)
     user_id = get_user_id(request)
     workspace_id = get_workspace_id(
         request,
@@ -5344,6 +5356,7 @@ async def delete_dataset_relationship(
     request: Request,
     relationship_id: int,
 ):
+    require_workspace_analysis_writer(request)
     user_id = get_user_id(request)
     workspace_id = get_workspace_id(
         request,

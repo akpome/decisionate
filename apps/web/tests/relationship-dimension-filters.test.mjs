@@ -221,7 +221,7 @@ test("saving requires a current unsaved preview and blocks double submissions", 
   for (const result of [null, { id: 4 }, { id: null }]) {
     let calls = 0, complete
     const pending = { current: false }
-    const view = functions(["handleSave"], { user: { id: "owner" }, activeWorkspaceId: "workspace", pending, result,
+    const view = functions(["handleSave"], { user: { id: "owner" }, activeWorkspaceId: "workspace", pending, result, canSaveRelationships: true,
       setupScope: "current", currentSetup: { current: "current" }, buildPayload: () => payloadHarness().buildPayload(),
       setBusy() {}, setError() {}, setStatusMessage() {}, setResult() {}, setRelationships() {},
       createDatasetRelationship: () => { calls++; return new Promise(resolve => { complete = resolve }) } })
@@ -231,6 +231,13 @@ test("saving requires a current unsaved preview and blocks double submissions", 
     assert.equal(calls, result && !result.id ? 1 : 0)
     assert.equal(pending.current, false)
   }
+})
+
+test("read-only client users cannot save or delete a relationship", async () => {
+  const view = functions(["handleSave", "handleDelete"], { user: { id: "client-user" }, canSaveRelationships: false,
+    result: { id: null }, buildPayload: () => assert.fail("Read-only save"), window: { confirm: () => assert.fail("Read-only delete") } })
+  await view.handleSave()
+  await view.handleDelete({ id: 3 })
 })
 
 test("loading failures and incomplete fields explain why preview cannot run", () => {
@@ -438,7 +445,7 @@ test("the remaining delete action still confirms removal and clears the opened r
   for (const confirmed of [false, true]) {
     let records = [insufficientRelationship], result = insufficientRelationship, message = ""
     const calls = []
-    const { handleDelete } = functions(["handleDelete"], { user: { id: "owner" }, activeWorkspaceId: "workspace", deletingRelationshipId: null,
+    const { handleDelete } = functions(["handleDelete"], { user: { id: "owner" }, activeWorkspaceId: "workspace", deletingRelationshipId: null, canSaveRelationships: true,
       window: { confirm: () => confirmed }, t: value => value, result, setDeletingRelationshipId() {}, setError() {},
       setStatusMessage: value => { message = value }, deleteDatasetRelationship: async (...args) => { calls.push(args) },
       setRelationships: update => { records = update(records) }, setResult: value => { result = value } })

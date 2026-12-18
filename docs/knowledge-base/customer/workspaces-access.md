@@ -39,6 +39,11 @@ Workspace owners manage configuration such as members, connections and billing
 where permitted. Members can analyze authorized data and work with decisions,
 but do not receive owner configuration access merely by joining a workspace.
 Client-workspace access and agency access have their own controls.
+An active Client Owner can manage datasets, connections, dashboards, analysis,
+weekly reports and decisions just like a business owner. Client Users can
+review data, reports and decisions, but cannot modify the shared setup or save
+changes to those records. A linked client owner does not manage the agency's
+billing or inherited branding.
 
 An owner adding someone who is not yet registered should send an email invitation.
 Typing an unknown user reference does not create another account or grant access.

@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 from pydantic import ValidationError
 from app.security.workspace_rows import workspace_rows
+from app.modules.auth_context import WORKSPACE_ANALYSIS_WRITER_ROLES
 
 from app.modules.correlation.schemas import DateRange
 from app.modules.correlation.service import authorize_datasets, digest, encode
@@ -18,7 +19,7 @@ from .models import DecisionImpactReview
 from .payloads import read_payload, store_payload
 
 
-REVIEW_ROLES = {"owner", "member", "managed_client"}
+REVIEW_ROLES = WORKSPACE_ANALYSIS_WRITER_ROLES
 
 
 def decision_scope(user, workspace):

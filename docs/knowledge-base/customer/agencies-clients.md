@@ -13,9 +13,19 @@ work. That context does not provide the client Data navigation for adding
 datasets or connection parameters. Client owners normally work in their own
 isolated workspace rather than an agency-wide workspace switcher.
 
-Client users have the client-workspace data and analysis access supported for
-their role. Granting agency-owner access remains a client-owner operation;
-another client user or a support prompt cannot grant it implicitly.
+An active Client Owner has full operational access to their own workspace:
+upload and remove datasets, import samples, join or merge records, match
+entities, configure and sync connections, edit dashboards and share results,
+save analyses and forecasts, manage weekly email and create or review decisions.
+The agency still manages its subscription, inherited branding and agency-wide
+settings. The client owner manages sharing, ownership and agency access in
+their own Settings.
+
+A Client User can view the workspace's data and saved results and preview
+permitted analyses, but cannot change datasets or connectors, save shared
+analyses, share dashboards, modify decisions or manage weekly email. Granting
+agency-owner access remains a client-owner operation. These restrictions also
+apply when a user follows a direct link rather than the sidebar.
 
 In an active client workspace, the client owner can open Settings > Agency
 connection and turn on Allow agency access. The managing agency owner can then

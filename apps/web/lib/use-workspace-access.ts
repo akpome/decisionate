@@ -196,20 +196,13 @@ export function useWorkspaceAccess(
     workspaceRole === "client" ||
     workspaceRole === "client_owner" ||
     workspaceRole === "client_user"
-  const isAgencyWorkspace =
-    Boolean(activeWorkspace) &&
+  const ready = workspaceAccessReady && !loadingWorkspaceAccess
+  // The client owner owns the operational workspace, not the agency's plan
+  // or inherited branding. A client collaborator is not an owner.
+  const canConfigureWorkspace = ready && Boolean(activeWorkspace) &&
+    ["owner", "client", "client_owner"].includes(workspaceRole)
+  const canManageBilling = canConfigureWorkspace && workspaceRole === "owner" &&
     !isAgencyManagedWorkspace(activeWorkspace)
-  const hasOwnerWorkspaceMembership =
-    workspaceRoleFromData === "owner" &&
-    isAgencyWorkspace
-  const canConfigureWorkspace =
-    workspaceAccessReady &&
-    !loadingWorkspaceAccess &&
-    workspaceRole === "owner" &&
-    hasOwnerWorkspaceMembership
-  const verifiedOwnerWorkspace =
-    workspaceRole === "owner" &&
-    hasOwnerWorkspaceMembership
 
   return {
     workspaces,
@@ -217,34 +210,13 @@ export function useWorkspaceAccess(
     retryWorkspaceAccess,
     activeWorkspace,
     activeWorkspaceId,
-    canManageAlerts:
-      workspaceAccessReady &&
-      !loadingWorkspaceAccess &&
-      (workspaceRole === "owner" ||
-        isClientRole ||
-        workspaceRole === "managed_client"),
+    canManageAlerts: canConfigureWorkspace || (ready && workspaceRole === "managed_client"),
     canConfigureWorkspace,
-    canDeleteDecisions:
-      workspaceAccessReady &&
-      !loadingWorkspaceAccess &&
-      (isClientRole ||
-        verifiedOwnerWorkspace),
-    canViewConnections:
-      workspaceAccessReady &&
-      !loadingWorkspaceAccess &&
-      (isClientRole ||
-        verifiedOwnerWorkspace),
-    canManageWorkspaceData:
-      workspaceAccessReady &&
-      !loadingWorkspaceAccess &&
-      (isClientRole ||
-        verifiedOwnerWorkspace),
-    canCreateDecisions:
-      workspaceAccessReady &&
-      !loadingWorkspaceAccess &&
-      (workspaceRole === "owner" ||
-        workspaceRole === "member" ||
-        workspaceRole === "managed_client"),
+    canManageBilling,
+    canDeleteDecisions: canConfigureWorkspace,
+    canViewConnections: canConfigureWorkspace,
+    canManageWorkspaceData: canConfigureWorkspace,
+    canCreateDecisions: canConfigureWorkspace || (ready && ["member", "managed_client"].includes(workspaceRole)),
     isClientWorkspace:
       isClientRole || (workspaceRole === "owner" && isAgencyManagedWorkspace(activeWorkspace)),
     loadingWorkspaceAccess,

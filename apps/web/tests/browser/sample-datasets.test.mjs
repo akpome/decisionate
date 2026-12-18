@@ -16,12 +16,13 @@ const fixtures = {
     export function DatasetList({ datasets }) {
       return <ul>{datasets.map(row => <li key={row.id}>Saved: {row.file_name}</li>)}</ul>
     }`,
-  "@/lib/use-workspace-access": `
-    import { useActiveWorkspace } from "@/lib/use-active-workspace"
-    export function useWorkspaceAccess() {
-      return { canConfigureWorkspace: useActiveWorkspace("owner").activeWorkspaceId === "owner", canViewConnections: false }
-    }`,
   "@/lib/api": `
+    export const getOrganizationWorkspaces = async () => [
+      { id: 1, owner_user_id: "owner", role: "owner", is_managed_client: false },
+      { id: 2, owner_user_id: "shared", role: "member", is_managed_client: false },
+      { id: 3, owner_user_id: "agency:client:owned", role: "client_owner", is_managed_client: true },
+      { id: 4, owner_user_id: "agency:client:shared", role: "client_user", is_managed_client: true },
+    ]
     export const getDatasetSources = async () => []
     export const getDataSourceConnections = async () => []
     export const getDatasets = async (_user, workspace) => (await fetch("/fixtures/datasets?workspace=" + workspace)).json()
@@ -64,7 +65,7 @@ test("samples only offer direct imports and stay in the workspace that added the
     await page.route(base + "/**", async route => {
       const url = new URL(route.request().url())
       if (url.pathname === "/fixtures.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
-      if (url.pathname === "/fixtures/datasets") return route.fulfill({ json: url.searchParams.get("workspace") === "owner" ? saved : [] })
+      if (url.pathname === "/fixtures/datasets") return route.fulfill({ json: saved.filter(dataset => dataset.workspace_id === url.searchParams.get("workspace")) })
       if (url.pathname === "/fixtures/upload") {
         uploads.push(route.request().postDataJSON())
         return route.fulfill({ json: { status: "queued", job_id: uploads.length } })
@@ -74,7 +75,7 @@ test("samples only offer direct imports and stay in the workspace that added the
         const upload = uploads[id - 1]
         assert.equal(url.searchParams.get("workspace"), upload.workspace)
         if (id === 2) await completion
-        saved.push({ id, file_name: upload.name })
+        saved.push({ id, file_name: upload.name, workspace_id: upload.workspace })
         return route.fulfill({ json: { status: "succeeded" } })
       }
       if (url.pathname.startsWith(library.assetBase)) {
@@ -116,6 +117,18 @@ test("samples only offer direct imports and stay in the workspace that added the
     await samples.getByText("Planning and weekly review", { exact: true }).click()
     const weekly = samples.getByText("weekly-shop-targets.csv", { exact: true }).locator("..")
     await weekly.getByText("Added", { exact: true }).waitFor()
+
+    await page.evaluate(() => window.switchWorkspace("agency:client:owned"))
+    await page.getByRole("button", { name: "Add data", exact: true }).waitFor()
+    assert.equal(await page.getByText(/This shared workspace is read-only/).count(), 0)
+    await samples.getByText("Planning and weekly review", { exact: true }).click()
+    await samples.getByRole("button", { name: "Add to workspace weekly-shop-targets.csv" }).click()
+    await page.getByText("Saved: weekly-shop-targets-2028-03-19.csv", { exact: true }).waitFor()
+    assert.equal(uploads[2].workspace, "agency:client:owned")
+    await page.evaluate(() => window.switchWorkspace("agency:client:shared"))
+    await page.getByText(/This shared workspace is read-only/).waitFor()
+    assert.equal(await page.getByRole("button", { name: "Add data", exact: true }).count(), 0)
+    assert.equal(await samples.getByRole("button", { name: /Add to workspace/ }).count(), 0)
   } finally {
     release?.()
     await browser.close()

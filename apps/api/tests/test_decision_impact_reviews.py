@@ -284,14 +284,19 @@ class DecisionImpactReviewTests(unittest.TestCase):
             self.assertEqual(db.query(DecisionImpactReview).count(), 0)
             self.assertEqual(db.query(BusinessReport).count(), 0)
 
-    def test_clients_cannot_submit_or_attach_reviews_even_when_they_can_save_reports(self):
+    def test_read_only_clients_cannot_submit_or_attach_reviews(self):
         identity = self.enqueue(); worker.execute_job(identity)
-        for role in ("client_owner", "client_viewer", "viewer"):
+        for role in ("client_user", "client_viewer", "viewer"):
             with patch.object(router, "get_workspace_role", return_value=role):
                 self.assertEqual(self.client.post("/api/v2/business-reports/jobs", json=self.definition).status_code, 403)
                 self.assertEqual(self.client.post(f"/api/v2/business-reports/jobs/{identity}/save").status_code, 403)
         with self.Session() as db:
             self.assertEqual(db.query(DecisionImpactReview).count(), 0)
+
+    def test_client_owner_can_submit_and_save_decision_impact_review(self):
+        with patch.object(router, "get_workspace_role", return_value="client_owner"):
+            _, saved = self.save()
+        self.assertIsNotNone(saved["decision_review_id"])
 
     def test_archived_decisions_keep_assessments_but_cannot_receive_new_ones(self):
         _, saved = self.save()

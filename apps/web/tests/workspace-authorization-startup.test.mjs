@@ -182,7 +182,7 @@ function analysisPageHarness(tool) {
       },
     },
     "@clerk/nextjs": clerk,
-    "./workspace-ownership": { isAgencyManagedWorkspace: () => false },
+    "./workspace-ownership": { isAgencyManagedWorkspace: workspace => workspace?.is_managed_client === true },
     "@/lib/api": { getOrganizationWorkspaces: (_, _email, options) => new Promise(resolve => reads.push({ options, resolve })) },
     "@/lib/use-active-workspace": { useActiveWorkspace: () => ({ activeWorkspaceId }) },
     "@/lib/workspace-context": { workspaceAccessChangedEvent: "decisionate:workspace-access-changed", setActiveWorkspaceId: assert.fail },
@@ -192,15 +192,35 @@ function analysisPageHarness(tool) {
     "@/features/reports/report-workspace": { ReportWorkspace: Workspace },
     "./performance-workspace": { PerformanceWorkspace: Workspace },
   })
-  function render() {
+  function renderComponent(component) {
     stateIndex = effectIndex = 0
-    const element = Page(tool)
+    const element = component()
     for (const run of scheduled.splice(0)) run()
     return element
   }
 
-  return { window, reads, render, Workspace, switchWorkspace: id => { activeWorkspaceId = id } }
+  return { window, reads, render: () => renderComponent(() => Page(tool)),
+    renderAccess: () => renderComponent(() => access.useWorkspaceAccess(user.id)),
+    Workspace, switchWorkspace: id => { activeWorkspaceId = id } }
 }
+
+test("client owners have full operational permissions while client users and visiting agencies do not inherit ownership", async () => {
+  for (const role of ["owner", "client", "client_owner", "client_user", "managed_client", "member"]) {
+    const { reads, renderAccess, switchWorkspace } = analysisPageHarness({})
+    switchWorkspace("selected-workspace")
+    assert.equal(renderAccess().canConfigureWorkspace, false)
+    reads.shift().resolve([{ ...own, owner_user_id: "selected-workspace", role,
+      is_managed_client: ["client", "client_owner", "client_user", "managed_client"].includes(role), agency_owner_access_enabled: true }])
+    await setImmediate()
+    const access = renderAccess(), owner = ["owner", "client", "client_owner"].includes(role)
+    for (const capability of ["canConfigureWorkspace", "canManageWorkspaceData", "canViewConnections", "canDeleteDecisions"]) {
+      assert.equal(access[capability], owner, `${role}: ${capability}`)
+    }
+    assert.equal(access.canManageBilling, role === "owner", role)
+    assert.equal(access.canManageAlerts, owner || role === "managed_client", role)
+    assert.equal(access.canCreateDecisions, owner || ["member", "managed_client"].includes(role), role)
+  }
+})
 
 for (const [name, tool] of [
   ["Compare metrics (multi-dataset)", {}],
