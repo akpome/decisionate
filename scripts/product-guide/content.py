@@ -265,7 +265,7 @@ GUIDES = {
                 ("Open the saved dataset", "In Datasets select the linked product dataset from the preceding exercise. Scroll to Dataset Preview at the bottom and click Edit match."),
                 ("Review the saved setup", "Check Entity type, Datasets, Identity column, Record date column and the two combined totals. Older matches may require you to confirm recovered columns."),
                 ("Rename the dataset", "Under Dataset name enter Store and online products - revised. Confirm the same-unit and no-double-counting statement."),
-                ("Save the edited dataset", "Click Save matches. Confirm uncertain identities if requested and click Save matches again. The renamed dataset reopens at the same link."),
+                ("Save the edited dataset", "Click Save changes. Confirm uncertain identities if requested and click Save changes again. The renamed dataset reopens at the same link."),
             ], "You can also change sources or mappings during editing. Reselect any renamed metrics in existing reports or dashboards."),
             ("Display linked product history on a dashboard", "Dashboards > General Business Overview", [
                 ("Choose your linked records", f"{OPEN_OVERVIEW} Under Dataset, select the linked product dataset from the preceding exercise. Open Filters and choose record_date under Date column."),

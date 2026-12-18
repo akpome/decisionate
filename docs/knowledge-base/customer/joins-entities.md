@@ -223,7 +223,7 @@ Decisionate normalizes exact values. It does not guess at aliases.
 Save matches is disabled until identity and total selections are complete.
 If dataset columns cannot be loaded, Retry dataset columns keeps the chosen
 sources and valid column selections. After saving, the dataset opens directly.
-Use Edit match to change the matching setup.
+Use Edit match to change the matching setup, then click Save changes.
 
 Linked means the identity occurs across sources; Unlinked means it did not
 link across sources. Each row's combined metric is that source's own value,
@@ -268,8 +268,8 @@ Keep personal identifiers inside authorized workspace tools, not public chats.
    selections and make any other changes. Older matches may require
    confirming recovered mappings.
 4. Confirm the same-unit and no-double-counting statement when totals are
-   selected. Click Save matches. Verify any matches needing confirmation and
-   click Save matches again if necessary.
+   selected. Click Save changes. Verify any matches needing confirmation and
+   click Save changes again if necessary.
 5. The updated table reopens at the same dataset link.
    No new dataset is created. The original source datasets are unchanged.
 

@@ -559,7 +559,7 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
         )}
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => void handleSave()} disabled={busy || Boolean(savedId) || !canManageWorkspaceData || Boolean(setupIssue)} aria-describedby={setupIssue ? "matching-setup-issue" : undefined} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"><Save size={16} />{t(busy ? "Saving..." : savedId ? "Saved" : "Save matches")}</button>
+          <button type="button" onClick={() => void handleSave()} disabled={busy || Boolean(savedId) || !canManageWorkspaceData || Boolean(setupIssue)} aria-describedby={setupIssue ? "matching-setup-issue" : undefined} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"><Save size={16} />{t(busy ? "Saving..." : savedId ? "Saved" : editing ? "Save changes" : "Save matches")}</button>
           <span className="text-xs text-gray-500">{selectedDatasets.length} {t("selected")}</span>
           {savedId && <Link href={`/datasets/${savedId}`} className="text-sm text-blue-700 underline">{t("Open dataset")}</Link>}
         </div>
