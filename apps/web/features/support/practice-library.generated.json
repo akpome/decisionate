@@ -227,5 +227,51 @@
     "summary": "Seven decisions for a shop or service business. Work through the numbers, then choose a practical next step.",
     "pdf": "decisionate-owner-questions-r3.pdf",
     "pageCount": 16
-  }
+  },
+  "businessPacks": [
+    {
+      "id": "online-retail",
+      "title": "Shopify + QuickBooks + Stripe + Google Ads",
+      "summary": "An online homewares shop: advertising returns, costs, payments and future sales.",
+      "files": [
+        "maple-shopify-sales.csv",
+        "maple-quickbooks-costs.csv",
+        "maple-stripe-payments.csv",
+        "maple-google-search.csv",
+        "maple-google-shopping.csv"
+      ],
+      "samples": "decisionate-online-retail-samples-r1.zip",
+      "pdf": "decisionate-online-retail-r1.pdf",
+      "pageCount": 17
+    },
+    {
+      "id": "local-retail",
+      "title": "Lightspeed + QuickBooks + Google Business Profile + Google Ads (LIA)",
+      "summary": "A local retailer: store demand, local visibility, advertising and contribution.",
+      "files": [
+        "cedar-lightspeed-sales.csv",
+        "cedar-quickbooks-costs.csv",
+        "cedar-google-profile.csv",
+        "cedar-google-ads.csv"
+      ],
+      "samples": "decisionate-local-retail-samples-r1.zip",
+      "pdf": "decisionate-local-retail-r1.pdf",
+      "pageCount": 14
+    },
+    {
+      "id": "service-retail",
+      "title": "Square + Xero + Meta Ads",
+      "summary": "A neighbourhood beauty studio: advertising, service margins, repeat clients and cash flow.",
+      "files": [
+        "harbour-square-sales.csv",
+        "harbour-square-purchases.csv",
+        "harbour-xero-costs.csv",
+        "harbour-meta-ads.csv",
+        "harbour-xero-cash-schedule.csv"
+      ],
+      "samples": "decisionate-service-retail-samples-r1.zip",
+      "pdf": "decisionate-service-retail-r1.pdf",
+      "pageCount": 16
+    }
+  ]
 }

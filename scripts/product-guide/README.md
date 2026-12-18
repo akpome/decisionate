@@ -8,11 +8,13 @@ authenticated upload and ingestion queue; nothing is imported automatically.
 Install LibreOffice Impress and make sure `libreoffice` is on PATH. The
 builder uses temporary slide decks to export PDFs with selectable text and
 clickable links. On Linux, install Arial or its metric-compatible substitute
-Liberation Sans. From the repository root using Python 3.12 or later:
+Liberation Sans. Install the API's development dependencies as well, since the
+connected-business guides calculate their worked answers during the build.
+From the repository root using Python 3.12 or later:
 
 ```sh
 python -m pip install -r scripts/product-guide/requirements.txt
-python -B scripts/product-guide/build.py
+PYTHONPATH=apps/api python -B scripts/product-guide/build.py
 ```
 
 With the API's development dependencies and Poppler's `pdfinfo` also
@@ -40,7 +42,7 @@ workflows. Review each image, especially scrolled sections, before embedding it.
 Screens show the practice date; rolling sample names change when imported.
 
 Set a new `GUIDE_REVISION` and run
-`python -B scripts/product-guide/build.py --guides-only` to publish the reviewed
+`PYTHONPATH=apps/api python -B scripts/product-guide/build.py --guides-only` to publish the reviewed
 decks and manifest without rewriting the datasets. For changes to sample files,
 run the full build. Preserve old asset URLs for previously shared references.
 PDF and Parquet container metadata can vary between builds.
@@ -61,3 +63,29 @@ connector itself uses the separate read-only SELECT provided in the script.
 The Lightspeed K/O files are export-style examples, not promises of live
 connector availability. Labels for the source index come from the current
 catalog.
+
+## Guides by business and connected tools
+
+`business_packs.py` defines three coherent fictional businesses, their source
+exports and their analysis recipes. `business_results.py` runs the actual API
+services; both the PDF and the support article use the calculated answers.
+The source files use fixed dates (2024-12-16 through 2026-12-13 for recorded
+history), not rolling dates. They deliberately distinguish sales, collected
+payments, platform-reported conversion values and non-overlapping costs.
+The local inventory example uses a named Google Ads campaign, not a separate
+LIA integration or store-sale attribution.
+
+Install both API and guide dependencies. To refresh the connected-business
+guides without rewriting the original chapters or their files:
+
+```sh
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome \
+  node scripts/product-guide/capture.mjs business-packs
+PYTHONPATH=apps/api apps/api/.venv/bin/python -B scripts/product-guide/build.py --business-only
+PYTHONPATH=apps/api apps/api/.venv/bin/python -B scripts/product-guide/verify_business_packs.py
+```
+
+The screenshot run resumes fictional analysis jobs in the current React UI
+using real calculation results. It never connects to a business's source
+account. Review the PNGs and PDFs, increment `REVISION` for a new published
+edition, and refresh the knowledge snapshot and exports after rebuilding.

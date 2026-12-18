@@ -179,6 +179,7 @@ let savedForecast
 const mergedDatasets = new Map()
 let linkedDashboard
 let joinedDataset
+let businessFixture
 const reference = (dataset_id, metric_key) => ({ dataset_id, metric_key, date_column: "date", aggregation: "sum" })
 const reviewDecision = { id: 7, title: "Add staff at North Shop", action: "Add staff at North Shop", status: "planned", recommendation_context: "{}" }
 const outcome = reference(18, "orders")
@@ -198,6 +199,29 @@ await page.route("**/*", async route => {
   }
   const api = path.slice("/fixture-api".length)
   const json = value => route.fulfill({ json: value })
+  // Business-pack jobs are calculated by the API services from the same
+  // synthetic histories as the download. Each case has its own IDs/catalog.
+  if (businessFixture) {
+    const sources = businessFixture.catalog
+    if (api === "/datasets/") return json(sources.map(item => ({
+      id: item.dataset_id, file_name: item.dataset_label, source_type: "csv", row_count: item.row_count,
+      column_count: item.columns.length, columns: item.columns, numeric_columns: item.numeric_columns,
+      created_at: "2026-12-18T16:00:00Z",
+    })))
+    if (api.endsWith("/catalog")) {
+      const id = Number(url.searchParams.get("dataset_id"))
+      return json({ datasets: sources.filter(item => !id || item.dataset_id === id), next_offset: null })
+    }
+    const [, id, type] = api.match(/^\/datasets\/(\d+)\/(dimensions|metrics)$/) ?? []
+    if (id) {
+      const item = sources.find(s => s.dataset_id === Number(id))
+      assert.ok(item, api)
+      return json(type === "metrics" ? { ...item, metrics: item.metrics.map(m => ({ ...m, column: m.metric_key })) } : {
+        columns: item.dimension_columns.map(column => ({ column, label: column })),
+        values: item.values[url.searchParams.get("column")] ?? [], next_offset: null,
+      })
+    }
+  }
   if (api === "/organizations/workspaces") return json([owner])
   if (api === "/organizations/me") return json(owner)
   if (api === "/organizations/preferences/dashboard") return json({ selected_dashboard: "general-business" })
@@ -430,11 +454,12 @@ async function choose(name, dataset) {
   await role("combobox", name).click()
   await role("option", dataset).click()
 }
-async function shot(name, anchor) {
+async function shot(name, anchor, position = "center", offset = 0) {
   try {
     if (anchor) {
       await anchor.waitFor()
-      await anchor.evaluate(node => node.scrollIntoView({ block: "center", inline: "nearest" }))
+      await anchor.evaluate((node, block) => node.scrollIntoView({ block, inline: "nearest" }), position)
+      if (offset) await page.evaluate(pixels => window.scrollBy(0, pixels), offset)
     }
     assert.deepEqual(pageErrors, [], name)
     const alerts = await page.getByRole("alert").allTextContents()
@@ -462,6 +487,49 @@ async function capture(group, work) {
 }
 
 try {
+  await capture("business-packs", async () => {
+    // Load precomputed service responses, then resume each job in the real UI.
+    // No fake charts or provider accounts are used for the worked examples.
+    const selected = (process.env.GUIDE_BUSINESS_CASES || "").split(",").filter(Boolean)
+    const fixtures = JSON.parse(execFileSync(python, ["-B", fileURLToPath(new URL("business_results.py", import.meta.url)), "--fixtures", ...selected], {
+      env: { ...process.env, PYTHONPATH: apiRoot, AI_PROVIDER: "" }, maxBuffer: 24 * 1024 * 1024, timeout: 180_000,
+    }))
+    for (const fixture of fixtures) {
+      businessFixture = fixture
+      const id = "practice-" + fixture.id
+      const report = fixture.route === "/business-analysis"
+      jobResults.set(id, { job_id: id, status: "succeeded", kind: report ? "report" : "performance", phase: "completed", result: fixture.result })
+      await goto(fixture.route + "?job=" + id)
+      const kind = fixture.result.definition.kind
+      const forecast = fixture.result.outcome_forecast
+      const anchor = forecast ? page.locator("#report-outcome-forecast h3")
+        : kind === "profit" ? page.getByText("Money left after selected costs", { exact: true })
+        : kind === "return" ? page.getByText("Revenue for each 1 CAD spent", { exact: true })
+        : kind === "cashflow" ? page.getByText("Closing cash by week", { exact: true })
+        : kind === "retention" ? page.getByText("Customers with enough follow-up", { exact: true })
+        : page.getByText("Indexed metric comparison", { exact: true }).first()
+      await shot(fixture.id, anchor, report ? "start" : "center", report && !forecast ? -200 : 0)
+      if (fixture.id === "maple-forecast") {
+        await shot("maple-forecast-inputs", page.getByText("Modeled input contributions", { exact: true }), "start")
+      }
+      if (["maple-profit", "harbour-cash"].includes(fixture.id)) {
+        await role("button", "Edit comparison").click()
+        if (fixture.id === "harbour-cash") {
+          await page.getByText("Cash buffer and what-if changes", { exact: true }).click()
+          await shot(fixture.id + "-setup", page.getByText("Cash buffer and what-if changes", { exact: true }))
+        } else {
+          await page.setViewportSize({ width: 1440, height: 850 })
+          await shot(fixture.id + "-setup", page.getByText("Cost sources", { exact: true }), "start", -100)
+          await page.setViewportSize({ width: 1200, height: 680 })
+        }
+      }
+      if (fixture.id === "cedar-forecast") {
+        await role("tab", "Build analysis").click()
+        await shot("cedar-forecast-setup", page.getByText("Forecast and correlation metrics", { exact: true }))
+      }
+    }
+    businessFixture = undefined
+  })
   await capture("library", async () => {
     for (const chapter of library.guides.filter(guide => guide.id !== "start-here")) {
       await goto("/datasets")

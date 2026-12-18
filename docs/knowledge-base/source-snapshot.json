@@ -1,22 +1,11 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-18",
-  "base_git_revision": "ff391f46d37626a0b6267889c7ba65096a334fc3",
+  "base_git_revision": "451ce6b98afb6bae991da178f40c0e31afa6ecfe",
   "referenced_sources_modified_in_worktree": [
-    "apps/api/app/modules/alerts/router.py",
-    "apps/api/app/modules/auth_context.py",
-    "apps/api/app/modules/datasets/router.py",
-    "apps/api/app/modules/datasets/services/auth.py",
-    "apps/api/app/modules/decisions/router.py",
-    "apps/api/app/modules/oauth/router.py",
-    "apps/api/app/modules/reports/decision_reviews.py",
-    "apps/api/app/modules/reports/router.py",
-    "apps/web/app/dashboard/billing/page.tsx",
-    "apps/web/app/dashboard/dashboard-shell.tsx",
-    "apps/web/app/dashboard/help/page.tsx",
-    "apps/web/app/dashboard/relationships/page.tsx",
+    "apps/web/features/datasets/components/sample-datasets.tsx",
     "apps/web/features/support/practice-library.generated.json",
-    "apps/web/lib/use-workspace-access.ts"
+    "apps/web/features/support/practice-library.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -56,6 +45,7 @@
     "apps/api/app/modules/datasets/services/connector_history.py": "855d0e0d7a218b5819b09965859c51a689a0ec29dfe8c12ef372bd15ba9084df",
     "apps/api/app/modules/datasets/services/connector_range_sync.py": "231bba5e0aff328e1cdfa9c93f9a1bbc7164075e9f78f1f8a75022fee6025e02",
     "apps/api/app/modules/datasets/services/connector_schema.py": "ada557ae9b6f439b8471e928ada9892897105c27f7a2dd9c71525f5ba9e1e804",
+    "apps/api/app/modules/datasets/services/connectors.py": "2c7810a1dbb0d153eeef54f61c03a5be8950af00f3bc8e4454fea1dc132e2772",
     "apps/api/app/modules/datasets/services/curated_metric_analytics.py": "f3d7c32e1fc5da9e8fa01628f7b8721a1a9c8d7e5b2f7fa694b3026e20ecfbfa",
     "apps/api/app/modules/datasets/services/dashboard_groups.py": "ab62f8b7ad939fae2992ddf307be3e4d07ddd3bb40a65b8c3e299e8c1b217a88",
     "apps/api/app/modules/datasets/services/dashboard_sharing.py": "514926663daf40cc7ad62b1fde0b608a3c6aff8fc342097b6dbd1dc025ddfb75",
@@ -227,7 +217,7 @@
     "apps/web/features/datasets/components/entity-summary-by-source.tsx": "e98045fdeae6aac97e2d8c85ec0fb511a384d014d18e449efcc223884ddbb7df",
     "apps/web/features/datasets/components/linked-entity-totals.tsx": "69b656dc7c30d7ce223e3768f332e70e257c3981b4e9a0da21aab1bd7eb7a106",
     "apps/web/features/datasets/components/merge-value-mapping.tsx": "99cd0c87a5e1abd308acf39ef3ce0387aa4538c0fd587ab6884e2a714f8330e8",
-    "apps/web/features/datasets/components/sample-datasets.tsx": "d9a109269b6d28017694552c734c2fe93621134f190aae1ab6d1eb1c4300fc3a",
+    "apps/web/features/datasets/components/sample-datasets.tsx": "a467899d247d34e030853ec3e42525d4f1705d579c3f2c87a62e94dc085b7683",
     "apps/web/features/datasets/lib/entity-matching-definition.ts": "a1ab75edc5240b27a8c3ee42dba7b739b58ce46e023d64c1dbfb47207992b114",
     "apps/web/features/datasets/lib/merge-value-draft.ts": "124a1d61951ed82f4e57284a6014f443805e76c029d103fdabaede2d6e09f081",
     "apps/web/features/datasets/lib/metric-selection-save.ts": "f5e26dc649de82e84e657e8a6e8ecc0bd635a6a07bd43426f1a263d23777b1ec",
@@ -308,8 +298,8 @@
     "apps/web/features/sharing/shared-link-location.ts": "b2ea740dd5030d85e127e685ab346a72d35a3d247fb70990813c979c5e060d3c",
     "apps/web/features/sharing/shared-links.tsx": "6092c574a880d051e179b38a45580b7d16a9967f681bb3c8fb344a8d0965e114",
     "apps/web/features/support/guidance-copy.tsx": "380879f990845718a2a3feadf35a972f2ce8b8cbb6327c59332bf36d736a30ac",
-    "apps/web/features/support/practice-library.generated.json": "6eeef9d4ee5e01311e7c5ab2ad77ef271ea4268a73ef4e8b6261cc0071d6dd7c",
-    "apps/web/features/support/practice-library.tsx": "34d63b02c921326eb6a7c02b3377b6c7a9dfc28f505fbd89e6308cc073badf4b",
+    "apps/web/features/support/practice-library.generated.json": "d36be66bb7805562816e23b2d7c048fb7ab31f901b77015da123f1e8325d2e7d",
+    "apps/web/features/support/practice-library.tsx": "6debc06c0466c60e3d7ad59dc6aa981194aeef4c883bbc2757df53145251f067",
     "apps/web/features/support/product-guidance.tsx": "4a276c036d283b9ca29ff8cb536ab8fe8c200f76f41341ca671108d6f9c124df",
     "apps/web/features/support/workflow-guides.tsx": "20b7ec026a54b52c01a51df5301eddd5f28b60bcf29eb0da20814e462d4dd7f4",
     "apps/web/features/white-label/hosted-setup.tsx": "7a433c8702d617df6b29626cbc08f891a91b67b327ef63afbfacc57abdd5da1b",
@@ -335,6 +325,7 @@
     "docs/white-label-onboarding.md": "542b53f131febd5ebd2d47d6a87caf1d7182df97f759112da18daefc373a8f0f"
   },
   "article_sha256": {
+    "customer/connected-business-examples.md": "a699b37d979412ca4f59eef34cc3502217fc39bd55148965bd84d064f6ab6d94",
     "customer/owner-questions.md": "28cb2bbf217a2d97fbccdd7e8815a37ac479634a0b21936176c0e8feb41a118b",
     "customer/hosted-portals.md": "e0e4cac1282c53e3bd1105be017da6233f44b587660340f0279dfca5ad1e14d8",
     "customer/performance-analysis.md": "53a96936505563505e670fc541dc03beb0093c79a81497003b025e4099754ffb",

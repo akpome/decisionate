@@ -44,8 +44,8 @@ class KnowledgeRepositoryTests(unittest.TestCase):
 
     def test_repository_and_committed_customer_export_are_consistent(self):
         summary = knowledge.check(self.root)
-        self.assertEqual(summary["articles"], 38)
-        self.assertEqual(summary["customer_articles"], 32)
+        self.assertEqual(summary["articles"], 39)
+        self.assertEqual(summary["customer_articles"], 33)
         self.assertEqual(summary["operator_articles"], 6)
         self.assertEqual(summary["connectors"], 27)
         self.assertEqual(summary["evaluation_cases"], 46)

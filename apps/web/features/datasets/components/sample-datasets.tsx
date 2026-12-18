@@ -9,7 +9,7 @@ import library from "@/features/support/practice-library.generated.json"
 import type { DatasetSummary } from "@/lib/api"
 
 const actionClass = "inline-flex min-h-9 items-center gap-2 rounded-md border border-gray-300 px-3 text-sm font-medium hover:bg-gray-100 disabled:opacity-60"
-const groups = library.guides.flatMap(guide => {
+const groups = [...library.guides, ...library.businessPacks].flatMap(guide => {
   const files = [
     ...("files" in guide ? (guide.files ?? []).map(name => ({ name, rolling: false })) : []),
     ...("rolling" in guide ? (guide.rolling ?? []).map(name => ({ name, rolling: true })) : []),

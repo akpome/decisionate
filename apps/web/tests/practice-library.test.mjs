@@ -36,17 +36,33 @@ test("the published practice library has a pack or format example for every cata
 })
 
 test("Help offers PDF downloads for every guide and workbook", () => {
-  for (const guide of [...library.guides, library.ownerWorkbook]) {
+  for (const guide of [...library.guides, ...library.businessPacks, library.ownerWorkbook]) {
     assert.match(guide.pdf, /\.pdf$/)
     assert.ok(guide.pageCount > 0)
     assert.equal(readFileSync(asset(guide.pdf)).subarray(0, 5).toString(), "%PDF-")
   }
   const guide = read("../features/support/practice-library.tsx")
-  for (const name of ["start", "workbook", "chapter"]) {
+  for (const name of ["start", "workbook", "chapter", "pack"]) {
     assert.ok(guide.includes(`href={library.assetBase + ${name}.pdf} download`))
   }
   assert.doesNotMatch(guide, /PowerPoint|\.slides/)
   assert.doesNotMatch(guide, /sampleFileUrl|chapter\.samples|getSampleFile/)
+})
+
+test("connected-business packs have matching downloadable and importable datasets", () => {
+  assert.deepEqual(library.businessPacks.map(pack => pack.id), ["online-retail", "local-retail", "service-retail"])
+  assert.match(read("../features/datasets/components/sample-datasets.tsx"), /\.\.\.library\.businessPacks/)
+  assert.match(read("../features/support/practice-library.tsx"), /href=\{library\.assetBase \+ pack\.samples\} download/)
+  const names = new Set(library.guides.flatMap(guide => [...(guide.files ?? []), ...(guide.rolling ?? [])]))
+  for (const pack of library.businessPacks) {
+    for (const file of pack.files) {
+      assert.ok(!names.has(file), file)
+      names.add(file)
+      assert.ok(readFileSync(asset(file)).length > 100, file)
+      assert.ok(readFileSync(asset(pack.samples)).includes(Buffer.from(file)), file)
+    }
+    assert.equal(pack.rolling, undefined)
+  }
 })
 
 test("Datasets carries the sample import controls", () => {

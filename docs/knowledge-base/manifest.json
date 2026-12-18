@@ -41,6 +41,7 @@
       "label": "Business Analysis",
       "articles": [
         "owner-questions",
+        "connected-business-examples",
         "reports-build",
         "reports-read-save",
         "performance-analysis",
@@ -82,6 +83,128 @@
     }
   ],
   "articles": [
+    {
+      "id": "connected-business-examples",
+      "title": "Connected business examples",
+      "path": "customer/connected-business-examples.md",
+      "audience": "customer",
+      "topics": [
+        "worked examples",
+        "Shopify",
+        "QuickBooks",
+        "Stripe",
+        "Google Ads",
+        "Lightspeed",
+        "Google Business Profile",
+        "local inventory ads",
+        "Square",
+        "Xero",
+        "Meta Ads",
+        "advertising profitability",
+        "cash flow",
+        "forecasting"
+      ],
+      "questions": [
+        "What questions can I answer with Shopify QuickBooks Stripe and Google Ads?",
+        "What can I analyze with Lightspeed QuickBooks Google Business Profile and Google Ads or LIA?",
+        "How can I analyze my Square Xero and Meta Ads data together?"
+      ],
+      "routes": [
+        "/help",
+        "/datasets",
+        "/business-analysis",
+        "/business-analysis/returns",
+        "/business-analysis/profitability",
+        "/business-analysis/retention",
+        "/business-analysis/cash-flow"
+      ],
+      "sources": [
+        "apps/web/features/support/practice-library.generated.json",
+        "apps/web/features/support/practice-library.tsx",
+        "apps/web/features/datasets/components/sample-datasets.tsx",
+        "apps/web/features/performance/performance-setup.tsx",
+        "apps/web/features/reports/report-relationship-roles.tsx",
+        "apps/api/app/modules/performance/service.py",
+        "apps/api/app/modules/performance/growth_service.py",
+        "apps/api/app/modules/reports/outcome_forecast.py",
+        "apps/api/app/modules/datasets/services/connectors.py"
+      ],
+      "related": [
+        "owner-questions",
+        "reports-build",
+        "performance-analysis",
+        "forecasts"
+      ],
+      "section_routes": {
+        "Which Google Ads campaign returns more recorded sales per dollar?": "/business-analysis/returns",
+        "How much store revenue do we make per dollar of Google Ads spend?": "/business-analysis/returns",
+        "Are Shopify sales leaving money after products, ads and Stripe fees?": "/business-analysis/profitability",
+        "Why does the amount after Stripe fees differ from Shopify sales?": "/business-analysis",
+        "Which Google Ads spend could we test to improve Shopify revenue?": "/business-analysis",
+        "More Google direction requests, but did more people buy in store?": "/business-analysis",
+        "What is our store revenue per dollar spent on Search and local inventory ads?": "/business-analysis/returns",
+        "Is Cedar Garden making enough after stock, staffing and local advertising?": "/business-analysis/profitability",
+        "Could more local inventory ad spend lead to more Lightspeed orders?": "/business-analysis",
+        "What does Meta report for each dollar spent on studio advertising?": "/business-analysis/returns",
+        "How much actual Square revenue do we earn per dollar of Meta spend?": "/business-analysis/returns",
+        "What is left after Xero costs and Meta advertising?": "/business-analysis/profitability",
+        "How many new Square clients come back within 60 days?": "/business-analysis/retention",
+        "Can we pay next week's bills if expected receipts arrive seven days late?": "/business-analysis/cash-flow"
+      },
+      "direct_questions": {
+        "Shopify + QuickBooks + Stripe + Google Ads": [
+          "What questions can I answer with Shopify QuickBooks Stripe and Google Ads?"
+        ],
+        "Lightspeed + QuickBooks + Google Business Profile + Google Ads (LIA)": [
+          "What can I analyze with Lightspeed QuickBooks Google Business Profile and Google Ads or LIA?"
+        ],
+        "Square + Xero + Meta Ads": [
+          "How can I analyze my Square Xero and Meta Ads data together?"
+        ],
+        "Which Google Ads campaign returns more recorded sales per dollar?": [
+          "Which Google Ads campaign returns more recorded sales per dollar?"
+        ],
+        "How much store revenue do we make per dollar of Google Ads spend?": [
+          "How much store revenue do we make per dollar of Google Ads spend?"
+        ],
+        "Are Shopify sales leaving money after products, ads and Stripe fees?": [
+          "Are Shopify sales leaving money after products, ads and Stripe fees?"
+        ],
+        "Why does the amount after Stripe fees differ from Shopify sales?": [
+          "Why does the amount after Stripe fees differ from Shopify sales?"
+        ],
+        "Which Google Ads spend could we test to improve Shopify revenue?": [
+          "Which Google Ads spend could we test to improve Shopify revenue?"
+        ],
+        "More Google direction requests, but did more people buy in store?": [
+          "More Google direction requests, but did more people buy in store?"
+        ],
+        "What is our store revenue per dollar spent on Search and local inventory ads?": [
+          "What is our store revenue per dollar spent on Search and local inventory ads?"
+        ],
+        "Is Cedar Garden making enough after stock, staffing and local advertising?": [
+          "Is Cedar Garden making enough after stock, staffing and local advertising?"
+        ],
+        "Could more local inventory ad spend lead to more Lightspeed orders?": [
+          "Could more local inventory ad spend lead to more Lightspeed orders?"
+        ],
+        "What does Meta report for each dollar spent on studio advertising?": [
+          "What does Meta report for each dollar spent on studio advertising?"
+        ],
+        "How much actual Square revenue do we earn per dollar of Meta spend?": [
+          "How much actual Square revenue do we earn per dollar of Meta spend?"
+        ],
+        "What is left after Xero costs and Meta advertising?": [
+          "What is left after Xero costs and Meta advertising?"
+        ],
+        "How many new Square clients come back within 60 days?": [
+          "How many new Square clients come back within 60 days?"
+        ],
+        "Can we pay next week's bills if expected receipts arrive seven days late?": [
+          "Can we pay next week's bills if expected receipts arrive seven days late?"
+        ]
+      }
+    },
     {
       "id": "owner-questions",
       "title": "Everyday business questions",
@@ -497,7 +620,9 @@
           "How do I track actual net cash flow in a decision?"
         ],
         "When might cash run short?": [
-          "When might cash run short?"
+          "When might cash run short?",
+          "How do I plan receipts and payments for thirteen weeks?",
+          "How do I build a 13-week cash flow plan?"
         ],
         "What if customers pay late or expenses rise?": [
           "Which tool can I use to check if a late payment leaves me short of cash?"

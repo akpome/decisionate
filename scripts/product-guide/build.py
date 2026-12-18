@@ -208,7 +208,7 @@ def sample_setup(deck, logo, chapter):
     label(slide, note, .81, 6.42, 11.70, .38, size=14, tone=TEAL, bold=True)
 
 
-def exercise(deck, logo, page, section, title, navigation, steps, takeaway, *, title_size=31):
+def exercise(deck, logo, page, section, title, navigation, steps, takeaway, *, title_size=31, body_size=14):
     slide = slide_base(deck, logo, page, section)
     label(slide, title, .66, 1.03, 12, .71, size=title_size, bold=True)
     actions = [("Start in the sidebar", navigation), *steps]
@@ -217,7 +217,7 @@ def exercise(deck, logo, page, section, title, navigation, steps, takeaway, *, t
         rectangle(slide, .66, y + .015, .39, .32, CHIP)
         label(slide, f"{i + 1:02}", .72, y + .07, .30, .23, size=11, tone=BLUE_TEXT, bold=True)
         label(slide, heading, 1.2, y, 11.46, .30, size=17, bold=True)
-        label(slide, desc, 1.2, y + .30, 11.36, .59, size=14, tone=BLUE_TEXT if i == 0 else MUTED)
+        label(slide, desc, 1.2, y + .30, 11.36, .59, size=body_size, tone=BLUE_TEXT if i == 0 else MUTED)
     rectangle(slide, .66, 6.28, 12.0, .55, WASH)
     rectangle(slide, .66, 6.28, .045, .55, "14B8A6")
     label(slide, takeaway, .83, 6.37, 11.58, .42, size=14, tone=TEAL, bold=True)
@@ -360,9 +360,15 @@ def owner_workbook(logo, entries):
     return dict(title=OWNER_TITLE, summary=OWNER_SUMMARY, **document)
 
 
-def main(guides_only=False, owner_only=False):
+def main(guides_only=False, owner_only=False, business_only=False):
     ASSETS.mkdir(parents=True, exist_ok=True)
     logo = guide_logo()
+    if business_only:
+        from business_guides import publish_business_packs
+        manifest = json.loads(MANIFEST.read_text())
+        manifest["businessPacks"] = publish_business_packs(logo)
+        MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        return
     if owner_only:
         manifest = json.loads(MANIFEST.read_text())
         manifest["ownerWorkbook"] = owner_workbook(logo, manifest["guides"])
@@ -406,6 +412,8 @@ def main(guides_only=False, owner_only=False):
         sources={key: {"pack": case, "file": name} for key, (case, name) in SOURCE_FILES.items()},
         ownerWorkbook=owner_workbook(logo, entries),
     )
+    from business_guides import publish_business_packs
+    manifest["businessPacks"] = publish_business_packs(logo, write_samples=not guides_only)
     MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     if guides_only:
         print(f"Built {len(entries)} guides; sample data unchanged.")
@@ -418,5 +426,6 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--guides-only", action="store_true", help="Keep the existing sample data files.")
     mode.add_argument("--owner-only", action="store_true", help="Build just the business questions workbook and support article.")
+    mode.add_argument("--business-only", action="store_true", help="Build just the connected-business practice packs and support article.")
     args = parser.parse_args()
-    main(guides_only=args.guides_only, owner_only=args.owner_only)
+    main(guides_only=args.guides_only, owner_only=args.owner_only, business_only=args.business_only)
