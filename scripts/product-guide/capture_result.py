@@ -26,6 +26,33 @@ def main(fixture):
     inputs = {item["id"]: uploaded(item["pack"], item["file"], item["id"]) for item in fixture["datasets"]}
     definition = fixture["definition"]
     kind = fixture["kind"]
+    if kind == "join":
+        from types import SimpleNamespace
+        import pandas as pd
+        from fastapi.encoders import jsonable_encoder
+        from app.modules.datasets.schemas import DatasetJoinRequest
+        from app.modules.datasets.router import build_dataset_details_response
+        from app.modules.datasets.services.join_cache import build_join_definition
+        from app.modules.datasets.services.joins import build_join_dataset_metadata, build_joined_dataset
+
+        request = DatasetJoinRequest.model_validate(definition)
+        frames = [(dataset, frame, build_join_dataset_metadata(dataset, frame)) for dataset, frame in inputs.values()]
+        arguments = ([selection.model_dump() for selection in request.selections],
+                     str(request.start_date) if request.start_date else None, request.period_filter,
+                     request.aggregation, request.aggregation_type)
+        end = str(request.end_date) if request.end_date else None
+        result = build_joined_dataset(frames, *arguments, end_date=end)
+        history = pd.DataFrame(result["rows"])
+        name = request.dataset_name + ".parquet"
+        config = {"standalone_join": True, "join_definition": build_join_definition(*arguments, end_date=end),
+                  "derived_from_dataset_ids": result["dataset_ids"], "stored_file_format": "parquet",
+                  "ingestion_mode": "joined_dataset", "join_metric_sources": {
+                      column["label"]: column["dataset_id"] for column in result["datasets"] if column["column_type"] == "numeric"}}
+        dataset = SimpleNamespace(id=97, user_id="practice-owner", workspace_id="practice-owner", source_type="joined",
+                                  file_name=name, file_path=name, row_count=len(history), column_count=len(history.columns),
+                                  created_at=None, source_config=json.dumps(config))
+        details = build_dataset_details_response(dataset, history, chart_limit=None, include_ai_analysis=False)
+        return jsonable_encoder({"result": {**result, "derived_dataset_id": dataset.id}, "details": details})
     if kind == "merge":
         request = DatasetMergeRequest.model_validate(definition)
         left, left_frame = inputs[request.left.dataset_id]

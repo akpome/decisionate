@@ -79,7 +79,7 @@ test("all business tools have focused setup guidance and current decision entry 
 
 test("entity matching saves directly and only pauses for uncertain identities", () => {
   const answer = faqItems.find(item => item.question === "Does Entity Matching create an analysis dataset?").answer
-  assert.match(answer, /Click Save matches to create and open the linked dataset/)
+  assert.match(answer, /Click Create matched dataset to create and open the linked dataset/)
   assert.match(answer, /If uncertain identities need confirmation/)
   assert.doesNotMatch(answer, /Preview matches|Save linked history/)
 })

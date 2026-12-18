@@ -128,20 +128,23 @@ versions, start a new merge from Datasets > Merge datasets instead.
 ## Join datasets by month
 
 1. Open Datasets > Join datasets. Under Source datasets, select two to five
-   source datasets. For each source, set Date column and check the fields
+   source datasets. Keep the suggested Dataset name or enter your own.
+   For each source, set Date column and check the fields
    under Metrics or columns to include. Use Unselect all if you only want a few
    of the default metrics. Add a source dimension filter if needed.
 2. Set Aggregate. For amounts you want to total by month, select Sum. Use
    Start date and End date if you want to narrow the source records. Choose
    Create joined dataset. It saves only months shared by all selected sources
    and leaves the originals unchanged.
-3. Choose Open joined dataset to inspect the result. On a dashboard, select the
+3. The dataset details page opens automatically. Scroll to Dataset Preview
+   to inspect the shared months. On a dashboard, select the
    saved join under Dataset. Check the shared periods and chart mappings before
    interpreting the result.
-4. To make a variant, open the joined dataset from Datasets and choose Review
-   join settings. Change the settings and create the join. To remove a saved
-   join, delete that dataset from the Datasets list; changing your draft or
-   changing the dashboard selection does not delete anything.
+4. To edit, open the joined dataset and click Edit join beside Dataset Preview.
+   The saved name, sources, dates, measures, filters and aggregation reopen.
+   Change them as needed and click Save changes. The same dataset link opens;
+   no new dataset is created. Start a new join from Datasets if you need a
+   separate version. Delete an unwanted join from the Datasets list.
 
 To practise, open Datasets > Sample datasets > Customers and sales. Choose
 Add to workspace for square-product-lines.csv and shopify-product-lines.csv.
@@ -192,9 +195,9 @@ Business Analysis > Compare metrics without matching identities first.
    quantity column from every dataset. Customers can be matched without
    a total. Confirm the same unit and that no record is counted twice.
    Columns used in a total are included automatically.
-3. Click Save matches. Exact matches save directly and open the dataset.
+3. Click Create matched dataset. Exact matches save directly and open the dataset.
    If Matches needing confirmation appears, approve only groups you know
-   are the same entity, then click Save matches again. Unchecked groups
+   are the same entity, then click Create matched dataset again. Unchecked groups
    remain separate.
 4. The linked dataset contains every row within the chosen scope, including
    unmatched rows. The source datasets are unchanged. Matching dates in the
@@ -218,13 +221,13 @@ Choose Products, sku as both Identity columns, and date as both Record date
 columns. Keep All dates for this exercise. Under Combine totals, name the
 first total Units sold and choose
 quantity for both files. Use Add another total to add Net sales with net_sales
-from both files. Confirm the totals and click Save matches. The sample has 6
+from both files. Confirm the totals and click Create matched dataset. The sample has 6
 identities, 51 rows matched across sources, and 13 unlinked rows. All 64 rows
 remain; Units sold and Net sales each have one column.
 
 Decisionate normalizes exact values. It does not guess at aliases.
 
-Save matches is disabled until identity, date range and total selections are valid.
+Create matched dataset is disabled until identity, date range and total selections are valid.
 If dataset columns cannot be loaded, Retry dataset columns keeps the chosen
 sources and valid column selections. After saving, the dataset opens directly.
 Use Edit match to change the matching setup, then click Save changes.
@@ -272,7 +275,7 @@ Keep personal identifiers inside authorized workspace tools, not public chats.
 3. Under Date range, set Start date and End date, or click Use shared dates
    to select the overlap of the sources' recorded dates. Both boundaries
    are inclusive. Leaving either blank removes that boundary.
-4. Confirm combined totals if selected. Click Save matches for a new match
+4. Confirm combined totals if selected. Click Create matched dataset for a new match
    or Save changes when editing. Only records within the range participate
    in matching and totals. Undated records are excluded. Each source must
    have some records in the chosen period.
@@ -308,7 +311,7 @@ Entity Matching setup before saving linked history.
 
 ## Does Entity Matching create a dataset?
 
-Yes. In Datasets > Entity Matching, Save matches creates a separate dataset
+Yes. In Datasets > Entity Matching, Create matched dataset creates a separate dataset
 and opens its details page. If uncertain identities need confirmation,
 review them before the dataset is created. The originals stay unchanged,
 and every row within the selected date range (or all records when no dates
@@ -334,8 +337,8 @@ each total or leave the first total blank to match identities only. Use
 Add another total for a second measure, such as Net sales.
 You pick those columns only once. Confirm that the columns measure the same
 thing in the same unit and that none of the records are counted twice.
-Click Save matches. Confirm uncertain links if requested, then click Save
-matches again. On the saved dataset, expand Match summary below Metrics.
+Click Create matched dataset. Confirm uncertain links if requested, then click
+Create matched dataset again. On the saved dataset, expand Match summary below Metrics.
 Each matched customer or product has its own row in Combined totals by match, with a separate
 column for each named total, such as Units sold and Net sales. These totals
 cover the saved records, not an independently selected

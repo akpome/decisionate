@@ -78,6 +78,12 @@ class DatasetJoinRequest(BaseModel):
         "max",
     ] = "sum"
     dashboard_key: str | None = None
+    dataset_name: str | None = Field(default=None, max_length=120)
+
+    @field_validator("dataset_name")
+    @classmethod
+    def validate_dataset_name(cls, value: str | None) -> str | None:
+        return validate_derived_dataset_name(value)
 
     @model_validator(mode="after")
     def validate_date_range(self):

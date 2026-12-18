@@ -46,14 +46,19 @@ function CombinationWorkspace({ fromId, mode, userId, email, workspaceId, allowe
   const from = datasets.find(dataset => dataset.id === fromId)
   const merge = mode === "merge" ? savedMergeDefinition(from) : undefined
   const editableMerge = merge && [merge.left, merge.right].every(source => datasets.some(dataset => dataset.id !== fromId && dataset.id === source.dataset_id)) ? merge : undefined
+  const editingJoin = mode === "join" && from?.source_type === "joined"
+  const join = editingJoin ? savedJoinDefinition(from) : undefined
+  const editableJoin = join && join.selections.every(source => datasets.some(dataset => dataset.source_type !== "joined" && dataset.id === source.dataset_id))
+  const joinUnavailable = fromId && (!from || (editingJoin && !editableJoin))
+  const backToDataset = from && (editingJoin || (mode === "merge" && from.source_type === "merged"))
   return <div className="space-y-6">
-    <DashboardPageHeader title={mode === "merge" ? editableMerge ? "Edit merge" : "Merge datasets" : "Join datasets"}
+    <DashboardPageHeader title={mode === "merge" ? editableMerge ? "Edit merge" : "Merge datasets" : editingJoin ? "Edit join" : "Join datasets"}
       description={t(mode === "merge" ? editableMerge ? "Update this merged dataset. The source datasets are unchanged."
         : "Stack every row from two datasets into a new dataset. The originals are unchanged."
-        : "Keep the months shared by all selected datasets. The original datasets are unchanged.")}
-      leading={<Link href={mode === "merge" && from?.source_type === "merged" ? `/datasets/${from.id}` : "/datasets"}
+        : editingJoin ? "Update this joined dataset. The source datasets are unchanged." : "Keep the months shared by all selected datasets. The original datasets are unchanged.")}
+      leading={<Link href={backToDataset ? `/datasets/${from.id}` : "/datasets"}
         className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900"><ArrowLeft size={16} aria-hidden="true" />
-        {t(mode === "merge" && from?.source_type === "merged" ? "Back to merged dataset" : "Back to Datasets")}</Link>} />
+        {t(backToDataset ? editingJoin ? "Back to joined dataset" : "Back to merged dataset" : "Back to Datasets")}</Link>} />
     <WorkspaceAccessNotice loading={checkingAccess} canManageWorkspaceData={allowed}
       message={mode === "merge" ? "This shared workspace is read-only. Only workspace data managers can create merged datasets."
         : "This shared workspace is read-only. Only workspace data managers can create joined datasets."} />
@@ -64,9 +69,9 @@ function CombinationWorkspace({ fromId, mode, userId, email, workspaceId, allowe
         <p role="status" className="text-sm text-amber-800">{t("The original merge settings or sources are unavailable. This dataset has not changed.")}</p>
         <Link href="/datasets/merge" className="text-sm font-medium text-blue-700 underline">{t("Start a new merge")}</Link>
       </div> : <DatasetMergePanel datasets={datasets.filter(dataset => dataset.id !== fromId)} initial={editableMerge}
-        editId={fromId} editFileName={editableMerge ? from?.file_name : undefined} userId={userId} workspaceId={workspaceId} /> : <>
-        {fromId && (!from || (from.source_type === "joined" && !savedJoinDefinition(from))) && <p role="status" className="text-sm text-amber-800">{t("The original join settings are unavailable. You can start a new join below.")}</p>}
-        <DatasetJoinPanel datasets={datasets} from={from} userId={userId} workspaceId={workspaceId} />
-      </>)}
+        editId={fromId} editFileName={editableMerge ? from?.file_name : undefined} userId={userId} workspaceId={workspaceId} /> : joinUnavailable ? <div className="space-y-3">
+        <p role="status" className="text-sm text-amber-800">{t("The original join settings or sources are unavailable. This dataset has not changed.")}</p>
+        <Link href="/datasets/join" className="text-sm font-medium text-blue-700 underline">{t("Start a new join")}</Link>
+      </div> : <DatasetJoinPanel datasets={datasets} from={from} userId={userId} workspaceId={workspaceId} />)}
   </div>
 }

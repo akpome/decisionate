@@ -257,8 +257,8 @@ class GuidanceTests(unittest.TestCase):
 
     def test_real_workflow_questions_answer_directly_with_the_current_controls(self):
         for question, route, steps in (
-            ("What the point of entity matching?", "/datasets/entity-matching", ("Identity columns by dataset", "Combine totals", "Entity summary by source", "Save matches", "Match summary")),
-            ("Does the entity matching create a dataset?", "/datasets/entity-matching", ("Save matches", "creates a separate dataset", "originals stay unchanged")),
+            ("What the point of entity matching?", "/datasets/entity-matching", ("Identity columns by dataset", "Combine totals", "Entity summary by source", "Create matched dataset", "Match summary")),
+            ("Does the entity matching create a dataset?", "/datasets/entity-matching", ("Create matched dataset", "creates a separate dataset", "originals stay unchanged")),
             ("How do I rename a matched dataset?", "/datasets", ("Edit match", "Dataset name", "Save changes", "No new dataset is created")),
             ("How do I set the date range for Entity Matching?", "/datasets/entity-matching", ("Start date", "End date", "Use shared dates", "All dates", "Save changes")),
             ("How do I combine sales from two datasets?", "/datasets/merge", ("Net sales", "Datasets > Merge datasets", "distinct sales", "not $200")),

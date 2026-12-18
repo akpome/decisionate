@@ -37,6 +37,8 @@ class PublicDashboardTests(unittest.TestCase):
         for value in (None, [], {}, {**result, "join_version": JOIN_RESULT_VERSION - 1}):
             self.assertFalse(is_public_join_result_for_dataset(value, dataset))
         self.assertTrue(is_public_join_result_for_dataset({"join_version": JOIN_RESULT_VERSION, "derived_dataset": {"id": 30}}, dataset))
+        dataset.source_config = '{"standalone_join": true}'
+        self.assertFalse(is_public_join_result_for_dataset(result, dataset))
 
     def test_public_brand_uses_report_name_and_saved_colors(self):
         organization = SimpleNamespace(

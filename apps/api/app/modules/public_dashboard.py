@@ -23,7 +23,7 @@ from app.modules.datasets.services.dataset_loader import (
 from app.modules.datasets.services.metrics import (
     generate_metrics,
 )
-from app.modules.datasets.services.metric_selection import filter_dataframe_to_selected_metrics
+from app.modules.datasets.services.metric_selection import filter_dataframe_to_selected_metrics, parse_dataset_source_config
 from app.modules.sharing_links import SharedDashboardGroupView, find_shared_link
 from app.modules.datasets.services.dimension_filters import DimensionFilter, apply_dimension_filter
 from app.modules.datasets.services.serialization import dataframe_to_json_records
@@ -152,6 +152,10 @@ def shared_view_settings(preference, dataset_id, dashboard_key):
 def is_public_join_result_for_dataset(result, dataset):
     if getattr(dataset, "source_type", None) != "joined" or not isinstance(result, dict):
         return False
+    # Independent joins may be edited after their dashboard was shared. Use the
+    # current stored rows instead of any earlier dashboard preview.
+    if parse_dataset_source_config(dataset).get("standalone_join"):
+        return False
     derived = result.get("derived_dataset")
     derived_id = result.get("derived_dataset_id")
     if derived_id is None and isinstance(derived, dict):
@@ -183,7 +187,7 @@ def get_public_join_cache_result(
     dataset,
     dashboard_key: str,
 ):
-    if getattr(dataset, "source_type", None) != "joined":
+    if getattr(dataset, "source_type", None) != "joined" or parse_dataset_source_config(dataset).get("standalone_join"):
         return None
 
     caches = (

@@ -104,7 +104,7 @@ const stubs = {
   "next/image": "export default function Image(props) { return <img {...props} /> }",
   "next/navigation": `
     const router = { push: path => location.assign(path), replace: path => {
-      if (location.pathname === "/datasets/merge") location.replace(path)
+      if (["/datasets/merge", "/datasets/join"].includes(location.pathname)) location.replace(path)
       else history.replaceState(null, "", path)
     } }
     export const useRouter = () => router
@@ -141,10 +141,11 @@ const bundle = await build({
       "/dashboard": <Dashboard />,
       "/relationships": <Relationships />,
       "/datasets/entity-matching": <EntityMatching />,
-      "/datasets/join": <DatasetJoinWorkspace />,
+      "/datasets/join": <DatasetJoinWorkspace fromId={Number(new URLSearchParams(location.search).get("from")) || undefined} />,
       "/datasets/merge": <DatasetJoinWorkspace mode="merge" fromId={Number(new URLSearchParams(location.search).get("from")) || undefined} />,
       "/datasets/99": <DatasetDetails />,
       "/datasets/98": <DatasetDetails />,
+      "/datasets/97": <DatasetDetails />,
       "/connections": <Connections />,
       "/decisions": <Decisions />,
       "/help": <Help />,
@@ -177,6 +178,7 @@ const forecastPreviews = new Map()
 let savedForecast
 const mergedDatasets = new Map()
 let linkedDashboard
+let joinedDataset
 const reference = (dataset_id, metric_key) => ({ dataset_id, metric_key, date_column: "date", aggregation: "sum" })
 const reviewDecision = { id: 7, title: "Add staff at North Shop", action: "Add staff at North Shop", status: "planned", recommendation_context: "{}" }
 const outcome = reference(18, "orders")
@@ -207,6 +209,16 @@ await page.route("**/*", async route => {
   })
   if (api === "/datasets/98/details" && linkedDashboard) return json(linkedDashboard)
   if (api === "/datasets/join/cache") return json(null)
+  if (api === "/datasets/join/save" || api === "/datasets/97/join") {
+    assert.equal(route.request().method(), api === "/datasets/join/save" ? "POST" : "PUT")
+    const definition = route.request().postDataJSON()
+    const { result, details } = calculate("join", definition, definition.selections.map(({ dataset_id: id }) => ({
+      id, file: catalog[id - 1].dataset_label, pack: "customers",
+    })))
+    joinedDataset = details
+    return json(result)
+  }
+  if (api === "/datasets/97/details" && joinedDataset) return json(joinedDataset)
   const mergeEdit = /^\/datasets\/(\d+)\/merge$/.exec(api)
   if (api === "/datasets/merge" || mergeEdit) {
     assert.equal(route.request().method(), mergeEdit ? "PUT" : "POST")
@@ -251,7 +263,7 @@ await page.route("**/*", async route => {
     })
     return json({ series, has_summarized_data: false, metric_aggregation: "sum", dimension_label: "Branch" })
   }
-  if (api === "/datasets/") return json([...datasets, ...mergedDatasets.values(), ...(linkedDashboard ? [linkedDashboard] : [])])
+  if (api === "/datasets/") return json([...datasets, ...mergedDatasets.values(), ...(linkedDashboard ? [linkedDashboard] : []), ...(joinedDataset ? [joinedDataset] : [])])
   if (api === "/datasets/sources") return json({ sources: registry.sources.map(source => ({
     ...source, status: source.declared_status, environment_configured: true,
   })) })
@@ -880,7 +892,26 @@ try {
   await role("combobox", "Source datasets").press("Escape")
   await choose("Source datasets", "shopify-product-lines.csv")
   await role("combobox", "Source datasets").press("Escape")
+  for (const source of ["square-product-lines.csv", "shopify-product-lines.csv"]) {
+    const group = role("group", source)
+    await group.getByRole("button", { name: "Unselect all" }).click()
+    await group.getByRole("checkbox", { name: "net_sales", exact: true }).check()
+  }
+  await fill("Dataset name", "Monthly store and online sales")
   await shot("join-datasets", role("button", "Create joined dataset"))
+  await role("button", "Create joined dataset").click()
+  await page.waitForURL("**/datasets/97")
+  await role("heading", "Monthly store and online sales.parquet").waitFor()
+  await shot("join-dataset", role("link", "Edit join"))
+  await role("link", "Edit join").click()
+  await role("heading", "Edit join").waitFor()
+  assert.equal(await field("Dataset name").inputValue(), "Monthly store and online sales")
+  await fill("Dataset name", "Monthly store and online sales - revised")
+  await shot("join-edit-name", field("Dataset name"))
+  await role("button", "Save changes").click()
+  await page.waitForURL("**/datasets/97")
+  await role("heading", "Monthly store and online sales - revised.parquet").waitFor()
+  joinedDataset = undefined
   await goto("/datasets/entity-matching")
   await select("Entity type", "product")
   await role("button", "Remove dataset: square-store-daily.csv").click()
@@ -904,7 +935,7 @@ try {
   for (const name of ["square-product-lines.csv", "shopify-product-lines.csv"]) await secondTotal.getByLabel(labelPrefix(name)).selectOption("net_sales")
   await page.getByRole("checkbox", { name: /These columns measure the same thing/ }).check()
   await shot("entity-totals", secondTotal.getByLabel("Total name"))
-  await role("button", "Save matches").click()
+  await role("button", "Create matched dataset").click()
   await page.waitForURL("**/datasets/98")
   await role("heading", "Dataset Preview").waitFor()
   linkedDashboard = undefined

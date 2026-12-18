@@ -221,8 +221,8 @@ class PracticeExamplesTest(unittest.TestCase):
             )),
             ("customers", "Align sales on a dashboard by month", (
                 "Under Source datasets, select square-product-lines.csv", "shopify-product-lines.csv",
-                "set Date column to date", "Metrics or columns to include", "Click Create joined dataset",
-                "click Open joined dataset", "Use Dashboard", "Open Dashboard", "Under Dataset, select the saved joined dataset",
+                "set Date column to date", "Metrics or columns to include", "Dataset name", "Click Create joined dataset",
+                "Scroll to Dataset Preview", "Use Dashboard", "Open Dashboard", "Under Dataset, select the saved joined dataset",
             )),
         ):
             for guide in (guides[chapter], guides["start-here"]):

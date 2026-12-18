@@ -123,7 +123,7 @@ const faqItems = [
   {
     question: "Does Entity Matching create an analysis dataset?",
     answer:
-      "Yes. Click Save matches to create and open the linked dataset. If uncertain identities need confirmation, review them and click Save matches again. Under Date range, set Start date and End date to limit the saved records, or keep All dates for the full history. Unmatched rows within that scope are retained, and original datasets are unchanged. For a product match, name the required combined total, select an equivalent sales column from every selected dataset, and confirm that their units match and records do not overlap. Combined totals are optional for customer matches. The output is a snapshot; rerun matching for updated source data. Matching does not deduplicate transactions across systems.",
+      "Yes. Click Create matched dataset to create and open the linked dataset. If uncertain identities need confirmation, review them and click Create matched dataset again. Under Date range, set Start date and End date to limit the saved records, or keep All dates for the full history. Unmatched rows within that scope are retained, and original datasets are unchanged. For a product match, name the required combined total, select an equivalent sales column from every selected dataset, and confirm that their units match and records do not overlap. Combined totals are optional for customer matches. The output is a snapshot; rerun matching for updated source data. Matching does not deduplicate transactions across systems.",
   },
   {
     question: "What is Decisionate for?",
@@ -437,19 +437,19 @@ const referenceChapters: ReferenceChapter[] = [
       {
         title: "Create a joined analysis",
         steps: [
-          "Open Datasets > Join datasets and select two to five original datasets under Source datasets.",
+          "Open Datasets > Join datasets and select two to five original datasets under Source datasets. Keep or edit Dataset name.",
           "Choose the datasets, source metrics, and date columns used for normalization. Each source has its own dimension filter; choose its Unique values before joining if you need a segment-specific comparison.",
           "Set Start date and End date if needed, choose how to aggregate the numeric values and select Create joined dataset. Only months shared by the selected sources are saved.",
           "Check whether the normalized source periods actually overlap before interpreting joined values.",
-          "Open joined dataset to check the result. Select it under Dataset on a dashboard, then review the metric selections and chart mappings.",
+          "The dataset details page opens automatically. Scroll to Dataset Preview, then select the joined dataset under Dataset on a dashboard and review its chart mappings.",
         ],
       },
       {
         title: "Review or remove a saved join",
         steps: [
-          "Open the result from Datasets and select Review join settings to reuse its source selections, dates and filters.",
-          "Create a new joined dataset with different settings without changing the original join. Delete an unwanted joined dataset from the Datasets list.",
-          "To match the same customers or products instead of matching months, open Datasets > Entity Matching. Preview the matches before saving a linked dataset.",
+          "Open the result from Datasets, scroll to Dataset Preview and click Edit join. The saved name, selections, dates and filters reopen.",
+          "Change the name or settings, then click Save changes to update the same dataset. To keep a separate version, start a new join from Datasets. Delete an unwanted joined dataset from the Datasets list.",
+          "To match the same customers or products instead of matching months, open Datasets > Entity Matching and click Create matched dataset. Review uncertain identities if requested.",
         ],
       },
       {

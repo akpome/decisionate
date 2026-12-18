@@ -902,10 +902,6 @@ export default function DatasetDetailsPage() {
         }
         actions={
           <div className="flex min-w-0 flex-wrap gap-3">
-            {canManageWorkspaceData && datasetId && dataset.source_type === "joined" && <Link href={`/datasets/join?from=${datasetId}`}
-              className="inline-flex min-h-10 items-center rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50">
-              Review join settings
-            </Link>}
             <div className="w-full min-w-0 sm:w-72">
               <DatasetSelector
                 allowClear={false}
@@ -1152,6 +1148,10 @@ export default function DatasetDetailsPage() {
               <h2 className="text-xl font-semibold">
                 Dataset Preview
               </h2>
+              {dataset.source_type === "joined" && canManageWorkspaceData && datasetId && <Link href={`/datasets/join?from=${datasetId}`}
+                className="inline-flex min-h-10 items-center gap-2 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                <Pencil size={16} aria-hidden="true" />{t("Edit join")}
+              </Link>}
               {isMergedDataset && canManageWorkspaceData && datasetId && <Link href={`/datasets/merge?from=${datasetId}`}
                 className="inline-flex min-h-10 items-center gap-2 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50">
                 <Pencil size={16} aria-hidden="true" />{t("Edit merge")}

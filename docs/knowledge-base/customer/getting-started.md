@@ -162,7 +162,8 @@ select a year of dates or daily grouping. More historical data may be needed.
    use Compare metrics with the two original sources. Choose a date column on
    each, filters such as region and the same grouping. No join is required.
 2. To put selected measures on one dashboard by date, open Datasets > Join
-   datasets. Select the sources, metrics and dates. Create the join and select
+   datasets. Select the sources, metrics and dates. Keep or edit Dataset name,
+   click Create joined dataset to open the details page, then select
    it under Dataset on the dashboard. Check their overlap and map
    each chart to the intended metric before reading totals. A missing month in
    one file does not mean that business did nothing that month.
@@ -177,8 +178,8 @@ select a year of dates or daily grouping. More historical data may be needed.
    date columns, and measures to include. Set Date range only if you want to
    limit the saved history; leave both dates blank for all records. Prefer a shared customer identifier
    or SKU to names that two different people or products might share.
-5. Click Save matches to open the linked dataset. Review uncertain groups
-   if requested, then click Save matches again. Unmatched rows remain
+5. Click Create matched dataset to open the linked dataset. Review uncertain groups
+   if requested, then click Create matched dataset again. Unmatched rows remain
    separate and the originals are unchanged. A matched invoice and sale can
    still represent the same money; matching does not remove duplicate transactions.
 

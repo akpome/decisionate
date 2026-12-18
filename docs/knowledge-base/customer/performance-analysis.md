@@ -129,7 +129,7 @@ across your locations or website.
    Choose an
    equivalent column from each dataset, such as quantity and units_sold.
    Confirm the units and that the sources do
-   not count the same sale twice. Click Save matches, confirming uncertain
+   not count the same sale twice. Click Create matched dataset, confirming uncertain
    groups if requested. On the linked dataset choose Compare product sales.
 2. Under Rank products by, choose a saved measure, such as Units sold or Net
    sales. Recorded dates by source shows the saved history for each source.
@@ -189,7 +189,7 @@ and return in-store, or visit different locations.
 
 1. Under Linked customers, choose a saved customer match. To create one, use
    Match customer datasets in Entity Matching. Verify shared customer keys and
-   dates, then click Save matches and choose Compare repeat purchases on the dataset.
+   dates, then click Create matched dataset and choose Compare repeat purchases on the dataset.
 2. Choose the Purchase ID column for every source. This is an order or receipt
    identifier, not the customer ID. Set First recorded purchases from, History
    through, and Time to buy again (30, 60 or 90 days). Confirm the sources cover

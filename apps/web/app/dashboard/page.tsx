@@ -967,6 +967,12 @@ export default function DashboardPage() {
         return
       }
 
+      if (dataset?.id === selectedDatasetId && parseDatasetSourceConfig(dataset.source_config)?.standalone_join) {
+        persistJoinedDataset(joinedDatasetStorageKey, null)
+        setJoinedDatasetResult(null)
+        return
+      }
+
       const stored = readPersistedJoinedDataset(joinedDatasetStorageKey)
       if (!isJoinedDatasetResultForDataset(stored, selectedDatasetId)) {
         return
@@ -1137,7 +1143,9 @@ export default function DashboardPage() {
           ] ?? {}),
         }
         const savedJoinedDatasetResult =
-          cachedJoinedDatasetResult ??
+          // Independent joined datasets are read from their current stored
+          // rows, not old dashboard previews that predate an edit.
+          parseDatasetSourceConfig(data.source_config)?.standalone_join ? null : cachedJoinedDatasetResult ??
           (isJoinedDatasetResultForDataset(
             savedDashboardPreference.joinedDatasetResult, datasetId
           )

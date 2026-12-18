@@ -98,7 +98,7 @@ don't schedule client emails from a test report.
    Under Combine totals name the first total Units sold
    and select quantity in both files. Click Add another total, name it Net
    sales and select net_sales in both. Confirm the units and single counting.
-3. Click Save matches to open the linked dataset.
+3. Click Create matched dataset to open the linked dataset.
    These fictional files have 64 source rows and six distinct SKUs. The
    saved history retains the rows from products sold by only one store.
 4. Click Compare product sales, or open Business Analysis > Product sales and
@@ -116,7 +116,7 @@ don't schedule client emails from a test report.
    it contains both extracts together.
 2. Open Datasets > Entity Matching, choose Customers and select only the two extracts
    under Datasets. For each one select email as Identity column and date as
-   Record date column. Leave Date range and the first total blank. Click Save matches,
+   Record date column. Leave Date range and the first total blank. Click Create matched dataset,
    then Compare repeat purchases on the linked dataset.
 3. In Business Analysis > Customer retention, under Purchase records choose
    Customers matched across sources, choose the saved linked customers, and

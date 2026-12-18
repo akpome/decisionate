@@ -135,12 +135,12 @@ test("save exact matches directly, reopen the dataset setup and review only unce
     await page.getByRole("checkbox", { name: /These columns measure the same thing/ }).check()
     await startDate.fill("2026-01-01")
     await endDate.fill("2026-01-02")
-    assert.equal(await page.getByRole("button", { name: "Save matches", exact: true }).isDisabled(), true)
+    assert.equal(await page.getByRole("button", { name: "Create matched dataset", exact: true }).isDisabled(), true)
     await page.getByText("Choose dates containing records from every selected dataset.", { exact: true }).waitFor()
     await page.getByRole("button", { name: "Use shared dates", exact: true }).click()
     await page.getByRole("checkbox", { name: /These columns measure the same thing/ }).check()
     assert.equal(await page.getByRole("button", { name: "Preview matches" }).count(), 0)
-    await page.getByRole("button", { name: "Save matches" }).click()
+    await page.getByRole("button", { name: "Create matched dataset" }).click()
     await page.waitForURL(`${base}/datasets/5`)
     assert.deepEqual(saves.map(({ dataset_ids, metric_columns, metric_totals }) => ({ dataset_ids, metric_columns, metric_totals })), [{
       dataset_ids: [1, 3], metric_columns: { 1: ["quantity", "net_sales"], 3: ["units_sold", "net_sales"] },
@@ -170,7 +170,7 @@ test("save exact matches directly, reopen the dataset setup and review only unce
     await datasetName.fill("Revised product analysis")
     await endDate.fill("2025-01-31")
     await page.getByRole("checkbox", { name: /These columns measure the same thing/ }).check()
-    assert.equal(await page.getByRole("button", { name: "Save matches", exact: true }).count(), 0)
+    assert.equal(await page.getByRole("button", { name: "Create matched dataset", exact: true }).count(), 0)
     await page.getByRole("button", { name: "Save changes", exact: true }).click()
     await page.waitForURL(`${base}/datasets/5`)
     assert.equal(saves.length, 2)

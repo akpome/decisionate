@@ -263,6 +263,7 @@ export type DatasetSummary = {
   source_label?: string | null
   source_config?: string | null
   file_name: string
+  original_file_name?: string
   row_count: number
   column_count: number
   analytics?: DatasetAnalyticsManifest
@@ -3819,18 +3820,21 @@ export async function getDatasetJoinMetadata(
 export async function saveJoinedDataset(
   payload: {
     selections: DatasetJoinSelection[]
+    dataset_name?: string
     start_date?: string
     end_date?: string
     period_filter: ForecastPeriodFilter | "all"
     aggregation_type: DashboardValueAggregation
   },
   userId: string,
-  workspaceId?: string
+  workspaceId?: string,
+  datasetId?: number,
 ): Promise<DatasetJoinResult> {
+  const editId = datasetId === undefined ? undefined : cleanPositiveIntegerId(datasetId, "Dataset id")
   const response = await apiFetch(
-    `${API_URL}/datasets/join/save`,
+    `${API_URL}/datasets/${editId === undefined ? "join/save" : `${editId}/join`}`,
     {
-      method: "POST",
+      method: editId === undefined ? "POST" : "PUT",
       headers: await workspaceJsonHeaders(
         userId,
         workspaceId
@@ -3846,7 +3850,19 @@ export async function saveJoinedDataset(
     )
   }
 
-  return response.json()
+  const result: DatasetJoinResult = await response.json()
+  const workspace = getWorkspaceCacheIdentity(userId, workspaceId)
+  const savedId = result.derived_dataset_id ?? result.derived_dataset?.id
+  invalidateApiReadCache([
+    `datasets:${workspace}`,
+    ...(savedId ? [
+      `dataset-details:${workspace}:${savedId}:`,
+      `dataset-metrics:${workspace}:${savedId}`,
+      `dataset-anomalies:${workspace}:${savedId}:`,
+      `dataset-ai-analysis:${workspace}:${savedId}:`,
+    ] : []),
+  ])
+  return result
 }
 
 export type DatasetMergeSource = {

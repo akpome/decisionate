@@ -876,19 +876,26 @@ def materialize_joined_dataset_record(
     dashboard_key: str | None,
     definition: dict,
     previous_result: dict | None = None,
+    *,
+    edit_dataset=None,
+    dataset_name: str | None = None,
 ):
-    """Persist one shared selector-visible dataset per join definition."""
+    """Persist a join, preserving its ID when the caller edits an existing dataset."""
     derived_dataframe = pd.DataFrame(result["rows"])
-    derived_file_name = build_joined_dataset_file_name(
+    storage_name = build_joined_dataset_file_name(
         result,
         definition,
     )
+    derived_file_name = storage_name
 
     previous_derived_id = get_joined_dataset_id_from_result(
         previous_result
     )
-    existing_derived_dataset = None
-    if previous_derived_id:
+    requested_name = dataset_name
+    if requested_name and not requested_name.lower().endswith(".parquet"):
+        requested_name += ".parquet"
+    existing_derived_dataset = edit_dataset
+    if existing_derived_dataset is None and previous_derived_id:
         existing_derived_dataset = (
             db.query(Dataset)
             .filter(
@@ -898,6 +905,8 @@ def materialize_joined_dataset_record(
             )
             .first()
         )
+        if existing_derived_dataset and parse_dataset_source_config(existing_derived_dataset).get("standalone_join", False) != (dashboard_key is None):
+            existing_derived_dataset = None
 
     if existing_derived_dataset is None:
         joined_datasets = (
@@ -910,18 +919,18 @@ def materialize_joined_dataset_record(
             .all()
         )
         for candidate in joined_datasets:
-            try:
-                candidate_config = json.loads(
-                    candidate.source_config or "{}"
-                )
-            except (TypeError, ValueError, json.JSONDecodeError):
-                candidate_config = {}
+            candidate_config = parse_dataset_source_config(candidate)
             # Legacy dashboard caches can replace their own materialized result,
             # but must not update an independent dataset saved from Datasets.
             if (candidate_config.get("standalone_join", False) == (dashboard_key is None)
-                    and candidate_config.get("join_definition") == definition):
+                    and candidate_config.get("join_definition") == definition
+                    and (requested_name is None or candidate.file_name == requested_name)):
                 existing_derived_dataset = candidate
                 break
+    if requested_name:
+        derived_file_name = requested_name
+    elif dashboard_key is None and existing_derived_dataset:
+        derived_file_name = existing_derived_dataset.file_name
 
     (
         stored_file_path,
@@ -930,10 +939,11 @@ def materialize_joined_dataset_record(
     ) = persist_joined_dataset_dataframe(
         derived_dataframe,
         workspace_id,
-        derived_file_name,
+        storage_name,
     )
 
-    derived_source_config = json.dumps(
+    config = parse_dataset_source_config(existing_derived_dataset) if existing_derived_dataset and dashboard_key is None else {}
+    config.update(
         {
             "ingestion_mode": "joined_dataset",
             "file_format": "parquet",
@@ -948,43 +958,38 @@ def materialize_joined_dataset_record(
             "join_result_version": result.get("join_version"),
             "generated_at": utc_now().isoformat(),
         },
-        sort_keys=True,
     )
     replaced_reference = None
-    if existing_derived_dataset:
-        replaced_reference = get_dataset_storage_reference(
-            existing_derived_dataset
-        )
-        derived_dataset = existing_derived_dataset
-        derived_dataset.user_id = user_id
-        derived_dataset.source_config = derived_source_config
+    try:
+        if existing_derived_dataset:
+            derived_dataset = existing_derived_dataset
+            replaced_reference = get_dataset_storage_reference(derived_dataset)
+            if dashboard_key is None:
+                selected = get_dataset_selected_metric_columns(derived_dataset)
+                if selected is not None:
+                    config[DATASET_SELECTED_METRICS_KEY] = [column for column in selected if column in derived_dataframe]
+                decisions = config.get(DATASET_METRIC_DECISIONS_KEY)
+                if isinstance(decisions, dict):
+                    config[DATASET_METRIC_DECISIONS_KEY] = {column: role for column, role in decisions.items() if column in derived_dataframe}
+                db.query(DatasetAnalysis).filter_by(dataset_id=derived_dataset.id).delete(synchronize_session=False)
+            else:
+                derived_dataset.user_id = user_id
+        else:
+            derived_dataset = Dataset(user_id=user_id, workspace_id=workspace_id, source_type="joined")
+            db.add(derived_dataset)
+        derived_dataset.source_config = json.dumps(config, sort_keys=True)
         derived_dataset.file_name = derived_file_name
         derived_dataset.file_path = stored_file_path
         derived_dataset.storage_provider = storage_provider
-        derived_dataset.row_count = len(derived_dataframe)
-        derived_dataset.column_count = len(derived_dataframe.columns)
-    else:
-        derived_dataset = Dataset(
-            user_id=user_id,
-            workspace_id=workspace_id,
-            source_type="joined",
-            source_config=derived_source_config,
-            file_name=derived_file_name,
-            file_path=stored_file_path,
-            storage_provider=storage_provider,
-            row_count=len(derived_dataframe),
-            column_count=len(derived_dataframe.columns),
-        )
-        db.add(derived_dataset)
-    db.flush()
-
-    materialized_result = {
-        **result,
-        "derived_dataset_id": derived_dataset.id,
-        "derived_dataset": build_dataset_summary_response(
-            derived_dataset
-        ),
-    }
+        derived_dataset.row_count, derived_dataset.column_count = derived_dataframe.shape
+        db.flush()
+        materialized_result = {
+            **result, "derived_dataset_id": derived_dataset.id,
+            "derived_dataset": build_dataset_summary_response(derived_dataset),
+        }
+    except Exception:
+        remove_dataset_file(new_stored_reference)
+        raise
 
     return materialized_result, new_stored_reference, replaced_reference
 
@@ -1592,6 +1597,9 @@ def build_dataset_list_response(datasets):
         ):
             continue
         stem, extension = os.path.splitext(str(file_name))
+        # The selector needs unique labels, but editing must restore the actual
+        # saved name rather than the disambiguated display label.
+        response["original_file_name"] = file_name
         response["file_name"] = (
             f"{stem}-{response['id']}{extension or '.parquet'}"
         )
@@ -4532,7 +4540,7 @@ def get_dataset_join_cache(
         # A deleted derived dataset must not be recreated from a stale join
         # cache. Deleting the dataset is an explicit request to release the
         # persisted joined view; remove this dashboard's stale reference.
-        if cached_derived_id and existing_derived_dataset is None:
+        if cached_derived_id and (existing_derived_dataset is None or parse_dataset_source_config(existing_derived_dataset).get("standalone_join")):
             db.delete(cache)
             db.commit()
             return None
@@ -4541,6 +4549,16 @@ def get_dataset_join_cache(
             source_fingerprint != cache.source_fingerprint
             or cached_result.get("join_version") != JOIN_RESULT_VERSION
         )
+        if source_changed or not existing_derived_dataset:
+            lock_workspace_queue(db, workspace_id, wait=False)
+            # Editing a legacy join may have detached this cache while the
+            # source fingerprints were being checked.
+            if not db.query(DatasetJoinCache).filter(
+                DatasetJoinCache.user_id == user_id,
+                DatasetJoinCache.workspace_id == workspace_id,
+                DatasetJoinCache.dashboard_key == dashboard_key,
+            ).first():
+                return None
         if source_changed:
             dataset_frames = []
             for dataset in source_datasets:
@@ -4627,6 +4645,7 @@ def delete_dataset_join_cache(
     derived_dataset_id = None
 
     try:
+        lock_workspace_queue(db, workspace_id, wait=False)
         cache = (
             db.query(DatasetJoinCache)
             .filter(
@@ -4669,7 +4688,7 @@ def delete_dataset_join_cache(
                         )
                         .first()
                     )
-                    if derived_dataset:
+                    if derived_dataset and not parse_dataset_source_config(derived_dataset).get("standalone_join"):
                         ensure_workspace_jobs_idle(db, [workspace_id], include_queued=True)
                         derived_references.append(get_dataset_storage_reference(derived_dataset))
                         cleanup_deleted_dataset_preferences(db, derived_dataset)
@@ -4704,6 +4723,13 @@ async def save_joined_dataset(request: Request, payload: DatasetJoinRequest):
     require_workspace_data_manager(request)
     return await _join_datasets(request, payload.model_copy(update={"dashboard_key": None, "aggregation": "monthly"}),
                                 standalone=True)
+
+
+@router.put("/{dataset_id}/join")
+async def update_joined_dataset(request: Request, dataset_id: int, payload: DatasetJoinRequest):
+    require_workspace_data_manager(request)
+    return await _join_datasets(request, payload.model_copy(update={"dashboard_key": None, "aggregation": "monthly"}),
+                                standalone=True, edit_id=dataset_id)
 
 
 @router.post("/merge")
@@ -4859,7 +4885,7 @@ async def create_filtered_join_copy(request: Request, dataset_id: int, payload: 
     )
 
 
-async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, preserve_previous=False, standalone=False):
+async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, preserve_previous=False, standalone=False, edit_id=None):
     clean_dataset_ids = [
         selection.dataset_id
         for selection in payload.selections
@@ -4880,6 +4906,13 @@ async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, prese
     new_derived_committed = False
 
     try:
+        if standalone or payload.dashboard_key:
+            lock_workspace_queue(db, workspace_id, wait=False)
+        edit_dataset = load_dataset(db, edit_id) if edit_id is not None else None
+        if edit_dataset is not None:
+            verify_dataset_owner(edit_dataset, user_id, workspace_id)
+            if edit_dataset.source_type != "joined" or not parse_dataset_source_config(edit_dataset).get("join_definition"):
+                raise HTTPException(422, "Choose a saved joined dataset to edit.")
         dataset_frames = []
         for selection in payload.selections:
             if standalone:
@@ -4907,6 +4940,9 @@ async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, prese
                     ),
                 )
             )
+        if edit_dataset is not None:
+            _check_derived_dataset_lineage(db, (dataset for dataset, _, _ in dataset_frames),
+                                           edit_dataset.id, user_id, workspace_id, operation="join")
 
         result = await asyncio.to_thread(
             build_joined_dataset,
@@ -4972,7 +5008,20 @@ async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, prese
                 dashboard_key,
                 definition,
                 {} if preserve_previous else previous_result,
+                edit_dataset=edit_dataset,
+                dataset_name=payload.dataset_name if standalone else None,
             )
+
+            if edit_dataset is not None:
+                # An edited legacy join becomes an independent saved dataset.
+                # A dashboard cache must not refresh or delete it afterwards.
+                for old_cache in db.query(DatasetJoinCache).filter_by(workspace_id=workspace_id).all():
+                    try:
+                        old_id = get_joined_dataset_id_from_result(json.loads(old_cache.result or "{}"))
+                    except (TypeError, ValueError):
+                        continue
+                    if old_id == edit_dataset.id:
+                        db.delete(old_cache)
 
             if not standalone:
                 if not cache:

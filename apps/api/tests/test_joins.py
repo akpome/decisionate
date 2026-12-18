@@ -10,7 +10,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.db.models import Dataset, DatasetJoinCache
+from app.db.models import Dataset, DatasetAnalysis, DatasetJoinCache
 from app.modules.datasets import router as datasets
 from app.modules.datasets.services.joins import (
     build_join_dataset_metadata,
@@ -35,6 +35,13 @@ class DatasetJoinDateRangeTests(unittest.TestCase):
             dataset = SimpleNamespace(id=identity, file_name=f"sales-{identity}.csv", row_count=len(frame))
             self.frames.append((dataset, frame, build_join_dataset_metadata(dataset, frame)))
             self.selections.append({"dataset_id": identity, "date_column": "date", "metric_columns": ["revenue"]})
+
+    def test_duplicate_join_labels_keep_the_actual_editable_name(self):
+        summaries = [{"id": identity, "source_type": "joined", "file_name": "Sales.parquet"} for identity in (3, 4)]
+        with patch.object(datasets, "build_dataset_summary_response", side_effect=lambda summary: dict(summary)):
+            result = datasets.build_dataset_list_response(summaries)
+        self.assertEqual([item["file_name"] for item in result], ["Sales-3.parquet", "Sales-4.parquet"])
+        self.assertEqual([item["original_file_name"] for item in result], ["Sales.parquet", "Sales.parquet"])
 
     def test_explicit_dates_exclude_both_outside_boundaries_before_joining(self):
         result = build_joined_dataset(self.frames, self.selections, "2026-05-18", end_date="2026-05-19")
@@ -124,7 +131,7 @@ class FilteredJoinCopyTests(unittest.TestCase):
     def test_metrics_only_join_can_be_filtered_by_an_original_dimension_without_replacing_it(self):
         engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
         self.addCleanup(engine.dispose)
-        for model in (Dataset, DatasetJoinCache):
+        for model in (Dataset, DatasetAnalysis, DatasetJoinCache):
             model.__table__.create(engine)
         sessions = sessionmaker(bind=engine)
         with sessions() as db:
@@ -183,7 +190,7 @@ class FilteredJoinCopyTests(unittest.TestCase):
             self.assertEqual(filtered.json()["rows"], [{"period": "2026-01-01", "Sales · revenue": 5, "Ads · spend": 20}])
             self.assertEqual(filtered.json()["end_date"], "2026-01-31")
             remove.assert_not_called()
-            standalone_payload = {**payload, "dashboard_key": None}
+            standalone_payload = {**payload, "dashboard_key": None, "dataset_name": "Sales and advertising"}
             require_manager.side_effect = HTTPException(403, "Workspace data manager required.")
             self.assertEqual(client.post("/datasets/join/save", json=standalone_payload).status_code, 403)
             require_manager.side_effect = None
@@ -192,6 +199,7 @@ class FilteredJoinCopyTests(unittest.TestCase):
             standalone_id = standalone.json()["derived_dataset_id"]
             self.assertNotIn(standalone_id, [original_id, filtered_id])
             self.assertEqual(standalone.json()["rows"], original.json()["rows"])
+            self.assertEqual(standalone.json()["derived_dataset"]["file_name"], "Sales and advertising.parquet")
             new_filter = [{**payload["selections"][0], "dimension_filter": change["dimension_filter"]}, payload["selections"][1]]
             new_join = client.post("/datasets/join/save", json={**standalone_payload, "selections": new_filter})
             self.assertEqual(new_join.status_code, 200, new_join.text)
@@ -207,10 +215,48 @@ class FilteredJoinCopyTests(unittest.TestCase):
                 self.assertEqual(config["join_definition"]["selections"][0]["dimension_filter"], change["dimension_filter"])
             remove.assert_not_called()
 
+            # Editing changes only the selected join, even if its settings
+            # become identical to those of another saved dataset.
+            edit_path = f"/datasets/{standalone_id}/join"
+            edit_payload = {**standalone_payload, "dataset_name": "Revised sales", "selections": new_filter}
+            require_manager.side_effect = HTTPException(403, "Workspace data manager required.")
+            self.assertEqual(client.put(edit_path, json=edit_payload).status_code, 403)
+            require_manager.side_effect = None
+            self.assertEqual(client.put(f"/datasets/1/join", json=edit_payload).status_code, 422)
+            with sessions() as db:
+                before = db.get(Dataset, standalone_id)
+                config = json.loads(before.source_config)
+                config["selected_metric_columns"] = ["Ads · spend"]
+                before.source_config = json.dumps(config)
+                db.commit()
+            bad = client.put(edit_path, json={**edit_payload, "start_date": "2030-01-01", "end_date": None})
+            self.assertEqual(bad.status_code, 400, bad.text)
+            remove.assert_not_called()
+            edited = client.put(edit_path, json=edit_payload)
+            self.assertEqual(edited.status_code, 200, edited.text)
+            self.assertEqual(edited.json()["derived_dataset_id"], standalone_id)
+            self.assertEqual(edited.json()["derived_dataset"]["file_name"], "Revised sales.parquet")
+            self.assertEqual(edited.json()["rows"], filtered.json()["rows"])
+            remove.assert_called_once_with("join-3.parquet")
+            with sessions() as db:
+                self.assertEqual(db.query(Dataset).count(), 6)
+                self.assertEqual(json.loads(db.get(Dataset, standalone_id).source_config)["selected_metric_columns"], ["Ads · spend"])
+                self.assertEqual(db.get(Dataset, another_id).file_path, "join-4.parquet")
+
+            # An editable legacy dashboard join must lose its cache reference,
+            # otherwise an ordinary dashboard reload could undo the edit.
+            legacy = client.put(f"/datasets/{filtered_id}/join", json={**standalone_payload, "dataset_name": "Edited legacy join"})
+            self.assertEqual(legacy.status_code, 200, legacy.text)
+            self.assertEqual(legacy.json()["derived_dataset_id"], filtered_id)
+            self.assertIsNone(client.get(f"/datasets/join/cache?dataset_id={filtered_id}&dashboard=general-business").json())
+            with sessions() as db:
+                self.assertEqual(db.query(DatasetJoinCache).count(), 0)
+                self.assertTrue(json.loads(db.get(Dataset, filtered_id).source_config)["standalone_join"])
+
         with sessions() as db:
             self.assertEqual(db.get(Dataset, original_id).file_path, "join-1.parquet")
             self.assertEqual(stored["join-1.parquet"]["Sales · revenue"].tolist(), [105])
-            self.assertEqual(db.get(Dataset, filtered_id).file_path, "join-2.parquet")
+            self.assertEqual(db.get(Dataset, filtered_id).file_path, "join-6.parquet")
 
 
 if __name__ == "__main__":

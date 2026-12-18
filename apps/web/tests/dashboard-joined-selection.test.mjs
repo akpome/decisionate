@@ -4,6 +4,7 @@ import { createRequire } from "node:module"
 import test from "node:test"
 import vm from "node:vm"
 import { sameDashboardPreferences } from "../features/dashboard/lib/preference-equality.ts"
+import { parseDatasetSourceConfig } from "../features/datasets/lib/source-config.ts"
 
 const require = createRequire(import.meta.url), ts = require("typescript")
 const source = readFileSync(new URL("../app/dashboard/page.tsx", import.meta.url), "utf8")
@@ -29,7 +30,7 @@ const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve()
 
 test("join membership never substitutes joined rows for either original source or an unrelated dataset", () => {
   for (const datasetId of [1, 2, 3, 30]) {
-    const globals = { ...defaults, datasetId, selectedDashboard: "business", joinCacheResult: { status: "fulfilled", value: joined },
+    const globals = { ...defaults, datasetId, data: {}, parseDatasetSourceConfig, selectedDashboard: "business", joinCacheResult: { status: "fulfilled", value: joined },
       savedDashboardPreference: { joinedDatasetResult: joined }, locallyPersistedJoinedDatasetResult: joined,
       savedDashboardPreferences: { 1: { joinedDatasetResult: joined }, 2: { joinedDatasetResult: joined } },
       savedDashboardViews: { 1: { business: { joinedDatasetResult: joined } } } }
@@ -39,6 +40,8 @@ test("join membership never substitutes joined rows for either original source o
     const rows = compile(`(${callback("allRows")})()`, { joinedDatasetResult: restored, dimensionFilter: undefined,
       dimensionData: { data: { chart: { data: originalRows } } }, dataset: {}, filterDashboardRowsToSelectedMetrics: rows => rows })
     assert.equal(rows, datasetId === 30 ? joined.rows : originalRows)
+    const standalone = compile(`${helpers}\nconst cachedJoinedDatasetResult = ${variable("cachedJoinedDatasetResult").initializer.getText(ast)};\n${variable("savedJoinedDatasetResult").initializer.getText(ast)}`, { ...globals, data: { source_config: JSON.stringify({ standalone_join: true }) } })
+    assert.equal(standalone, null, "an independently edited join must use its current stored rows")
   }
 })
 
@@ -88,7 +91,7 @@ const localEffect = find(node => ts.isCallExpression(node) && node.expression.ge
 test("browser-stored joins respect the selected dataset and cancelled restore effects publish nothing", () => {
   for (const selectedDatasetId of [1, 2, 3, 30]) {
     const tasks = [], updates = []
-    const start = compile(`${helpers}\n(${localEffect})`, { ...defaults, selectedDatasetId, userId: "owner", joinedDatasetStorageKey: "scoped-key",
+    const start = compile(`${helpers}\n(${localEffect})`, { ...defaults, selectedDatasetId, dataset: null, userId: "owner", joinedDatasetStorageKey: "scoped-key",
       queueMicrotask: task => tasks.push(task), readPersistedJoinedDataset: () => joined,
       setJoinedDatasetResult: update => updates.push(update(null)), setSelectedMetrics: update => update([]) })
     start()
@@ -100,6 +103,18 @@ test("browser-stored joins respect the selected dataset and cancelled restore ef
     tasks.splice(0).forEach(task => task())
     assert.deepEqual(updates, [])
   }
+})
+
+test("a standalone join cannot restore an obsolete browser preview after its details load", () => {
+  const tasks = [], updates = [], removed = []
+  const start = compile(`${helpers}\n(${localEffect})`, { ...defaults, selectedDatasetId: 30, userId: "owner", joinedDatasetStorageKey: "scoped-key",
+    dataset: { id: 30, source_config: JSON.stringify({ standalone_join: true }) }, parseDatasetSourceConfig,
+    queueMicrotask: task => tasks.push(task), readPersistedJoinedDataset: () => joined,
+    persistJoinedDataset: (...args) => removed.push(args), setJoinedDatasetResult: value => updates.push(value) })
+  start()
+  tasks.forEach(task => task())
+  assert.deepEqual(updates, [null])
+  assert.deepEqual(removed, [["scoped-key", null]])
 })
 
 function harness(overrides = {}) {
