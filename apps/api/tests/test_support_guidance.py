@@ -260,6 +260,8 @@ class GuidanceTests(unittest.TestCase):
             ("What the point of entity matching?", "/datasets/entity-matching", ("Identity columns by dataset", "Combine totals", "Entity summary by source", "Create matched dataset", "Match summary")),
             ("Does the entity matching create a dataset?", "/datasets/entity-matching", ("Create matched dataset", "creates a separate dataset", "originals stay unchanged")),
             ("How do I rename a matched dataset?", "/datasets", ("Edit match", "Dataset name", "Save changes", "No new dataset is created")),
+            ("How do I name a joined dataset?", "/datasets", ("Dataset name", "Create joined dataset", "Edit join", "Save changes", "same dataset")),
+            ("Where does a created dataset open?", "/datasets", ("Create joined dataset", "Create merged dataset", "Create matched dataset", "Dataset Preview", "Save changes")),
             ("How do I set the date range for Entity Matching?", "/datasets/entity-matching", ("Start date", "End date", "Use shared dates", "All dates", "Save changes")),
             ("How do I combine sales from two datasets?", "/datasets/merge", ("Net sales", "Datasets > Merge datasets", "distinct sales", "not $200")),
             ("How do I merge two datasets?", "/datasets/merge", ("Numeric date order", "Combined column name", "YYYY-MM-DD", "source_dataset")),

@@ -104,7 +104,7 @@ const stubs = {
   "next/image": "export default function Image(props) { return <img {...props} /> }",
   "next/navigation": `
     const router = { push: path => location.assign(path), replace: path => {
-      if (["/datasets/merge", "/datasets/join"].includes(location.pathname)) location.replace(path)
+      if (["/datasets/merge", "/datasets/join", "/datasets/entity-matching"].includes(location.pathname)) location.replace(path)
       else history.replaceState(null, "", path)
     } }
     export const useRouter = () => router
@@ -286,7 +286,8 @@ await page.route("**/*", async route => {
       date_ranges: { date: records.get(id).range },
     })),
   })
-  if (api === "/datasets/entity-matching/run") {
+  if (api === "/datasets/entity-matching/run" || api === "/datasets/98/entity-matching") {
+    assert.equal(route.request().method(), api === "/datasets/entity-matching/run" ? "POST" : "PUT")
     const definition = route.request().postDataJSON()
     assert.deepEqual([...definition.dataset_ids].sort((a, b) => a - b), [9, 10])
     assert.ok(definition.confirm_distinct_records)
@@ -295,7 +296,7 @@ await page.route("**/*", async route => {
       { name: "Units sold", columns: { 9: "quantity", 10: "quantity" } },
       { name: "Net sales", columns: { 9: "net_sales", 10: "net_sales" } },
     ])
-    linkedDashboard = calculate("linked-dashboard", { start_date: definition.start_date, end_date: definition.end_date },
+    linkedDashboard = calculate("linked-dashboard", { start_date: definition.start_date, end_date: definition.end_date, dataset_name: definition.dataset_name },
       definition.dataset_ids.map(id => ({ id, file: catalog[id - 1].dataset_label, pack: "customers" })))
     return json({ unified_dataset_id: linkedDashboard.id, unified_dataset_name: linkedDashboard.file_name })
   }
@@ -907,7 +908,11 @@ try {
   await role("heading", "Edit join").waitFor()
   assert.equal(await field("Dataset name").inputValue(), "Monthly store and online sales")
   await fill("Dataset name", "Monthly store and online sales - revised")
-  await shot("join-edit-name", field("Dataset name"))
+  const joinViewport = page.viewportSize()
+  try {
+    await page.setViewportSize({ ...joinViewport, height: 920 })
+    await shot("join-edit-name", role("button", "Save changes"))
+  } finally { await page.setViewportSize(joinViewport) }
   await role("button", "Save changes").click()
   await page.waitForURL("**/datasets/97")
   await role("heading", "Monthly store and online sales - revised.parquet").waitFor()
@@ -961,6 +966,23 @@ try {
       assert.equal(await field("Dataset name").inputValue(), "linked-products-9-10")
       await field("Dataset name").fill("Store and online products - revised")
       await shot("linked-edit-name", field("Dataset name"))
+      await role("button", "Use shared dates").click()
+      assert.equal(await field("Start date").inputValue(), "2025-01-02")
+      assert.equal(await field("End date").inputValue(), "2025-02-01")
+      await page.getByRole("checkbox", { name: /These columns measure the same thing/ }).check()
+      await shot("linked-shared-dates", field("Start date"))
+      await role("button", "Save changes").click()
+      await page.waitForURL("**/datasets/98")
+      await role("heading", "Store and online products - revised.parquet").waitFor()
+      assert.equal(linkedDashboard.row_count, 62)
+      await shot("linked-shared-result", page.getByText("Matching dates", { exact: true }))
+      await role("link", "Edit match").click()
+      await role("button", "All dates").click()
+      await page.getByRole("checkbox", { name: /These columns measure the same thing/ }).check()
+      await role("button", "Save changes").click()
+      await page.waitForURL("**/datasets/98")
+      await role("heading", "Store and online products - revised.parquet").waitFor()
+      assert.equal(linkedDashboard.row_count, 64)
       await goto("/dashboard?dataset=98")
       await page.getByText("2025-01-01", { exact: true }).first().waitFor()
       assert.equal(await field("Start date").inputValue(), "2025-01-01")

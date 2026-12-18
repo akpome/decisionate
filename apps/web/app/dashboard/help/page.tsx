@@ -98,7 +98,7 @@ const faqItems = [
   },
   {
     question: "Which products sell best across my locations and website?",
-    answer: "Open Business Analysis > Product sales. Choose Linked products, then Rank products by a combined measure such as Units sold or Net sales. Set the dates and choose Show results. Compare the contributions from each source and select a product for its trend and source rows. To create the match, choose Match product datasets. Under Combine totals, name the total and select an equivalent column from each dataset. You do not need to select those columns again. Verify that the sources do not contain duplicate sales.",
+    answer: "Open Business Analysis > Product sales. Choose Linked products, then Rank products by a combined measure such as Units sold or Net sales. Check Recorded dates by source and use the suggested shared dates or adjust From and To. Confirm the records and choose Show results. The Total row gives the combined and per-source totals; a subtotal covers only the displayed products. Select a product for its trend and source rows. To create the match, choose Match product datasets. Under Combine totals, name the total and select an equivalent column from each dataset. Verify that the sources do not contain duplicate sales.",
   },
   {
     question: "How can I tell whether customers are coming back?",
@@ -461,6 +461,16 @@ const referenceChapters: ReferenceChapter[] = [
           "Choose Map values only for a column pair you want to reconcile. Values already in both files are kept. Select one unmatched value from each list. Keep or change Mapped value name (optional). The name replaces both values in the merged column. Add mapping lets you select another pair; saving the merge applies the last complete pair too.",
           "Below First dataset and Second dataset, Dataset name is filled from the two source names. Edit it or keep the suggestion, then choose Create merged dataset. The table opens automatically. Dates use YYYY-MM-DD and sort oldest first, with blank dates last. Use source_dataset to see where a row came from.",
           "To revise an existing merge, open it from Datasets and click Edit merge beside Dataset Preview. Change the settings or Dataset name, then click Save changes. The same dataset opens with the updated table. Its sources are unchanged, and no new dataset is added.",
+        ],
+      },
+      {
+        title: "Create and edit a matched dataset",
+        steps: [
+          "Open Datasets > Entity Matching. Choose Customers or Products under Entity type, select at least two sources under Datasets, and keep or edit Dataset name.",
+          "Choose an Identity column and Record date column for each source. Keep All dates for the full history, set Start date and End date, or choose Use shared dates to use the overlap.",
+          "Under Combine totals, enter Total name and choose equivalent columns. Use Add another total for another metric. Product matching needs a total from every selected source; customer matching can omit totals. Confirm the units and that records are not counted twice.",
+          "Click Create matched dataset. If Matches needing confirmation appears, review the uncertain groups and click Create matched dataset again. Dataset details opens automatically. Expand Match summary below Metrics and scroll to Dataset Preview at the bottom to inspect the dated records.",
+          "To revise the saved match, select it from Datasets and click Edit match beside Dataset Preview. Change the name or settings, confirm the totals if selected, then click Save changes. The same dataset opens again. Your source datasets are unchanged.",
         ],
       },
     ],

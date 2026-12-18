@@ -156,6 +156,16 @@ A shared purchase reference, date and matched product can flag possible overlap;
 different references do not prove the records are distinct. A net-sales ranking
 is not a profit ranking. Use Profitability to compare money left after costs.
 
+To practise, create a product match from square-product-lines.csv and
+shopify-product-lines.csv with sku as the identity, date as the record date,
+and a combined total named Units sold using quantity from both sources. Keep
+All dates when creating the match. The saved dataset has 64 rows. Under
+Product sales, choose that linked dataset and Units sold. Use available dates
+sets From to 2025-01-02 and To to 2025-02-01, the period covered by both sources.
+Confirm the records and click Show results. The Total row shows 186 units:
+110 from Square and 76 from Shopify. The ranking period is narrower than the
+saved matched history; it does not change or remove the saved source rows.
+
 ## How do I use Customer retention?
 
 Open Business Analysis in the sidebar. Select the Customer retention tab (or

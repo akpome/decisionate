@@ -32,6 +32,25 @@ at the top to start. Each saves a separate dataset without editing the
 source files. The saved result is a snapshot; it does not refresh when a
 source changes. If you cannot create a dataset, check your workspace access.
 
+## Create, name and reopen a combined dataset
+
+All three setup pages have a Dataset name field. Keep its automatic suggestion
+or enter a descriptive name before creating the dataset. You do not need to
+enter the .parquet extension. The creation and edit buttons are:
+
+- Join datasets: Create joined dataset, then Edit join.
+- Merge datasets: Create merged dataset, then Edit merge.
+- Entity Matching: Create matched dataset, then Edit match.
+
+The creation button opens dataset details automatically after a successful
+save. Entity Matching may first ask you to confirm uncertain identities.
+Scroll to Dataset Preview at the bottom to inspect records and find the edit
+button. To reopen the result later, choose its name in Datasets. Use the edit
+button to change the saved name or setup, then click Save changes. The same
+dataset opens again at its original link; its source datasets do not change.
+Previously generated reports retain their original evidence. If you rename or
+remove a metric, review any dashboard or report setup that uses it.
+
 ## Merge datasets by stacking rows
 
 Use this when two datasets describe the same kind of record, for example online
@@ -152,7 +171,11 @@ In Join datasets select both, set Date column to date, and keep only net_sales
 under Metrics or columns to include for each. Leave both dates blank and set
 Aggregate to Sum. Create joined dataset should show two shared periods:
 January and February 2025, with a separate sales column for each source. The
-samples cover only part of February, so do not treat the totals as full months.
+January row shows 1,705 in Square sales and 1,275 in Shopify sales. February
+shows 71 and 117, respectively. The totals are 1,776 and 1,392. The samples
+cover only part of February, so do not interpret the lower totals as a decline
+in monthly sales. A join keeps the two sales columns separate; it does not
+create a combined sales measure.
 
 No shared months, invalid date values or overly narrow filters
 can prevent a useful joined comparison. A join does not create missing business
@@ -175,6 +198,26 @@ Joined datasets are excluded from Compare metrics in
 Business Analysis and from Weekly Reports. Use original datasets instead.
 Existing saved report snapshots remain readable. An older report setup
 with joined sources must remove them before running again.
+
+## How do I name or edit a joined dataset?
+
+1. Open Datasets > Join datasets. Select your sources under Source datasets.
+   Keep the suggested Dataset name or enter Monthly store and online sales.
+   Finish selecting dates, columns and aggregation, then click Create joined
+   dataset. Your named dataset opens automatically.
+2. To change an existing join, select its name from Datasets and scroll to
+   Dataset Preview. Click Edit join beside the heading, not a dashboard control.
+   The saved sources, date columns, date range, metrics, dimension filters and
+   aggregation reopen.
+3. Change Dataset name or any settings, then click Save changes. The details
+   page reopens for the same dataset with the updated name and records. Neither
+   source file is overwritten. Existing dashboards still refer to this dataset.
+4. To keep a separate result, start a new join from Datasets > Join datasets
+   with a different name instead of editing the existing one.
+
+For example, rename Monthly store and online sales to Monthly store and online
+sales - revised. You should see the new name at the same dataset link and in
+the Datasets list, not a second dataset from the edit.
 
 ## Match customer or product identities
 

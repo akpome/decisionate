@@ -79,8 +79,11 @@ def main(fixture):
         resolution = build_entity_resolution(frames, "product", keys, approved_match_keys=[], row_positions=row_positions)
         identities = {entity["canonical_key"]: index for index, entity in enumerate(resolution["entities"], 1)}
         totals = [{"name": name, "columns": dict.fromkeys(keys, column)} for name, column in (("Units sold", "quantity"), ("Net sales", "net_sales"))]
+        name = definition.get("dataset_name") or "linked-products-9-10"
+        if not name.lower().endswith(".parquet"):
+            name += ".parquet"
         saved_definition = {"dataset_ids": [dataset.id for dataset, _ in frames], "entity_type": "product",
-                            "dataset_name": "linked-products-9-10.parquet", "key_columns": keys,
+                            "dataset_name": name, "key_columns": keys,
                             "date_columns": date_columns, "metric_totals": totals,
                             "start_date": definition.get("start_date"), "end_date": definition.get("end_date"),
                             "confirm_distinct_records": True, "approved_match_keys": []}
@@ -88,8 +91,11 @@ def main(fixture):
             {key: ["quantity", "net_sales"] for key in keys}, date_columns, metric_totals=totals, row_positions=row_positions)
         history, contract = compact_linked_entity_history(history, contract, keys, "product")
         dataset = SimpleNamespace(id=98, user_id="practice-owner", workspace_id="practice-owner", source_type="entity_matching",
-            file_name="linked-products-9-10.parquet", file_path="linked-products-9-10.parquet", row_count=len(history),
+            file_name=name, file_path=name, row_count=len(history),
             column_count=len(contract["public_columns"]), created_at=None, source_config=json.dumps({"entity_type": "product", "entity_history": contract,
+                "ingestion_mode": "entity_matching", "derived_from_dataset_ids": [dataset.id for dataset, _ in frames],
+                "canonical_entity_count": len(identities), "matched_row_count": resolution["matched_row_count"],
+                "unmatched_row_count": resolution["unmatched_row_count"],
                 "entity_matching_definition": saved_definition,
                 "selected_metric_columns": contract["policy"]["selected"], "stored_file_format": "parquet"}))
         if definition.get("kind") == "product_sales":

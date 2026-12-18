@@ -2457,6 +2457,10 @@
           "What is the difference between merging, joining and matching datasets?",
           "Where is the product guidance for Join, Merge and Entity Matching?"
         ],
+        "Create, name and reopen a combined dataset": [
+          "Where does a created dataset open?",
+          "What is the difference between creating a dataset and saving changes?"
+        ],
         "Match customer or product identities": [
           "How do I use Entity Matching?",
           "How to use Entity Matching?",
@@ -2525,6 +2529,12 @@
           "How do I join datasets?",
           "How do I join datasets on a dashboard?",
           "How do I try a monthly join with the sample datasets?"
+        ],
+        "How do I name or edit a joined dataset?": [
+          "How do I name a joined dataset?",
+          "How do I edit a saved join?",
+          "Can I rename a joined dataset?",
+          "Will editing a joined dataset create another dataset?"
         ]
       },
       "audience": "customer",
@@ -2575,6 +2585,9 @@
       ],
       "section_routes": {
         "When should I use Merge, Join or Entity Matching?": "/datasets",
+        "Create, name and reopen a combined dataset": "/datasets",
+        "Join datasets by month": "/datasets/join",
+        "How do I name or edit a joined dataset?": "/datasets",
         "Match customer or product identities": "/datasets/entity-matching",
         "How do I set the date range for Entity Matching?": "/datasets/entity-matching",
         "How do I edit a saved match?": "/datasets",

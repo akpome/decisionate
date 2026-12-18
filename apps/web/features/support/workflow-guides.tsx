@@ -53,6 +53,7 @@ function ArticleGuide({ article, expanded }: { article: GuideArticle; expanded: 
 
 const datasetGuideSections = [
   ["when-should-i-use-merge-join-or-entity-matching", "Which tool should I use?"],
+  ["create-name-and-reopen-a-combined-dataset", "Create, name and edit datasets"],
   ["join-datasets-by-month", "Join datasets"],
   ["merge-datasets-by-stacking-rows", "Merge datasets"],
   ["match-customer-or-product-identities", "Entity Matching"],
@@ -67,7 +68,7 @@ export function DatasetCombinationGuides() {
         <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium">
           {title}<ChevronDown size={16} aria-hidden="true" className="shrink-0 group-open/tool:rotate-180" />
         </summary>
-        <GuideSection section={section} showTitle={false} openLabel={index === 0 ? null : `Open ${title}`} />
+        <GuideSection section={section} showTitle={false} openLabel={index === 0 ? null : section.route === "/datasets" ? "Open Datasets" : `Open ${title}`} />
       </details>
     })}
   </div>

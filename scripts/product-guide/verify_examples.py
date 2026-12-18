@@ -71,6 +71,8 @@ class PracticeExamplesTest(unittest.TestCase):
         self.assertEqual(result["matched_period_count"], 2)
         self.assertEqual([row["period"] for row in result["rows"]], ["2025-01-01", "2025-02-01"])
         self.assertEqual(len(result["datasets"]), 2)
+        labels = [metric["label"] for metric in result["datasets"]]
+        self.assertEqual([[row[label] for label in labels] for row in result["rows"]], [[1705, 1275], [71, 117]])
         for (_, frame), metric in zip(samples, result["datasets"]):
             self.assertAlmostEqual(sum(row[metric["label"]] for row in result["rows"]), frame.net_sales.sum())
 
@@ -331,6 +333,9 @@ class PracticeExamplesTest(unittest.TestCase):
                         self.assertEqual(result["status"], "ready", result["product_sales"]["warnings"])
                         expected = sum(f.loc[f.date.between(*span.values()), col].sum() for _, f in frames)
                         self.assertEqual(sum(r["total"] for r in result["product_sales"]["products"]), expected)
+                        if total == "Units sold":
+                            self.assertEqual(expected, 186)
+                            self.assertEqual([int(f.loc[f.date.between(*span.values()), col].sum()) for _, f in frames], [110, 76])
                 else:
                     self.assertTrue(set(frames[0][1].order_id).isdisjoint(frames[1][1].order_id))
                     result = calculate_growth({3: (ds, history)}, definition_adapter.validate_python(dict(
