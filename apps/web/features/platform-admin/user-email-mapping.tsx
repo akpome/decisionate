@@ -38,7 +38,9 @@ function MappingDialog({ userId, targetUserId, currentEmail, paused, onMapped, o
   }, [])
 
   async function reviewChange() {
-    if (running.current || saved || !email.trim() || reason.trim().length < 3 || (!paused && email.trim().toLowerCase() === previousEmail?.trim().toLowerCase())) return
+    // Even an unchanged email can be owned by another active account. Let
+    // the server determine whether a transfer is needed before blocking it.
+    if (running.current || saved || !email.trim() || reason.trim().length < 3) return
     running.current = true; setBusy(true); setError("")
     try {
       setReview(await previewPlatformUserEmailReassignment(userId, targetUserId, email.trim(), previousEmail))
@@ -48,10 +50,17 @@ function MappingDialog({ userId, targetUserId, currentEmail, paused, onMapped, o
   }
 
   async function save() {
-    if (running.current || saved || !review || !confirmed || email.trim().toLowerCase() !== review.email || reason.trim().length < 3) return
+    if (running.current || saved || !review || review.change_required === false || !confirmed || email.trim().toLowerCase() !== review.email || reason.trim().length < 3) return
     running.current = true; setBusy(true); setError("")
     try {
       const result = await reassignPlatformUserEmail(userId, targetUserId, review.email, previousEmail, reason.trim(), review.source_user_id)
+      if (result.changed === false) {
+        // A concurrent transfer or repeated request may already have completed.
+        // Do not report that this request revoked sign-ins when it did not.
+        setReview({ ...review, source_user_id: null, target_paused: false, change_required: false })
+        setConfirmed(false)
+        return
+      }
       mappedResult.current = result
       setSavedEmail(result.email)
       setPausedUserId(result.paused_user_id || null)
@@ -82,15 +91,17 @@ function MappingDialog({ userId, targetUserId, currentEmail, paused, onMapped, o
         <label htmlFor={id + "-reason"} className="block text-sm font-medium">Reason for reassignment</label>
         <textarea id={id + "-reason"} required minLength={3} maxLength={500} rows={2} disabled={busy || Boolean(review)} value={reason} onChange={event => setReason(event.target.value)} className="w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm" />
         {review ? <div className="space-y-3 border-y border-gray-200 py-4">
-          {review.source_user_id ? <><p className="text-sm leading-6">This email currently belongs to <span className="break-all font-mono text-xs">{review.source_user_id}</span>. That account will be paused and its matching sign-in will move here.</p><p className="text-sm leading-6 text-gray-600">Each account keeps its own workspace data and subscription. The paused account can be assigned another email later. Existing accounts will not be merged.</p></> : <p className="text-sm leading-6 text-gray-600">This gives the new email access to this account and blocks its previous sign-ins. The replacement must verify the new email.</p>}
-          {review.target_paused && <p className="text-sm">This paused account will become active again.</p>}
-          <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} className="mt-1 h-4 w-4 shrink-0" /><span>I authorize transferring this account and its workspace access to the new email{review.source_user_id ? " and pausing the previous account" : ""}.</span></label>
+          {review.change_required === false ? <p role="status" className="text-sm leading-6 text-gray-700">This email is already assigned to this account, and no other active account in this application uses it. No reassignment is needed. This request did not change any sign-ins or workspace data.</p> : <>
+            {review.source_user_id ? <><p className="text-sm leading-6">This email currently belongs to <span className="break-all font-mono text-xs">{review.source_user_id}</span>. That account will be paused and its matching sign-in will move here.</p><p className="text-sm leading-6 text-gray-600">Each account keeps its own workspace data and subscription. The paused account can be assigned another email later. Existing accounts will not be merged.</p></> : <p className="text-sm leading-6 text-gray-600">This gives the new email access to this account and blocks its previous sign-ins. The replacement must verify the new email.</p>}
+            {review.target_paused && <p className="text-sm">This paused account will become active again.</p>}
+            <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} className="mt-1 h-4 w-4 shrink-0" /><span>I authorize transferring this account and its workspace access to the new email{review.source_user_id ? " and pausing the previous account" : ""}.</span></label>
+          </>}
           <button type="button" disabled={busy} onClick={() => { setReview(null); setConfirmed(false) }} className="text-sm text-blue-700 underline">Edit reassignment</button>
         </div> : <p className="text-sm leading-6 text-gray-600">Review the change before confirming. If the email belongs to another account, you can move it here and pause that account without moving its data.</p>}
       </>}
       {error && <p role="alert" className="break-words text-sm text-red-700">{error}</p>}
-      <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-4"><button type="button" disabled={busy} onClick={close} className="min-h-10 rounded-md border border-gray-300 px-4 py-2 text-sm disabled:opacity-50">{saved ? "Done" : "Cancel"}</button>
-        {!saved && <button type="submit" disabled={busy || (Boolean(review) && !confirmed) || !email.trim() || reason.trim().length < 3 || (!paused && email.trim().toLowerCase() === previousEmail?.trim().toLowerCase())} className="inline-flex min-h-10 w-48 items-center justify-center gap-2 rounded-md bg-blue-700 px-3 py-2 text-sm text-white disabled:opacity-50">{busy ? <LoaderCircle size={16} className="animate-spin" /> : <MailPlus size={16} />}{busy ? (review ? "Reassigning..." : "Reviewing...") : (review ? "Reassign email" : "Review reassignment")}</button>}
+      <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-4"><button type="button" disabled={busy} onClick={close} className="min-h-10 rounded-md border border-gray-300 px-4 py-2 text-sm disabled:opacity-50">{saved || review?.change_required === false ? "Done" : "Cancel"}</button>
+        {!saved && review?.change_required !== false && <button type="submit" disabled={busy || (Boolean(review) && !confirmed) || !email.trim() || reason.trim().length < 3} className="inline-flex min-h-10 w-48 items-center justify-center gap-2 rounded-md bg-blue-700 px-3 py-2 text-sm text-white disabled:opacity-50">{busy ? <LoaderCircle size={16} className="animate-spin" /> : <MailPlus size={16} />}{busy ? (review ? "Reassigning..." : "Reviewing...") : (review ? "Reassign email" : "Review reassignment")}</button>}
       </div>
     </form>
   </dialog>

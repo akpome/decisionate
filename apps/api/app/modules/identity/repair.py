@@ -37,6 +37,12 @@ def _check_reassignable_account(db, user_id, actor_user_id, protected_ids):
         raise HTTPException(409, "Protected and administrator accounts cannot be reassigned. Remove administrator access first, or ask another platform owner to review the account.")
 
 
+def _already_assigned(user, current, email, source_id):
+    # A matching address is only a no-op when the destination is active and
+    # there is no other account whose sign-in needs to be transferred.
+    return bool(user and user.access_paused_at is None and current == email and not source_id)
+
+
 def preview_email_reassignment(db, user_id, requested_email, previous_email, *, actor_user_id, protected_ids=()):
     _check_reassignable_account(db, user_id, actor_user_id, protected_ids)
     email = normalize_user_email(requested_email)
@@ -58,7 +64,8 @@ def preview_email_reassignment(db, user_id, requested_email, previous_email, *, 
         if source_id:
             _check_reassignable_account(db, source_id, actor_user_id, protected_ids)
     return {"user_id": user_id, "email": email, "previous_email": current,
-            "source_user_id": source_id, "target_paused": bool(user and user.access_paused_at)}
+            "source_user_id": source_id, "target_paused": bool(user and user.access_paused_at),
+            "change_required": not _already_assigned(user, current, email, source_id)}
 
 
 def map_user_email(db, user_id, requested_email):
@@ -133,7 +140,7 @@ def reassign_user_email(db, user_id, requested_email, previous_email, *, actor_u
             raise HTTPException(409, "Remove administrator access before reassigning this account.")
         current = str(user.email or "").strip().lower() if user else ""
         current = current or next((item.email.strip().lower() for item in identities if item.email and item.email.strip()), None)
-        if current == email and user and user.access_paused_at is None and not source_id:
+        if _already_assigned(user, current, email, source_id):
             return {"user_id": user_id, "email": email, "mapped": True, "changed": False, "revoked_sign_ins": 0}
         if current != previous:
             raise HTTPException(409, "This account's email changed since the page was opened. Reload the user list before reassigning it.")

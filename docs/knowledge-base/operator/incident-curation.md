@@ -99,6 +99,12 @@ external Clerk account or merge another application's accounts.
 An address assigned to exactly one other active account in the same application
 can be transferred after review. The preview identifies that source account;
 confirmation must include its ID and the destination's expected old email.
+Review reassignment is available even if the entered email matches the
+destination's displayed email. If the preview identifies another active
+account, review the source ID and explicitly confirm the transfer. If the
+email is already assigned and no other active account uses it, the review
+explains that no reassignment is needed. It does not revoke sign-ins or
+claim a change was made.
 The transaction pauses the source account, moves only matching email sign-ins
 to the destination, revokes the source's other sign-ins and the destination's
 former sign-ins, and activates the destination.

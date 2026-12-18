@@ -4749,6 +4749,7 @@ export type UserEmailReassignmentPreview = {
   previous_email: string | null
   source_user_id: string | null
   target_paused: boolean
+  change_required?: boolean
 }
 
 export async function previewPlatformUserEmailReassignment(userId: string, targetUserId: string, email: string, previousEmail: string | null): Promise<UserEmailReassignmentPreview> {
@@ -4760,7 +4761,7 @@ export async function previewPlatformUserEmailReassignment(userId: string, targe
   return response.json()
 }
 
-export async function reassignPlatformUserEmail(userId: string, targetUserId: string, email: string, previousEmail: string | null, reason: string, sourceUserId?: string | null): Promise<{ user_id: string; email: string; mapped: boolean; paused_user_id?: string | null }> {
+export async function reassignPlatformUserEmail(userId: string, targetUserId: string, email: string, previousEmail: string | null, reason: string, sourceUserId?: string | null): Promise<{ user_id: string; email: string; mapped: boolean; changed: boolean; paused_user_id?: string | null }> {
   const response = await apiFetch(`${API_URL}/admin/users/reassign-email`, {
     method: "POST", headers: await workspaceJsonHeaders(userId, userId),
     body: JSON.stringify({ user_id: targetUserId, email, previous_email: previousEmail, reason, confirmation: "REASSIGN USER EMAIL", source_user_id: sourceUserId }),

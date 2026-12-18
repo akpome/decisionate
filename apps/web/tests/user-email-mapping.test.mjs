@@ -77,12 +77,40 @@ test("a failed list refresh does not retry or lose a confirmed mapping", async (
   h.close(); assert.equal(h.state.events.length, 1)
 })
 
-test("reassignment requires a reason and a new address", async () => {
+test("reassignment requires a reason, the reviewed address and confirmation", async () => {
   for (const options of [{ reason: " " }, { email: "FORMER@example.test" }, { confirmed: false }]) {
     const h = harness(() => mapped, options)
     await h.save()
     assert.equal(h.state.calls.length, 0)
   }
+})
+
+test("the displayed current email can be reviewed and transferred when another account owns it", async () => {
+  const email = "former@example.test"
+  const h = harness(() => ({ ...mapped, email, paused_user_id: "usr_previous", changed: true }), {
+    email, review: null, preview: { email, source_user_id: "usr_previous", target_paused: false, change_required: true },
+  })
+  await h.reviewChange()
+  assert.deepEqual(h.state.previewArgs, ["operator", "usr_recover", email, email])
+  assert.equal(h.state.review.source_user_id, "usr_previous")
+  assert.equal(h.state.calls.length, 0)
+  await h.save()
+  assert.equal(h.state.calls.length, 0, "The reviewed transfer has not yet been confirmed")
+})
+
+test("an already assigned email cannot submit a transfer or report success", async () => {
+  const email = "former@example.test"
+  const h = harness(() => mapped, { email, review: { email, source_user_id: null, target_paused: false, change_required: false } })
+  await h.save()
+  assert.equal(h.state.calls.length, 0)
+  assert.equal(h.state.saved, false)
+  const replay = harness(() => ({ ...mapped, changed: false }))
+  await replay.save()
+  assert.equal(replay.state.saved, false)
+  assert.equal(replay.state.review.change_required, false)
+  assert.equal(replay.state.refreshed, 0)
+  replay.close()
+  assert.equal(replay.state.events.length, 0)
 })
 
 test("reviewing an occupied email identifies the source without saving and requires another confirmation", async () => {

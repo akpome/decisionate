@@ -50,9 +50,46 @@ class UserEmailTransferTests(existing.UserEmailReassignmentTests):
         self.assertEqual(result.status_code, 200, result.text)
         self.assertEqual(result.json()["source_user_id"], "usr_departing")
         self.assertEqual(result.json()["email"], "former@example.test")
+        self.assertTrue(result.json()["change_required"])
         with self.sessions() as db:
             self.assertIsNone(db.get(AppUser, "usr_departing").access_paused_at)
             self.assertEqual(db.get(AppUser, "usr_destination").email, "destination@example.test")
+            self.assertEqual(db.query(admin.PlatformAdminAuditEvent).count(), 0)
+
+    def test_same_displayed_email_can_be_transferred_from_another_active_account(self):
+        self.prepare_transfer()
+        with self.sessions() as db:
+            db.get(AppUser, "usr_destination").email = "former@example.test"
+            db.commit()
+        reviewed = self.preview_transfer(previous_email="former@example.test")
+        self.assertEqual(reviewed.status_code, 200, reviewed.text)
+        self.assertTrue(reviewed.json()["change_required"])
+        self.assertEqual(reviewed.json()["source_user_id"], "usr_departing")
+        self.assertEqual(self.reassign(user_id="usr_destination", email="former@example.test",
+                         previous_email="former@example.test").status_code, 409)
+        result = self.reassign(user_id="usr_destination", email="former@example.test", previous_email="former@example.test",
+                               source_user_id="usr_departing")
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertTrue(result.json()["changed"])
+        with self.sessions() as db:
+            self.assertIsNotNone(db.get(AppUser, "usr_departing").access_paused_at)
+            self.assertIsNone(db.get(AppUser, "usr_destination").access_paused_at)
+            self.assertEqual(db.query(AuthIdentity).filter_by(subject="user_former").one().user_id, "usr_destination")
+            self.assertEqual(db.query(Dataset).one().workspace_id, "usr_departing")
+            self.assertEqual(db.query(Organization).count(), 2)
+        self.assertEqual(service.resolve_external_identity("user_former", email="former@example.test", email_verified=True), "usr_destination")
+
+    def test_same_email_without_another_owner_is_reported_as_no_change(self):
+        self.prepare_transfer()
+        result = self.preview_transfer(email=" DESTINATION@example.test ")
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertFalse(result.json()["change_required"])
+        self.assertIsNone(result.json()["source_user_id"])
+        saved = self.reassign(user_id="usr_destination", email="destination@example.test", previous_email="destination@example.test")
+        self.assertEqual(saved.status_code, 200, saved.text)
+        self.assertFalse(saved.json()["changed"])
+        with self.sessions() as db:
+            self.assertFalse(any(item.revoked_at for item in db.query(AuthIdentity)))
             self.assertEqual(db.query(admin.PlatformAdminAuditEvent).count(), 0)
 
     def test_transfer_pauses_previous_account_moves_only_matching_sign_ins_and_preserves_each_workspace(self):

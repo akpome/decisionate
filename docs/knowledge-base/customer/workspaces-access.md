@@ -27,6 +27,12 @@ or transfer marketing consent. Protected and administrator accounts need
 separate access review. Extra email recipients and public share links should
 also be reviewed when an employee leaves.
 
+An administrator can review a reassignment using the email already displayed
+on the account. If another active account uses that address, the administrator
+must review and confirm the transfer before that other account is paused.
+If the address is already assigned and no transfer is needed, the review says
+so without changing the account or its sign-ins.
+
 ## Roles and visibility
 
 Workspace owners manage configuration such as members, connections and billing
