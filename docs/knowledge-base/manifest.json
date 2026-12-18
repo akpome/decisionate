@@ -1311,6 +1311,11 @@
           "How do I set up a dashboard?",
           "How do I use the Dashboard page?"
         ],
+        "Why is my linked entity dataset empty on the dashboard?": [
+          "Why is my linked entity dataset empty on the dashboard?",
+          "Entity matched dataset is not being displayed in dashboard",
+          "How do I display an entity matched dataset on the dashboard?"
+        ],
         "How do I choose metrics and add a target?": [
           "How do I use Select Metrics?",
           "How to use Select Metrics?",

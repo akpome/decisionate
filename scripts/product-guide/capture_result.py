@@ -36,6 +36,25 @@ def main(fixture):
                     columns=frame.columns.tolist(), date_columns=[request.date_name], numeric_columns=numeric_columns,
                     metrics=[{"column": column, "total": float(frame[column].sum())} for column in numeric_columns],
                     preview=dataframe_to_json_records(frame.head(10)))
+    if kind == "linked-dashboard":
+        from types import SimpleNamespace
+        from fastapi.encoders import jsonable_encoder
+        from app.modules.datasets.router import build_dataset_details_response
+        from app.modules.datasets.services.entity_history import build_linked_entity_history
+        from app.modules.datasets.services.entity_resolution import build_entity_resolution
+
+        frames = list(inputs.values())
+        keys = {str(dataset.id): ["sku"] for dataset, _ in frames}
+        resolution = build_entity_resolution(frames, "product", keys, approved_match_keys=[])
+        identities = {entity["canonical_key"]: index for index, entity in enumerate(resolution["entities"], 1)}
+        totals = [{"name": name, "columns": dict.fromkeys(keys, column)} for name, column in (("Units sold", "quantity"), ("Net sales", "net_sales"))]
+        history, contract, _ = build_linked_entity_history(frames, resolution, identities,
+            {key: ["quantity", "net_sales"] for key in keys}, dict.fromkeys(keys, "date"), metric_totals=totals)
+        dataset = SimpleNamespace(id=98, user_id="practice-owner", workspace_id="practice-owner", source_type="entity_matching",
+            file_name="linked-products-9-10.parquet", file_path="linked-products-9-10.parquet", row_count=len(history),
+            column_count=len(history.columns), created_at=None, source_config=json.dumps({"entity_type": "product", "entity_history": contract,
+                "selected_metric_columns": contract["policy"]["selected"], "stored_file_format": "parquet"}))
+        return jsonable_encoder(build_dataset_details_response(dataset, history, chart_limit=None, include_ai_analysis=False))
     if kind == "relationship":
         return build_dataset_relationship(list(inputs.values()), DatasetRelationshipRequest.model_validate(definition).model_dump())
     if kind == "forecast":

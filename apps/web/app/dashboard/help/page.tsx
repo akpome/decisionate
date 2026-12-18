@@ -146,7 +146,7 @@ const faqItems = [
   {
     question: "What is the default dashboard period?",
     answer:
-      "All dashboards use Start date and End date. New views and Reset use the same calendar date last year through today, with both dates included. Choose exact dates to review another range. Saved custom dates are retained, and older saved periods reopen as equivalent dates. Reports and Forecasts have their own date controls.",
+      "All dashboards use Start date and End date. New views and Reset normally use the past year through today, with both dates included. If the default range misses all records, the available historical dates are used instead. Choose exact dates or Use available dates when a custom range is empty. Reports and Forecasts have their own date controls.",
   },
   {
     question: "Where have Insights and dashboard Analysis moved?",
@@ -382,7 +382,7 @@ const referenceChapters: ReferenceChapter[] = [
           "Select a dataset on General Business Overview, or open Dataset in an industry dashboard. Dataset and metric choices are saved for the dashboard where you are working.",
           "Choose the target metric on General Business Overview. Use Edit dashboard to change metric selections, targets, or industry chart mappings where available.",
           "Open Filters for the Date column. In General Business Overview, choose the Dimension column and values under Edit dashboard > Select Metrics. Industry dashboards keep their own Filters or Dataset controls.",
-          "Start date and End date default to the same calendar date last year through today. Choose either date in the chart controls or industry Dataset panel. Both dates are included, and charts, KPI totals and anomaly checks use the same range. Reset view or Reset range restores the past year through today. Saved custom dates are retained, and older saved periods reopen as equivalent dates.",
+          "Start date and End date normally default to the past year through today. If that window misses all records, the dashboard uses the available historical dates. Reset view or Reset range restores that default. Both dates are included, and charts, KPI totals and anomaly checks use the same range. Click Use available dates if a custom selection has no records.",
           "Use the chart action controls to expand a chart, save a PDF, or share the dashboard when those controls are available.",
         ],
       },
@@ -422,7 +422,7 @@ const referenceChapters: ReferenceChapter[] = [
       },
     ],
     notes: [
-      "All dashboards use Start date and End date instead of a Period selector. The default is the past year through today, not the calendar year starting in January. Group by and Aggregate still control how records within those dates are summarized.",
+      "All dashboards use Start date and End date instead of a Period selector. The usual default is the past year through today, adjusted to the historical range when needed. Group by and Aggregate control how records within those dates are summarized.",
       "Closing Filters does not clear its settings. Read the active dimension label and chart date labels before comparing dashboards or exports.",
       "Dashboards are not the entire product. Their purpose is to make evidence understandable before a decision is recorded.",
       "The available chart types depend on the dashboard definition, source columns, data cardinality, and selected mappings.",

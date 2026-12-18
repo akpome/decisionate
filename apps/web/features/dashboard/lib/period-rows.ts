@@ -17,7 +17,7 @@ type DatedRow = Row & { __periodDate: Date }
  */
 export function filterRowsByDateRange(
   rows: Row[], xKey: string, range: DashboardDateRange,
-  readDate: (row: Row, key: string, index: number) => Date,
+  readDate: (row: Row, key: string, index: number) => Date | null,
 ): DatedRow[] {
   const start = new Date(`${range.start}T00:00:00`)
   const end = new Date(`${range.end}T00:00:00`)
@@ -26,9 +26,25 @@ export function filterRowsByDateRange(
   const selected: DatedRow[] = []
   rows.forEach((row, index) => {
     const date = readDate(row, xKey, index)
-    if (date >= start && date < end) selected.push({ ...row, __periodDate: date })
+    if (date && date >= start && date < end) selected.push({ ...row, __periodDate: date })
   })
   return selected
+}
+
+export function dashboardDateCoverage(rows: Row[], xKey: string,
+  readDate: (row: Row, key: string, index: number) => Date | null, now = new Date(),
+): DashboardDateRange | undefined {
+  const today = formatDateKey(now)
+  let start = "", end = ""
+  rows.forEach((row, index) => {
+    const date = readDate(row, xKey, index)
+    if (!date || !Number.isFinite(date.getTime())) return
+    const day = formatDateKey(date)
+    if (day > today) return
+    if (!start || day < start) start = day
+    if (!end || day > end) end = day
+  })
+  return start && end ? { start, end } : undefined
 }
 
 export function aggregateRowsByDate(

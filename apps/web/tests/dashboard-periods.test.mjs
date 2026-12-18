@@ -15,7 +15,7 @@ function load(code, globals = {}, imports = {}) {
   return loaded.exports
 }
 const dates = load(read("../features/dashboard/date-window.ts"))
-const { dashboardDateRange, changeDashboardDate } = dates
+const { dashboardDateRange, dashboardDateRangeForCoverage, changeDashboardDate } = dates
 const { DashboardDateInputs } = load(read("../features/dashboard/components/dashboard-date-inputs.tsx"), {}, { "@/features/dashboard/date-window": dates })
 const now = new Date(2026, 10, 18, 12), plain = value => JSON.parse(JSON.stringify(value))
 
@@ -28,6 +28,16 @@ test("custom saved dates are retained and take precedence over legacy periods", 
   const saved = { startDate: "2024-02-29", endDate: "2026-04-17", periodFilter: "1m" }
   assert.deepEqual(plain(dashboardDateRange(saved, now)), { start: saved.startDate, end: saved.endDate })
   assert.deepEqual(plain(dashboardDateRange({ endDate: "2026-04-17" }, now)), { start: "2025-04-17", end: "2026-04-17" })
+})
+
+test("a historical dataset recovers an empty default window while explicit ranges remain intentional", () => {
+  const coverage = { start: "2025-01-01", end: "2025-02-02" }
+  for (const saved of [{}, { startDate: "2025-11-18", endDate: "2026-11-18" }, { startDate: "2025-10-01", endDate: "2026-10-01" }]) {
+    assert.deepEqual(plain(dashboardDateRangeForCoverage(saved, coverage, now)), coverage)
+  }
+  assert.deepEqual(plain(dashboardDateRangeForCoverage({ startDate: "2026-01-01", endDate: "2026-06-01" }, coverage, now)), { start: "2026-01-01", end: "2026-06-01" })
+  assert.deepEqual(plain(dashboardDateRangeForCoverage({}, { start: "2025-01-01", end: "2026-02-01" }, now)), plain(dashboardDateRange({}, now)))
+  assert.deepEqual(plain(dashboardDateRangeForCoverage({}, undefined, now)), plain(dashboardDateRange({}, now)))
 })
 
 test("older saved periods migrate to the same inclusive dates", () => {
@@ -84,10 +94,13 @@ test("reset restores one year through today and retains the existing chart defau
   let reset
   function visit(node) { if (ts.isFunctionDeclaration(node) && node.name?.text === "handleResetView") reset = node.getText(tree); ts.forEachChild(node, visit) }
   visit(tree)
-  const state = {}, globals = { dashboardDateRange: () => dashboardDateRange({}, now) }
+  const state = {}, globals = { availableDateRange: undefined, dashboardDateRangeForCoverage: (saved, coverage) => dashboardDateRangeForCoverage(saved, coverage, now) }
   for (const key of ["DateRange", "Aggregation", "AggregationType", "ScaleMode", "ChartType"]) globals[`set${key}`] = value => { state[key] = plain(value) }
   load(`${reset}\nexport { handleResetView }`, globals).handleResetView()
   assert.deepEqual(state, { DateRange: { start: "2025-11-18", end: "2026-11-18" }, Aggregation: "monthly", AggregationType: "sum", ScaleMode: "actual", ChartType: "line" })
+  globals.availableDateRange = { start: "2025-01-01", end: "2025-02-02" }
+  load(`${reset}\nexport { handleResetView }`, globals).handleResetView()
+  assert.deepEqual(state.DateRange, globals.availableDateRange)
   assert.match(source, /startDate: dateRange.start,\s*endDate: dateRange.end/)
   assert.match(source, /startDate: dateRange.start,\s*endDate: dateRange.end,\s*periodFilter: "all"/)
 })

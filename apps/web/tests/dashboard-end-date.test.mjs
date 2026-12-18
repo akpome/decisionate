@@ -59,7 +59,7 @@ for (const path of ["../app/dashboard/page.tsx", "../app/share/dashboard/page.ts
     const rows = filter([{ date: "2026-05-17", revenue: 100 }, { date: range.start, revenue: 10 }, { date: "2026-05-19", revenue: 100 }], "date", range)
     assert.equal(rows.length, 1)
     assert.equal(helpers.metrics([{ column: "revenue", total: 9999 }], rows, "sum")[0].total, 10)
-    assert.equal(helpers.metrics([{ column: "revenue", total: 9999 }], [], "sum")[0].total, 0)
+    assert.equal(helpers.metrics([{ column: "revenue", total: 9999 }], [], "sum")[0].total, null)
   })
   test(`${path}: each aggregation uses only the selected dates`, () => {
     const rows = [{ date: "2026-05-17", revenue: 100 }, { date: "2026-05-18", revenue: 10 }, { date: "2026-05-19", revenue: 20 }]
@@ -67,5 +67,13 @@ for (const path of ["../app/dashboard/page.tsx", "../app/share/dashboard/page.ts
     for (const [aggregation, expected] of [["sum", 30], ["avg", 15], ["count", 2], ["min", 10], ["max", 20]]) {
       assert.equal(helpers.metrics([{ column: "revenue" }], selected, aggregation)[0].total, expected)
     }
+  })
+  test(`${path}: linked history does not invent dates for undated records`, () => {
+    const rows = [{ record_date: "2025-02-02", sales: 10 }, { record_date: null, sales: 999 }, { record_date: "2025-01-01", sales: 15 }]
+    const coverage = periods.dashboardDateCoverage(rows, "record_date", (row, key, index) => helpers.readDate(row, key, index, false), new Date(2026, 11, 17))
+    assert.deepEqual(JSON.parse(JSON.stringify(coverage)), { start: "2025-01-01", end: "2025-02-02" })
+    const selected = filter(rows, "record_date", { start: "2025-01-01", end: "2026-12-17" })
+    assert.equal(selected.length, 2)
+    assert.equal(helpers.metrics([{ column: "sales" }], selected, "sum")[0].total, 25)
   })
 }

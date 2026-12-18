@@ -175,6 +175,7 @@ const jobResults = new Map()
 const forecastPreviews = new Map()
 let savedForecast
 const mergedDatasets = new Map()
+let linkedDashboard
 const reference = (dataset_id, metric_key) => ({ dataset_id, metric_key, date_column: "date", aggregation: "sum" })
 const reviewDecision = { id: 7, title: "Add staff at North Shop", action: "Add staff at North Shop", status: "planned", recommendation_context: "{}" }
 const outcome = reference(18, "orders")
@@ -197,9 +198,13 @@ await page.route("**/*", async route => {
   if (api === "/organizations/workspaces") return json([owner])
   if (api === "/organizations/me") return json(owner)
   if (api === "/organizations/preferences/dashboard") return json({ selected_dashboard: "general-business" })
-  if (api === "/organizations/preferences/dataset") return json({
+  if (api === "/organizations/preferences/dataset") return json(linkedDashboard ? {
+    selected_dataset_id: linkedDashboard.id,
+    dashboard_preferences: { [linkedDashboard.id]: { startDate: "2025-11-30", endDate: "2026-11-30", selectedMetrics: linkedDashboard.selected_metric_columns } },
+  } : {
     selected_dataset_id: 1, dashboard_preferences: { 1: { startDate: dates.start, endDate: dates.end } },
   })
+  if (api === "/datasets/98/details" && linkedDashboard) return json(linkedDashboard)
   if (api === "/datasets/join/cache") return json(null)
   const mergeEdit = /^\/datasets\/(\d+)\/merge$/.exec(api)
   if (api === "/datasets/merge" || mergeEdit) {
@@ -245,7 +250,7 @@ await page.route("**/*", async route => {
     })
     return json({ series, has_summarized_data: false, metric_aggregation: "sum", dimension_label: "Branch" })
   }
-  if (api === "/datasets/") return json([...datasets, ...mergedDatasets.values()])
+  if (api === "/datasets/") return json([...datasets, ...mergedDatasets.values(), ...(linkedDashboard ? [linkedDashboard] : [])])
   if (api === "/datasets/sources") return json({ sources: registry.sources.map(source => ({
     ...source, status: source.declared_status, environment_configured: true,
   })) })
@@ -297,6 +302,12 @@ await page.route("**/*", async route => {
   }
   const [, datasetId, subresource] = api.match(/^\/datasets\/(\d+)\/(dimensions|metrics)$/) ?? []
   if (datasetId) {
+    if (Number(datasetId) === linkedDashboard?.id) {
+      return json(subresource === "metrics" ? linkedDashboard : {
+        columns: (linkedDashboard.metric_profile?.dimension_columns ?? []).map(column => ({ column, label: column })),
+        values: [], next_offset: null,
+      })
+    }
     const item = catalog[Number(datasetId) - 1]
     const column = url.searchParams.get("column")
     const paired = records.get(Number(url.searchParams.get("paired_dataset_id")))
@@ -839,6 +850,32 @@ try {
   await secondTotal.getByLabel("Total name").fill("Net sales")
   for (const name of ["square-product-lines.csv", "shopify-product-lines.csv"]) await secondTotal.getByLabel(labelPrefix(name)).selectOption("net_sales")
   await shot("entity-totals", secondTotal.getByLabel("Total name"))
+  })
+  await capture("linked-dashboard", async () => {
+    linkedDashboard = calculate("linked-dashboard", {}, [9, 10].map(id => ({ id, file: catalog[id - 1].dataset_label, pack: "customers" })))
+    const viewport = page.viewportSize()
+    try {
+      assert.equal(linkedDashboard.row_count, 64)
+      await page.setViewportSize({ width: 1360, height: 880 })
+      await goto("/dashboard?dataset=98")
+      await page.getByText("2025-01-01", { exact: true }).first().waitFor()
+      assert.equal(await field("Start date").inputValue(), "2025-01-01")
+      assert.equal(await field("End date").inputValue(), "2025-02-02")
+      const line = page.locator("#dashboard-evidence path.recharts-line-curve").first()
+      await line.waitFor({ state: "visible" })
+      assert.ok((await line.getAttribute("d"))?.includes("M"))
+      await page.waitForFunction(() => {
+        const lines = [...document.querySelectorAll("#dashboard-evidence path.recharts-line-curve")]
+        return lines.length === 4 && lines.every(line => {
+          const stroke = line.getAttribute("stroke-dasharray")
+          return line.getTotalLength() > 0 && (!stroke || parseFloat(stroke) >= line.getTotalLength() * .98)
+        })
+      })
+      await shot("linked-dashboard", page.locator("#dashboard-evidence"))
+    } finally {
+      linkedDashboard = undefined
+      await page.setViewportSize(viewport)
+    }
   })
   await capture("forecast", async () => {
   await goto("/forecasts")

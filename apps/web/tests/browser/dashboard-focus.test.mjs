@@ -15,7 +15,7 @@ const fixtures = {
   "next/dynamic": "export default function dynamic() { return () => null }",
 }
 
-test("Dashboard preserves its editor and chart range during focus revalidation, but respects a role change", { timeout: 40_000 }, async () => {
+test("Dashboard preserves its editor on focus and displays historical linked records", { timeout: 45_000 }, async () => {
   const bundle = await build({
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: web + "tsconfig.json",
     define: { "process.env": JSON.stringify({ NEXT_PUBLIC_API_URL: `${base}/api` }) },
@@ -51,9 +51,16 @@ test("Dashboard preserves its editor and chart range during focus revalidation, 
         case "/api/organizations/preferences/dashboard": return route.fulfill({ json: { selected_dashboard: "general-business" } })
         case "/api/organizations/preferences/dataset": return route.fulfill({ json: preference })
         case "/api/datasets/": return route.fulfill({ json: [dataset] })
-        case "/api/datasets/1/details": return route.fulfill({ json: {
-          ...dataset, columns: ["date", "orders"], preview: rows, all_rows: rows, metrics: [{ column: "orders", total: 25 }],
-        } })
+        case "/api/datasets/1/details": {
+          const linked = dataset.source_type === "entity_matching"
+          const date = linked ? "record_date" : "date"
+          const columns = linked ? ["metric_230_net_sales", "metric_231_net_sales"] : ["orders"]
+          return route.fulfill({ json: {
+            ...dataset, columns: [date, ...columns], date_columns: [date], preview: rows, all_rows: rows,
+            metrics: columns.map(column => ({ column, total: 999 })),
+            chart: { x_key: date, y_key: columns[0], data: rows },
+          } })
+        }
         case "/api/datasets/join/cache": joinReads++; return route.fulfill({ json: null })
         case "/api/datasets/1/share/status": return route.fulfill({ json: { enabled: false } })
         case "/dashboard": return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
@@ -89,6 +96,36 @@ test("Dashboard preserves its editor and chart range during focus revalidation, 
     await Promise.all([page.waitForResponse(response => isAccessLookup(response.request())), focus()])
     await page.getByRole("button", { name: "Done editing" }).waitFor({ state: "detached" })
     await page.getByRole("button", { name: "Select Metrics", exact: true }).waitFor()
+
+    // The linked product exercise is older than the usual rolling-year window.
+    role = "owner"
+    Object.assign(dataset, { file_name: "linked-products.parquet", source_type: "entity_matching", row_count: 3, column_count: 3 })
+    rows.splice(0, rows.length,
+      { record_date: "2025-01-01", metric_230_net_sales: 250, metric_231_net_sales: null },
+      { record_date: "2025-02-02", metric_230_net_sales: null, metric_231_net_sales: 320 },
+      { record_date: null, metric_230_net_sales: 800, metric_231_net_sales: null },
+    )
+    preference.dashboard_preferences[1] = { startDate: "2025-12-04", endDate: "2026-12-04", selectedMetrics: ["metric_230_net_sales", "metric_231_net_sales"] }
+    await page.reload()
+    await page.getByText("Showing", { exact: false }).filter({ hasText: "2025-01-01" }).first().waitFor()
+    const kpis = page.locator(".dashboard-kpi-strip-card")
+    await kpis.getByText("250", { exact: true }).waitFor()
+    await kpis.getByText("320", { exact: true }).waitFor()
+    assert.equal(await start.inputValue(), "2025-01-01")
+    assert.equal(await page.getByLabel("End date", { exact: true }).inputValue(), "2025-02-02")
+    assert.equal(await page.getByText("No chart data for the selected dates and metrics.").count(), 0)
+
+    await start.fill("2026-01-01")
+    await page.getByText("No records in the selected dates.", { exact: false }).waitFor()
+    assert.equal(await kpis.getByText("Not available", { exact: true }).count(), 2)
+    await page.getByRole("button", { name: "Use available dates" }).click()
+    assert.equal(await start.inputValue(), "2025-01-01")
+    await kpis.getByText("250", { exact: true }).waitFor()
+
+    await start.fill("2026-01-01")
+    await page.getByRole("button", { name: "Reset view", exact: true }).click()
+    assert.equal(await start.inputValue(), "2025-01-01")
+    await kpis.getByText("250", { exact: true }).waitFor()
     assert.deepEqual(errors, [])
   } finally {
     releaseAccess?.()

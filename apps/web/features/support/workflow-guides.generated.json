@@ -570,7 +570,7 @@
           {
             "id": "joins-entities:does-entity-matching-create-a-dataset",
             "title": "Does Entity Matching create a dataset?",
-            "body": "Yes. In Datasets > Entity Matching, Preview matches lets you check the proposed links\nwithout creating a dataset. Save linked history creates a separate dataset\nin Datasets. The originals stay unchanged, and every original row is kept.\n\nThe linked dataset keeps separate columns for each source and adds shared\nfields such as the customer or product ID, record date and where the row came\nfrom. You can use it in Business Analysis > Compare metrics via Add dataset\nonce it has usable dates and selected metrics. It is not a live sync;\nrerun matching and save again to include newer source records.",
+            "body": "Yes. In Datasets > Entity Matching, Preview matches lets you check the proposed links\nwithout creating a dataset. Save linked history creates a separate dataset\nin Datasets. The originals stay unchanged, and every original row is kept.\n\nThe linked dataset keeps separate columns for each source and adds shared\nfields such as the customer or product ID, record date and where the row came\nfrom. You can use it in Business Analysis > Compare metrics via Add dataset\nonce it has usable dates and selected metrics. You can also open Dashboard from\nits dataset details and use record_date for the date filter. If there are no\nrecords in the selected dates, click Use available dates to show the history.\nIt is not a live sync;\nrerun matching and save again to include newer source records.",
             "route": "/datasets/entity-matching",
             "questions": [
               "Does Entity Matching create a dataset?",
@@ -695,9 +695,20 @@
           {
             "id": "dashboards:date-range",
             "title": "Date range",
-            "body": "All dashboards use Start date and End date instead of an End date plus a Period\nselector. A new or reset view starts on the same calendar date last year and\nends today, using the browser's local calendar. This is the past year through\ntoday, not January 1 through today. On February 29 the previous-year start is\nclamped to February 28. Both boundary dates are included.\n\nChoose exact dates for a historical window. Charts, KPI totals, anomaly checks\nand newly joined data use the same range; records outside it are excluded. An\nempty range does not fall back to all-time totals. Group by and Aggregate still\ncontrol the summary of records inside the range. Reset view or Reset range\nrestores one year through today. Saved custom ranges reopen unchanged. Older\nsaved period choices become equivalent explicit dates; retired or invalid\npreferences use the one-year default. An obsolete Start-only preference is not\ntreated as a new custom range. Shared dashboards show the saved dates without\ndate or grouping controls. Forecasts and Reports have their own date controls.",
+            "body": "All dashboards use Start date and End date instead of an End date plus a Period\nselector. A new or reset view normally starts on the same calendar date last\nyear and ends today, using the browser's local calendar. This is the past year through\ntoday, not January 1 through today. On February 29 the previous-year start is\nclamped to February 28. Both boundary dates are included. If that default\nwindow misses all the dataset's recorded dates, the dashboard opens the\navailable historical range instead.\n\nChoose exact dates for a historical window. Charts, KPI totals, anomaly checks\nand newly joined data use the same range; records outside it are excluded. An\nempty range does not fall back to all-time totals. Group by and Aggregate still\ncontrol the summary of records inside the range. Reset view or Reset range\nrestores the default range, adjusted for available historical dates when needed.\nSaved custom ranges are retained. An empty custom range displays No records in\nthe selected dates and a Use available dates button when dated records exist.\nOlder\nsaved period choices become equivalent explicit dates; retired or invalid\npreferences use the one-year default. An obsolete Start-only preference is not\ntreated as a new custom range. Shared dashboards show the saved dates without\ndate or grouping controls. Forecasts and Reports have their own date controls.",
             "route": "/dashboard",
             "questions": []
+          },
+          {
+            "id": "dashboards:why-is-my-linked-entity-dataset-empty-on-the-dashboard",
+            "title": "Why is my linked entity dataset empty on the dashboard?",
+            "body": "From Dashboards, select General Business Overview. Under Dataset, select the\nlinked history saved from Datasets > Entity Matching. Open Filters and choose\nrecord_date under Date column. Click Edit dashboard > Select Metrics and\nselect the linked measures you want, then click Done editing and close Filters.\n\nCheck Start date and End date above the chart. For the Square and Shopify\nproduct-line samples, the records run from 2025-01-01 to 2025-02-02. If a later\nrange excludes them, select those dates or click Use available dates. Reset\nview also restores the historical range when the default past-year window\nhas no records. Records without a record_date do not count in time charts.",
+            "route": "/dashboard",
+            "questions": [
+              "Why is my linked entity dataset empty on the dashboard?",
+              "Entity matched dataset is not being displayed in dashboard",
+              "How do I display an entity matched dataset on the dashboard?"
+            ]
           },
           {
             "id": "dashboards:targets-pdfs-and-sharing",

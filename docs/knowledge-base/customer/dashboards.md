@@ -112,20 +112,38 @@ It does not match individual records across sources.
 ## Date range
 
 All dashboards use Start date and End date instead of an End date plus a Period
-selector. A new or reset view starts on the same calendar date last year and
-ends today, using the browser's local calendar. This is the past year through
+selector. A new or reset view normally starts on the same calendar date last
+year and ends today, using the browser's local calendar. This is the past year through
 today, not January 1 through today. On February 29 the previous-year start is
-clamped to February 28. Both boundary dates are included.
+clamped to February 28. Both boundary dates are included. If that default
+window misses all the dataset's recorded dates, the dashboard opens the
+available historical range instead.
 
 Choose exact dates for a historical window. Charts, KPI totals, anomaly checks
 and newly joined data use the same range; records outside it are excluded. An
 empty range does not fall back to all-time totals. Group by and Aggregate still
 control the summary of records inside the range. Reset view or Reset range
-restores one year through today. Saved custom ranges reopen unchanged. Older
+restores the default range, adjusted for available historical dates when needed.
+Saved custom ranges are retained. An empty custom range displays No records in
+the selected dates and a Use available dates button when dated records exist.
+Older
 saved period choices become equivalent explicit dates; retired or invalid
 preferences use the one-year default. An obsolete Start-only preference is not
 treated as a new custom range. Shared dashboards show the saved dates without
 date or grouping controls. Forecasts and Reports have their own date controls.
+
+## Why is my linked entity dataset empty on the dashboard?
+
+From Dashboards, select General Business Overview. Under Dataset, select the
+linked history saved from Datasets > Entity Matching. Open Filters and choose
+record_date under Date column. Click Edit dashboard > Select Metrics and
+select the linked measures you want, then click Done editing and close Filters.
+
+Check Start date and End date above the chart. For the Square and Shopify
+product-line samples, the records run from 2025-01-01 to 2025-02-02. If a later
+range excludes them, select those dates or click Use available dates. Reset
+view also restores the historical range when the default past-year window
+has no records. Records without a record_date do not count in time charts.
 
 ## Targets, PDFs and sharing
 

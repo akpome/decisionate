@@ -278,7 +278,10 @@ in Datasets. The originals stay unchanged, and every original row is kept.
 The linked dataset keeps separate columns for each source and adds shared
 fields such as the customer or product ID, record date and where the row came
 from. You can use it in Business Analysis > Compare metrics via Add dataset
-once it has usable dates and selected metrics. It is not a live sync;
+once it has usable dates and selected metrics. You can also open Dashboard from
+its dataset details and use record_date for the date filter. If there are no
+records in the selected dates, click Use available dates to show the history.
+It is not a live sync;
 rerun matching and save again to include newer source records.
 
 ## Combine totals across matched records

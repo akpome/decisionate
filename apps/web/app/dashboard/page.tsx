@@ -13,7 +13,7 @@ import {
 } from "@clerk/nextjs"
 import Link from "next/link"
 import { DatasetSelector } from "@/features/dashboard/components/dataset-selector"
-import { dashboardCalendarDate, dashboardDateRange, type DashboardDateRange } from "@/features/dashboard/date-window"
+import { dashboardCalendarDate, dashboardDateRange, dashboardDateRangeForCoverage, type DashboardDateRange } from "@/features/dashboard/date-window"
 import { DashboardDateInputs } from "@/features/dashboard/components/dashboard-date-inputs"
 import { DashboardSelectionRow } from "@/features/dashboard/components/dashboard-selection-row"
 import { dashboardViewOptions, resolveDashboardTemplate, type DashboardTemplate } from "@/features/dashboard/lib/dashboard-template"
@@ -75,7 +75,7 @@ import {
   dashboardChartPalette,
 } from "@/features/dashboard/lib/chart-palette"
 import { TargetGaugeDisplay } from "@/features/dashboard/components/target-gauge"
-import { aggregateRowsByDate, filterRowsByDateRange } from "@/features/dashboard/lib/period-rows"
+import { aggregateRowsByDate, dashboardDateCoverage, filterRowsByDateRange } from "@/features/dashboard/lib/period-rows"
 import {
   finalizeSummaryAggregation,
   getHistoricalDimensionWarning,
@@ -1236,7 +1236,13 @@ export default function DashboardPage() {
           getSavedAggregationType(
             savedDashboardPreference.aggregationType
           )
-        const savedDateRange = dashboardDateRange(savedDashboardPreference)
+        const dateColumn = savedJoinedDatasetResult ? "period" : getDashboardDateColumn(
+          data, getDashboardDateColumns(data), getDashboardDefinition(selectedDashboard).componentKey, resolvedSavedMetricMapping,
+        )
+        const sourceRows = savedJoinedDatasetResult?.rows.length ? savedJoinedDatasetResult.rows :
+          data.chart?.data?.length ? data.chart.data : data.preview ?? []
+        const coverage = dashboardDateCoverage(sourceRows, dateColumn, readRecordedDashboardDate)
+        const savedDateRange = dashboardDateRangeForCoverage(savedDashboardPreference, coverage)
         const datasetContext = `${userId}:${activeWorkspaceId}:${workspaceVersion}:${datasetId}:${selectedDashboard}:${savedJoinedDatasetResult ? "joined" : "source"}`
 
         setDataset(data)
@@ -1865,6 +1871,7 @@ export default function DashboardPage() {
       ? "period"
       : getDashboardDateColumn(dataset, dashboardDateColumns, getDashboardDefinition(selectedDashboard).componentKey, currentMetricMapping)
   const analysisDateColumn = dashboardDateColumns.includes(xKey) ? xKey : undefined
+  const availableDateRange = useMemo(() => dashboardDateCoverage(allRows, xKey, readRecordedDashboardDate), [allRows, xKey])
   const scopedAnomalies = !dimensionBlocked && sameDimensionFilter(dashboardAnomalies?.dimension_filter, dimensionFilter)
     && (!analysisDateColumn || dashboardAnomalies?.date_column === analysisDateColumn) ? dashboardAnomalies : null
 
@@ -2555,7 +2562,7 @@ export default function DashboardPage() {
       ...current,
       [dashboardMappingKey]: nextMapping,
     }))
-    setDateRange(dashboardDateRange())
+    setDateRange(dashboardDateRangeForCoverage({}, dashboardDateCoverage(allRows, column, readRecordedDashboardDate)))
     setTemporaryShareStatus(
       column
         ? "Date column updated."
@@ -2564,7 +2571,7 @@ export default function DashboardPage() {
   }
 
   function handleResetView() {
-    setDateRange(dashboardDateRange())
+    setDateRange(dashboardDateRangeForCoverage({}, availableDateRange))
     setAggregation("monthly")
     setAggregationType("sum")
     setScaleMode("actual")
@@ -2946,6 +2953,15 @@ export default function DashboardPage() {
     </>
   )
 
+  const dateCoverageNotice = dataset?.id === selectedDatasetId && !loading && !dimensionBlocked &&
+    availableDateRange && rows.length === 0 ? (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 print:hidden">
+        <p role="status">{t("No records in the selected dates.")} {t("Available dates:")} {availableDateRange.start} {t("to")} {availableDateRange.end}</p>
+        <button type="button" onClick={() => setDateRange(availableDateRange)}
+          className="min-h-9 rounded-md border border-gray-300 px-3 font-medium hover:bg-gray-50">{t("Use available dates")}</button>
+      </div>
+    ) : null
+
   if (isCustomSelectedDashboard) {
     const SelectedDashboard =
       dashboardRegistry[
@@ -3213,6 +3229,8 @@ export default function DashboardPage() {
           message="Metric selection is available in this shared workspace. The business owner handles data changes and dashboard sharing."
           className="rounded-lg print:hidden"
         />
+
+        {usesDatasetSelection && dateCoverageNotice}
 
           <SelectedDashboard
           filterLabel={filterLabel}
@@ -3711,6 +3729,7 @@ export default function DashboardPage() {
           </div>
 
           {generalDashboardManagementPanels}
+          {dateCoverageNotice}
         </>
       )}
 
@@ -4717,7 +4736,7 @@ function ChartEmptyState({
       className={`flex items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50 p-6 text-center ${className}`}
     >
       <p className="max-w-sm text-sm text-gray-500">
-        No chartable metrics are available for this dashboard.
+        No chart data for the selected dates and metrics.
       </p>
     </div>
   )
@@ -5462,11 +5481,15 @@ function waitForNextFrame() {
 function getRowPeriodStartDate(
   row: DashboardRow,
   xKey: string,
-  index: number
+  index: number,
+  allowSynthetic = true,
 ) {
   const value = row?.[xKey]
   const calendarDate = dashboardCalendarDate(value)
   if (calendarDate) return calendarDate
+  // Linked history has authoritative record dates; undated rows are not
+  // observations in any calendar period.
+  if (xKey === "record_date") return null
 
   const yearCandidate =
     row.year ??
@@ -5528,7 +5551,7 @@ function getRowPeriodStartDate(
       )
     }
 
-    if (monthIndex >= 0) {
+    if (monthIndex >= 0 && allowSynthetic) {
       const inferredYear =
         new Date().getFullYear() +
         Math.floor(index / 12)
@@ -5541,11 +5564,16 @@ function getRowPeriodStartDate(
     }
   }
 
+  if (!allowSynthetic) return null
   return new Date(
     new Date().getFullYear(),
     index,
     1
   )
+}
+
+function readRecordedDashboardDate(row: DashboardRow, xKey: string, index: number) {
+  return getRowPeriodStartDate(row, xKey, index, false)
 }
 
 /* =========================
@@ -5564,7 +5592,7 @@ function getDashboardPeriodMetrics(
         state,
         aggregationType
       )
-      : 0
+      : rows.length ? 0 : null
     const average = state?.policyAggregation && state.policyAggregation !== "SUM"
       ? finalizeSummaryAggregation(state, aggregationType) ?? 0
       : state && state.count > 0
@@ -6236,6 +6264,7 @@ function getDashboardDateColumns(dataset: DashboardDataset | null): string[] {
 
 function getDashboardDateColumn(dataset: DashboardDataset | null, columns: string[], componentKey: Parameters<typeof getDashboardAutoMetricMapping>[0], mapping: DashboardMetricMapping) {
   if (mapping.date && columns.includes(mapping.date)) return mapping.date
+  if (dataset?.source_type === "entity_matching" && columns.includes("record_date")) return "record_date"
   const automatic = getDashboardAutoMetricMapping(componentKey, dataset).date
   if (automatic && columns.includes(automatic)) return automatic
   const chartColumn = dataset?.chart?.x_key

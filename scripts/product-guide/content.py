@@ -261,6 +261,12 @@ GUIDES = {
                 ("Save the result", "Click Save linked history. In Saved linked history, expect 6 identities, 51 rows matched across sources and 13 unlinked source rows. Unlinked does not mean deleted."),
                 ("Inspect your measures", "In Combined totals by match, read Units sold and Net sales separately. Inspect Entity summary by source for the contributions. Click Compare product sales."),
             ], "P-00 occurs only in Square and P-05 only in Shopify. A missing store contribution is not an observed zero."),
+            ("Display linked product history on a dashboard", "Dashboards > General Business Overview", [
+                ("Choose your linked records", "Under Dataset, select the linked product dataset from the preceding exercise. Open Filters and choose record_date under Date column."),
+                ("Check the measures", "Click Edit dashboard and choose Select Metrics. Select the linked sales and quantity measures for both sources. Click Done editing and close Filters."),
+                ("Show the dates with records", "Above the chart, click Reset view if needed. The default range moves to the dates with records when the past year has none. This sample covers 2025-01-01 to 2025-02-02."),
+                ("Read the chart", "Choose Monthly for Group by and Sum for Aggregate to compare source totals. If a date selection has no records, click Use available dates to restore the recorded range."),
+            ], "February has only two observed days in this sample. Compare daily or weekly periods before interpreting the lower monthly totals."),
             ("Rank linked products and inspect a sale", "Business Analysis > Product sales", [
                 ("Choose the saved match", "Under Linked products, select the history you saved for Square and Shopify. Under Rank products by, choose Units sold."),
                 ("Choose shared dates", "Set From to 2025-01-02 and To to 2025-02-01. Confirm the sources use the same measure and do not count any sale twice. Click Show results."),
@@ -517,6 +523,7 @@ WORKFLOW_SCREENS = {
     "Update a saved merge": [("merge-edit-name", "Change Dataset name in the saved merge setup")],
     "Match shop and online products by SKU": [("entity-matching", "Select the two product files and their identifiers"),
                                               ("entity-totals", "Set separate combined totals for units and sales")],
+    "Display linked product history on a dashboard": [("linked-dashboard", "Show the linked product metrics over their recorded dates")],
     "Rank linked products and inspect a sale": [("product-sales", "Find the linked products and sales measure")],
     "Compare profitability by product": [("profit", "Map the revenue and cost columns"),
                                         ("profit-results", "Compare money left and margin by product")],

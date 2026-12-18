@@ -3027,6 +3027,7 @@ function getRowPeriodStartDate(
     row[xKey]
   const calendarDate = dashboardCalendarDate(rawValue)
   if (calendarDate) return calendarDate
+  if (xKey === "record_date") return null
 
   if (
     rawValue instanceof Date &&
@@ -3080,7 +3081,7 @@ function getSharedDashboardMetrics(
         state,
         aggregationType
       )
-      : 0
+      : rows.length ? 0 : null
 
     return {
       ...metric,

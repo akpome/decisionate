@@ -262,6 +262,7 @@ class GuidanceTests(unittest.TestCase):
             ("How do I combine sales from two datasets?", "/datasets/merge", ("Net sales", "Datasets > Merge datasets", "distinct sales", "not $200")),
             ("How do I merge two datasets?", "/datasets/merge", ("Numeric date order", "Combined column name", "YYYY-MM-DD", "source_dataset")),
             ("Where is the Dataset name field in Merge datasets?", "/datasets/merge", ("First dataset and Second dataset", "Dataset name", "automatic name", "SKU.parquet")),
+            ("Entity matched dataset is not being displayed in dashboard", "/dashboard", ("record_date", "2025-01-01", "2025-02-02", "Use available dates")),
             ("Will editing a merge overwrite the original dataset?", "/datasets", ("Dataset Preview", "Edit merge", "Save changes", "same dataset link", "No new dataset is added")),
             ("How do I map dimension values when merging datasets?", "/datasets/merge", ("Keep original values is the default", "Choose Map values only for a pair", "not offered for mapping", "separated by an underscore")),
             ("How do I total units sold across matched products?", "/datasets/entity-matching", ("Add another total", "quantity", "units_sold", "Combined totals by match", "Missing source data")),

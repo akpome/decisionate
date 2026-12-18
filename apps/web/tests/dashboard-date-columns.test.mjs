@@ -47,6 +47,13 @@ test("saved dates override connector defaults and Salesforce defaults match the 
   assert.equal(getDashboardDateColumn(dataset, columns, "salesPerformance", { date: "region" }), "CloseDate")
 })
 
+test("linked histories use their normalized record_date instead of source-specific dates", () => {
+  const dataset = { source_type: "entity_matching", chart: { x_key: "source_230__date" } }
+  const columns = ["source_230__date", "record_date", "CloseDate"]
+  assert.equal(getDashboardDateColumn(dataset, columns, "generalBusiness", {}), "record_date")
+  assert.equal(getDashboardDateColumn(dataset, columns, "generalBusiness", { date: "source_230__date" }), "source_230__date")
+})
+
 test("the API preference cleaner preserves General Business dates without adding industry mappings", () => {
   const input = readFileSync(new URL("../lib/api.ts", import.meta.url), "utf8")
   const apiAst = ts.createSourceFile("api.ts", input, ts.ScriptTarget.Latest, true)
@@ -70,7 +77,8 @@ test("changing a date keeps other mappings and dashboard scopes, while restoring
       declaration("getNextDashboardMetricMapping"), declaration("handleDateColumnChange"), "export { handleDateColumnChange }",
     ].join("\n"), { dashboardDateColumns: ["date", "paid_date"], joinedDatasetResult: joined ? {} : null,
       currentMetricMapping: { primary: "spend", category: "region" }, dashboardMappingKey: "retail-performance:1",
-      setDashboardMetricMappings: update => { mappings = update(mappings) }, dashboardDateRange: () => defaults,
+      setDashboardMetricMappings: update => { mappings = update(mappings) }, dashboardDateRangeForCoverage: () => defaults,
+      allRows: [], readRecordedDashboardDate() {}, dashboardDateCoverage() {},
       setDateRange: value => { range = value }, setTemporaryShareStatus() {} })
     handleDateColumnChange(column)
     assert.equal(mappings.other.date, "created")

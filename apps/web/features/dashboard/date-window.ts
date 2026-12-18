@@ -33,6 +33,15 @@ export function dashboardDateRange(saved: { startDate?: unknown; endDate?: unkno
   return { start: new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10), end }
 }
 
+export function dashboardDateRangeForCoverage(saved: { startDate?: unknown; endDate?: unknown; periodFilter?: unknown } = {}, coverage?: DashboardDateRange, now = new Date()): DashboardDateRange {
+  const range = dashboardDateRange(saved, now)
+  if (!coverage || (range.start <= coverage.end && range.end >= coverage.start)) return range
+  // The default range is also persisted as explicit dates on older dashboards.
+  // Recover that empty default window without changing a custom reporting range.
+  const defaultStart = dashboardDateRange({ endDate: range.end }, now).start
+  return range.start === defaultStart ? coverage : range
+}
+
 export function changeDashboardDate(range: DashboardDateRange, field: "start" | "end", value: string, now = new Date()): DashboardDateRange {
   if (!validDay(value) || value > dashboardToday(now)) return range
   return field === "start"
