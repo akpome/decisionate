@@ -336,6 +336,7 @@ test("linked product ranking and repeat-purchase paths reuse a saved match on mo
         const definition = route.request().postDataJSON()
         preview = { ...blank, definition, period: definition.date_range, ...(definition.kind === "product_sales" ? { product_sales: { metric_name: "Units sold", currency: null, ranked_count: 1, grain: "day", warnings: [],
           sources: [{ id: "1", name: "Store" }, { id: "2", name: "Website" }],
+          totals: { combined: 8, source_values: { 1: 5, 2: 3 } },
           products: [{ id: "lamp", name: "Desk lamp", total: 8, source_values: { 1: 5, 2: 3 },
             trend: [{ date: "2025-01-02", value: 5, source_values: { 1: 5 } }, { date: "2025-01-03", value: null, source_values: {} }, { date: "2025-01-04", value: 3, source_values: { 2: 3 } }],
             records: [{ source: "Store", date: "2025-01-02", row: "17", value: 5 }] }],
@@ -364,6 +365,9 @@ test("linked product ranking and repeat-purchase paths reuse a saved match on mo
     await page.getByLabel("To", { exact: true }).fill("2025-01-31")
     await page.getByRole("checkbox", { name: /same sales measure/ }).check()
     await page.getByRole("button", { name: "Show results" }).click()
+    const ranking = page.getByRole("region", { name: "Product ranking table" })
+    const totals = ranking.getByRole("row", { name: /^Total 8 5 3$/ })
+    await totals.waitFor()
     await page.getByRole("button", { name: "Desk lamp" }).click()
     const drilldown = page.getByRole("region", { name: "Sales details for Desk lamp" })
     await drilldown.getByRole("cell", { name: "17", exact: true }).waitFor()
@@ -379,6 +383,17 @@ test("linked product ranking and repeat-purchase paths reuse a saved match on mo
     await page.getByRole("button", { name: "Desk lamp" }).waitFor()
     assert.equal(saved.definition.source.dataset_id, 3)
     assert.deepEqual(saved.definition.date_range, { start: "2025-01-02", end: "2025-01-31" })
+    // Even a truncated saved ranking has the full totals when the API
+    // recorded them. Legacy snapshots cannot reconstruct unseen products.
+    saved.product_sales.ranked_count = 3
+    saved.product_sales.totals = { combined: 11, source_values: { 1: 8, 2: 3 } }
+    await page.reload()
+    await ranking.getByRole("row", { name: /^Subtotal \(shown products\) 8 5 3$/ }).waitFor()
+    await ranking.getByRole("row", { name: /^Total \(all ranked products\) 11 8 3$/ }).waitFor()
+    delete saved.product_sales.totals
+    await page.reload()
+    await ranking.getByRole("row", { name: /^Subtotal \(shown products\) 8 5 3$/ }).waitFor()
+    assert.equal(await ranking.getByRole("row", { name: /Total \(all ranked products\)/ }).count(), 0)
     await page.getByRole("button", { name: "Edit comparison" }).click()
     await page.waitForFunction(() => document.querySelector('select:has(option[value="Units sold"])')?.value === "Units sold")
     assert.equal(await page.getByLabel("Rank products by").inputValue(), "Units sold")

@@ -536,6 +536,7 @@ class PerformanceRoutesTests(unittest.TestCase):
         self.assertEqual(saved.status_code, 201, saved.text)
         record = saved.json()
         self.assertEqual(record["product_sales"]["products"][0]["total"], 8)
+        self.assertEqual(record["product_sales"]["totals"], {"combined": 11, "source_values": {"1": 8, "2": 3}})
         self.assertEqual(self.client.get(f"/api/v2/performance-analyses/{record['analysis_id']}").json(), record)
         self.assertEqual(self.client.get("/api/v2/performance-analyses?kind=product_sales").json()["analyses"][0]["analysis_id"], record["analysis_id"])
 

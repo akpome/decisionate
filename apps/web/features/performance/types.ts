@@ -74,6 +74,7 @@ export type GrowthResult = {
   product_sales?: {
     metric_name: string; currency: string | null; ranked_count: number; grain: "day" | "week" | "month"; warnings: string[]
     sources: { id: string; name: string }[]
+    totals?: { combined: number; source_values: Record<string, number> }
     products: { id: string; name: string; total: number; source_values: Record<string, number>
       trend: { date: string; value: number | null; source_values: Record<string, number> }[]; records: { date: string; source: string; row: string; value: number }[] }[]
   }

@@ -1,6 +1,7 @@
 import json
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 import pandas as pd
 
@@ -73,6 +74,7 @@ class LinkedBusinessAnalysisTests(unittest.TestCase):
         result = calculate_growth(product_data(), product_setup())
         self.assertEqual(result["status"], "ready", result)
         sales = result["product_sales"]
+        self.assertEqual(sales["totals"], {"combined": 11, "source_values": {"1": 8, "2": 3}})
         products = sales["products"]
         self.assertEqual([(item["name"], item["total"]) for item in products], [("lamp", 8), ("chair", 2), ("store-only", 1)])
         self.assertEqual(products[0]["source_values"], {"1": 5, "2": 3})
@@ -82,6 +84,19 @@ class LinkedBusinessAnalysisTests(unittest.TestCase):
         self.assertEqual(products[0]["trend"][0]["source_values"], {"1": 5})
         self.assertEqual([record["source"] for record in products[0]["records"]], ["Website", "Store"])
         encode(result)
+
+    def test_column_totals_include_ranked_products_outside_the_visible_table(self):
+        with patch("app.modules.performance.linked_analysis.PRODUCT_LIMIT", 1):
+            sales = calculate_growth(product_data(), product_setup())["product_sales"]
+        self.assertEqual(sales["ranked_count"], 3)
+        self.assertEqual([product["name"] for product in sales["products"]], ["lamp"])
+        self.assertEqual(sales["totals"], {"combined": 11, "source_values": {"1": 8, "2": 3}})
+
+    def test_column_totals_leave_sources_without_eligible_records_absent(self):
+        data = product_data()
+        data[3][1].loc[data[3][1]["source_dataset_id"].eq("2"), "metric_2__units_sold"] = None
+        sales = calculate_growth(data, product_setup())["product_sales"]
+        self.assertEqual(sales["totals"], {"combined": 1, "source_values": {"1": 1}})
 
     def test_compact_product_history_preserves_rankings_and_duplicate_check(self):
         data = compact(product_data(), "sku")
@@ -102,6 +117,7 @@ class LinkedBusinessAnalysisTests(unittest.TestCase):
         self.assertEqual(result["status"], "partial")
         self.assertEqual(result["rows"][0]["name"], "chair")
         self.assertNotIn("lamp", [row["name"] for row in result["rows"]])
+        self.assertEqual(result["product_sales"]["totals"], {"combined": 3, "source_values": {"1": 3, "2": 0}})
         self.assertIn("missing or invalid", result["product_sales"]["warnings"][0])
 
     def test_requires_coverage_and_warns_on_possible_duplicate_sales(self):

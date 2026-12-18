@@ -13,6 +13,19 @@ export function ProductSalesResults({ result, sales }: { result: GrowthResult; s
   const selected = sales.products.find(product => product.id === selectedId)
   useEffect(() => { if (selected) detail.current?.scrollIntoView({ block: "nearest" }) }, [selected])
   const measure = (value: number) => sales.currency ? money(value, sales.currency) : value.toLocaleString(undefined, { maximumFractionDigits: 2 })
+  const visibleTotals = {
+    combined: sales.products.reduce((sum, product) => sum + product.total, 0),
+    source_values: Object.fromEntries(sales.sources.flatMap(source => {
+      const amounts = sales.products.flatMap(product => product.source_values[source.id] == null ? [] : [product.source_values[source.id]])
+      return amounts.length ? [[source.id, amounts.reduce((sum, amount) => sum + amount, 0)]] : []
+    })),
+  }
+  const truncated = sales.ranked_count > sales.products.length
+  // Older saved results contain only the displayed products. Do not imply
+  // that their subtotal includes any products missing from the snapshot.
+  const totalRows = truncated
+    ? [{ label: "Subtotal (shown products)", ...visibleTotals }, ...(sales.totals ? [{ label: "Total (all ranked products)", ...sales.totals }] : [])]
+    : [{ label: "Total", ...(sales.totals ?? visibleTotals) }]
   const definition = result.definition as ProductSalesDefinition
   const trend = selected?.trend.map(point => ({ date: point.date, value: trendSource ? point.source_values[trendSource] ?? null : point.value })) ?? []
   const trendValues = trend.filter(point => point.value !== null)
@@ -25,7 +38,7 @@ export function ProductSalesResults({ result, sales }: { result: GrowthResult; s
     {sales.warnings.length > 0 && <ul className="space-y-1 border-l-2 border-amber-400 pl-3 text-sm text-amber-900" aria-label="Record checks">{sales.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul>}
     <section aria-label="Ranked products" className="min-w-0 space-y-2">
       <h3 className="text-sm font-semibold">Products by {sales.metric_name}</h3>
-      {sales.ranked_count > sales.products.length && <p className="text-xs text-gray-600">Showing {sales.products.length} of {sales.ranked_count.toLocaleString()} ranked products</p>}
+      {truncated && <p className="text-xs text-gray-600">Showing {sales.products.length} of {sales.ranked_count.toLocaleString()} ranked products</p>}
       <div className="max-h-[30rem] overflow-auto border-y border-gray-200" tabIndex={0} role="region" aria-label="Product ranking table">
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-gray-50"><tr><th scope="col" className="px-3 py-2 text-left">Product</th><th scope="col" className="px-3 py-2 text-right">Combined</th>
@@ -37,6 +50,15 @@ export function ProductSalesResults({ result, sales }: { result: GrowthResult; s
               {product.source_values[source.id] == null ? <span className="text-gray-600">No record</span> : measure(product.source_values[source.id])}
             </td>)}
           </tr>)}</tbody>
+          <tfoot className="border-t-2 border-gray-200 bg-gray-50 font-semibold">
+            {totalRows.map(row => <tr key={row.label}>
+              <th scope="row" className="px-3 py-3 text-left">{row.label}</th>
+              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{measure(row.combined)}</td>
+              {sales.sources.map(source => <td key={source.id} className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                {row.source_values[source.id] == null ? <span className="font-normal text-gray-600">No record</span> : measure(row.source_values[source.id])}
+              </td>)}
+            </tr>)}
+          </tfoot>
         </table>
       </div>
     </section>

@@ -138,7 +138,11 @@ across your locations or website.
    the suggestion. Confirm the coverage and check for overlap, then choose
    Show results. Dates entirely outside a source's history block the button.
 3. The results rank products by the selected measure and show the combined
-   amount and each source's contribution. Select a product name to see its
+   amount and each source's contribution. The Total row sums each column
+   across all eligible ranked products. When only the first 50 are shown,
+   the Subtotal (shown products) row covers just those rows. Older saved
+   comparisons with hidden products show only the subtotal if the full total
+   was not saved; rerun to calculate it. Select a product name to see its
    trend and recent source rows. Under Trend source, switch between the combined
    view and an individual source. No record is not the same as zero sales.
 4. Choose Save comparison. Reopen it under Saved comparisons and use Edit

@@ -6,8 +6,8 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "pdf": "decisionate-start-here-r53.pdf",
-      "pageCount": 144
+      "pdf": "decisionate-start-here-r54.pdf",
+      "pageCount": 145
     },
     {
       "id": "storefront",
@@ -49,8 +49,8 @@
       "id": "customers",
       "title": "Customers and sales",
       "summary": "Repeat purchases, sales conversion, dataset merges, monthly joins and identity matching.",
-      "pdf": "decisionate-customers-r32.pdf",
-      "pageCount": 34,
+      "pdf": "decisionate-customers-r33.pdf",
+      "pageCount": 35,
       "samples": "decisionate-customers-samples.zip",
       "files": [
         "square-customer-purchases.csv",

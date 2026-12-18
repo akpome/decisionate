@@ -118,8 +118,12 @@ def product_sales(frames, definition, result):
     ranked = totals.loc[complete].sort_values(["total", "name"], ascending=[False, True], kind="stable")
     if ranked.empty:
         raise HTTPException(422, "No products have complete amounts to rank. Missing amounts are not treated as zero.")
+    # Sum the same eligible products used for ranking, before truncating the
+    # visible table. Sources without an eligible record stay absent, not zero.
+    ranked_sales = sales.loc[sales.entity.isin(ranked.index)]
+    source_totals = ranked_sales.groupby("source", sort=False).value.sum().to_dict()
     shown = ranked.head(PRODUCT_LIMIT)
-    visible = sales.loc[sales.entity.isin(shown.index)].copy()
+    visible = ranked_sales.loc[ranked_sales.entity.isin(shown.index)].copy()
     days = (end - start).days + 1
     grain = "day" if days <= 31 else "week" if days <= 120 else "month"
     visible["period"] = (visible.date if grain == "day" else visible.date.dt.to_period("W-SUN" if grain == "week" else "M").dt.start_time)
@@ -149,6 +153,7 @@ def product_sales(frames, definition, result):
                       "Possible overlap is checked where sources have a recognizable purchase reference. Different references do not rule out duplicate sales.",
                       "The ranking uses all eligible products. The table shows up to 50; source rows are a sample, not the full transaction history."],
                   product_sales={"metric_name": mapping["name"], "currency": mapping["currency"], "ranked_count": len(ranked),
+                      "totals": {"combined": float(ranked.total.sum()), "source_values": source_totals},
                       "grain": grain, "sources": [{"id": source, "name": labels[source]} for source in sources], "warnings": warnings, "products": []})
     for identity, product in shown.iterrows():
         by_source = contributions.loc[identity].dropna().to_dict()

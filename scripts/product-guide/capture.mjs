@@ -385,13 +385,14 @@ await page.route("**/*", async route => {
     findDatasets(definition)
     // Cash schedules and retention store the metric selection outside source.
     if (definition.source?.dataset_id) selected.add(definition.source.dataset_id)
-    const inputs = [...selected].map(id => {
+    const linkedProducts = definition.kind === "product_sales" && definition.source.dataset_id === 98 && linkedDashboard
+    const inputs = (linkedProducts ? [9, 10] : [...selected]).map(id => {
       const file = sampleFilename(catalog[id - 1].dataset_label)
       return { file, id, pack: packs.get(file) ?? null }
     })
     const job_id = crypto.randomUUID()
     try {
-      const result = calculate(kind, definition, inputs)
+      const result = calculate(linkedProducts ? "linked-dashboard" : kind, definition, inputs)
       if (service === "business-reports") result.analysis_job_id = job_id
       jobResults.set(job_id, { job_id, status: "succeeded", kind: kind === "weekly" ? "weekly_preview" : kind, phase: "completed", result })
       return json({ job_id, status: "queued", kind })
@@ -673,16 +674,13 @@ try {
           await page.getByText("Suggested comparison: 2025-01-02 to 2025-02-01", { exact: true }).waitFor()
           assert.equal(await field("From").inputValue(), "2025-01-02")
           assert.equal(await field("To").inputValue(), "2025-02-01")
-          const result = calculate("linked-dashboard", {
-            kind: "product_sales", source: { dataset_id: 98, date_column: "record_date" },
-            total_name: "Units sold", date_range: linkedDashboard.product_date_coverage.suggested_range, amounts_confirmed: true,
-          }, [9, 10].map(id => ({ id, file: catalog[id - 1].dataset_label, pack: "customers" })))
-          assert.equal(result.status, "ready")
-          assert.equal(result.product_sales.ranked_count, 6)
-          assert.equal(result.product_sales.products[0].name, "p-01")
-          assert.equal(result.product_sales.products[0].total, 42)
-          console.log("Product sales sample:", result.product_sales.products.map(({ name, total }) => ({ name, total })))
           await shot(name, page.getByText("Recorded dates by source", { exact: true }))
+          await page.getByRole("checkbox", { name: /same sales measure/ }).check()
+          await role("button", "Show results").click()
+          const ranking = role("region", "Product ranking table")
+          await ranking.getByRole("row", { name: "Total 186 110 76", exact: true }).waitFor({ timeout: 30_000 })
+          assert.equal(await ranking.getByRole("row").count(), 8)
+          await shot("product-sales-results", ranking)
         } finally {
           linkedDashboard = undefined
           await page.setViewportSize(viewport)
