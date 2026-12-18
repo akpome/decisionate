@@ -14,8 +14,7 @@ PRODUCT_LIMIT = 50
 RECORD_LIMIT = 10
 
 
-def linked_history(frames, definition, entity_type):
-    dataset, frame = frames[definition.source.dataset_id]
+def linked_history(dataset, frame, entity_type):
     config = config_for(dataset)
     contract = config.get("entity_history") or {}
     required = {"canonical_entity_key", "canonical_name", "record_date", "source_dataset_id", "source_dataset", "source_row"}
@@ -29,6 +28,31 @@ def linked_history(frames, definition, entity_type):
     duplicates = {name for name in labels.values() if list(labels.values()).count(name) > 1}
     labels = {key: f"{name} (#{key})" if name in duplicates else name for key, name in labels.items()}
     return frame, contract, source_ids, dates, labels
+
+
+def product_date_coverage(dataset, frame):
+    """Inspect the saved match, not the possibly changed original files."""
+    _, contract, source_ids, dates, labels = linked_history(dataset, frame, "product")
+    sources = []
+    for source in contract.get("date_columns", {}):
+        recorded = dates.loc[source_ids.eq(source)]
+        valid = recorded.dropna()
+        sources.append({
+            "id": source, "name": labels.get(source, f"Dataset #{source}"),
+            "start": str(valid.min().date()) if not valid.empty else None,
+            "end": str(valid.max().date()) if not valid.empty else None,
+            "invalid_dates": int(recorded.isna().sum()),
+        })
+    shared = None
+    if sources and all(item["start"] and not item["invalid_dates"] for item in sources):
+        start = max(item["start"] for item in sources)
+        end = min(item["end"] for item in sources)
+        if start <= end:
+            # Respect the same three-year maximum as the comparison schema.
+            start = max(start, str((pd.Timestamp(end) - pd.Timedelta(days=1096)).date()))
+            if all((source_ids.eq(item["id"]) & dates.between(start, end)).any() for item in sources):
+                shared = {"start": start, "end": end}
+    return {"sources": sources, "suggested_range": shared}
 
 
 def _check_duplicate_purchases(records):
@@ -52,7 +76,7 @@ def _reference_values(series):
 
 
 def product_sales(frames, definition, result):
-    frame, contract, source_ids, dates, labels = linked_history(frames, definition, "product")
+    frame, contract, source_ids, dates, labels = linked_history(*frames[definition.source.dataset_id], "product")
     mapping = next((mapping for mapping in contract.get("metric_totals", ()) if mapping["name"] == definition.total_name), None)
     if not mapping:
         raise HTTPException(422, "Choose a combined total saved with this product match.")
@@ -69,7 +93,8 @@ def product_sales(frames, definition, result):
             raise HTTPException(422, f"{label} has unavailable amounts or dates. Check the saved product match.")
         selected = source_mask & dates.between(start, end)
         if not selected.any():
-            raise HTTPException(422, f"{label} has no records in these dates. Choose a period with records from every selected source.")
+            available = f" Its recorded dates are {source_dates.min().date()} to {source_dates.max().date()}." if not source_dates.empty else ""
+            raise HTTPException(422, f"{label} has no records in these dates.{available} Choose a period with records from every selected source.")
         if source_dates.min() > start or source_dates.max() < end:
             shorter_history.append(label)
         reference = _reference_column(frame, source)
@@ -142,7 +167,7 @@ def product_sales(frames, definition, result):
 
 
 def matched_retention(frames, definition, result):
-    frame, contract, source_ids, dates, labels = linked_history(frames, definition, "customer")
+    frame, contract, source_ids, dates, labels = linked_history(*frames[definition.source.dataset_id], "customer")
     mapping = definition.linked_order_columns
     if set(mapping) != set(contract["date_columns"]) or set(mapping) != set(labels):
         raise HTTPException(422, "Choose a purchase ID column for every source in the saved match.")

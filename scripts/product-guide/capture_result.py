@@ -42,6 +42,7 @@ def main(fixture):
         from app.modules.datasets.router import build_dataset_details_response
         from app.modules.datasets.services.entity_history import build_linked_entity_history, compact_linked_entity_history
         from app.modules.datasets.services.entity_resolution import build_entity_resolution
+        from app.modules.performance.linked_analysis import product_date_coverage
 
         frames = list(inputs.values())
         keys = {str(dataset.id): ["sku"] for dataset, _ in frames}
@@ -60,7 +61,10 @@ def main(fixture):
             column_count=len(contract["public_columns"]), created_at=None, source_config=json.dumps({"entity_type": "product", "entity_history": contract,
                 "entity_matching_definition": saved_definition,
                 "selected_metric_columns": contract["policy"]["selected"], "stored_file_format": "parquet"}))
-        return jsonable_encoder(build_dataset_details_response(dataset, history, chart_limit=None, include_ai_analysis=False))
+        if definition.get("kind") == "product_sales":
+            return calculate_growth({dataset.id: (dataset, history)}, definition_adapter.validate_python(definition))
+        details = build_dataset_details_response(dataset, history, chart_limit=None, include_ai_analysis=False)
+        return jsonable_encoder({**details, "product_date_coverage": product_date_coverage(dataset, history)})
     if kind == "relationship":
         return build_dataset_relationship(list(inputs.values()), DatasetRelationshipRequest.model_validate(definition).model_dump())
     if kind == "forecast":

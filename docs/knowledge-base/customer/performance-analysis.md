@@ -130,8 +130,11 @@ across your locations or website.
    not count the same sale twice. Click Save matches, confirming uncertain
    groups if requested. On the linked dataset choose Compare product sales.
 2. Under Rank products by, choose a saved measure, such as Units sold or Net
-   sales. Set From and To, confirm the coverage and check for overlap, then
-   choose Show results.
+   sales. Recorded dates by source shows the saved history for each source.
+   From and To start with their shared recorded date range (up to three years),
+   when available. Adjust the dates or click Use available dates to restore
+   the suggestion. Confirm the coverage and check for overlap, then choose
+   Show results. Dates entirely outside a source's history block the button.
 3. The results rank products by the selected measure and show the combined
    amount and each source's contribution. Select a product name to see its
    trend and recent source rows. Under Trend source, switch between the combined

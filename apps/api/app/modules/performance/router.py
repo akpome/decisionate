@@ -129,6 +129,18 @@ def detail(analysis_id: str, request: Request, db=Depends(database)):
     return response(allowed_analysis(db, analysis_id, *identity(request)))
 
 
+@router.get("/linked-products/{dataset_id}/coverage")
+def linked_product_coverage(dataset_id: int, request: Request, db=Depends(database)):
+    from app.modules.datasets.services.dataset_loader import load_dataframe_from_dataset
+    from .linked_analysis import product_date_coverage
+
+    dataset = authorize_datasets(db, *identity(request), [dataset_id])[dataset_id]
+    if dataset.source_type != "entity_matching":
+        raise HTTPException(422, "Choose a saved linked product dataset.")
+    frame = load_dataframe_from_dataset(dataset, apply_metric_selection=False, include_linked_lineage=True)
+    return product_date_coverage(dataset, frame)
+
+
 @router.delete("/{analysis_id}")
 def delete(analysis_id: str, request: Request, db=Depends(database)):
     require_report_writer(request)

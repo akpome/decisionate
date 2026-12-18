@@ -31,6 +31,21 @@ export type ProductSalesDefinition = {
   kind: "product_sales"; source: RecordSource; total_name: string
   date_range: { start: string; end: string }; amounts_confirmed: boolean
 }
+export type ProductSalesCoverage = {
+  sources: { id: string; name: string; start: string | null; end: string | null; invalid_dates: number }[]
+  suggested_range: ProductSalesDefinition["date_range"] | null
+}
+
+export function productDateIssue(value: ProductSalesDefinition, coverage: ProductSalesCoverage) {
+  if (!coverage.sources.length || coverage.sources.some(source => !source.start || !source.end || source.invalid_dates)) {
+    return "Some matched sources have missing or invalid dates. Check the saved product match."
+  }
+  const { start, end } = value.date_range
+  if (!start || !end || start > end) return ""
+  if (Date.parse(end) - Date.parse(start) > 1096 * 86_400_000) return "Choose up to three years of sales records."
+  const outside = coverage.sources.find(source => end < source.start! || start > source.end!)
+  return outside ? `${outside.name} has no records in these dates. Choose dates within the available history.` : ""
+}
 export type ConversionDefinition = {
   kind: "conversion"; source: RecordSource; date_range: { start: string; end: string }
   records: "daily" | "monthly" | "transactions"; steps: { name: string; metric_key: string }[]

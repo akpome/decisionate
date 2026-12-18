@@ -16,7 +16,7 @@ import { GrowthResults } from "./growth-results"
 import { LinkedAnalysisSetup } from "./linked-analysis-setup"
 import { ProductSalesResults } from "./product-sales-results"
 import { decisionOutcomeOptions, isCombinedOutcome } from "./decision-outcomes"
-import { blankItem, firstComparisonName, isMoneyDefinition, itemSources, missingSetup, newPerformance, performancePath, returnView, sameDatasetLayout, toolLabels, type ReturnView, type ToolDefinition, type ToolKind, type ToolResult as PerformanceResult } from "./types"
+import { blankItem, firstComparisonName, isMoneyDefinition, itemSources, missingSetup, newPerformance, performancePath, productDateIssue, returnView, sameDatasetLayout, toolLabels, type ProductSalesCoverage, type ReturnView, type ToolDefinition, type ToolKind, type ToolResult as PerformanceResult } from "./types"
 
 type History = { analyses: { analysis_id: string; name: string; created_at: string }[]; next_offset: number | null }
 type SavedComparison = { id: string; name: string; decisionId?: number }
@@ -56,6 +56,9 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
   const [decision, setDecision] = useState(false)
   const [outcomeSelection, setOutcomeSelection] = useState("")
   const [cashConfirmed, setCashConfirmed] = useState(false)
+  const [coverageState, setCoverageState] = useState<{ datasetId: number; data?: ProductSalesCoverage; error?: string } | null>(null)
+  const [coverageRevision, setCoverageRevision] = useState(0)
+  const productDatasetId = definition.kind === "product_sales" && view === "setup" ? definition.source.dataset_id : 0
   const active = useRef<AbortController | null>(null), mounted = useRef(true), pending = useRef(false), requestKey = useRef<string | null>(null)
   const updateLocation = useCallback((comparison?: string, job?: string) => {
     if (!embedded) setComparisonLocation(kind, comparison, job)
@@ -65,6 +68,22 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     refreshSessionBeforeRequest: path.startsWith("/jobs"),
     timeoutMs: path === "/jobs" || (path.startsWith("/jobs/") && !init?.method) ? 12_000 : undefined,
   }), [userId, workspaceId])
+  useEffect(() => {
+    if (!productDatasetId) return
+    const controller = new AbortController()
+    void request<ProductSalesCoverage>(`/linked-products/${productDatasetId}/coverage`, { signal: controller.signal }).then(data => {
+      if (controller.signal.aborted) return
+      setCoverageState({ datasetId: productDatasetId, data })
+      // Only initialize empty dates. Editing a saved result must preserve its dates.
+      setDefinition(current => current.kind === "product_sales" && current.source.dataset_id === productDatasetId &&
+        !current.date_range.start && !current.date_range.end && data.suggested_range
+        ? { ...current, date_range: data.suggested_range, amounts_confirmed: false } : current)
+    }).catch(() => {
+      if (!controller.signal.aborted) setCoverageState({ datasetId: productDatasetId, error: "Recorded dates could not be loaded." })
+    })
+    return () => controller.abort()
+  }, [productDatasetId, request, coverageRevision])
+  const coverage = coverageState?.datasetId === productDatasetId ? coverageState : null
   const loadHistory = useCallback(async (offset = 0) => {
     try {
       const data = await request<History>(`?kind=${kind}&offset=${offset}`)
@@ -155,7 +174,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
   }
 
   async function preview() {
-    if (pending.current || (!jobId && missingSetup(definition, layout))) return
+    if (pending.current || (!jobId && setupIssue)) return
     pending.current = true; setBusy(true); setError(""); setPhase("queued")
     const controller = new AbortController(); active.current?.abort(); active.current = controller
     try {
@@ -209,7 +228,10 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     void loadHistory()
     return data
   }
-  const setupIssue = jobId ? "" : missingSetup(definition, layout), returns = kind === "return", context = { userId, workspaceId }
+  const coverageIssue = definition.kind === "product_sales" && productDatasetId
+    ? coverage?.data ? productDateIssue(definition, coverage.data) : coverage?.error || "Loading recorded dates..."
+    : ""
+  const setupIssue = jobId ? "" : coverageIssue || missingSetup(definition, layout), returns = kind === "return", context = { userId, workspaceId }
   const sourceQuestion = `Where are your revenue and ${returns ? "spending" : "costs"} figures stored?`
   const decisionId = result?.decision_id || savedComparison?.decisionId
   const outcomeOptions = result && !decisionId ? decisionOutcomeOptions(result) : []
@@ -305,7 +327,8 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
           ]} onChange={mode => change({ ...definition, source: { dataset_id: 0, date_column: mode === "linked" ? "record_date" : "" },
             customer_column: undefined, order_column: undefined, linked_order_columns: mode === "linked" ? {} : undefined })} /></div>}
           {definition.kind === "product_sales" || (definition.kind === "retention" && definition.linked_order_columns)
-            ? <LinkedAnalysisSetup value={definition} onChange={change} context={context} />
+            ? <LinkedAnalysisSetup value={definition} onChange={change} context={context} coverage={coverage?.data}
+                coverageError={coverage?.error} retryCoverage={() => { setCoverageState(null); setCoverageRevision(current => current + 1) }} />
             : <GrowthSetup definition={definition} onChange={change} context={context} />}
           <label className="flex max-w-4xl items-start gap-3 border-t border-gray-200 pt-5 text-sm leading-6"><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={definition.amounts_confirmed} onChange={event => setDefinition({ ...definition, amounts_confirmed: event.target.checked })} />
             <span><GrowthConfirmation definition={definition} /></span>

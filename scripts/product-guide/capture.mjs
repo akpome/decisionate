@@ -336,6 +336,7 @@ await page.route("**/*", async route => {
     } : { columns: item.columns, date_columns: item.date_columns, metrics: item.metrics.map(row => ({ ...row, column: row.metric_key })), numeric_columns: item.numeric_columns })
   }
   if (api.endsWith("/performance-analyses")) return json({ analyses: [], next_offset: null })
+  if (api.endsWith("/performance-analyses/linked-products/98/coverage") && linkedDashboard) return json(linkedDashboard.product_date_coverage)
   if (api.endsWith("/budget-plans")) return json({ plans: [], next_offset: null })
   if (api === "/forecasting/13") {
     const setup = { aggregation: url.searchParams.get("aggregation") ?? "monthly",
@@ -660,6 +661,32 @@ try {
     ["product-sales", null, null, "product-sales"],
   ]) {
     await capture(name, async () => {
+      if (name === "product-sales") {
+        linkedDashboard = calculate("linked-dashboard", {}, [9, 10].map(id => ({ id, file: catalog[id - 1].dataset_label, pack: "customers" })))
+        const viewport = page.viewportSize()
+        try {
+          await page.setViewportSize({ ...viewport, height: 800 })
+          await goto("/business-analysis/product-sales?linked_dataset=98")
+          await select("Rank products by", "Units sold")
+          await page.getByText("Suggested comparison: 2025-01-02 to 2025-02-01", { exact: true }).waitFor()
+          assert.equal(await field("From").inputValue(), "2025-01-02")
+          assert.equal(await field("To").inputValue(), "2025-02-01")
+          const result = calculate("linked-dashboard", {
+            kind: "product_sales", source: { dataset_id: 98, date_column: "record_date" },
+            total_name: "Units sold", date_range: linkedDashboard.product_date_coverage.suggested_range, amounts_confirmed: true,
+          }, [9, 10].map(id => ({ id, file: catalog[id - 1].dataset_label, pack: "customers" })))
+          assert.equal(result.status, "ready")
+          assert.equal(result.product_sales.ranked_count, 6)
+          assert.equal(result.product_sales.products[0].name, "p-01")
+          assert.equal(result.product_sales.products[0].total, 42)
+          console.log("Product sales sample:", result.product_sales.products.map(({ name, total }) => ({ name, total })))
+          await shot(name, page.getByText("Recorded dates by source", { exact: true }))
+        } finally {
+          linkedDashboard = undefined
+          await page.setViewportSize(viewport)
+        }
+        return
+      }
       await goto("/business-analysis/" + path)
       if (name === "returns") await page.getByText("Return by channel", { exact: true }).click()
       if (label) await choose(label, dataset)

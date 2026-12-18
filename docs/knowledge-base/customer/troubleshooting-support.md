@@ -102,7 +102,8 @@ don't schedule client emails from a test report.
    saved history retains the rows from products sold by only one store.
 4. Click Compare product sales, or open Business Analysis > Product sales and
    select the saved match under Linked products. Under Rank products by choose
-   Units sold. Enter From 2025-01-02 and To 2025-02-01, confirm the records,
+   Units sold. Check Recorded dates by source. Click Use available dates if
+   needed: From should be 2025-01-02 and To 2025-02-01. Confirm the records,
    then click Show results. Open a product to see the source contributions.
    Click Edit comparison to repeat with Net sales instead of Units sold.
 

@@ -326,13 +326,19 @@ test("linked product ranking and repeat-purchase paths reuse a saved match on mo
             metric_totals: [{ name: "Units sold", unit: "count", currency: null }] } }) })),
       ] })
       if (path === api) return route.fulfill({ json: { analyses: [], next_offset: null } })
+      if (path === `${api}/linked-products/3/coverage`) return route.fulfill({ json: {
+        sources: [
+          { id: "1", name: "Store", start: "2025-01-01", end: "2025-02-01", invalid_dates: 0 },
+          { id: "2", name: "Website", start: "2025-01-02", end: "2025-02-02", invalid_dates: 0 },
+        ], suggested_range: { start: "2025-01-02", end: "2025-02-01" },
+      } })
       if (path === `${api}/jobs`) {
         const definition = route.request().postDataJSON()
-        preview = { ...blank, definition, ...(definition.kind === "product_sales" ? { product_sales: { metric_name: "Units sold", currency: null, ranked_count: 1, grain: "day", warnings: [],
+        preview = { ...blank, definition, period: definition.date_range, ...(definition.kind === "product_sales" ? { product_sales: { metric_name: "Units sold", currency: null, ranked_count: 1, grain: "day", warnings: [],
           sources: [{ id: "1", name: "Store" }, { id: "2", name: "Website" }],
           products: [{ id: "lamp", name: "Desk lamp", total: 8, source_values: { 1: 5, 2: 3 },
-            trend: [{ date: "2026-01-01", value: 5, source_values: { 1: 5 } }, { date: "2026-01-02", value: null, source_values: {} }, { date: "2026-01-03", value: 3, source_values: { 2: 3 } }],
-            records: [{ source: "Store", date: "2026-01-01", row: "17", value: 5 }] }],
+            trend: [{ date: "2025-01-02", value: 5, source_values: { 1: 5 } }, { date: "2025-01-03", value: null, source_values: {} }, { date: "2025-01-04", value: 3, source_values: { 2: 3 } }],
+            records: [{ source: "Store", date: "2025-01-02", row: "17", value: 5 }] }],
         } } : { headline: "1 of 2 customers bought again", retention_paths: [{ first: "Website", next: "Store", count: 1 }] }) }
         return route.fulfill({ json: { job_id: "linked-preview" } })
       }
@@ -346,8 +352,16 @@ test("linked product ranking and repeat-purchase paths reuse a saved match on mo
     })
     await page.goto(`${base}/business-analysis/product-sales?linked_dataset=3`)
     await page.getByLabel("Rank products by").selectOption("Units sold")
+    await page.getByText("Suggested comparison: 2025-01-02 to 2025-02-01", { exact: true }).waitFor()
+    assert.equal(await page.getByLabel("From", { exact: true }).inputValue(), "2025-01-02")
+    assert.equal(await page.getByLabel("To", { exact: true }).inputValue(), "2025-02-01")
     await page.getByLabel("From", { exact: true }).fill("2026-01-01")
     await page.getByLabel("To", { exact: true }).fill("2026-01-03")
+    await page.getByRole("checkbox", { name: /same sales measure/ }).check()
+    assert.equal(await page.getByRole("button", { name: "Show results" }).isDisabled(), true)
+    await page.getByText("Store has no records in these dates.", { exact: false }).waitFor()
+    await page.getByRole("button", { name: "Use available dates" }).click()
+    await page.getByLabel("To", { exact: true }).fill("2025-01-31")
     await page.getByRole("checkbox", { name: /same sales measure/ }).check()
     await page.getByRole("button", { name: "Show results" }).click()
     await page.getByRole("button", { name: "Desk lamp" }).click()
@@ -358,15 +372,24 @@ test("linked product ranking and repeat-purchase paths reuse a saved match on mo
     const width = Number(await chart.getAttribute("width"))
     assert.ok(width > 0 && width <= 390)
     await drilldown.getByLabel("Trend source").selectOption("2")
-    await drilldown.getByText("2026-01-03: 3", { exact: true }).waitFor()
+    await drilldown.getByText("2025-01-04: 3", { exact: true }).waitFor()
     await page.getByRole("button", { name: "Save comparison" }).click()
     await page.getByText("Saved", { exact: true }).waitFor()
     await page.reload()
     await page.getByRole("button", { name: "Desk lamp" }).waitFor()
     assert.equal(saved.definition.source.dataset_id, 3)
+    assert.deepEqual(saved.definition.date_range, { start: "2025-01-02", end: "2025-01-31" })
     await page.getByRole("button", { name: "Edit comparison" }).click()
     await page.waitForFunction(() => document.querySelector('select:has(option[value="Units sold"])')?.value === "Units sold")
     assert.equal(await page.getByLabel("Rank products by").inputValue(), "Units sold")
+    await page.getByRole("button", { name: "Use available dates" }).waitFor()
+    assert.equal(await page.getByLabel("To", { exact: true }).inputValue(), "2025-01-31")
+    await page.goto(`${base}/business-analysis/product-sales`)
+    await page.getByRole("combobox", { name: "Linked products", exact: true }).fill("Linked products")
+    await page.getByRole("option", { name: "Linked products", exact: true }).click()
+    await page.getByText("Suggested comparison: 2025-01-02 to 2025-02-01", { exact: true }).waitFor()
+    assert.equal(await page.getByLabel("Rank products by").inputValue(), "Units sold")
+    assert.equal(await page.getByLabel("From", { exact: true }).inputValue(), "2025-01-02")
     await page.goto(`${base}/business-analysis/retention?linked_dataset=4`)
     await page.getByLabel("Purchase ID in Store").selectOption("source_1__order_id")
     await page.getByLabel("Purchase ID in Website").selectOption("source_2__purchase_id")

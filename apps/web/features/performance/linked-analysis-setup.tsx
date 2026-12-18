@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 import { SearchableSelect } from "@/components/searchable-select"
 import { getDatasets, type DatasetSummary } from "@/lib/api"
 import { command, field, type SourceContext } from "./amount-source"
-import type { ProductSalesDefinition, RetentionDefinition } from "./types"
+import type { ProductSalesCoverage, ProductSalesDefinition, RetentionDefinition } from "./types"
 
 type LinkedSetup = ProductSalesDefinition | RetentionDefinition
 type LinkContract = {
@@ -26,8 +26,9 @@ function contractFor(dataset: DatasetSummary) {
   } catch { return null }
 }
 
-export function LinkedAnalysisSetup({ value, onChange, context }: {
+export function LinkedAnalysisSetup({ value, onChange, context, coverage, coverageError, retryCoverage }: {
   value: LinkedSetup; onChange: (definition: LinkedSetup) => void; context: SourceContext
+  coverage?: ProductSalesCoverage; coverageError?: string; retryCoverage?: () => void
 }) {
   const [datasets, setDatasets] = useState<DatasetSummary[]>([])
   const [loading, setLoading] = useState(true)
@@ -51,9 +52,10 @@ export function LinkedAnalysisSetup({ value, onChange, context }: {
   const orderSources = Object.entries(history?.date_columns ?? {})
   function chooseLinked(id: string) {
     const source = { dataset_id: Number(id), date_column: "record_date" }
+    if (source.dataset_id === value.source.dataset_id) return
     if (value.kind === "product_sales") {
       const totals = links.find(item => item.dataset.id === source.dataset_id)?.contract.entity_history.metric_totals
-      onChange({ ...value, source, total_name: totals?.length === 1 ? totals[0].name : "" })
+      onChange({ ...value, source, total_name: totals?.length === 1 ? totals[0].name : "", date_range: { start: "", end: "" } })
     } else {
       onChange({ ...value, source, customer_column: undefined, order_column: undefined, linked_order_columns: {} })
     }
@@ -73,6 +75,20 @@ export function LinkedAnalysisSetup({ value, onChange, context }: {
       </select>
     </label>}
     {product && selected && !history?.metric_totals?.length && <p role="status" className="text-sm text-amber-800">This older match has no combined sales measure. Use Match product datasets to rebuild it with a sales column from each source.</p>}
+    {product && coverageError && <p role="alert" className="text-sm text-red-700">{coverageError} <button type="button" className={command} onClick={retryCoverage}>Retry</button></p>}
+    {product && coverage && <div className="space-y-2 text-sm">
+      <p className="font-medium">Recorded dates by source</p>
+      <dl className="grid gap-x-6 gap-y-1 text-gray-600 sm:grid-cols-[minmax(0,auto)_1fr]">
+        {coverage.sources.map(source => <div key={source.id} className="contents">
+          <dt className="break-words">{source.name}</dt>
+          <dd>{source.start && source.end ? `${source.start} to ${source.end}` : "No usable dates"}{source.invalid_dates > 0 ? ` (${source.invalid_dates} invalid dates)` : ""}</dd>
+        </div>)}
+      </dl>
+      {coverage.suggested_range ? <div className="flex flex-wrap items-center gap-3">
+        <p className="text-gray-600">Suggested comparison: {coverage.suggested_range.start} to {coverage.suggested_range.end}</p>
+        <button type="button" className={command} onClick={() => onChange({ ...value, date_range: coverage.suggested_range! })}>Use available dates</button>
+      </div> : <p className="text-amber-800">No shared recorded date range is available. Review each source before choosing dates.</p>}
+    </div>}
     {!product && orderSources.length > 0 && <div className="grid min-w-0 gap-3 md:grid-cols-2">{orderSources.map(([id, date]) => {
       const prefix = `source_${id}__`
       const label = datasets.find(dataset => String(dataset.id) === id)?.file_name ?? `Dataset #${id}`

@@ -275,7 +275,7 @@ GUIDES = {
             ], "February has only two observed days in this sample. Compare daily or weekly periods before interpreting the lower monthly totals."),
             ("Rank linked products and inspect a sale", "Business Analysis > Product sales", [
                 ("Choose the saved match", "Under Linked products, select the history you saved for Square and Shopify. Under Rank products by, choose Units sold."),
-                ("Choose shared dates", "Set From to 2025-01-02 and To to 2025-02-01. Confirm the sources use the same measure and do not count any sale twice. Click Show results."),
+                ("Choose shared dates", "Check Recorded dates by source. Use available dates restores the suggested From 2025-01-02 and To 2025-02-01. Confirm the same measure, coverage and no double counting. Click Show results."),
                 ("Inspect a product", "Select a product in the ranking. Compare the two stores, select a Trend source and inspect Recent source rows to see where the total came from."),
                 ("Rank by dollars instead", "Click Edit comparison. Under Rank products by choose Net sales. Confirm the records and click Show results again. Use Save comparison to keep a result."),
             ], "Square covers Jan 1 to Feb 1, 2025; Shopify covers Jan 2 to Feb 2. This exercise uses only their shared dates."),
@@ -533,7 +533,7 @@ WORKFLOW_SCREENS = {
                                                      ("linked-summary", "Expand Match summary to see the matched totals and source contributions")],
     "Update a saved entity match": [("linked-edit-name", "Edit the existing match and change Dataset name")],
     "Display linked product history on a dashboard": [("linked-dashboard", "Show the linked product metrics over their recorded dates")],
-    "Rank linked products and inspect a sale": [("product-sales", "Find the linked products and sales measure")],
+    "Rank linked products and inspect a sale": [("product-sales", "Check source dates and select the suggested comparison range")],
     "Compare profitability by product": [("profit", "Map the revenue and cost columns"),
                                         ("profit-results", "Compare money left and margin by product")],
     "Build a cash plan from one schedule": [("cash", "Enter the schedule and the what-if adjustments")],

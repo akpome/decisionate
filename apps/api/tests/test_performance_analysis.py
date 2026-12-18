@@ -515,6 +515,20 @@ class PerformanceRoutesTests(unittest.TestCase):
                 file_path="linked.parquet", source_type=dataset.source_type, source_config=dataset.source_config,
                 row_count=len(frame), column_count=len(frame.columns)))
             db.commit()
+        with patch("app.modules.datasets.services.dataset_loader.load_dataframe_from_dataset", return_value=frame) as load:
+            coverage_path = "/api/v2/performance-analyses/linked-products/3/coverage"
+            coverage = self.client.get(coverage_path)
+            self.assertEqual(coverage.status_code, 200, coverage.text)
+            self.assertEqual(coverage.json()["suggested_range"], {"start": "2025-01-01", "end": "2025-01-03"})
+            self.assertTrue(load.call_args.kwargs["include_linked_lineage"])
+            with self.sessions() as db:
+                db.get(Dataset, 3).workspace_id = "other"
+                db.commit()
+            self.assertIn(self.client.get(coverage_path).status_code, (403, 404))
+            load.assert_called_once()
+            with self.sessions() as db:
+                db.get(Dataset, 3).workspace_id = "owner"
+                db.commit()
         job = self.preview(product_setup())
         with patch.object(analysis_worker, "SessionLocal", self.sessions), patch("app.modules.performance.service.load_dataframe_from_dataset", return_value=frame):
             analysis_worker.execute_job(job)

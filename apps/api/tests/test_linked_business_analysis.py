@@ -9,6 +9,7 @@ from app.modules.datasets.services.entity_history import build_linked_entity_his
 from app.modules.datasets.services.entity_resolution import build_entity_resolution
 from app.modules.performance.growth_schemas import definition_adapter
 from app.modules.performance.growth_service import calculate_growth
+from app.modules.performance.linked_analysis import product_date_coverage
 
 
 def linked(entity_type, left, right, metrics=None):
@@ -45,6 +46,29 @@ def compact(data, identity):
 
 
 class LinkedBusinessAnalysisTests(unittest.TestCase):
+    def test_coverage_uses_saved_source_dates_for_compact_and_older_matches(self):
+        for data in (product_data(), compact(product_data(), "sku")):
+            coverage = product_date_coverage(*data[3])
+            self.assertEqual(coverage["sources"], [
+                {"id": "1", "name": "Store", "start": "2025-01-01", "end": "2025-02-01", "invalid_dates": 0},
+                {"id": "2", "name": "Website", "start": "2025-01-01", "end": "2025-01-03", "invalid_dates": 0},
+            ])
+            self.assertEqual(coverage["suggested_range"], {"start": "2025-01-01", "end": "2025-01-03"})
+            result = calculate_growth(data, product_setup(date_range=coverage["suggested_range"]))
+            self.assertEqual(result["status"], "ready")
+            self.assertEqual(result["rows"][0]["total"], 8)
+
+    def test_coverage_does_not_suggest_dates_with_missing_or_disjoint_history(self):
+        dataset, frame = compact(product_data(), "sku")[3]
+        frame.loc[frame["source_dataset_id"].eq("2"), "record_date"] = "2025-01-15"
+        self.assertIsNone(product_date_coverage(dataset, frame)["suggested_range"])
+        frame.loc[frame["source_dataset_id"].eq("2"), "record_date"] = "2026-01-01"
+        self.assertIsNone(product_date_coverage(dataset, frame)["suggested_range"])
+        frame.loc[frame["source_dataset_id"].eq("2"), "record_date"] = None
+        coverage = product_date_coverage(dataset, frame)
+        self.assertIsNone(coverage["suggested_range"])
+        self.assertEqual(coverage["sources"][1]["invalid_dates"], 2)
+
     def test_products_rank_selected_dates_with_source_breakdown_trend_and_records(self):
         result = calculate_growth(product_data(), product_setup())
         self.assertEqual(result["status"], "ready", result)
