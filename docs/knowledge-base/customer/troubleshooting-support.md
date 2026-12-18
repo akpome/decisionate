@@ -63,9 +63,12 @@ read every section, even when your particular question has no reviewed answer.
 
 ## Find the step-by-step guides and add sample datasets
 
-Open Help & Support > Step-by-step product guides to download the complete
-Decisionate guide or the Everyday business questions workbook as a PDF. Choose
-Browse chapter guides for individual chapter PDFs. Each guide links to Datasets >
+Open Help & Support > Step-by-step product guides to view the complete
+Decisionate guide or the Everyday business questions workbook. Guides by
+business and connected tools lists the Shopify, Lightspeed and Square business
+examples with their respective accounting, payment and advertising sources.
+Choose Browse chapter guides for individual chapter PDFs. The PDF links open in
+a new browser tab without requiring a download. Each guide links to Datasets >
 Sample datasets and names the files, date fields, measures and filters for its
 exercises.
 

@@ -1,10 +1,8 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-18",
-  "base_git_revision": "451ce6b98afb6bae991da178f40c0e31afa6ecfe",
+  "base_git_revision": "1b4ab7c508ab864d2b9b53a85dd154eb4d5f7115",
   "referenced_sources_modified_in_worktree": [
-    "apps/web/features/datasets/components/sample-datasets.tsx",
-    "apps/web/features/support/practice-library.generated.json",
     "apps/web/features/support/practice-library.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
@@ -299,7 +297,7 @@
     "apps/web/features/sharing/shared-links.tsx": "6092c574a880d051e179b38a45580b7d16a9967f681bb3c8fb344a8d0965e114",
     "apps/web/features/support/guidance-copy.tsx": "380879f990845718a2a3feadf35a972f2ce8b8cbb6327c59332bf36d736a30ac",
     "apps/web/features/support/practice-library.generated.json": "d36be66bb7805562816e23b2d7c048fb7ab31f901b77015da123f1e8325d2e7d",
-    "apps/web/features/support/practice-library.tsx": "6debc06c0466c60e3d7ad59dc6aa981194aeef4c883bbc2757df53145251f067",
+    "apps/web/features/support/practice-library.tsx": "901f4be4bc02af8108713322af88014f85f6bc47d2a87804e1bf16c45fbbb63e",
     "apps/web/features/support/product-guidance.tsx": "4a276c036d283b9ca29ff8cb536ab8fe8c200f76f41341ca671108d6f9c124df",
     "apps/web/features/support/workflow-guides.tsx": "20b7ec026a54b52c01a51df5301eddd5f28b60bcf29eb0da20814e462d4dd7f4",
     "apps/web/features/white-label/hosted-setup.tsx": "7a433c8702d617df6b29626cbc08f891a91b67b327ef63afbfacc57abdd5da1b",
@@ -355,7 +353,7 @@
     "customer/ai-interpretation.md": "ec4d7ff6983dd87256b5ef72c26f7105da195f0ba27a92c75d14805dea886682",
     "customer/billing-credits.md": "c7a850c1039453350d091687c0c604cf6514959585c6153591215bb1f04cad6b",
     "customer/sharing-exports.md": "e794b53b059c112d80708d4e9133e347f7fb64f53d48edf86fc09bb4004a4a1c",
-    "customer/troubleshooting-support.md": "81d39588f161e00dd35069b49b2ec0d54ea43580638001ec3803f839ddb15a58",
+    "customer/troubleshooting-support.md": "238743325bd126ea7e3fb3135f54ce2dc6e6a90dcb4d39ee40ab3682f9f4416f",
     "customer/privacy-preferences.md": "59a03c678c139dde31d82e9351112916d67fe97f56b41d53fc0bc6aeefec1f41",
     "customer/joins-entities.md": "31dacd08dc1b5e444760284b6b3f4bcc04e6655f14c5b523ea7ef5b7df7716d8",
     "operator/architecture.md": "df658dbffd747e149576131d1e71a0b6606a74d3e66784eba050d37a9bde17f6",

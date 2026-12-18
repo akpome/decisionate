@@ -7,6 +7,8 @@ import vm from "node:vm"
 const require = createRequire(import.meta.url)
 const ts = require("typescript")
 const { parse } = require("papaparse")
+const { createElement } = require("react")
+const { renderToStaticMarkup } = require("react-dom/server")
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8")
 const library = JSON.parse(read("../features/support/practice-library.generated.json"))
 const catalog = JSON.parse(read("../../../docs/knowledge-base/connector-catalog.json"))
@@ -35,24 +37,34 @@ test("the published practice library has a pack or format example for every cata
   assert.match(read("../app/dashboard/help/page.tsx"), /<PracticeLibrary\s*\/>/)
 })
 
-test("Help offers PDF downloads for every guide and workbook", () => {
+test("Help opens every guide and workbook directly in the browser", () => {
   for (const guide of [...library.guides, ...library.businessPacks, library.ownerWorkbook]) {
     assert.match(guide.pdf, /\.pdf$/)
     assert.ok(guide.pageCount > 0)
     assert.equal(readFileSync(asset(guide.pdf)).subarray(0, 5).toString(), "%PDF-")
   }
   const guide = read("../features/support/practice-library.tsx")
-  for (const name of ["start", "workbook", "chapter", "pack"]) {
-    assert.ok(guide.includes(`href={library.assetBase + ${name}.pdf} download`))
+  const module = { exports: {} }
+  vm.runInNewContext(ts.transpileModule(guide, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText, {
+    module, exports: module.exports,
+    require: name => name === "./practice-library.generated.json" ? { default: library } : require(name),
+  })
+  const markup = renderToStaticMarkup(createElement(module.exports.PracticeLibrary))
+  for (const entry of [...library.guides, ...library.businessPacks, library.ownerWorkbook]) {
+    assert.ok(markup.includes(`href="${library.assetBase + entry.pdf}" target="_blank" rel="noopener noreferrer"`), entry.title)
   }
+  assert.doesNotMatch(markup, /\sdownload(?:\s|=|>)/i)
+  assert.doesNotMatch(markup, /href="[^"]+\.zip"/)
   assert.doesNotMatch(guide, /PowerPoint|\.slides/)
   assert.doesNotMatch(guide, /sampleFileUrl|chapter\.samples|getSampleFile/)
 })
 
-test("connected-business packs have matching downloadable and importable datasets", () => {
+test("connected-business packs have matching datasets available for direct import", () => {
   assert.deepEqual(library.businessPacks.map(pack => pack.id), ["online-retail", "local-retail", "service-retail"])
   assert.match(read("../features/datasets/components/sample-datasets.tsx"), /\.\.\.library\.businessPacks/)
-  assert.match(read("../features/support/practice-library.tsx"), /href=\{library\.assetBase \+ pack\.samples\} download/)
+  assert.doesNotMatch(read("../features/support/practice-library.tsx"), /pack\.samples|Download datasets/)
   const names = new Set(library.guides.flatMap(guide => [...(guide.files ?? []), ...(guide.rolling ?? [])]))
   for (const pack of library.businessPacks) {
     for (const file of pack.files) {
