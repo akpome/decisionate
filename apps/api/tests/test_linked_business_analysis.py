@@ -5,7 +5,7 @@ import unittest
 import pandas as pd
 
 from app.modules.correlation.service import encode
-from app.modules.datasets.services.entity_history import build_linked_entity_history
+from app.modules.datasets.services.entity_history import build_linked_entity_history, compact_linked_entity_history
 from app.modules.datasets.services.entity_resolution import build_entity_resolution
 from app.modules.performance.growth_schemas import definition_adapter
 from app.modules.performance.growth_service import calculate_growth
@@ -35,6 +35,14 @@ def product_setup(**changes):
     return definition_adapter.validate_python({"kind": "product_sales", "source": {"dataset_id": 3, "date_column": "record_date"},
         "total_name": "Units sold", "date_range": {"start": "2025-01-01", "end": "2025-01-03"}, "amounts_confirmed": True, **changes})
 
+def compact(data, identity):
+    dataset, frame = data[3]
+    config = json.loads(dataset.source_config)
+    frame, config["entity_history"] = compact_linked_entity_history(
+        frame, config["entity_history"], {"1": [identity], "2": [identity]}, config["entity_type"],
+    )
+    return {3: (SimpleNamespace(**{**vars(dataset), "source_config": json.dumps(config)}), frame)}
+
 
 class LinkedBusinessAnalysisTests(unittest.TestCase):
     def test_products_rank_selected_dates_with_source_breakdown_trend_and_records(self):
@@ -50,6 +58,18 @@ class LinkedBusinessAnalysisTests(unittest.TestCase):
         self.assertEqual(products[0]["trend"][0]["source_values"], {"1": 5})
         self.assertEqual([record["source"] for record in products[0]["records"]], ["Website", "Store"])
         encode(result)
+
+    def test_compact_product_history_preserves_rankings_and_duplicate_check(self):
+        data = compact(product_data(), "sku")
+        actual = calculate_growth(data, product_setup())
+        expected = calculate_growth(product_data(), product_setup())
+        self.assertEqual(actual["product_sales"], expected["product_sales"])
+        self.assertEqual(actual["rows"], expected["rows"])
+        history = data[3][1]
+        mask = history["source_2__order_number"].eq("w2")
+        history.loc[mask, "source_2__order_number"] = "s1"
+        history.loc[mask, "record_date"] = "2025-01-01"
+        self.assertIn("Possible duplicate sales", calculate_growth(data, product_setup())["next_action"])
 
     def test_partial_record_does_not_rank_with_a_partial_amount(self):
         data = product_data()
@@ -88,6 +108,10 @@ class LinkedBusinessAnalysisTests(unittest.TestCase):
         self.assertIn({"first": "Store", "next": "Website", "count": 1}, result["retention_paths"])
         self.assertIn({"first": "Multiple sources on the same day", "next": "Website", "count": 1}, result["retention_paths"])
         self.assertNotIn("a@x.test", encode(result))
+        compact_result = calculate_growth(compact(data, "email"), setup)
+        self.assertEqual(compact_result["rows"], result["rows"])
+        self.assertEqual(compact_result["highlights"], result["highlights"])
+        self.assertEqual(compact_result["retention_paths"], result["retention_paths"])
         data[3][1].loc[5, "source_2__purchase_id"] = "s1"
         data[3][1].loc[5, "record_date"] = data[3][1].loc[0, "record_date"]
         self.assertIn("Possible duplicate sales", calculate_growth(data, setup)["next_action"])

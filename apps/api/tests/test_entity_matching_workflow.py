@@ -11,6 +11,8 @@ from sqlalchemy.orm import sessionmaker
 from app.db.models import Dataset, CanonicalEntity, EntityIdentity
 from app.modules.datasets import router
 from app.modules.datasets.schemas import EntityMatchingRequest, EntityMatchingPreviewResponse
+from app.modules.datasets.services.dataset_loader import load_dataframe_from_dataset
+from app.modules.datasets.services.entity_history import LINKED_COLUMNS, LINEAGE_COLUMNS
 from tests import test_entity_history as fixtures
 
 
@@ -70,8 +72,8 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
         result = self.save(metric_columns={"1": [], "2": []})
         self.assertEqual(result["unified_dataset_row_count"], 5)
         self.assertEqual(result["summary"], [])
-        self.assertIn("source_1__revenue", self.outputs[0].columns)
-        self.assertFalse(any(column.startswith("metric_") for column in self.outputs[0].columns))
+        self.assertEqual(list(self.outputs[0].columns), [*LINKED_COLUMNS, *LINEAGE_COLUMNS])
+        self.assertEqual(self.outputs[0]["identity"].dropna().tolist(), ["a@b.com", "A@b.com", "a@b.com", "A@b.com"])
 
     def test_preview_and_save_require_one_identity_column_per_source(self):
         self.frames[1]["customer_name"] = "Sample customer"
@@ -103,7 +105,7 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
             self.assertEqual(db.query(EntityIdentity).count(), 4)
             self.assertEqual(db.query(CanonicalEntity).count(), 1)
             config = json.loads(db.get(Dataset, first["unified_dataset_id"]).source_config)
-            self.assertEqual(config["entity_history"]["version"], 1)
+            self.assertEqual(config["entity_history"]["version"], 2)
 
     def test_multiple_totals_reopen_as_distinct_measures_without_changing_source_rows(self):
         self.frames[1] = pd.DataFrame({"sku": ["lamp", "table", "pen", "bowl"], "quantity": [5, 1, 0, 4],
@@ -128,11 +130,24 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
         self.assertEqual({(metric["source_dataset_id"], metric["source_column"]): metric["value"] for metric in lamp["metrics"]},
                          {("1", "quantity"): 5.0, ("2", "units_sold"): 3.0, ("1", "net_sales"): 100.0, ("2", "net_sales"): 60.0})
         self.assertEqual(result["unified_dataset_row_count"], 7)
-        self.assertEqual(self.outputs[0]["source_2__units_sold"].dropna().tolist(), [3.0, 0.0])
+        self.assertEqual(self.outputs[0].loc[self.outputs[0]["source_dataset_id"].eq("2"), "Units sold"].dropna().tolist(), [3.0, 0.0])
         with self.Session() as db:
             linked = db.get(Dataset, result["unified_dataset_id"])
             details = router.build_dataset_details_response(linked, self.outputs[0], include_ai_analysis=False)
             self.assertEqual(details["entity_totals"], totals)
+            expected = [*LINKED_COLUMNS, "Units sold", "Net sales"]
+            self.assertEqual(linked.column_count, len(expected))
+            self.assertEqual(details["columns"], expected)
+            self.assertEqual(details["selected_metric_columns"], ["Units sold", "Net sales"])
+            self.assertEqual(set(details["preview"][0]), set(expected))
+            with patch("app.modules.datasets.services.dataset_loader.load_dataset_dataframe", return_value=self.outputs[0]):
+                public = load_dataframe_from_dataset(linked, apply_metric_selection=False)
+                self.assertEqual(list(public.columns), expected)
+                self.assertEqual(list(load_dataframe_from_dataset(linked).columns), expected)
+                self.assertEqual(public["Net sales"].sum(), 270)
+                self.assertEqual(public["Units sold"].sum(), 13)
+                self.assertEqual(list(load_dataframe_from_dataset(linked, apply_metric_selection=False,
+                                                                   include_linked_lineage=True).columns), list(self.outputs[0].columns))
 
     def test_totals_require_confirmation_and_report_compatible_currencies(self):
         self.frames[1]["currency"] = "CAD"

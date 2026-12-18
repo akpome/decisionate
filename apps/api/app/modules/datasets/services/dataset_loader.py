@@ -51,6 +51,8 @@ def load_dataset(
 def load_dataframe_from_dataset(
     dataset,
     apply_metric_selection: bool = True,
+    *,
+    include_linked_lineage: bool = False,
 ):
     config = parse_dataset_source_config(dataset)
     if apply_metric_selection and getattr(dataset, "source_type", None) == "entity_matching" and not config.get("entity_history"):
@@ -73,8 +75,12 @@ def load_dataframe_from_dataset(
             dataframe = normalize_connector_dataframe_dates(dataframe)
         if source_type == "entity_matching" and config.get("entity_history"):
             from copy import deepcopy
+            from app.modules.datasets.services.entity_history import public_linked_entity_history
             from app.modules.datasets.services.metric_policy import FRAME_POLICY_KEY
-            dataframe.attrs[FRAME_POLICY_KEY] = deepcopy(config["entity_history"]["policy"])
+            contract = config["entity_history"]
+            if not include_linked_lineage:
+                dataframe = public_linked_entity_history(dataframe, contract)
+            dataframe.attrs[FRAME_POLICY_KEY] = deepcopy(contract["policy"])
         if apply_metric_selection:
             return filter_dataframe_to_selected_metrics(
                 dataset,

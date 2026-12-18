@@ -15,12 +15,16 @@ from app.modules.datasets.services.joins import _parse_dates
 from app.modules.forecasting.services import forecast_dates_need_year
 from app.modules.reports.catalog import prepare_report_source
 from .schemas import PerformanceDefinition
-from .growth_schemas import references
+from .growth_schemas import ProductSalesDefinition, RetentionDefinition, references
 
 
 def generate(db, definition, user, workspace, progress=None):
     datasets = authorize_datasets(db, user, workspace, [item.dataset_id for item in references(definition)])
-    frames = {key: prepare_report_source(dataset, load_dataframe_from_dataset(dataset, apply_metric_selection=False))
+    linked = isinstance(definition, ProductSalesDefinition) or (
+        isinstance(definition, RetentionDefinition) and definition.linked_order_columns is not None
+    )
+    frames = {key: prepare_report_source(dataset, load_dataframe_from_dataset(
+        dataset, apply_metric_selection=False, include_linked_lineage=linked))
               for key, dataset in datasets.items()}
     if progress:
         progress("computing")

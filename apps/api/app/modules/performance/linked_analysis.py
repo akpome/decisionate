@@ -8,10 +8,10 @@ from fastapi import HTTPException
 
 from app.modules.correlation.catalog import reporting_timezone
 from app.modules.datasets.services.metric_recommendations import config_for
+from app.modules.datasets.services.entity_history import PURCHASE_KEYS
 
 PRODUCT_LIMIT = 50
 RECORD_LIMIT = 10
-PURCHASE_KEYS = ("order_id", "order_number", "purchase_id", "transaction_id", "receipt_id", "sale_id", "invoice_id")
 
 
 def linked_history(frames, definition, entity_type):

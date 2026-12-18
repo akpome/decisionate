@@ -40,7 +40,7 @@ def main(fixture):
         from types import SimpleNamespace
         from fastapi.encoders import jsonable_encoder
         from app.modules.datasets.router import build_dataset_details_response
-        from app.modules.datasets.services.entity_history import build_linked_entity_history
+        from app.modules.datasets.services.entity_history import build_linked_entity_history, compact_linked_entity_history
         from app.modules.datasets.services.entity_resolution import build_entity_resolution
 
         frames = list(inputs.values())
@@ -50,9 +50,10 @@ def main(fixture):
         totals = [{"name": name, "columns": dict.fromkeys(keys, column)} for name, column in (("Units sold", "quantity"), ("Net sales", "net_sales"))]
         history, contract, _ = build_linked_entity_history(frames, resolution, identities,
             {key: ["quantity", "net_sales"] for key in keys}, dict.fromkeys(keys, "date"), metric_totals=totals)
+        history, contract = compact_linked_entity_history(history, contract, keys, "product")
         dataset = SimpleNamespace(id=98, user_id="practice-owner", workspace_id="practice-owner", source_type="entity_matching",
             file_name="linked-products-9-10.parquet", file_path="linked-products-9-10.parquet", row_count=len(history),
-            column_count=len(history.columns), created_at=None, source_config=json.dumps({"entity_type": "product", "entity_history": contract,
+            column_count=len(contract["public_columns"]), created_at=None, source_config=json.dumps({"entity_type": "product", "entity_history": contract,
                 "selected_metric_columns": contract["policy"]["selected"], "stored_file_format": "parquet"}))
         return jsonable_encoder(build_dataset_details_response(dataset, history, chart_limit=None, include_ai_analysis=False))
     if kind == "relationship":

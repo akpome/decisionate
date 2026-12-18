@@ -18,7 +18,7 @@ from app.modules.budget_planner.schemas import BudgetDefinition
 from app.modules.budget_planner.service import build_plan
 from app.modules.correlation.catalog import metric_catalog, prepare_series
 from app.modules.datasets.schemas import DatasetMergeRequest
-from app.modules.datasets.services.entity_history import build_linked_entity_history
+from app.modules.datasets.services.entity_history import build_linked_entity_history, compact_linked_entity_history, public_linked_entity_history
 from app.modules.datasets.services.entity_resolution import build_entity_resolution
 from app.modules.datasets.services.joins import build_join_dataset_metadata, build_joined_dataset
 from app.modules.datasets.services.merges import build_merged_dataset
@@ -310,11 +310,20 @@ class PracticeExamplesTest(unittest.TestCase):
                 history, contract, _ = build_linked_entity_history(
                     frames, resolution, ids, {key: list(measures.values()) for key in keys},
                     dict.fromkeys(keys, "date"), metric_totals=totals)
+                history, contract = compact_linked_entity_history(history, contract, keys, kind)
                 ds = SimpleNamespace(id=3, file_name="Matched", source_type="entity_matching",
-                                     source_config=json.dumps({"entity_type": kind, "entity_history": contract}))
+                                     source_config=json.dumps({"entity_type": kind, "entity_history": contract,
+                                                               "selected_metric_columns": list(measures)}))
+                public = public_linked_entity_history(history, contract)
+                self.assertEqual(list(public.columns), ["record_date", "identity", "source_dataset", "match_status", "canonical_name", *measures])
+                self.assertTrue(public["record_date"].is_monotonic_increasing)
                 common = dict(source=dict(dataset_id=3, date_column="record_date"), amounts_confirmed=True)
                 if kind == "product":
                     self.assertEqual((len(history), len(ids), resolution["matched_row_count"]), (64, 6, 51))
+                    catalog = metric_catalog(ds, public)
+                    self.assertEqual([metric["metric_key"] for metric in catalog["metrics"]], list(measures))
+                    for total, col in measures.items():
+                        self.assertEqual(public[total].sum(), sum(f[col].sum() for _, f in frames))
                     for total, col in measures.items():
                         span = dict(start="2025-01-02", end="2025-02-01")
                         result = calculate_growth({3: (ds, history)}, definition_adapter.validate_python(

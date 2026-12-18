@@ -58,13 +58,14 @@ test("linked dataset shows each row's original name and quantity and retains the
       id: 1, file_name: "linked-products.parquet", source_type: "entity_matching",
       source_config: JSON.stringify({ entity_type: "product" }), row_count: 3, column_count: columns.length,
     }
+    let compactDetails = null
     await page.route(`${base}/**`, route => {
       switch (new URL(route.request().url()).pathname) {
         case "/fixture.js": return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
         case "/datasets/1": return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
         case "/api/organizations/workspaces": return route.fulfill({ json: [{ owner_user_id: "owner", role: "owner" }] })
         case "/api/datasets/": return route.fulfill({ json: [dataset] })
-        case "/api/datasets/1/details": return route.fulfill({ json: {
+        case "/api/datasets/1/details": return route.fulfill({ json: compactDetails ?? {
           ...dataset, columns, preview: [preview, otherSource, unnamed],
           entity_totals: { metrics: [{ name: "Total units", unit: "count", currency: null }], rows: [
             { canonical_key: "sku:lamp", name: "Desk lamp", values: [2] },
@@ -116,6 +117,25 @@ test("linked dataset shows each row's original name and quantity and retains the
 
     await page.getByRole("button", { name: "Overview", exact: true }).click()
     assert.deepEqual(await headers.allTextContents(), overviewHeaders)
+
+    const compactRows = [
+      { record_date: "2026-11-12", identity: "LAMP", source_dataset: "store.csv", match_status: "Linked", canonical_name: "lamp", "Net Sales": 29, Quantity: 2 },
+      { record_date: "2026-11-12", identity: "lamp", source_dataset: "online.csv", match_status: "Linked", canonical_name: "lamp", "Net Sales": 0, Quantity: 0 },
+    ]
+    const compactColumns = Object.keys(compactRows[0])
+    compactDetails = { ...dataset, column_count: compactColumns.length, row_count: 2,
+      columns: compactColumns, preview: compactRows, selected_metric_columns: ["Net Sales", "Quantity"],
+      metrics: [{ column: "Net Sales", total: 29 }, { column: "Quantity", total: 2 }],
+      entity_totals: { metrics: [{ name: "Quantity", unit: "count", currency: null }], rows: [], limited: false },
+    }
+    await page.reload()
+    await table.getByText("LAMP", { exact: true }).first().waitFor()
+    assert.deepEqual(await headers.allTextContents(), ["Date", "Identity", "Source", "Match status", "Matched name", "Net Sales", "Quantity"])
+    assert.deepEqual(await table.getByRole("row", { name: /store\.csv/ }).getByRole("cell").allTextContents(),
+      ["2026-11-12", "LAMP", "store.csv", "Linked", "lamp", "29", "2"])
+    assert.equal(await page.getByRole("button", { name: "Source details", exact: true }).count(), 0)
+    assert.equal(await page.getByRole("region", { name: "Combined totals by match" }).count(), 0)
+    await page.getByRole("link", { name: "Compare product sales" }).waitFor()
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

@@ -137,7 +137,11 @@ date or grouping controls. Forecasts and Reports have their own date controls.
 From Dashboards, select General Business Overview. Under Dataset, select the
 linked history saved from Datasets > Entity Matching. Open Filters and choose
 record_date under Date column. Click Edit dashboard > Select Metrics and
-select the linked measures you want, then click Done editing and close Filters.
+select the combined measures you named in Entity Matching, then click Done
+editing and close Filters. Each measure includes records from both sources.
+To compare stores separately, choose Compare Groups, select one measure under
+Metric to compare and source_dataset under Dimension column, then select the
+source filenames and click Done editing.
 
 Check Start date and End date above the chart. For the Square and Shopify
 product-line samples, the records run from 2025-01-01 to 2025-02-02. If a later

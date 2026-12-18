@@ -144,6 +144,7 @@ const bundle = await build({
       "/datasets/join": <DatasetJoinWorkspace />,
       "/datasets/merge": <DatasetJoinWorkspace mode="merge" fromId={Number(new URLSearchParams(location.search).get("from")) || undefined} />,
       "/datasets/99": <DatasetDetails />,
+      "/datasets/98": <DatasetDetails />,
       "/connections": <Connections />,
       "/decisions": <Decisions />,
       "/help": <Help />,
@@ -856,7 +857,13 @@ try {
     const viewport = page.viewportSize()
     try {
       assert.equal(linkedDashboard.row_count, 64)
+      assert.deepEqual(linkedDashboard.columns, ["record_date", "identity", "source_dataset", "match_status", "canonical_name", "Units sold", "Net sales"])
       await page.setViewportSize({ width: 1360, height: 880 })
+      await goto("/datasets/98")
+      const table = page.getByRole("table", { name: "Preview rows for linked-products-9-10.parquet" })
+      await table.waitFor()
+      assert.deepEqual(await table.getByRole("columnheader").allTextContents(), ["Date", "Identity", "Source", "Match status", "Matched name", "Units sold", "Net sales"])
+      await shot("linked-dataset", page.getByRole("heading", { name: "Dataset Preview" }))
       await goto("/dashboard?dataset=98")
       await page.getByText("2025-01-01", { exact: true }).first().waitFor()
       assert.equal(await field("Start date").inputValue(), "2025-01-01")
@@ -866,7 +873,7 @@ try {
       assert.ok((await line.getAttribute("d"))?.includes("M"))
       await page.waitForFunction(() => {
         const lines = [...document.querySelectorAll("#dashboard-evidence path.recharts-line-curve")]
-        return lines.length === 4 && lines.every(line => {
+        return lines.length === 2 && lines.every(line => {
           const stroke = line.getAttribute("stroke-dasharray")
           return line.getTotalLength() > 0 && (!stroke || parseFloat(stroke) >= line.getTotalLength() * .98)
         })

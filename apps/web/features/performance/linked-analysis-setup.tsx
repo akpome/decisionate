@@ -14,6 +14,7 @@ type LinkContract = {
     metric_totals?: { name: string; unit: string; currency: string | null }[]
     date_columns: Record<string, string | null>
     fields: { column: string }[]
+    purchase_columns?: Record<string, string[]>
   }
 }
 
@@ -81,8 +82,8 @@ export function LinkedAnalysisSetup({ value, onChange, context }: {
           onChange({ ...value, linked_order_columns: { ...columns, [id]: event.target.value } })
         }}>
           <option value="">Choose a purchase ID</option>
-          {history?.fields.filter(item => item.column.startsWith(prefix) && item.column !== prefix + date).map(item =>
-            <option key={item.column} value={item.column}>{item.column.slice(prefix.length)}</option>)}
+          {(history?.purchase_columns?.[id] ?? history?.fields.map(item => item.column).filter(column => column.startsWith(prefix) && column !== prefix + date))?.map(column =>
+            <option key={column} value={column}>{column.slice(prefix.length)}</option>)}
         </select></label>
     })}</div>}
     <div className="grid min-w-0 gap-3 sm:grid-cols-3">

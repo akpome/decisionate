@@ -204,7 +204,8 @@ from app.modules.datasets.services.entity_resolution import (
     infer_entity_columns,
 )
 from app.modules.datasets.services.entity_history import (
-    build_linked_entity_history, linked_entity_totals, summarize_linked_entities, validate_linked_metric_totals,
+    build_linked_entity_history, compact_linked_entity_history, linked_entity_totals,
+    public_linked_entity_history, summarize_linked_entities, validate_linked_metric_totals,
 )
 from app.modules.datasets.services.source_metadata import (
     build_connector_dataset_filename,
@@ -1530,12 +1531,15 @@ def _load_owned_dataset_dataframe(
     user_id,
     workspace_id,
     apply_metric_selection=True,
+    *,
+    include_linked_lineage=False,
 ):
     dataset = load_dataset(db, dataset_id)
     verify_dataset_owner(dataset, user_id, workspace_id)
     dataframe = load_dataframe_from_dataset(
         dataset,
         apply_metric_selection=apply_metric_selection,
+        include_linked_lineage=include_linked_lineage,
     )
     return dataset, dataframe
 
@@ -1609,6 +1613,10 @@ def build_dataset_details_response(
     dataframe = normalize_dataset_details_dataframe(
         dataframe,
     )
+    history_contract = (parse_dataset_source_config(dataset).get("entity_history") or {}
+                        if getattr(dataset, "source_type", None) == "entity_matching" else {})
+    linked_records = dataframe
+    dataframe = public_linked_entity_history(dataframe, history_contract)
     detail_warnings = []
     metric_profile = _safe_dataset_detail_section(
         "metric_profile",
@@ -1669,6 +1677,8 @@ def build_dataset_details_response(
     )
     if dimension_filter is not None:
         dataframe = apply_dimension_filter(dataset, dataframe, dimension_filter, metrics=selected_metric_columns)
+        if history_contract.get("metric_totals"):
+            linked_records = linked_records.loc[dataframe.index]
         persisted_analysis = None
     report_dataframe = _safe_dataset_detail_section(
         "metric_filter",
@@ -1810,13 +1820,11 @@ def build_dataset_details_response(
         ),
     }
 
-    if getattr(dataset, "source_type", None) == "entity_matching":
-        history_contract = parse_dataset_source_config(dataset).get("entity_history") or {}
-        if history_contract.get("metric_totals"):
-            response["entity_totals"] = _safe_dataset_detail_section(
-                "entity_totals", lambda: linked_entity_totals(dataframe, history_contract["metric_totals"]),
-                None, dataset, detail_warnings,
-            )
+    if history_contract.get("metric_totals") and "canonical_entity_key" in linked_records:
+        response["entity_totals"] = _safe_dataset_detail_section(
+            "entity_totals", lambda: linked_entity_totals(linked_records, history_contract["metric_totals"]),
+            None, dataset, detail_warnings,
+        )
 
     if include_ai_analysis:
         try:
@@ -4245,7 +4253,14 @@ def run_entity_matching(
             metric_totals=metric_totals,
         )
         summary = summarize_linked_entities(unified_dataframe) if payload.include_summary else []
+        mapped_metrics = {column for total in history_contract.get("metric_totals", []) for column in total["columns"].values()}
+        if set(history_contract["policy"]["selected"]) - mapped_metrics:
+            warnings.append("Only measures assigned to a combined total are included in the saved dataset.")
+        unified_dataframe, history_contract = compact_linked_entity_history(
+            unified_dataframe, history_contract, resolved_key_columns, payload.entity_type,
+        )
         entity_totals = linked_entity_totals(unified_dataframe, history_contract.get("metric_totals"))
+        column_count = len(history_contract["public_columns"])
         (
             stored_file_path,
             storage_provider,
@@ -4281,7 +4296,7 @@ def run_entity_matching(
             unified_dataset.storage_provider = storage_provider
             unified_dataset.source_config = unified_source_config
             unified_dataset.row_count = len(unified_dataframe)
-            unified_dataset.column_count = len(unified_dataframe.columns)
+            unified_dataset.column_count = column_count
         else:
             unified_dataset = Dataset(
                 user_id=user_id,
@@ -4292,7 +4307,7 @@ def run_entity_matching(
                 file_path=stored_file_path,
                 storage_provider=storage_provider,
                 row_count=len(unified_dataframe),
-                column_count=len(unified_dataframe.columns),
+                column_count=column_count,
             )
             db.add(unified_dataset)
         db.flush()
@@ -11155,6 +11170,7 @@ def dataset_details(
             user_id,
             workspace_id,
             apply_metric_selection=False,
+            include_linked_lineage=True,
         )
 
         learning_context = None

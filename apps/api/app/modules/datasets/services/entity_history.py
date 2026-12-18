@@ -11,12 +11,18 @@ import pandas as pd
 from app.modules.datasets.services.curated_metric_analytics import aggregate_metric, frame_policy
 from app.modules.datasets.services.joins import _infer_explicit_year, _parse_dates
 from app.modules.datasets.services.metric_policy import FRAME_POLICY_KEY
+from app.modules.datasets.services.numeric import is_identifier_column
 from app.modules.datasets.services.summary_query import is_summary_dataframe
 
 LEGACY_SUMMARY_MESSAGE = (
     "This is an older entity summary, not dated source history. "
     "Rebuild it from the original datasets in Entity Matching before using it for analysis."
 )
+
+LINKED_COLUMNS = ("record_date", "identity", "source_dataset", "match_status", "canonical_name")
+LINEAGE_COLUMNS = ("source_dataset_id", "source_row", "canonical_entity_key")
+PURCHASE_KEYS = ("order_id", "order_number", "purchase_id", "transaction_id", "receipt_id", "sale_id", "invoice_id")
+RESERVED_TOTAL_NAMES = {*LINKED_COLUMNS, *LINEAGE_COLUMNS, "date", "source", "match status", "matched name"}
 
 
 def _linked_source_metrics(dataset, original, columns, *, minimum_values=2):
@@ -48,6 +54,9 @@ def _resolve_metric_totals(mappings, eligible):
         name = mapping["name"].strip()
         if not name or name.casefold() in names:
             raise ValueError("Give each combined total a different name.")
+        if (name.casefold() in RESERVED_TOTAL_NAMES
+                or re.match(r"^(source|metric)_\d+__", name, re.I) or name.startswith("__")):
+            raise ValueError(f"{name}: choose a total name that differs from the identity and source fields.")
         names.add(name.casefold())
         sources = mapping["columns"]
         if len(sources) < 2:
@@ -163,6 +172,67 @@ def build_linked_entity_history(frames, resolution, canonical_ids, metric_column
     return history, contract, list(dict.fromkeys(warnings))
 
 
+def compact_linked_entity_history(history, contract, key_columns, entity_type):
+    """Stack matched records like a merge, exposing only shared analytical columns.
+
+    Keep record lineage and purchase references private to linked analyses.
+    The source-specific aliases from the original builder are temporary: each
+    confirmed total takes its value from the column belonging to that row's
+    source. Nothing is aggregated or duplicated while stacking records.
+    """
+    compact = history.loc[:, [column for column in LINKED_COLUMNS if column != "identity"]].copy()
+    compact["record_date"] = pd.to_datetime(compact["record_date"]).dt.strftime("%Y-%m-%d")
+    compact["identity"] = pd.Series(pd.NA, index=history.index, dtype="string")
+    for source, columns in key_columns.items():
+        mask = history["source_dataset_id"].eq(source)
+        compact.loc[mask, "identity"] = history.loc[mask, f"source_{source}__{columns[0]}"].astype("string")
+
+    fields = [{"column": column, "role": "time" if column == "record_date" else "dimension",
+               "status": "available", "registry": None, "reason": "Matched source record"}
+              for column in LINKED_COLUMNS]
+    descriptors, mappings = {}, []
+    for total in contract.get("metric_totals", []):
+        name = total["name"]
+        compact[name] = float("nan")
+        for source, column in total["columns"].items():
+            mask = history["source_dataset_id"].eq(source)
+            compact.loc[mask, name] = pd.to_numeric(history.loc[mask, column], errors="coerce").astype(float)
+        descriptors[name] = {"columnKey": name, "label": name, "aggregation": "SUM",
+                             "unit": total["unit"], "currency": total["currency"], "components": [],
+                             "reason": "Combined equivalent source measures"}
+        fields.append({"column": name, "role": "metric", "status": "recommended", "registry": None,
+                       "reason": "Combined equivalent source measures", "score": 1, "confidence": 1})
+        mappings.append({**total, "columns": dict.fromkeys(total["columns"], name)})
+
+    # Customer retention must still be able to identify individual purchases,
+    # and product rankings must still check recognizable duplicate references.
+    purchases = {}
+    for source, columns in key_columns.items():
+        prefix = f"source_{source}__"
+        excluded = {*columns, contract["date_columns"].get(source)}
+        references = [column for column in history if column.startswith(prefix)
+                      and column[len(prefix):] not in excluded
+                      and (re.sub(r"[^a-z0-9]+", "_", column[len(prefix):].lower()).strip("_") in PURCHASE_KEYS
+                           or (entity_type == "customer" and is_identifier_column(column[len(prefix):])))]
+        purchases[source] = references
+    internal = [*LINEAGE_COLUMNS, *(column for columns in purchases.values() for column in columns)]
+    public = [*LINKED_COLUMNS, *descriptors]
+    compact = pd.concat([compact.loc[:, public], history.loc[:, internal]], axis=1)
+    compact = compact.sort_values("record_date", kind="stable", na_position="last").reset_index(drop=True)
+    policy = {"descriptors": descriptors, "selected": list(descriptors), "policy_version": 1}
+    compact.attrs[FRAME_POLICY_KEY] = policy
+    return compact, {**contract, "version": 2, "fields": fields, "policy": policy,
+                     "metric_totals": mappings, "public_columns": public, "purchase_columns": purchases}
+
+
+def public_linked_entity_history(dataframe, contract):
+    """Project the analytical dataset without exposing internal record references."""
+    columns = contract.get("public_columns")
+    if columns is None:
+        return dataframe  # Older linked datasets retain their saved schema.
+    return dataframe.loc[:, columns].copy()
+
+
 def linked_entity_totals(history, mappings, limit=100):
     if not mappings:
         return None
@@ -182,12 +252,13 @@ def linked_entity_totals(history, mappings, limit=100):
             indexes = source_indexes.get(source)
             if indexes is None or column not in history:
                 continue
-            if column not in cached_subtotals:
+            cache_key = (source, column)
+            if cache_key not in cached_subtotals:
                 source_rows = history.loc[indexes, ["canonical_entity_key", column]]
                 values = pd.to_numeric(source_rows[column], errors="coerce").replace([float("inf"), -float("inf")], float("nan"))
                 group = values.groupby(source_rows["canonical_entity_key"], sort=False)
-                cached_subtotals[column] = group.sum(min_count=1).where(group.count().eq(group.size()))
-            subtotals[source] = cached_subtotals[column]
+                cached_subtotals[cache_key] = group.sum(min_count=1).where(group.count().eq(group.size()))
+            subtotals[source] = cached_subtotals[cache_key]
         # A partial sum must not look like a complete cross-source total.
         totals = pd.DataFrame(subtotals, index=keys).sum(axis=1, min_count=len(mapping["columns"]))
         for row, value in zip(rows, totals):

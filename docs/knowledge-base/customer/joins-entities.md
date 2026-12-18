@@ -175,37 +175,32 @@ with joined sources must remove them before running again.
 
 ## Match customer or product identities
 
-Use Entity Matching when two systems record the same customers or products.
-For example, a shopper may have different IDs online and in-store but the same
-email. For products, a shared SKU (product code) can link both sets of records.
-If you only want to compare ad spend with orders by date, use Business Analysis
-> Compare metrics instead. You do not need to match identities first.
+Use Entity Matching to link customers by email or products by shared SKU across
+online and physical stores. To compare ad spend with orders by date, use
+Business Analysis > Compare metrics without matching identities first.
 
 1. Open Datasets > Entity Matching. Under Choose source datasets, choose
    Customers or Products in Entity type. Under Datasets, search for and select
    at least two sources. To drop a source, use the remove button beside its name.
 2. In Identity columns by dataset, choose one Identity column for each source
-   that identifies the same person or product, such as email or SKU. Select
-   each Record date column separately.
-   Under Combine totals, one total is ready to fill in. Choose equivalent
-   columns to add across sources, then select Add another total below the
-   totals if needed.
-   For Products, name a total and choose a comparable sales or quantity column
-   from every selected dataset before previewing. Customers can be matched
-   without a total. With any total, confirm the columns measure the same thing
-   in the same unit and no record is counted twice. Columns used in a total
-   are included automatically.
+   such as email or SKU. Select each Record date column separately.
+   Under Combine totals, name a total and select equivalent columns. Click
+   Add another total if needed. For Products, choose a comparable sales or
+   quantity column from every dataset. Customers can be matched without
+   a total. Confirm the same unit and that no record is counted twice.
+   Columns used in a total are included automatically.
 3. Select Preview matches. Check the proposed groups and unmatched counts.
    Under Matches needing confirmation, approve only groups you know are the
    same entity. Exact shared identifiers are stronger than matching names.
 4. Choose Save linked history. This creates a separate dataset with every
    original row, including unmatched rows. The source datasets are unchanged.
-   Entity summary by source appears automatically when there are measures to
-   summarize. The summary is part of the results, not another dataset.
-5. Find the linked dataset in Datasets. For a report, open Business Analysis
-   > Compare metrics > Add dataset and choose it. Use its shared
-   record date and approved metrics. Saving linked history makes a snapshot;
-   rerun matching to include new source records.
+   Entity summary by source appears automatically for selected totals.
+5. In the saved result, click Open followed by the linked filename, or find
+   the file in Datasets.
+   The table contains Date, Identity (the original selected identifier),
+   Source, Match status, Matched name and one column for each named total.
+   Rows are sorted by date. In Business Analysis > Compare metrics > Add
+   dataset, select the linked file and its approved metrics.
 
 For a product ranking, use Compare product sales after saving a product match
 with a combined sales measure. Pick dates and compare each product's combined
@@ -219,7 +214,7 @@ columns. Under Combine totals, name the first total Units sold and choose
 quantity for both files. Use Add another total to add Net sales with net_sales
 from both files. Confirm the totals, preview, then save. The sample has 6
 identities, 51 rows matched across sources, and 13 unlinked rows. All 64 rows
-remain in the linked history; each total has its own column in the summary.
+remain; Units sold and Net sales each have one column.
 
 Decisionate normalizes exact values. It does not guess at aliases.
 
@@ -229,35 +224,30 @@ sources and valid column selections. After saving, Linked history saved prevents
 another identical save. Changing match approvals allows an updated save;
 changing source or column selections requires another preview.
 
-Linked history is a separate dataset with a shared record date, customer or
-product identity, source dataset and source row. Original columns are kept with
-source-specific names. Approved analytical measures keep their source's units,
-currency and aggregation rules. Same-named amounts from different sources are
-never automatically added together: a sale and an accounting invoice may be
-the same transaction. Matching is not transaction deduplication.
+Linked means the identity occurs across sources; Unlinked means it did not
+link across sources. Each row's combined metric is that source's own value,
+not an already aggregated total. Other original columns stay in their source
+datasets. Purchase references required for linked analyses are kept internally.
+Entity Matching does not remove duplicate transactions.
 
 The linked dataset is available for analysis when it has usable dates and
 approved metrics. In Compare metrics, the linked output counts as one dataset
-even though it contains multiple sources. Filter by identity or source
-dimensions as needed. Missing
-dates, unapproved metrics and gaps remain unavailable; matching does not create
-missing data. Aggregated source history cannot be used as individual source
-records. Entity Matching is optional for reports, forecasts and relationships.
+even though it contains multiple sources. Filter by identity or source.
+Missing dates and amounts remain unavailable. Aggregated source history
+cannot be used as individual records. Entity Matching is optional for reports,
+forecasts and relationships.
 
 Shared emails and SKUs are stronger exact keys. Matches that depend on names,
 phone numbers, custom columns or reused local IDs need confirmation in the
-preview. Unconfirmed links remain separate; independently supported links and
-all source rows are retained. The preview displays up to 100 uncertain groups
-and 20 records per group. Larger groups cannot be confirmed in this view; refine
-the identity columns. Additional unreviewed groups remain separate.
+preview. Unconfirmed links remain separate; other supported links are retained.
+The preview displays up to 100 uncertain groups and 20 records per group.
+Refine the identity columns if a group is too large to confirm.
 
 Entity summary by source shows one row per entity and source for up to 100
 identified entities after saving. Each named measure, such as Units sold or
-Net sales, has its own column showing that source's contribution. It uses
-approved metric rules, not blanket addition of every numeric field. Matching
-customers without selecting a total does not produce a metric summary.
-Unidentified rows remain in linked history but are not assigned to a customer
-or product summary.
+Net sales, has its own column showing that source's contribution. Customers
+matched without a total have no metric summary. Unidentified rows are retained
+but not assigned to an entity summary.
 
 Saving again with the same source datasets and entity type updates the linked
 output. It is a saved snapshot, not a live connector; rerun matching to include
@@ -265,7 +255,9 @@ source updates. Other source combinations and older unified datasets are not
 overwritten. Older unified datasets are labeled legacy summaries and cannot be
 used as dated analytical history. Rebuild from original source records to create
 the linked dataset; a first retained date on an old total is not transaction
-history.
+history. Older dated matches with separate source metric columns can be
+rebuilt in place by choosing the same sources and saving again. Reselect the
+new combined metric names in any dashboards or reports that used the old names.
 
 Keep personal identifiers inside authorized workspace tools, not public chats.
 
@@ -275,9 +267,9 @@ Yes. In Datasets > Entity Matching, Preview matches lets you check the proposed 
 without creating a dataset. Save linked history creates a separate dataset
 in Datasets. The originals stay unchanged, and every original row is kept.
 
-The linked dataset keeps separate columns for each source and adds shared
-fields such as the customer or product ID, record date and where the row came
-from. You can use it in Business Analysis > Compare metrics via Add dataset
+The linked dataset keeps Date, Identity, Source, Match status, Matched name
+and one shared column per named combined metric. You can use it in
+Business Analysis > Compare metrics via Add dataset
 once it has usable dates and selected metrics. You can also open Dashboard from
 its dataset details and use record_date for the date filter. If there are no
 records in the selected dates, click Use available dates to show the history.
@@ -296,22 +288,23 @@ Add another total for a second measure, such as Net sales.
 You pick those columns only once. Confirm that the columns measure the same
 thing in the same unit and that none of the records are counted twice.
 Preview matches, confirm uncertain links, and Save linked history. Look for
-Combined totals by match in the saved result or open the linked dataset from
-Datasets. Each matched customer or product has its own row, with a separate
+Combined totals by match in the saved result. Each matched customer or product has its own row in this summary, with a separate
 column for each named total, such as Units sold and Net sales. These totals
 cover the saved records, not an independently selected
 date range. Only measures that can be added are supported; money must have the
 same recorded currency. If a match is missing a record or amount in any source
 selected for that total, the result shows Missing source data instead of a
 partial total. The table displays the first 100 cross-source matches.
-It does not merge the source columns into a single chart metric or remove
-duplicate transactions.
+Click Open followed by the linked filename to see the underlying dated records, including
+unlinked identities. Each named total is also a single chart metric.
+Matching does not remove duplicate transactions.
 
 ## Combine sales from two datasets
 
 For totals per matched product or customer, use Combine totals in Entity
-Matching. To create one sales metric you can chart, stack distinct sales as
-described below.
+Matching. The named totals are also individual chart metrics in the saved
+linked dataset. Use Merge instead if you want to stack sales without
+resolving customer or product identities.
 
 For one sales metric to chart across all transactions, use Merge datasets to
 stack distinct sales from both systems into one table.
@@ -328,16 +321,15 @@ stack distinct sales from both systems into one table.
 
 A $100 online purchase and a separate $80 in-store purchase can total $180.
 A $100 sale and its $100 accounting invoice are one sale, not $200. Entity
-Matching links customer or product identities; it does not merge sales columns,
-standardize amounts, or deduplicate transactions for you. The optional totals
-are a separate summary, not a replacement for the underlying metrics.
+Matching links customer or product identities and stacks explicitly selected
+compatible sales columns. It does not standardize currencies or deduplicate
+transactions for you.
 
 ## Does stacking rows add columns?
 
 Merge datasets creates one column for the date, one for each pair you select,
 and one for the source dataset name. For example, mapping Date, Channel and Net
 sales from files with 100 and 80 rows gives 180 rows and four columns, including
-source_dataset. Entity Matching is different: it keeps fields separate and adds
-shared identity and source fields. It can show combined totals by match without
-changing those rows. For a combined chart metric, use an aligned stack of
-distinct transactions instead.
+source_dataset. Entity Matching also stacks records and creates one column
+per combined total, but includes the original identity, matched name and
+match status so you can analyze the same customer or product across sources.

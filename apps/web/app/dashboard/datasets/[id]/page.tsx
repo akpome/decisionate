@@ -142,6 +142,7 @@ type MetricSelectionRetry =
 
 const LINKED_PREVIEW_COLUMNS = new Map([
   ["record_date", "Date"],
+  ["identity", "Identity"],
   ["canonical_name", "Matched name"],
   ["source_dataset", "Source"],
   ["match_status", "Match status"],
@@ -503,11 +504,15 @@ export default function DatasetDetailsPage() {
     (dataset?.preview?.[0]
       ? Object.keys(dataset.preview[0])
       : [])
+  const isCompactLinkedDataset = dataset?.source_type === "entity_matching" &&
+    previewColumns.includes("identity") && !previewColumns.includes("source_dataset_id")
   const hasLinkedHistory = dataset?.source_type === "entity_matching" &&
     previewColumns.includes("record_date") && previewColumns.includes("match_status") &&
-    previewColumns.includes("source_dataset_id")
-  const showLinkedOverview = hasLinkedHistory && !showLinkedSourceDetails
-  const columnsInView: PreviewColumn[] = showLinkedOverview
+    (isCompactLinkedDataset || previewColumns.includes("source_dataset_id"))
+  const showLinkedOverview = isCompactLinkedDataset || (hasLinkedHistory && !showLinkedSourceDetails)
+  const columnsInView: PreviewColumn[] = isCompactLinkedDataset
+    ? previewColumns.map(key => ({ key, label: LINKED_PREVIEW_COLUMNS.get(key) ?? key }))
+    : showLinkedOverview
     ? linkedOverviewColumns(previewColumns, getSelectedMetricColumns(dataset))
     : previewColumns.map(key => ({ key, label: key }))
   const normalizedColumnSearch =
@@ -863,6 +868,11 @@ export default function DatasetDetailsPage() {
   }
 
   const isMergedDataset = dataset.source_type === "merged"
+  const linkedAnalysisLink = hasLinkedHistory && (sourceDetails.config?.entity_type === "customer" || dataset.entity_totals) && <Link
+    href={`/business-analysis/${sourceDetails.config?.entity_type === "customer" ? "retention" : "product-sales"}?linked_dataset=${datasetId}`}
+    className="inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100">
+    <BarChart3 size={16} aria-hidden="true" />{sourceDetails.config?.entity_type === "customer" ? "Compare repeat purchases" : "Compare product sales"}
+  </Link>
   const missingMergeDates = sourceDetails.config?.merge_missing_date_rows ?? 0
   const header = (
       <DashboardPageHeader
@@ -1108,11 +1118,7 @@ export default function DatasetDetailsPage() {
         )}
       </div>
 
-      {hasLinkedHistory && (sourceDetails.config?.entity_type === "customer" || dataset.entity_totals) && <Link
-        href={`/business-analysis/${sourceDetails.config?.entity_type === "customer" ? "retention" : "product-sales"}?linked_dataset=${datasetId}`}
-        className="inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100">
-        <BarChart3 size={16} aria-hidden="true" />{sourceDetails.config?.entity_type === "customer" ? "Compare repeat purchases" : "Compare product sales"}
-      </Link>}
+      {linkedAnalysisLink}
       {dataset.entity_totals && <LinkedEntityTotals totals={dataset.entity_totals} />}
   </>
 
@@ -1127,7 +1133,7 @@ export default function DatasetDetailsPage() {
                 className="inline-flex min-h-10 items-center gap-2 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50">
                 <Pencil size={16} aria-hidden="true" />{t("Edit merge")}
               </Link>}
-              {hasLinkedHistory && (
+              {hasLinkedHistory && !isCompactLinkedDataset && (
                 <div role="group" aria-label="Linked dataset view" className="inline-flex rounded-md border border-gray-200 bg-white p-0.5">
                   {([false, true] as const).map(detailsView => (
                     <button
@@ -1509,6 +1515,12 @@ export default function DatasetDetailsPage() {
     {!isMergedDataset && previewMetricControls}
     {previewRows}
     {isMergedDataset && <div className="mt-4">{previewMetricControls}</div>}
+  </div>
+
+  if (isCompactLinkedDataset) return <div className="space-y-8">
+    {header}
+    {preview}
+    {linkedAnalysisLink}
   </div>
 
   return <div className="space-y-8">
