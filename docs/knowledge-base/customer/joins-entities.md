@@ -185,6 +185,8 @@ Business Analysis > Compare metrics without matching identities first.
    Keep the automatic Dataset name or enter your own.
 2. In Identity columns by dataset, choose one Identity column for each source
    such as email or SKU. Select each Record date column separately.
+   Under Date range, set Start date and End date, click Use shared dates,
+   or keep All dates to retain the entire source history.
    Under Combine totals, name a total and select equivalent columns. Click
    Add another total if needed. For Products, choose a comparable sales or
    quantity column from every dataset. Customers can be matched without
@@ -194,8 +196,9 @@ Business Analysis > Compare metrics without matching identities first.
    If Matches needing confirmation appears, approve only groups you know
    are the same entity, then click Save matches again. Unchecked groups
    remain separate.
-4. The linked dataset contains every original row, including unmatched
-   rows. The source datasets are unchanged.
+4. The linked dataset contains every row within the chosen scope, including
+   unmatched rows. The source datasets are unchanged. Matching dates in the
+   Source section records the selected date range.
 5. Scroll to Dataset Preview at the bottom to inspect the saved records.
    The table contains Date, Identity (the original selected identifier),
    Source, Match status and one column for each named total.
@@ -212,7 +215,8 @@ and select each source's purchase ID to see where the same buyers return.
 To practise product matching, add square-product-lines.csv and
 shopify-product-lines.csv from Datasets > Sample datasets > Customers and sales.
 Choose Products, sku as both Identity columns, and date as both Record date
-columns. Under Combine totals, name the first total Units sold and choose
+columns. Keep All dates for this exercise. Under Combine totals, name the
+first total Units sold and choose
 quantity for both files. Use Add another total to add Net sales with net_sales
 from both files. Confirm the totals and click Save matches. The sample has 6
 identities, 51 rows matched across sources, and 13 unlinked rows. All 64 rows
@@ -220,12 +224,12 @@ remain; Units sold and Net sales each have one column.
 
 Decisionate normalizes exact values. It does not guess at aliases.
 
-Save matches is disabled until identity and total selections are complete.
+Save matches is disabled until identity, date range and total selections are valid.
 If dataset columns cannot be loaded, Retry dataset columns keeps the chosen
 sources and valid column selections. After saving, the dataset opens directly.
 Use Edit match to change the matching setup, then click Save changes.
 
-Linked means the identity occurs across sources; Unlinked means it did not
+Linked means the identity occurs across sources within the selected period; Unlinked means it did not
 link across sources. Each row's combined metric is that source's own value,
 not an already aggregated total. Other original columns stay in their source
 datasets. Purchase references required for linked analyses are kept internally.
@@ -259,13 +263,38 @@ as dated history. Reselect changed metric names in saved dashboards or reports.
 
 Keep personal identifiers inside authorized workspace tools, not public chats.
 
+## How do I set the date range for Entity Matching?
+
+1. Open Datasets > Entity Matching, or select a saved linked dataset and
+   click Edit match beside Dataset Preview.
+2. Choose a Record date column for each dataset. Check its available dates
+   displayed under the selector.
+3. Under Date range, set Start date and End date, or click Use shared dates
+   to select the overlap of the sources' recorded dates. Both boundaries
+   are inclusive. Leaving either blank removes that boundary.
+4. Confirm combined totals if selected. Click Save matches for a new match
+   or Save changes when editing. Only records within the range participate
+   in matching and totals. Undated records are excluded. Each source must
+   have some records in the chosen period.
+5. On the linked dataset check Matching dates in the Source section.
+   To restore all records, including undated rows, click Edit match,
+   All dates, confirm the totals, then click Save changes.
+
+For the Square and Shopify product samples, Use shared dates selects
+2025-01-02 to 2025-02-01. This keeps 62 rows, compared with 64 for All dates.
+Changing the scope updates the existing linked dataset without modifying
+either original file. Keep all available purchase history when measuring
+repeat customers so that earlier purchases are not unnecessarily excluded.
+To compare products over a shorter period without changing the linked
+dataset, use the From and To fields in Business Analysis > Product sales.
+
 ## How do I edit a saved match?
 
 1. Open Datasets and select the linked dataset you want to change.
 2. Scroll to Dataset Preview at the bottom and click Edit match. The saved sources, identity
-   columns, date columns and combined totals reopen.
+   columns, date columns, date range and combined totals reopen.
 3. Under Dataset name change the name if needed. Review the saved column
-   selections and make any other changes. Older matches may require
+   selections and adjust Start date and End date or click All dates. Older matches may require
    confirming recovered mappings.
 4. Confirm the same-unit and no-double-counting statement when totals are
    selected. Click Save changes. Verify any matches needing confirmation and
@@ -282,7 +311,8 @@ Entity Matching setup before saving linked history.
 Yes. In Datasets > Entity Matching, Save matches creates a separate dataset
 and opens its details page. If uncertain identities need confirmation,
 review them before the dataset is created. The originals stay unchanged,
-and every original row is kept.
+and every row within the selected date range (or all records when no dates
+are set) is kept.
 
 The linked dataset keeps Date, Identity, Source, Match status
 and one shared column per named combined metric. You can use it in

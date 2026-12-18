@@ -251,7 +251,7 @@ GUIDES = {
             ], "Saving changes updates the merged dataset only. The source datasets are unchanged."),
             ("Match shop and online products by SKU", "Datasets > Entity Matching", [
                 ("Choose the two product files", "Set Entity type to Products. Under Datasets remove other selections with the X, then select square-product-lines.csv and shopify-product-lines.csv. Keep or edit Dataset name."),
-                ("Choose one identifier in each file", "For each dataset set Identity column to sku and Record date column to date. A product's SKU identifies it; its units and sales are not identifiers."),
+                ("Choose the identifiers and dates", "Set Identity column to sku and Record date column to date for both files. Date range can limit matching to a period; Use shared dates selects the overlap. For this exercise keep All dates."),
                 ("Set the first total", "In Combine totals, enter Units sold under Total name. Select quantity under BOTH filenames. This puts the two stores' quantities into one measure."),
                 ("Add sales as a second measure", "Click Add another total, name it Net sales, then select net_sales for BOTH files. Confirm the same-unit and no-double-counting statement."),
             ], "Use separate totals for units and dollars. Neither total changes which SKUs match."),
@@ -263,7 +263,7 @@ GUIDES = {
             ], "P-00 occurs only in Square and P-05 only in Shopify. A missing store contribution is not an observed zero."),
             ("Update a saved entity match", "Datasets > linked product dataset", [
                 ("Open the saved dataset", "In Datasets select the linked product dataset from the preceding exercise. Scroll to Dataset Preview at the bottom and click Edit match."),
-                ("Review the saved setup", "Check Entity type, Datasets, Identity column, Record date column and the two combined totals. Older matches may require you to confirm recovered columns."),
+                ("Review the saved setup", "Check Entity type, Datasets, Identity column, Record date column and the two totals. Adjust Start date and End date to limit the records, or keep All dates for this exercise."),
                 ("Rename the dataset", "Under Dataset name enter Store and online products - revised. Confirm the same-unit and no-double-counting statement."),
                 ("Save the edited dataset", "Click Save changes. Confirm uncertain identities if requested and click Save changes again. The renamed dataset reopens at the same link."),
             ], "You can also change sources or mappings during editing. Reselect any renamed metrics in existing reports or dashboards."),
@@ -281,7 +281,7 @@ GUIDES = {
             ], "Square covers Jan 1 to Feb 1, 2025; Shopify covers Jan 2 to Feb 2. This exercise uses only their shared dates."),
             ("Match customers who bought in store and online", "Datasets > Entity Matching", [
                 ("Select the purchase extracts", "Set Entity type to Customers. Under Datasets remove unrelated files, then search for and select store-member-purchases.csv and web-member-purchases.csv."),
-                ("Set the customer identity", "For each dataset choose email under Identity column and date under Record date column. Leave Combine totals blank: this exercise counts repeat purchases, not dollars."),
+                ("Set the customer identity", "For each dataset choose email under Identity column and date under Record date column. Leave Date range and Combine totals blank: this exercise needs the full purchase history."),
                 ("Save the customer match", "Click Save matches. If confirmation is requested, review uncertain identities and click Save matches again. On the resulting dataset click Compare repeat purchases."),
                 ("Identify purchases", "In Customer retention, choose Customers matched across sources under Purchase records. Select the saved history under Linked customers. For each source select its order_id under Purchase ID."),
             ], "Use only these two extracts together. The separate square-customer-purchases sample already contains those transactions."),
@@ -527,7 +527,7 @@ WORKFLOW_SCREENS = {
     "Map only the SKU that differs": [("merge-map-sku", "Map P-01 and WEB-01 to a shared SKU")],
     "Check the merged sales records": [("merge-records", "Check dates, product names and the source of each row")],
     "Update a saved merge": [("merge-edit-name", "Change Dataset name in the saved merge setup")],
-    "Match shop and online products by SKU": [("entity-matching", "Select the two product files and their identifiers"),
+    "Match shop and online products by SKU": [("entity-matching", "Choose identity columns and a date range, or keep all dates"),
                                               ("entity-totals", "Set separate combined totals for units and sales")],
     "Save the product match and check the totals": [("linked-dataset", "Save matches opens the linked dataset; each combined metric has one column"),
                                                      ("linked-summary", "Expand Match summary to see the matched totals and source contributions")],

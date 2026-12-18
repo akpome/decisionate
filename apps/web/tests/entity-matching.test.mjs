@@ -95,6 +95,23 @@ test("date changes invalidate a pending review", () => {
   assert.ok(h.button("Save matches"))
 })
 
+test("matching dates scope the payload and invalidate review, and all dates restores full history", async () => {
+  const h = harness({ review, approvedMatches: ["weak"], columnMetadata: metadata.map((item, i) => ({
+    ...item, date_ranges: { date: { start: i ? "2025-01-02" : "2025-01-01", end: i ? "2025-02-02" : "2025-02-01" } },
+  })) })
+  h.button("Use shared dates").props.onClick()
+  assert.equal(h.states.review, null)
+  assert.equal(h.states.approvedMatches.length, 0)
+  assert.equal(h.states.dateRange.start, "2025-01-02")
+  assert.equal(h.states.dateRange.end, "2025-02-01")
+  h.button("All dates").props.onClick()
+  assert.equal(h.states.dateRange.start, "")
+  h.button("Use shared dates").props.onClick()
+  await h.button("Save matches").props.onClick()
+  assert.equal(h.writes[0].start_date, "2025-01-02")
+  assert.equal(h.writes[0].end_date, "2025-02-01")
+})
+
 test("choosing another identity column replaces the first and invalidates the review", async () => {
   const h = harness({ review, columnMetadata: [{ ...metadata[0], columns: [...metadata[0].columns, "customer_email"] }, metadata[1]] })
   const picker = h.nodes(element => element.props["aria-label"] === "source-1.csv identity column")[0]

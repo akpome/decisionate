@@ -286,6 +286,8 @@ export type EntityMatchingPayload = {
   key_columns?: Record<string, string[]>
   metric_columns?: Record<string, string[]>
   date_columns?: Record<string, string>
+  start_date?: string | null
+  end_date?: string | null
   approved_match_keys?: string[]
   review_uncertain_matches?: boolean
   reviewed_match_keys?: string[]
@@ -304,6 +306,7 @@ export type EntityMatchingDatasetMetadata = {
   default_metric_columns: string[]
   date_columns: string[]
   default_date_column: string | null
+  date_ranges?: Record<string, { start: string | null; end: string | null }>
 }
 
 export type EntityMatchingMetadata = {

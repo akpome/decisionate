@@ -40,21 +40,25 @@ def main(fixture):
         from types import SimpleNamespace
         from fastapi.encoders import jsonable_encoder
         from app.modules.datasets.router import build_dataset_details_response
-        from app.modules.datasets.services.entity_history import build_linked_entity_history, compact_linked_entity_history
+        from app.modules.datasets.services.entity_history import build_linked_entity_history, compact_linked_entity_history, select_entity_date_rows
         from app.modules.datasets.services.entity_resolution import build_entity_resolution
         from app.modules.performance.linked_analysis import product_date_coverage
 
         frames = list(inputs.values())
         keys = {str(dataset.id): ["sku"] for dataset, _ in frames}
-        resolution = build_entity_resolution(frames, "product", keys, approved_match_keys=[])
+        row_positions, date_columns, _ = select_entity_date_rows(
+            frames, dict.fromkeys(keys, "date"), definition.get("start_date"), definition.get("end_date"),
+        )
+        resolution = build_entity_resolution(frames, "product", keys, approved_match_keys=[], row_positions=row_positions)
         identities = {entity["canonical_key"]: index for index, entity in enumerate(resolution["entities"], 1)}
         totals = [{"name": name, "columns": dict.fromkeys(keys, column)} for name, column in (("Units sold", "quantity"), ("Net sales", "net_sales"))]
         saved_definition = {"dataset_ids": [dataset.id for dataset, _ in frames], "entity_type": "product",
                             "dataset_name": "linked-products-9-10.parquet", "key_columns": keys,
-                            "date_columns": dict.fromkeys(keys, "date"), "metric_totals": totals,
+                            "date_columns": date_columns, "metric_totals": totals,
+                            "start_date": definition.get("start_date"), "end_date": definition.get("end_date"),
                             "confirm_distinct_records": True, "approved_match_keys": []}
         history, contract, _ = build_linked_entity_history(frames, resolution, identities,
-            {key: ["quantity", "net_sales"] for key in keys}, dict.fromkeys(keys, "date"), metric_totals=totals)
+            {key: ["quantity", "net_sales"] for key in keys}, date_columns, metric_totals=totals, row_positions=row_positions)
         history, contract = compact_linked_entity_history(history, contract, keys, "product")
         dataset = SimpleNamespace(id=98, user_id="practice-owner", workspace_id="practice-owner", source_type="entity_matching",
             file_name="linked-products-9-10.parquet", file_path="linked-products-9-10.parquet", row_count=len(history),

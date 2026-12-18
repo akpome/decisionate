@@ -1075,6 +1075,10 @@ export default function DatasetDetailsPage() {
                 )}
               />
             )}
+            {hasLinkedHistory && <AnalyticsField label={t("Matching dates")}
+              value={sourceDetails.config.match_start_date || sourceDetails.config.match_end_date
+                ? `${sourceDetails.config.match_start_date || t("All earlier dates")} ${t("to")} ${sourceDetails.config.match_end_date || t("All later dates")}`
+                : t("All records")} />}
             <AnalyticsField
               label="Original file"
               value={

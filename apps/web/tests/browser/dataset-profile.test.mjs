@@ -133,6 +133,7 @@ test("linked dataset shows each row's original name and quantity and retains the
     const compactColumns = Object.keys(compactRows[0])
     const combinedMetrics = ["Net Sales", "Quantity"]
     compactDetails = { ...dataset, column_count: compactColumns.length, row_count: 2,
+      source_config: JSON.stringify({ entity_type: "product", entity_matching_definition: { start_date: "2026-11-01", end_date: "2026-11-30" } }),
       columns: compactColumns, preview: compactRows, selected_metric_columns: combinedMetrics,
       numeric_columns: combinedMetrics,
       metric_profile: { objective: "general_business", recommended_metric_columns: combinedMetrics,
@@ -160,6 +161,8 @@ test("linked dataset shows each row's original name and quantity and retains the
     assert.equal(await page.getByRole("link", { name: "Edit match", exact: true }).getAttribute("href"), "/datasets/entity-matching?from=1")
     await page.getByRole("heading", { name: "Metrics", exact: true }).waitFor()
     await page.getByRole("heading", { name: "Source", exact: true }).waitFor()
+    await page.getByText("Matching dates", { exact: true }).waitFor()
+    await page.getByText("2026-11-01 to 2026-11-30", { exact: true }).waitFor()
     const assertPreviewLast = async () => {
       const headings = await page.getByRole("heading", { level: 2 }).allTextContents()
       assert.ok(headings.indexOf("Metrics") >= 0)

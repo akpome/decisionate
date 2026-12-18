@@ -271,6 +271,7 @@ await page.route("**/*", async route => {
     datasets: url.searchParams.getAll("dataset_ids").map(Number).map(id => ({
       ...catalog[id - 1], default_key_columns: catalog[id - 1].columns.includes("sku") ? ["sku"] : [],
       default_metric_columns: catalog[id - 1].numeric_columns,
+      date_ranges: { date: records.get(id).range },
     })),
   })
   if (api === "/datasets/entity-matching/run") {
@@ -282,7 +283,8 @@ await page.route("**/*", async route => {
       { name: "Units sold", columns: { 9: "quantity", 10: "quantity" } },
       { name: "Net sales", columns: { 9: "net_sales", 10: "net_sales" } },
     ])
-    linkedDashboard = calculate("linked-dashboard", {}, definition.dataset_ids.map(id => ({ id, file: catalog[id - 1].dataset_label, pack: "customers" })))
+    linkedDashboard = calculate("linked-dashboard", { start_date: definition.start_date, end_date: definition.end_date },
+      definition.dataset_ids.map(id => ({ id, file: catalog[id - 1].dataset_label, pack: "customers" })))
     return json({ unified_dataset_id: linkedDashboard.id, unified_dataset_name: linkedDashboard.file_name })
   }
   if (api.startsWith("/alerts/weekly-report")) {
@@ -887,7 +889,14 @@ try {
   await role("button", "Remove dataset: search-console-daily.csv").click()
   await choose("Datasets", "square-product-lines.csv")
   await choose("Datasets", "shopify-product-lines.csv")
-  await shot("entity-matching", page.getByText("Identity columns by dataset", { exact: true }))
+  await role("button", "Use shared dates").click()
+  assert.equal(await field("Start date").inputValue(), "2025-01-02")
+  assert.equal(await field("End date").inputValue(), "2025-02-01")
+  const matchingViewport = page.viewportSize()
+  await page.setViewportSize({ ...matchingViewport, height: 880 })
+  try { await shot("entity-matching", role("heading", "Identity columns by dataset")) }
+  finally { await page.setViewportSize(matchingViewport) }
+  await role("button", "All dates").click()
   const firstTotal = page.getByRole("group", { name: "Combined total 1" })
   await firstTotal.getByLabel("Total name").fill("Units sold")
   for (const name of ["square-product-lines.csv", "shopify-product-lines.csv"]) await firstTotal.getByLabel(labelPrefix(name)).selectOption("quantity")

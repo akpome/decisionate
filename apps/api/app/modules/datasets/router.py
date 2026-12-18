@@ -206,7 +206,8 @@ from app.modules.datasets.services.entity_resolution import (
 )
 from app.modules.datasets.services.entity_history import (
     build_linked_entity_history, compact_linked_entity_history, linked_entity_source_summary, linked_entity_totals,
-    public_linked_entity_columns, public_linked_entity_history, summarize_linked_entities, validate_linked_metric_totals,
+    entity_date_ranges, public_linked_entity_columns, public_linked_entity_history, select_entity_date_rows,
+    summarize_linked_entities, validate_linked_metric_totals,
 )
 from app.modules.datasets.services.source_metadata import (
     build_connector_dataset_filename,
@@ -4051,6 +4052,7 @@ def get_entity_matching_metadata(
                 "default_metric_columns": default_metric_columns,
                 "date_columns": date_columns,
                 "default_date_column": next(iter(date_columns), None),
+                "date_ranges": entity_date_ranges(dataframe, date_columns),
             })
 
         return {
@@ -4098,10 +4100,12 @@ def preview_entity_matching(
         )
         if metric_totals:
             validate_linked_metric_totals(frames, resolved_metric_columns, metric_totals)
+        row_positions, _, _ = select_entity_date_rows(frames, payload.date_columns, payload.start_date, payload.end_date)
         return {**build_entity_resolution(
             frames,
             payload.entity_type,
             resolved_key_columns,
+            row_positions=row_positions,
         ), "metric_totals_validated": bool(metric_totals)}
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
@@ -4169,11 +4173,15 @@ def _write_entity_matching_dataset(request: Request, payload: EntityMatchingRequ
             payload.metric_columns,
             resolved_key_columns,
         )
+        row_positions, date_columns, date_warnings = select_entity_date_rows(
+            frames, payload.date_columns, payload.start_date, payload.end_date,
+        )
         result = build_entity_resolution(
             frames,
             payload.entity_type,
             resolved_key_columns,
             payload.approved_match_keys,
+            row_positions=row_positions,
         )
         if payload.review_uncertain_matches:
             reviewed = set(payload.reviewed_match_keys) | set(payload.approved_match_keys)
@@ -4282,9 +4290,11 @@ def _write_entity_matching_dataset(request: Request, payload: EntityMatchingRequ
             result,
             canonical_entity_ids,
             resolved_metric_columns,
-            payload.date_columns,
+            date_columns,
             metric_totals=metric_totals,
+            row_positions=row_positions,
         )
+        warnings.extend(date_warnings)
         summary = summarize_linked_entities(unified_dataframe) if payload.include_summary else []
         mapped_metrics = {column for total in history_contract.get("metric_totals", []) for column in total["columns"].values()}
         if set(history_contract["policy"]["selected"]) - mapped_metrics:
@@ -4307,7 +4317,7 @@ def _write_entity_matching_dataset(request: Request, payload: EntityMatchingRequ
         linked_file_name = payload.dataset_name or (existing_unified_dataset.file_name if existing_unified_dataset else default_name)
         if not linked_file_name.lower().endswith(".parquet"):
             linked_file_name += ".parquet"
-        definition = payload.model_dump(exclude={"review_uncertain_matches", "reviewed_match_keys"})
+        definition = payload.model_dump(mode="json", exclude={"review_uncertain_matches", "reviewed_match_keys"})
         definition.update(dataset_name=linked_file_name, key_columns=resolved_key_columns,
                           metric_columns=resolved_metric_columns, date_columns=history_contract["date_columns"])
         # Store the original column pairs, not the shared output column names.
@@ -4370,9 +4380,7 @@ def _write_entity_matching_dataset(request: Request, payload: EntityMatchingRequ
         response = {
             "entity_type": payload.entity_type,
             "dataset_count": len(frames),
-            "source_row_count": sum(
-                len(frame) for _, frame in frames
-            ),
+            "source_row_count": len(unified_dataframe),
             "matched_row_count": result["matched_row_count"],
             "unmatched_row_count": result["unmatched_row_count"],
             "canonical_entity_count": len(response_entities),

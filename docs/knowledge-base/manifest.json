@@ -2473,6 +2473,11 @@
           "Can I change the name of a saved entity match?",
           "Will editing a match create a new dataset?"
         ],
+        "How do I set the date range for Entity Matching?": [
+          "How do I set the date range for Entity Matching?",
+          "Can I match entities for a specific date range?",
+          "Where do I choose dates in Entity Matching?"
+        ],
         "Does Entity Matching create a dataset?": [
           "Does Entity Matching create a dataset?",
           "Does the entity matching create a dataset?",
@@ -2571,6 +2576,7 @@
       "section_routes": {
         "When should I use Merge, Join or Entity Matching?": "/datasets",
         "Match customer or product identities": "/datasets/entity-matching",
+        "How do I set the date range for Entity Matching?": "/datasets/entity-matching",
         "How do I edit a saved match?": "/datasets",
         "Does Entity Matching create a dataset?": "/datasets/entity-matching",
         "Combine sales from two datasets": "/datasets/merge",

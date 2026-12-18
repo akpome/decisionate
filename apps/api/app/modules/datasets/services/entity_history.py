@@ -25,6 +25,46 @@ PURCHASE_KEYS = ("order_id", "order_number", "purchase_id", "transaction_id", "r
 RESERVED_TOTAL_NAMES = {*LINKED_COLUMNS, *LINEAGE_COLUMNS, "date", "source", "match status", "matched name"}
 
 
+def entity_record_dates(series):
+    return _parse_dates(series, reference_year=_infer_explicit_year(series))
+
+
+def entity_date_ranges(frame, columns):
+    ranges = {}
+    for column in columns:
+        dates = entity_record_dates(frame[column]).dropna()
+        ranges[column] = {"start": None if dates.empty else str(dates.min().date()),
+                          "end": None if dates.empty else str(dates.max().date())}
+    return ranges
+
+
+def select_entity_date_rows(frames, date_columns, start_date=None, end_date=None):
+    """Select original row positions without changing source records or their metric definitions."""
+    if start_date is None and end_date is None:
+        return {}, date_columns, []
+    from app.modules.datasets.services.metric_selection import build_metric_selection_profile
+
+    positions, resolved, warnings = {}, {}, []
+    for dataset, frame in frames:
+        columns = [field["column"] for field in build_metric_selection_profile(dataset, frame)["fields"] if field["role"] == "time"]
+        column = date_columns.get(str(dataset.id)) or next(iter(columns), None)
+        if column not in columns:
+            raise ValueError(f"Choose a valid record date column for {dataset.file_name} before filtering by date.")
+        dates = entity_record_dates(frame[column])
+        mask = dates.notna()
+        if start_date is not None:
+            mask &= dates.ge(pd.Timestamp(start_date))
+        if end_date is not None:
+            mask &= dates.le(pd.Timestamp(end_date))
+        if not mask.any():
+            raise ValueError(f"{dataset.file_name} has no records in the selected dates. Choose a range containing records from every source.")
+        positions[dataset.id] = [index for index, included in enumerate(mask) if included]
+        resolved[str(dataset.id)] = column
+        if dates.isna().any():
+            warnings.append(f"{dataset.file_name}: {int(dates.isna().sum()):,} records without valid dates were excluded from the selected period.")
+    return positions, resolved, warnings
+
+
 def _linked_source_metrics(dataset, original, columns, *, minimum_values=2):
     # The report catalog uses the metric profiler, which also reads linked history.
     from app.modules.datasets.services.metric_selection import parse_dataset_source_config
@@ -92,7 +132,7 @@ def validate_linked_metric_totals(frames, metric_columns, mappings):
     _resolve_metric_totals(mappings, eligible)
 
 
-def build_linked_entity_history(frames, resolution, canonical_ids, metric_columns, date_columns, *, metric_totals=()):
+def build_linked_entity_history(frames, resolution, canonical_ids, metric_columns, date_columns, *, metric_totals=(), row_positions=None):
     from app.modules.datasets.services.metric_selection import build_metric_selection_profile
 
     member_lookup = {(int(member["dataset_id"]), int(member["row_number"])): entity
@@ -104,7 +144,11 @@ def build_linked_entity_history(frames, resolution, canonical_ids, metric_column
             raise ValueError(f"{dataset.file_name} contains aggregated history. Use source-level records for entity matching.")
         dataset_key = str(dataset.id)
         raw_alias = {str(column): f"source_{dataset.id}__{column}" for column in original}
-        block = original.reset_index(drop=True).rename(columns=raw_alias).copy()
+        positions = (row_positions or {}).get(dataset.id)
+        def selected_rows(values):
+            return (values if positions is None else values.iloc[positions]).reset_index(drop=True)
+
+        block = selected_rows(original).rename(columns=raw_alias).copy()
         block.attrs = {}
         view, prepared, catalog, source_descriptors = _linked_source_metrics(
             dataset, original, metric_columns.get(dataset_key, []), minimum_values=1 if metric_totals else 2,
@@ -115,8 +159,7 @@ def build_linked_entity_history(frames, resolution, canonical_ids, metric_column
         if date_column and date_column not in available_dates:
             raise ValueError(f"Choose a valid date column for {dataset.file_name}.")
         resolved_dates[dataset_key] = date_column
-        block["record_date"] = (_parse_dates(original[date_column], reference_year=_infer_explicit_year(original[date_column]))
-                                .reset_index(drop=True) if date_column else pd.NaT)
+        block["record_date"] = selected_rows(entity_record_dates(original[date_column])) if date_column else pd.NaT
         if not date_column:
             warnings.append(f"{dataset.file_name}: no date column; these records cannot be used in time-based analysis.")
         for field in profile["fields"]:
@@ -133,7 +176,7 @@ def build_linked_entity_history(frames, resolution, canonical_ids, metric_column
             if key not in prepared:
                 continue
             alias = metric_alias[key]
-            block[alias] = prepared[key].reset_index(drop=True)
+            block[alias] = selected_rows(prepared[key])
             if key in source_descriptors:
                 entry = source_descriptors[key]
                 descriptors[alias] = {**entry, "columnKey": alias,
@@ -150,8 +193,9 @@ def build_linked_entity_history(frames, resolution, canonical_ids, metric_column
         block["source_dataset_id"] = dataset_key
         block["source_dataset"] = str(dataset.file_name)
         block["source_type"] = str(dataset.source_type or "csv")
-        block["source_row"] = [str(index + 1) for index in range(len(original))]
-        entities = [member_lookup.get((int(dataset.id), index)) for index in range(len(original))]
+        source_rows = positions if positions is not None else range(len(original))
+        block["source_row"] = [str(index + 1) for index in source_rows]
+        entities = [member_lookup.get((int(dataset.id), index)) for index in source_rows]
         block["canonical_entity_id"] = [str(canonical_ids[entity["canonical_key"]]) if entity else None for entity in entities]
         block["canonical_entity_key"] = [entity["canonical_key"] if entity else None for entity in entities]
         block["canonical_name"] = [entity["display_name"] if entity else None for entity in entities]

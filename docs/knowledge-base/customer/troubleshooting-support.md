@@ -94,7 +94,8 @@ don't schedule client emails from a test report.
    Click Add to workspace beside square-product-lines.csv and shopify-product-lines.csv.
 2. Open Datasets > Entity Matching. Set Entity type to Products. Under Datasets select
    only those two files. Set Identity column to sku and Record date column to
-   date for each file. Under Combine totals name the first total Units sold
+   date for each file. Leave Date range blank to retain all 64 records.
+   Under Combine totals name the first total Units sold
    and select quantity in both files. Click Add another total, name it Net
    sales and select net_sales in both. Confirm the units and single counting.
 3. Click Save matches to open the linked dataset.
@@ -115,7 +116,7 @@ don't schedule client emails from a test report.
    it contains both extracts together.
 2. Open Datasets > Entity Matching, choose Customers and select only the two extracts
    under Datasets. For each one select email as Identity column and date as
-   Record date column. Leave the first total blank. Click Save matches,
+   Record date column. Leave Date range and the first total blank. Click Save matches,
    then Compare repeat purchases on the linked dataset.
 3. In Business Analysis > Customer retention, under Purchase records choose
    Customers matched across sources, choose the saved linked customers, and

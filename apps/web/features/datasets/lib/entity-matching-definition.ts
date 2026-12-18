@@ -47,6 +47,8 @@ export function savedEntityMatchingDefinition(dataset: DatasetSummary | undefine
         dataset_name: dataset.file_name.replace(/\.parquet$/i, ""),
         key_columns: keyColumns,
         date_columns: Object.fromEntries(datasetIds.map(id => [String(id), (saved?.date_columns ?? config.date_columns)?.[id] ?? ""])),
+        start_date: saved?.start_date,
+        end_date: saved?.end_date,
         metric_totals: totals,
         approved_match_keys: saved?.approved_match_keys ?? [],
         confirm_distinct_records: saved?.confirm_distinct_records ?? false,

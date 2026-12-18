@@ -102,18 +102,22 @@ def _row_candidates(
     dataframe: pd.DataFrame,
     entity_type: str,
     requested_columns: list[str] | None = None,
+    row_positions: list[int] | None = None,
 ) -> tuple[list[dict], list[dict]]:
     fields = infer_entity_columns(dataframe, entity_type, requested_columns)
     rows: list[dict] = []
     unmatched: list[dict] = []
 
+    row_numbers = range(len(dataframe)) if row_positions is None else row_positions
     if not fields:
-        return rows, [{"row_number": index} for index in range(len(dataframe))]
+        return rows, [{"row_number": index} for index in row_numbers]
 
     # Read only identity columns and preserve their types (iterrows can turn
     # integer IDs into floats when another column contains decimal values).
-    identity_rows = dataframe[[field["column"] for field in fields]].itertuples(index=False, name=None)
-    for row_number, row in enumerate(identity_rows):
+    identities = dataframe[[field["column"] for field in fields]]
+    if row_positions is not None:
+        identities = identities.iloc[row_positions]
+    for row_number, row in zip(row_numbers, identities.itertuples(index=False, name=None)):
         values = []
         for field, raw_value in zip(fields, row):
             value = normalize_entity_value(raw_value)
@@ -156,6 +160,8 @@ def build_entity_resolution(
     entity_type: str,
     key_columns: dict[str, list[str]] | None = None,
     approved_match_keys: list[str] | None = None,
+    *,
+    row_positions: dict[int, list[int]] | None = None,
 ) -> dict:
     """Build deterministic exact-match groups without calling an LLM."""
     records = []
@@ -170,6 +176,7 @@ def build_entity_resolution(
             dataframe,
             entity_type,
             requested,
+            (row_positions or {}).get(dataset.id),
         )
         unmatched_count += len(unmatched)
         for candidate in candidates:

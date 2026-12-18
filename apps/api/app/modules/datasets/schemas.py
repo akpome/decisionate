@@ -314,6 +314,8 @@ class EntityMatchingRequest(BaseModel):
     key_columns: Dict[str, List[str]] = Field(default_factory=dict)
     metric_columns: Dict[str, List[str]] = Field(default_factory=dict)
     date_columns: Dict[str, str] = Field(default_factory=dict)
+    start_date: date | None = None
+    end_date: date | None = None
     approved_match_keys: List[str] = Field(default_factory=list, max_length=100)
     review_uncertain_matches: bool = False
     reviewed_match_keys: List[str] = Field(default_factory=list, max_length=100)
@@ -327,6 +329,12 @@ class EntityMatchingRequest(BaseModel):
     def validate_dataset_name(cls, value: str | None) -> str | None:
         return validate_derived_dataset_name(value)
 
+    @model_validator(mode="after")
+    def validate_date_range(self):
+        if self.start_date and self.end_date and self.start_date > self.end_date:
+            raise ValueError("Start date must be on or before end date")
+        return self
+
 
 class EntityMatchingDatasetMetadata(BaseModel):
     dataset_id: int
@@ -337,6 +345,7 @@ class EntityMatchingDatasetMetadata(BaseModel):
     default_metric_columns: List[str]
     date_columns: List[str] = Field(default_factory=list)
     default_date_column: str | None = None
+    date_ranges: dict[str, dict[str, str | None]] = Field(default_factory=dict)
 
 
 class EntityMatchingMetadataResponse(BaseModel):

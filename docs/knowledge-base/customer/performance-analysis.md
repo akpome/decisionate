@@ -124,7 +124,9 @@ across your locations or website.
 
 1. Under Linked products, choose a saved product match. To set one up, choose
    Match product datasets. Match the same product codes (such as SKUs), select
-   each record date, and name a total under Combine totals. Choose an
+   each record date, and name a total under Combine totals. Leave Date range
+   blank to retain all source history, or set it to limit the saved match.
+   Choose an
    equivalent column from each dataset, such as quantity and units_sold.
    Confirm the units and that the sources do
    not count the same sale twice. Click Save matches, confirming uncertain

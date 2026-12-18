@@ -67,6 +67,7 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
   const [columnMetadata, setColumnMetadata] = useState<EntityMatchingDatasetMetadata[]>([])
   const [selectedKeyColumns, setSelectedKeyColumns] = useState<Record<string, string>>({})
   const [dateColumns, setDateColumns] = useState<Record<string, string>>({})
+  const [dateRange, setDateRange] = useState({ start: "", end: "" })
   const [approvedMatches, setApprovedMatches] = useState<string[]>([])
   const [totalDrafts, setTotalDrafts] = useState<TotalDraft[]>([FIRST_TOTAL])
   const [confirmedTotals, setConfirmedTotals] = useState(false)
@@ -122,6 +123,7 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
           setSelectedIds(definition.dataset_ids)
           setSelectedKeyColumns(Object.fromEntries(Object.entries(definition.key_columns ?? {}).map(([id, columns]) => [id, columns[0]])))
           setDateColumns(definition.date_columns ?? {})
+          setDateRange({ start: definition.start_date ?? "", end: definition.end_date ?? "" })
           setApprovedMatches(definition.approved_match_keys ?? [])
           const totals = (definition.metric_totals ?? []).map((total, id) => ({ ...total, id }))
           setTotalDrafts(totals.length ? totals : [FIRST_TOTAL])
@@ -190,6 +192,22 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
     () => datasets.filter(dataset => selectedIds.includes(dataset.id)),
     [datasets, selectedIds]
   )
+  const sourceRanges = selectedDatasets.map(dataset =>
+    columnMetadata.find(item => item.dataset_id === dataset.id)?.date_ranges?.[dateColumns[dataset.id]])
+  const supportsDateRange = selectedIds.every(id => columnMetadata.find(item => item.dataset_id === id)?.date_ranges !== undefined)
+  const datedRanges = sourceRanges.flatMap(range => range?.start && range.end ? [{ start: range.start, end: range.end }] : [])
+  const sharedStart = datedRanges.map(range => range.start).sort().at(-1) ?? ""
+  const sharedEnd = datedRanges.map(range => range.end).sort()[0] ?? ""
+  const hasSharedDates = supportsDateRange && datedRanges.length === selectedIds.length && selectedIds.length >= 2 && sharedStart <= sharedEnd
+  const hasDateFilter = Boolean(dateRange.start || dateRange.end)
+  const dateIssue = dateRange.start && dateRange.end && dateRange.start > dateRange.end
+    ? "Start date must be on or before end date."
+    : hasDateFilter && !supportsDateRange ? "Date filtering is temporarily unavailable. Try again shortly."
+    : hasDateFilter && selectedIds.some(id => !dateColumns[id])
+      ? "Choose a record date column for every dataset to filter by date."
+      : hasDateFilter && sourceRanges.some(range => range && (!range.start || !range.end ||
+        (dateRange.start && dateRange.start > range.end) || (dateRange.end && dateRange.end < range.start)))
+        ? "Choose dates containing records from every selected dataset." : ""
   const datasetOptions = useMemo(() => datasets.filter(dataset => !selectedIds.includes(dataset.id)).map(dataset => ({
     value: String(dataset.id), label: dataset.file_name,
   })), [datasets, selectedIds])
@@ -237,6 +255,12 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
     setConfirmedTotals(false)
   }
 
+  function changeDateRange(next: typeof dateRange) {
+    setDateRange(next)
+    setApprovedMatches([])
+    invalidateTotals()
+  }
+
   function updateTotal(id: number, update: (draft: TotalDraft) => TotalDraft) {
     invalidateTotals()
     setTotalDrafts(current => current.map(draft => draft.id === id ? update(draft) : draft))
@@ -268,6 +292,7 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
     : selectedIds.length < 2 ? "Choose at least two datasets to match."
     : columnMetadataLoading ? "Loading dataset columns..."
     : selectedIds.some(id => !selectedKeyColumns[id]) ? "Choose one identity column for each dataset."
+    : dateIssue ? dateIssue
     : invalidName ? "Choose a dataset name without file paths or non-printing characters (up to 120 characters)."
     : metricTotals.some(total => !total.name) ? "Name each combined total."
     : totalsIncomplete ? product ? "Choose a sales column from every selected dataset."
@@ -297,6 +322,8 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
         key_columns: getMatchingKeyColumns(),
         metric_columns: includedMetrics,
         date_columns: dateColumns,
+        start_date: dateRange.start || null,
+        end_date: dateRange.end || null,
         approved_match_keys: approvedMatches,
         review_uncertain_matches: true,
         reviewed_match_keys: review?.review_groups.map(group => group.review_key) ?? [],
@@ -427,6 +454,7 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
                 const metadata = columnMetadata.find(
                   item => item.dataset_id === dataset.id
                 )
+                const availableDates = metadata?.date_ranges?.[dateColumns[dataset.id]]
                 return (
                   <fieldset key={dataset.id} className="min-w-0 border-t border-gray-200 py-3">
                     <legend className="max-w-full px-1 text-sm font-medium text-gray-800">
@@ -454,13 +482,16 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
                             value={dateColumns[dataset.id] ?? ""}
                             onChange={event => {
                               setDateColumns(existing => ({ ...existing, [dataset.id]: event.target.value }))
-                              setReview(null)
-                              setSavedId(null)
+                              setApprovedMatches([])
+                              invalidateTotals()
                             }}
                             className="mt-1 h-10 w-full min-w-0 rounded-md border border-gray-200 bg-white px-3">
                             {!metadata.date_columns.length && <option value="">{t("No date column available")}</option>}
                             {metadata.date_columns.map(column => <option key={column} value={column}>{column}</option>)}
                           </select>
+                          {availableDates && <span className="mt-1 block text-xs text-gray-500">
+                            {availableDates.start && availableDates.end ? `${availableDates.start} ${t("to")} ${availableDates.end}` : t("No usable dates")}
+                          </span>}
                         </label>
                       </div>
                     )}
@@ -469,6 +500,30 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
               })}
             </div>
           </div>
+        )}
+
+        {selectedDatasets.length >= 2 && !columnMetadataLoading && !metadataFailed && (
+          <section className="mt-5 border-t border-gray-200 pt-4">
+            <h3 className="text-sm font-semibold">{t("Date range")}</h3>
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <label className="min-w-0 w-full max-w-56 text-sm text-gray-700">{t("Start date")}
+                <input type="date" value={dateRange.start} max={dateRange.end || undefined} disabled={!supportsDateRange}
+                  onChange={event => changeDateRange({ ...dateRange, start: event.target.value })}
+                  className="mt-1 h-10 w-full rounded-md border border-gray-200 bg-white px-3" />
+              </label>
+              <label className="min-w-0 w-full max-w-56 text-sm text-gray-700">{t("End date")}
+                <input type="date" value={dateRange.end} min={dateRange.start || undefined} disabled={!supportsDateRange}
+                  onChange={event => changeDateRange({ ...dateRange, end: event.target.value })}
+                  className="mt-1 h-10 w-full rounded-md border border-gray-200 bg-white px-3" />
+              </label>
+              <button type="button" disabled={!hasSharedDates} onClick={() => changeDateRange({ start: sharedStart, end: sharedEnd })}
+                className="h-10 rounded-md border border-gray-200 bg-white px-3 text-sm disabled:opacity-50">{t("Use shared dates")}</button>
+              <button type="button" disabled={!hasDateFilter} onClick={() => changeDateRange({ start: "", end: "" })}
+                className="h-10 rounded-md border border-gray-200 bg-white px-3 text-sm disabled:opacity-50">{t("All dates")}</button>
+            </div>
+            <p className="mt-2 text-xs text-gray-600">{t(!supportsDateRange ? "Date filtering is temporarily unavailable. Try again shortly."
+              : hasDateFilter ? "Undated records are excluded from the selected period." : "All records, including undated records")}</p>
+          </section>
         )}
 
         {selectedDatasets.length >= 2 && !columnMetadataLoading && !metadataFailed && (
@@ -536,7 +591,7 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
         {review && (
           <div ref={reviewRef} className="mt-5 border-t border-gray-200 pt-4">
             <h3 className="font-semibold">{t("Matches needing confirmation")}</h3>
-            <p className="mt-1 text-sm text-amber-800">{t("Unconfirmed matches stay separate. Source records are retained.")}</p>
+            <p className="mt-1 text-sm text-amber-800">{t("Unconfirmed matches stay separate. Selected source records are retained.")}</p>
             <div className="mt-3 max-h-80 overflow-y-auto divide-y border-y border-gray-200">
               {review.review_groups.map(group => (
                 <label key={group.canonical_key} className="flex items-start gap-3 py-3 text-sm">

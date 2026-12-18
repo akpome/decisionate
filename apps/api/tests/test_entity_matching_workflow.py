@@ -1,10 +1,12 @@
 import json
 import unittest
+from datetime import date
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import pandas as pd
 from fastapi import HTTPException
+from pydantic import ValidationError
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
@@ -56,11 +58,77 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
     def test_metadata_defaults_dates_and_preview_does_not_write(self):
         metadata = router.get_entity_matching_metadata(SimpleNamespace(), [1, 2], "customer")
         self.assertEqual(metadata["datasets"][0]["default_date_column"], "date")
+        self.assertEqual(metadata["datasets"][0]["date_ranges"]["date"], {"start": "2025-01-01", "end": "2025-01-03"})
         preview = router.preview_entity_matching(SimpleNamespace(), self.payload)
         self.assertEqual(EntityMatchingPreviewResponse(**preview).matched_row_count, 4)
         with self.Session() as db:
             self.assertEqual(db.query(Dataset).count(), 3)
             self.assertEqual(db.query(CanonicalEntity).count(), 0)
+
+    def test_matching_range_filters_totals_and_preserves_original_row_positions_on_edit(self):
+        self.frames[1] = pd.DataFrame({
+            "sku": ["old", "lamp", "chair", "undated"], "quantity": [500, 5, 3, 100],
+            "date": ["2025-01-01", "2025-01-02T23:59:00Z", "2025-01-03", None],
+        })
+        self.frames[2] = pd.DataFrame({
+            "sku": ["old", "lamp", "chair"], "units_sold": [500, 2, 4],
+            "date": ["2025-01-01", "2025-01-02", "2025-01-03"],
+        })
+        originals = {id: frame.copy(deep=True) for id, frame in self.frames.items()}
+        payload = EntityMatchingRequest(
+            dataset_ids=[1, 2], entity_type="product",
+            key_columns={"1": ["sku"], "2": ["sku"]},
+            date_columns={"1": "date", "2": "date"}, start_date="2025-01-02", end_date="2025-01-02",
+            metric_columns={"1": ["quantity"], "2": ["units_sold"]},
+            metric_totals=[{"name": "Units sold", "columns": {"1": "quantity", "2": "units_sold"}}],
+            confirm_distinct_records=True,
+        )
+        preview = router.preview_entity_matching(SimpleNamespace(), payload)
+        self.assertEqual(preview["matched_row_count"], 2)
+        result = router.run_entity_matching(SimpleNamespace(), payload)
+        self.assertEqual(result["source_row_count"], 2)
+        self.assertEqual(result["unified_dataset_row_count"], 2)
+        self.assertEqual(result["entity_totals"]["rows"][0]["values"], [7.0])
+        self.assertEqual(self.outputs[-1]["source_row"].tolist(), ["2", "2"])
+        self.assertEqual(self.outputs[-1]["record_date"].tolist(), ["2025-01-02", "2025-01-02"])
+        self.assertTrue(any("without valid dates" in warning for warning in result["warnings"]))
+        with self.Session() as db:
+            saved = json.loads(db.get(Dataset, result["unified_dataset_id"]).source_config)["entity_matching_definition"]
+            self.assertEqual((saved["start_date"], saved["end_date"]), ("2025-01-02", "2025-01-02"))
+            self.assertEqual({row.source_row_key for row in db.query(EntityIdentity).all()}, {"1"})
+        updated = router.update_entity_matching_dataset(SimpleNamespace(), result["unified_dataset_id"],
+            payload.model_copy(update={"end_date": date(2025, 1, 3)}))
+        self.assertEqual(updated["unified_dataset_id"], result["unified_dataset_id"])
+        self.assertEqual(updated["unified_dataset_row_count"], 4)
+        self.assertEqual({row["name"]: row["values"] for row in updated["entity_totals"]["rows"]}, {"lamp": [7.0], "chair": [7.0]})
+        restored = router.update_entity_matching_dataset(SimpleNamespace(), result["unified_dataset_id"],
+            payload.model_copy(update={"start_date": None, "end_date": None}))
+        self.assertEqual(restored["unified_dataset_row_count"], 7)
+        for id, original in originals.items():
+            pd.testing.assert_frame_equal(self.frames[id], original)
+
+    def test_out_of_range_match_does_not_replace_existing_data(self):
+        existing = self.save()
+        for endpoint in (router.preview_entity_matching, router.run_entity_matching):
+            with self.assertRaisesRegex(HTTPException, "no records in the selected dates"):
+                endpoint(SimpleNamespace(), self.payload.model_copy(update={"start_date": date(2026, 1, 1)}))
+        self.assertEqual(len(self.outputs), 1)
+        with self.Session() as db:
+            self.assertEqual(db.get(Dataset, existing["unified_dataset_id"]).row_count, 5)
+        with self.assertRaises(ValidationError):
+            EntityMatchingRequest(dataset_ids=[1, 2], entity_type="customer", start_date="2025-02-01", end_date="2025-01-01")
+
+    def test_date_filter_invalidates_weak_review_for_different_source_rows(self):
+        for id in (1, 2):
+            self.frames[id] = pd.DataFrame({"name": ["Sam", "Sam"], "date": ["2025-01-01", "2025-01-02"]})
+        changes = dict(key_columns={"1": ["name"], "2": ["name"]}, metric_columns={"1": [], "2": []}, review_uncertain_matches=True)
+        first = self.save(**changes, end_date=date(2025, 1, 1))
+        approved = first["review_groups"][0]["review_key"]
+        second = self.save(**changes, start_date=date(2025, 1, 2), approved_match_keys=[approved], reviewed_match_keys=[approved])
+        self.assertTrue(second["review_required"])
+        self.assertNotEqual(second["review_groups"][0]["review_key"], approved)
+        self.assertEqual([source["row"] for source in second["review_groups"][0]["sources"]], [2, 2])
+        self.assertEqual(self.outputs, [])
 
     def test_save_only_pauses_for_reviewable_uncertain_identities(self):
         self.frames[1] = pd.DataFrame({"name": ["Sam"], "date": ["2025-01-01"]})
