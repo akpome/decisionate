@@ -282,6 +282,7 @@ export type LinkedEntityTotals = {
 export type EntityMatchingPayload = {
   dataset_ids: number[]
   entity_type: EntityType
+  dataset_name?: string
   key_columns?: Record<string, string[]>
   metric_columns?: Record<string, string[]>
   date_columns?: Record<string, string>
@@ -3708,7 +3709,8 @@ export async function getEntityMatchingMetadata(
 export async function runEntityMatching(
   payload: EntityMatchingPayload,
   userId: string,
-  workspaceId?: string
+  workspaceId?: string,
+  editId?: number,
 ): Promise<EntityMatchingRun> {
   const cleanDatasetIds = Array.from(
     new Set(
@@ -3717,10 +3719,12 @@ export async function runEntityMatching(
       )
     )
   )
+  const path = editId === undefined ? "entity-matching/run"
+    : `${cleanPositiveIntegerId(editId, "Dataset id")}/entity-matching`
   const response = await apiFetch(
-    `${API_URL}/datasets/entity-matching/run`,
+    `${API_URL}/datasets/${path}`,
     {
-      method: "POST",
+      method: editId === undefined ? "POST" : "PUT",
       headers: {
         ...(await workspaceHeaders(userId, workspaceId)),
         "Content-Type": "application/json",

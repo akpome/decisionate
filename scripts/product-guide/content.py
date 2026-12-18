@@ -250,7 +250,7 @@ GUIDES = {
                 ("Check the updated table", "The table reopens under the new name at the same link. Datasets shows one updated merge. If you rename or remove a column, update dashboards or reports that use it."),
             ], "Saving changes updates the merged dataset only. The source datasets are unchanged."),
             ("Match shop and online products by SKU", "Datasets > Entity Matching", [
-                ("Choose the two product files", "Set Entity type to Products. Under Datasets, remove other selections with the X. Search for and select square-product-lines.csv, then shopify-product-lines.csv."),
+                ("Choose the two product files", "Set Entity type to Products. Under Datasets remove other selections with the X, then select square-product-lines.csv and shopify-product-lines.csv. Keep or edit Dataset name."),
                 ("Choose one identifier in each file", "For each dataset set Identity column to sku and Record date column to date. A product's SKU identifies it; its units and sales are not identifiers."),
                 ("Set the first total", "In Combine totals, enter Units sold under Total name. Select quantity under BOTH filenames. This puts the two stores' quantities into one measure."),
                 ("Add sales as a second measure", "Click Add another total, name it Net sales, then select net_sales for BOTH files. Confirm the same-unit and no-double-counting statement. Click Preview matches."),
@@ -261,6 +261,12 @@ GUIDES = {
                 ("Save the result", "Click Save linked history. In Saved linked history, expect 6 identities, 51 rows matched across sources and 13 unlinked source rows. Unlinked does not mean deleted."),
                 ("Inspect your dataset", "In Saved linked history, click Open followed by the linked filename. The table has 64 rows and 6 columns. Use the metric checkboxes and Save column selection to select Units sold and Net sales."),
             ], "P-00 occurs only in Square and P-05 only in Shopify. A missing store contribution is not an observed zero."),
+            ("Update a saved entity match", "Datasets > linked product dataset", [
+                ("Open the saved dataset", "In Datasets select the linked product dataset from the preceding exercise. Beside Dataset Preview, click Edit match."),
+                ("Review the saved setup", "Check Entity type, Datasets, Identity column, Record date column and the two combined totals. Older matches may require you to confirm recovered columns."),
+                ("Rename the dataset", "Under Dataset name enter Store and online products - revised. Confirm the same-unit and no-double-counting statement. Click Preview matches and review the groups."),
+                ("Save the edited dataset", "Click Save changes. The renamed dataset reopens at the same link. Check that both combined metrics remain available."),
+            ], "You can also change sources or mappings during editing. Reselect any renamed metrics in existing reports or dashboards."),
             ("Display linked product history on a dashboard", "Dashboards > General Business Overview", [
                 ("Choose your linked records", f"{OPEN_OVERVIEW} Under Dataset, select the linked product dataset from the preceding exercise. Open Filters and choose record_date under Date column."),
                 ("Check the measures", "Click Edit dashboard and choose Select Metrics. Select Units sold and Net sales, one column each across both sources. Click Done editing and close Filters."),
@@ -524,6 +530,7 @@ WORKFLOW_SCREENS = {
     "Match shop and online products by SKU": [("entity-matching", "Select the two product files and their identifiers"),
                                               ("entity-totals", "Set separate combined totals for units and sales")],
     "Save the product match and check the totals": [("linked-dataset", "Open the flat matched dataset; each combined metric has one column")],
+    "Update a saved entity match": [("linked-edit-name", "Edit the existing match and change Dataset name")],
     "Display linked product history on a dashboard": [("linked-dashboard", "Show the linked product metrics over their recorded dates")],
     "Rank linked products and inspect a sale": [("product-sales", "Find the linked products and sales measure")],
     "Compare profitability by product": [("profit", "Map the revenue and cost columns"),

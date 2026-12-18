@@ -43,6 +43,8 @@ function harness(updates = {}, canManage = true) {
         runEntityMatching: async payload => { writes.push(payload); return { canonical_entity_count: 1, source_row_count: 6, unified_dataset_row_count: 6, unified_dataset_name: "linked.parquet", matched_row_count: 6, unmatched_row_count: 0, entities: [] } },
       }
       if (name === "next/link") return { __esModule: true, default: "a" }
+      if (name === "next/navigation") return { useSearchParams: () => new URLSearchParams(), useRouter: () => ({ replace() {} }) }
+      if (name.includes("entity-matching-definition")) return { savedEntityMatchingDefinition: () => undefined }
       if (name.includes("dashboard-page-header")) return { DashboardPageHeader: () => null }
       if (name.includes("workspace-access-notice")) return { WorkspaceAccessNotice: () => null }
       if (name.includes("linked-entity-totals")) return { LinkedEntityTotals: () => null }
@@ -50,7 +52,12 @@ function harness(updates = {}, canManage = true) {
       return require(name)
     },
   })
-  function tree() { cursor = 0; refCursor = 0; return loaded.exports.default().type() }
+  function tree() {
+    cursor = 0; refCursor = 0
+    const route = loaded.exports.default().props.children
+    const workspace = route.type(route.props)
+    return workspace.type(workspace.props)
+  }
   function nodes(predicate) {
     const found = []
     function visit(element) {

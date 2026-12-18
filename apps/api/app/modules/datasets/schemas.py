@@ -147,6 +147,15 @@ class DatasetMergeColumn(BaseModel):
         return self
 
 
+def validate_derived_dataset_name(value: str | None) -> str | None:
+    name = (value or "").strip()
+    if not name:
+        return None
+    if name.lower() in {".", "..", ".parquet"} or "/" in name or "\\" in name or not name.isprintable():
+        raise ValueError("Dataset names cannot be file paths or contain non-printing characters.")
+    return name
+
+
 class DatasetMergeRequest(BaseModel):
     left: DatasetMergeSource
     right: DatasetMergeSource
@@ -157,12 +166,7 @@ class DatasetMergeRequest(BaseModel):
     @field_validator("dataset_name")
     @classmethod
     def validate_dataset_name(cls, value: str | None) -> str | None:
-        name = (value or "").strip()
-        if not name:
-            return None
-        if name.lower() in {".", "..", ".parquet"} or "/" in name or "\\" in name or not name.isprintable():
-            raise ValueError("Dataset names cannot be file paths or contain non-printing characters.")
-        return name
+        return validate_derived_dataset_name(value)
 
     @model_validator(mode="after")
     def validate_distinct_sources(self):
@@ -306,6 +310,7 @@ class EntityMatchingRequest(BaseModel):
         max_length=10,
     )
     entity_type: EntityType
+    dataset_name: str | None = Field(default=None, max_length=120)
     key_columns: Dict[str, List[str]] = Field(default_factory=dict)
     metric_columns: Dict[str, List[str]] = Field(default_factory=dict)
     date_columns: Dict[str, str] = Field(default_factory=dict)
@@ -314,6 +319,11 @@ class EntityMatchingRequest(BaseModel):
     metric_totals: list[EntityMetricTotal] = Field(default_factory=list, max_length=5)
     confirm_distinct_records: bool = False
     replace_existing: bool = True
+
+    @field_validator("dataset_name")
+    @classmethod
+    def validate_dataset_name(cls, value: str | None) -> str | None:
+        return validate_derived_dataset_name(value)
 
 
 class EntityMatchingDatasetMetadata(BaseModel):

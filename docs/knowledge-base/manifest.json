@@ -2467,6 +2467,12 @@
           "What is Entity Matching used for?",
           "How do I practise matching two product datasets by SKU?"
         ],
+        "How do I edit a saved match?": [
+          "How do I edit a saved match?",
+          "How do I rename a matched dataset?",
+          "Can I change the name of a saved entity match?",
+          "Will editing a match create a new dataset?"
+        ],
         "Does Entity Matching create a dataset?": [
           "Does Entity Matching create a dataset?",
           "Does the entity matching create a dataset?",
@@ -2541,6 +2547,7 @@
         "apps/api/app/modules/datasets/services/entity_history.py",
         "apps/web/app/dashboard/datasets/page.tsx",
         "apps/web/app/dashboard/datasets/entity-matching/page.tsx",
+        "apps/web/features/datasets/lib/entity-matching-definition.ts",
         "apps/web/app/dashboard/datasets/join/page.tsx",
         "apps/web/app/dashboard/datasets/merge/page.tsx",
         "apps/web/app/dashboard/datasets/[id]/page.tsx",
@@ -2561,6 +2568,7 @@
       "section_routes": {
         "When should I use Merge, Join or Entity Matching?": "/datasets",
         "Match customer or product identities": "/datasets/entity-matching",
+        "How do I edit a saved match?": "/datasets",
         "Does Entity Matching create a dataset?": "/datasets/entity-matching",
         "Combine sales from two datasets": "/datasets/merge",
         "Combine totals across matched records": "/datasets/entity-matching",

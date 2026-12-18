@@ -1134,6 +1134,10 @@ export default function DatasetDetailsPage() {
                 className="inline-flex min-h-10 items-center gap-2 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50">
                 <Pencil size={16} aria-hidden="true" />{t("Edit merge")}
               </Link>}
+              {hasLinkedHistory && canManageWorkspaceData && datasetId && <Link href={`/datasets/entity-matching?from=${datasetId}`}
+                className="inline-flex min-h-10 items-center gap-2 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                <Pencil size={16} aria-hidden="true" />{t("Edit match")}
+              </Link>}
               {hasLinkedHistory && !isCompactLinkedDataset && (
                 <div role="group" aria-label="Linked dataset view" className="inline-flex rounded-md border border-gray-200 bg-white p-0.5">
                   {([false, true] as const).map(detailsView => (

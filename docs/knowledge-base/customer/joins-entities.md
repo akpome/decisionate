@@ -182,6 +182,7 @@ Business Analysis > Compare metrics without matching identities first.
 1. Open Datasets > Entity Matching. Under Choose source datasets, choose
    Customers or Products in Entity type. Under Datasets, search for and select
    at least two sources. To drop a source, use the remove button beside its name.
+   Keep the automatic Dataset name or enter your own.
 2. In Identity columns by dataset, choose one Identity column for each source
    such as email or SKU. Select each Record date column separately.
    Under Combine totals, name a total and select equivalent columns. Click
@@ -250,17 +251,31 @@ Net sales, has its own column showing that source's contribution. Customers
 matched without a total have no metric summary. Unidentified rows are retained
 but not assigned to an entity summary.
 
-Saving again with the same source datasets and entity type updates the linked
-output. It is a saved snapshot, not a live connector; rerun matching to include
-source updates. Other source combinations and older unified datasets are not
-overwritten. Older unified datasets are labeled legacy summaries and cannot be
-used as dated analytical history. Rebuild from original source records to create
-the linked dataset; a first retained date on an old total is not transaction
-history. Older dated matches with separate source metric columns can be
-rebuilt in place by choosing the same sources and saving again. Reselect the
-new combined metric names in any dashboards or reports that used the old names.
+Saving again with the same sources and entity type updates the linked output.
+Use Edit match on the dataset to change its name or matching settings. Rerun
+matching to include source updates because the output is a snapshot, not a
+live sync.
+Rebuild older legacy summaries from the original records before using them
+as dated history. Reselect changed metric names in saved dashboards or reports.
 
 Keep personal identifiers inside authorized workspace tools, not public chats.
+
+## How do I edit a saved match?
+
+1. Open Datasets and select the linked dataset you want to change.
+2. Beside Dataset Preview, click Edit match. The saved sources, identity
+   columns, date columns and combined totals reopen.
+3. Under Dataset name change the name if needed. Review the saved column
+   selections and make any other changes. Older matches may require
+   confirming recovered mappings.
+4. Confirm the same-unit and no-double-counting statement when totals are
+   selected. Click Preview matches. Verify any matches needing confirmation.
+5. Click Save changes. The updated table reopens at the same dataset link.
+   No new dataset is created. The original source datasets are unchanged.
+
+If you rename or remove a combined metric, update saved dashboards and reports
+that use it. To name a new linked dataset, use Dataset name in the initial
+Entity Matching setup before saving linked history.
 
 ## Does Entity Matching create a dataset?
 

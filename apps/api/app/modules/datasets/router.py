@@ -4109,6 +4109,15 @@ def run_entity_matching(
     request: Request,
     payload: EntityMatchingRequest,
 ):
+    return _write_entity_matching_dataset(request, payload)
+
+
+@router.put("/{dataset_id}/entity-matching", response_model=EntityMatchingRunResponse)
+def update_entity_matching_dataset(request: Request, dataset_id: int, payload: EntityMatchingRequest):
+    return _write_entity_matching_dataset(request, payload, dataset_id=dataset_id)
+
+
+def _write_entity_matching_dataset(request: Request, payload: EntityMatchingRequest, *, dataset_id: int | None = None):
     require_workspace_data_manager(request)
     user_id = get_user_id(request)
     workspace_id = get_workspace_id(request, user_id)
@@ -4120,7 +4129,18 @@ def run_entity_matching(
 
     db = SessionLocal()
     new_stored_reference = None
+    committed = False
     try:
+        lock_workspace_queue(db, workspace_id, wait=False)
+        existing_unified_dataset = (
+            load_dataset(db, dataset_id) if dataset_id is not None else
+            _find_entity_matching_dataset(db, workspace_id, payload.entity_type, payload.dataset_ids)
+            if payload.replace_existing else None
+        )
+        if existing_unified_dataset is not None:
+            verify_dataset_owner(existing_unified_dataset, user_id, workspace_id)
+            if existing_unified_dataset.source_type != "entity_matching" or not parse_dataset_source_config(existing_unified_dataset).get("entity_history"):
+                raise HTTPException(422, "Choose a saved linked dataset to edit.")
         metric_totals = _entity_metric_total_requests(payload)
         frames = _load_entity_matching_frames(
             db,
@@ -4128,6 +4148,9 @@ def run_entity_matching(
             user_id,
             workspace_id,
         )
+        if existing_unified_dataset is not None:
+            _check_derived_dataset_lineage(db, (dataset for dataset, _ in frames),
+                                           existing_unified_dataset.id, user_id, workspace_id, operation="match")
         resolved_key_columns = _resolve_entity_matching_key_columns(
             frames,
             payload.entity_type,
@@ -4143,16 +4166,6 @@ def run_entity_matching(
             payload.entity_type,
             resolved_key_columns,
             payload.approved_match_keys,
-        )
-        existing_unified_dataset = (
-            _find_entity_matching_dataset(
-                db,
-                workspace_id,
-                payload.entity_type,
-                payload.dataset_ids,
-            )
-            if payload.replace_existing
-            else None
         )
         previous_unified_reference = (
             get_dataset_storage_reference(existing_unified_dataset)
@@ -4272,25 +4285,47 @@ def run_entity_matching(
             workspace_id,
             payload.entity_type,
         )
-        unified_source_config = json.dumps(
-            {
-                "entity_type": payload.entity_type,
-                "ingestion_mode": "entity_matching",
-                "derived_from_dataset_ids": payload.dataset_ids,
-                "key_columns": resolved_key_columns,
-                "metric_columns": resolved_metric_columns,
-                "date_columns": history_contract["date_columns"],
-                "entity_history": history_contract,
-                "selected_metric_columns": history_contract["policy"]["selected"],
-                "canonical_entity_count": len(response_entities),
-                "matched_row_count": result["matched_row_count"],
-                "unmatched_row_count": result["unmatched_row_count"],
-                "match_confidence": confidence_breakdown,
-                "generated_at": utc_now().isoformat(),
-            },
-            sort_keys=True,
-        )
-        linked_file_name = f"linked-{payload.entity_type}s-{'-'.join(str(value) for value in sorted(payload.dataset_ids))}.parquet"
+        default_name = f"linked-{payload.entity_type}s-{'-'.join(str(value) for value in sorted(payload.dataset_ids))}.parquet"
+        linked_file_name = payload.dataset_name or (existing_unified_dataset.file_name if existing_unified_dataset else default_name)
+        if not linked_file_name.lower().endswith(".parquet"):
+            linked_file_name += ".parquet"
+        definition = payload.model_dump()
+        definition.update(dataset_name=linked_file_name, key_columns=resolved_key_columns,
+                          metric_columns=resolved_metric_columns, date_columns=history_contract["date_columns"])
+        # Store the original column pairs, not the shared output column names.
+        # This also preserves approved review keys for a new preview on edit.
+        config = {
+            "entity_type": payload.entity_type,
+            "ingestion_mode": "entity_matching",
+            "stored_file_format": "parquet",
+            "entity_matching_definition": definition,
+            "derived_from_dataset_ids": payload.dataset_ids,
+            "key_columns": resolved_key_columns,
+            "metric_columns": resolved_metric_columns,
+            "date_columns": history_contract["date_columns"],
+            "entity_history": history_contract,
+            "selected_metric_columns": history_contract["policy"]["selected"],
+            "canonical_entity_count": len(response_entities),
+            "matched_row_count": result["matched_row_count"],
+            "unmatched_row_count": result["unmatched_row_count"],
+            "match_confidence": confidence_breakdown,
+            "generated_at": utc_now().isoformat(),
+        }
+        if existing_unified_dataset:
+            previous_config = parse_dataset_source_config(existing_unified_dataset)
+            previous_metrics = get_dataset_selected_metric_columns(existing_unified_dataset)
+            previous_available = set(previous_config["entity_history"]["policy"]["selected"])
+            if previous_metrics is not None:
+                # Newly added totals default to selected; retain the user's
+                # choices for totals that are still present after the edit.
+                config[DATASET_SELECTED_METRICS_KEY] = [
+                    column for column in history_contract["policy"]["selected"]
+                    if column not in previous_available or column in previous_metrics
+                ]
+            if DATASET_METRIC_OBJECTIVE_KEY in previous_config:
+                config[DATASET_METRIC_OBJECTIVE_KEY] = previous_config[DATASET_METRIC_OBJECTIVE_KEY]
+            db.query(DatasetAnalysis).filter_by(dataset_id=existing_unified_dataset.id).delete(synchronize_session=False)
+        unified_source_config = json.dumps(config, sort_keys=True)
         if existing_unified_dataset:
             unified_dataset = existing_unified_dataset
             unified_dataset.file_name = linked_file_name
@@ -4313,17 +4348,7 @@ def run_entity_matching(
             )
             db.add(unified_dataset)
         db.flush()
-        db.commit()
-        if previous_unified_reference:
-            try:
-                remove_dataset_file(previous_unified_reference)
-            except Exception:
-                logger.warning(
-                    "Unable to remove replaced unified entity dataset",
-                    extra={"dataset_id": existing_unified_dataset.id},
-                    exc_info=True,
-                )
-        return {
+        response = {
             "entity_type": payload.entity_type,
             "dataset_count": len(frames),
             "source_row_count": sum(
@@ -4341,15 +4366,29 @@ def run_entity_matching(
             "entity_totals": entity_totals,
             "warnings": warnings,
         }
+        db.commit()
+        committed = True
+        if previous_unified_reference and previous_unified_reference != new_stored_reference:
+            try:
+                remove_dataset_file(previous_unified_reference)
+            except Exception:
+                logger.warning(
+                    "Unable to remove replaced unified entity dataset",
+                    extra={"dataset_id": response["unified_dataset_id"]},
+                    exc_info=True,
+                )
+        return response
     except ValueError as error:
-        db.rollback()
-        if new_stored_reference:
-            remove_dataset_file(new_stored_reference)
+        if not committed:
+            db.rollback()
+            if new_stored_reference:
+                remove_dataset_file(new_stored_reference)
         raise HTTPException(status_code=400, detail=str(error)) from error
     except Exception:
-        db.rollback()
-        if new_stored_reference:
-            remove_dataset_file(new_stored_reference)
+        if not committed:
+            db.rollback()
+            if new_stored_reference:
+                remove_dataset_file(new_stored_reference)
         raise
     finally:
         db.close()
@@ -4650,13 +4689,13 @@ def update_merged_dataset(request: Request, dataset_id: int, payload: DatasetMer
     return _write_merged_dataset(request, payload, dataset_id=dataset_id)
 
 
-def _check_merge_lineage(db, sources, target_id, user_id, workspace_id):
+def _check_derived_dataset_lineage(db, sources, target_id, user_id, workspace_id, *, operation):
     # Replacing a result must not make it depend on itself through another dataset.
     seen = {source.id for source in sources}
     pending = seen.copy()
     while pending:
         if target_id in pending:
-            raise ValueError("A merge cannot use itself or a dataset derived from it as a source.")
+            raise ValueError(f"A {operation} cannot use itself or a dataset derived from it as a source.")
         parents = set()
         for source_id in pending:
             source = db.get(Dataset, source_id)
@@ -4687,7 +4726,7 @@ def _write_merged_dataset(request: Request, payload: DatasetMergeRequest, *, dat
             for source in (left, right):
                 verify_dataset_owner(source, user_id, workspace_id)
             if existing is not None:
-                _check_merge_lineage(db, (left, right), existing.id, user_id, workspace_id)
+                _check_derived_dataset_lineage(db, (left, right), existing.id, user_id, workspace_id, operation="merge")
             check_table_shape(left.row_count + right.row_count, len(payload.columns) + 2)
 
             left_name, right_name = map(connector_dataset_display_name, (left, right))
@@ -10574,8 +10613,8 @@ def update_dataset_metric_selection(
             user_id,
             workspace_id,
         )
-        if dataset.source_type == "merged":
-            # Do not write metric metadata back over a concurrent merge edit.
+        if dataset.source_type in {"merged", "entity_matching"}:
+            # Do not write metric metadata back over a concurrent derived dataset edit.
             lock_workspace_queue(db, workspace_id, wait=False)
             db.expire(dataset)
             dataset = load_dataset(db, dataset_id)

@@ -1,8 +1,9 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
+import { useRouter, useSearchParams } from "next/navigation"
 import {
   ArrowLeft,
   Plus,
@@ -32,6 +33,7 @@ import { DashboardPageHeader } from "@/features/dashboard/components/dashboard-p
 import { WorkspaceAccessNotice } from "@/features/dashboard/components/workspace-access-notice"
 import { EntitySummaryBySource } from "@/features/datasets/components/entity-summary-by-source"
 import { LinkedEntityTotals } from "@/features/datasets/components/linked-entity-totals"
+import { savedEntityMatchingDefinition } from "@/features/datasets/lib/entity-matching-definition"
 import { useDecisionateText } from "@/app/use-decisionate-language"
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -44,17 +46,28 @@ const MAX_SOURCE_DATASETS = 10
 const FIRST_TOTAL: TotalDraft = { id: 0, name: "", columns: {} }
 
 export default function EntityMatchingPage() {
-  const { user } = useUser()
-  const { activeWorkspaceId, workspaceVersion } = useActiveWorkspace(user?.id)
-  return <EntityMatchingWorkspace key={`${user?.id}:${activeWorkspaceId}:${workspaceVersion}`} />
+  return <Suspense fallback={<p className="text-sm text-gray-600">Loading datasets...</p>}><EntityMatchingRoute /></Suspense>
 }
 
-function EntityMatchingWorkspace() {
+function EntityMatchingRoute() {
+  const { user } = useUser()
+  const { activeWorkspaceId, workspaceVersion } = useActiveWorkspace(user?.id)
+  const params = useSearchParams()
+  const from = params.get("from")
+  return <EntityMatchingWorkspace key={JSON.stringify([user?.id, activeWorkspaceId, workspaceVersion, from, params.get("for")])}
+    from={from} initialType={params.get("for") === "product_sales" ? "product" : "customer"} />
+}
+
+function EntityMatchingWorkspace({ from, initialType }: { from: string | null; initialType: EntityType }) {
   const { t } = useDecisionateText()
+  const router = useRouter()
+  const editing = from !== null
+  const editId = from && /^\d+$/.test(from) && Number.isSafeInteger(Number(from)) && Number(from) > 0 ? Number(from) : undefined
   const { user } = useUser()
   const { activeWorkspaceId, workspaceVersion } = useActiveWorkspace(user?.id)
   const { canManageWorkspaceData, loadingWorkspaceAccess } = useWorkspaceAccess(user?.id)
   const [datasets, setDatasets] = useState<DatasetSummary[]>([])
+  const [linkedDatasets, setLinkedDatasets] = useState<DatasetSummary[]>([])
   const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [columnMetadata, setColumnMetadata] = useState<EntityMatchingDatasetMetadata[]>([])
   const [selectedKeyColumns, setSelectedKeyColumns] = useState<Record<string, string>>({})
@@ -62,7 +75,10 @@ function EntityMatchingWorkspace() {
   const [approvedMatches, setApprovedMatches] = useState<string[]>([])
   const [totalDrafts, setTotalDrafts] = useState<TotalDraft[]>([FIRST_TOTAL])
   const [confirmedTotals, setConfirmedTotals] = useState(false)
-  const [entityType, setEntityType] = useState<EntityType>("customer")
+  const [entityType, setEntityType] = useState<EntityType>(initialType)
+  const [nameOverride, setNameOverride] = useState<string>()
+  const [editIssue, setEditIssue] = useState("")
+  const [recoveredSetup, setRecoveredSetup] = useState(false)
   const [preview, setPreview] = useState<EntityMatchingPreview | null>(null)
   const [result, setResult] = useState<EntityMatchingRun | null>(null)
   const [loading, setLoading] = useState(true)
@@ -75,12 +91,6 @@ function EntityMatchingWorkspace() {
   const pending = useRef(false)
   const initialized = useRef(false)
   const nextTotalId = useRef(0)
-
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("for") === "product_sales") {
-      queueMicrotask(() => setEntityType("product"))
-    }
-  }, [])
 
   useEffect(() => {
     if (!user?.id) return
@@ -97,8 +107,30 @@ function EntityMatchingWorkspace() {
           dataset => dataset.source_type !== "entity_matching"
         )
         setDatasets(sourceDatasets)
+        setLinkedDatasets(data.filter(dataset => dataset.source_type === "entity_matching"))
         if (initialized.current) setSelectedIds(selected => selected.filter(id => sourceDatasets.some(dataset => dataset.id === id)))
-        else setSelectedIds(sourceDatasets.slice(0, 2).map(dataset => dataset.id))
+        else if (editing) {
+          const saved = savedEntityMatchingDefinition(data.find(dataset => dataset.id === editId))
+          if (!saved || saved.definition.dataset_ids.some(id => !sourceDatasets.some(dataset => dataset.id === id))) {
+            setEditIssue("The saved match or its source datasets are unavailable. This dataset has not changed.")
+            return
+          }
+          const definition = saved.definition
+          setEditIssue("")
+          setRecoveredSetup(saved.recovered)
+          setEntityType(definition.entity_type)
+          setNameOverride(definition.dataset_name)
+          setSelectedIds(definition.dataset_ids)
+          setSelectedKeyColumns(Object.fromEntries(Object.entries(definition.key_columns ?? {}).map(([id, columns]) => [id, columns[0]])))
+          setDateColumns(definition.date_columns ?? {})
+          setApprovedMatches(definition.approved_match_keys ?? [])
+          const totals = (definition.metric_totals ?? []).map((total, id) => ({ ...total, id }))
+          setTotalDrafts(totals.length ? totals : [FIRST_TOTAL])
+          nextTotalId.current = Math.max(0, totals.length - 1)
+          // Reconfirm the records when the match is rebuilt, particularly when
+          // old files required recovering their original column mapping.
+          setConfirmedTotals(false)
+        } else setSelectedIds(sourceDatasets.slice(0, 2).map(dataset => dataset.id))
         initialized.current = true
       })
       .catch(loadError => {
@@ -110,7 +142,7 @@ function EntityMatchingWorkspace() {
     return () => {
       current = false
     }
-  }, [activeWorkspaceId, user?.id, user?.primaryEmailAddress?.emailAddress, workspaceVersion, refreshVersion])
+  }, [activeWorkspaceId, user?.id, user?.primaryEmailAddress?.emailAddress, workspaceVersion, refreshVersion, editing, editId])
 
   useEffect(() => {
     let current = true
@@ -165,6 +197,14 @@ function EntityMatchingWorkspace() {
   const columnsMissing = selectedIds.some(id => !columnMetadata.some(dataset => dataset.dataset_id === id))
   const columnMetadataLoading = !metadataFailed && (loadingMetadata || columnsMissing)
   const product = entityType === "product"
+  const automaticName = selectedIds.length ? `linked-${entityType}s-${[...selectedIds].sort((a, b) => a - b).join("-")}` : ""
+  const savedName = !editing ? linkedDatasets.map(savedEntityMatchingDefinition).find(match =>
+    match?.definition.entity_type === entityType && match.definition.dataset_ids.length === selectedIds.length &&
+    match.definition.dataset_ids.every(id => selectedIds.includes(id))
+  )?.definition.dataset_name : undefined
+  const suggestedName = savedName || automaticName
+  const datasetName = nameOverride?.trim() || suggestedName
+  const invalidName = datasetName.length > 120 || [".", "..", ".parquet"].includes(datasetName.toLowerCase()) || /[\\/\p{C}]/u.test(datasetName)
   const requireEverySource = product || selectedIds.length === 2
   const blankCustomerTotal = !product && totalDrafts.length === 1
     && !totalDrafts[0].name.trim() && !Object.values(totalDrafts[0].columns).some(Boolean)
@@ -225,10 +265,12 @@ function EntityMatchingWorkspace() {
   }
 
   const setupIssue = loading ? "Loading datasets..."
+    : editIssue ? editIssue
     : metadataFailed ? "Dataset columns could not be loaded. Retry to continue."
     : selectedIds.length < 2 ? "Choose at least two datasets to match."
     : columnMetadataLoading ? "Loading dataset columns..."
     : selectedIds.some(id => !selectedKeyColumns[id]) ? "Choose one identity column for each dataset."
+    : invalidName ? "Choose a dataset name without file paths or non-printing characters (up to 120 characters)."
     : metricTotals.some(total => !total.name) ? "Name each combined total."
     : totalsIncomplete ? product ? "Choose a sales column from every selected dataset."
       : requireEverySource ? "Choose a metric from both datasets." : "Choose columns from at least two datasets."
@@ -250,7 +292,6 @@ function EntityMatchingWorkspace() {
     setBusy(true)
     setError("")
     setStatusMessage("")
-    setApprovedMatches([])
     setResult(null)
     setPreview(null)
     try {
@@ -269,6 +310,7 @@ function EntityMatchingWorkspace() {
         throw new Error("Combined totals are not available from this API version yet. Refresh after the API deployment finishes.")
       }
       setPreview(nextPreview)
+      setApprovedMatches(existing => existing.filter(key => nextPreview.review_groups.some(group => group.review_key === key)))
     } catch (previewError) {
       setError(getErrorMessage(previewError, "Unable to preview entity matches."))
     } finally {
@@ -287,6 +329,7 @@ function EntityMatchingWorkspace() {
       const saved = await runEntityMatching({
         dataset_ids: selectedIds,
         entity_type: entityType,
+        dataset_name: datasetName,
         key_columns: getMatchingKeyColumns(),
         metric_columns: includedMetrics,
         date_columns: dateColumns,
@@ -294,7 +337,13 @@ function EntityMatchingWorkspace() {
         include_summary: true,
         ...(metricTotals.length ? { metric_totals: metricTotals, confirm_distinct_records: confirmedTotals } : {}),
         replace_existing: true,
-      }, user.id, activeWorkspaceId)
+      }, user.id, activeWorkspaceId, editId)
+      if (editing) {
+        if (saved.unified_dataset_id !== editId) throw new Error("The updated dataset could not be confirmed.")
+        setResult(saved)
+        router.replace(`/datasets/${editId}`)
+        return
+      }
       setResult(saved)
       setStatusMessage(
         `${t("Saved")} ${saved.unified_dataset_row_count ?? saved.source_row_count} ${t("source records in")} ${saved.unified_dataset_name ?? t("linked history")}.`
@@ -310,8 +359,8 @@ function EntityMatchingWorkspace() {
   return (
     <div className="space-y-7">
       <DashboardPageHeader
-        title="Entity Matching"
-        leading={<Link href="/datasets" className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900"><ArrowLeft size={16} aria-hidden="true" />{t("Back to Datasets")}</Link>}
+        title={editing ? "Edit match" : "Entity Matching"}
+        leading={<Link href={editId ? `/datasets/${editId}` : "/datasets"} className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900"><ArrowLeft size={16} aria-hidden="true" />{t(editId ? "Back to dataset" : "Back to Datasets")}</Link>}
         actions={
           <button
             type="button"
@@ -336,8 +385,9 @@ function EntityMatchingWorkspace() {
         {metadataFailed && <button type="button" onClick={refresh} disabled={busy || loading || loadingMetadata} className="ml-3 inline-flex items-center gap-1 font-medium"><RefreshCw size={14} />{t("Retry dataset columns")}</button>}
       </div>}
       {statusMessage && <div role="status" className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{statusMessage}</div>}
+      {recoveredSetup && <p className="text-sm text-amber-800">{t("Review the recovered column selections before saving this match.")}</p>}
 
-      <fieldset disabled={busy || !canManageWorkspaceData} className="min-w-0 border-y border-gray-200 py-5">
+      <fieldset disabled={busy || !canManageWorkspaceData || Boolean(editIssue) || loading} className="min-w-0 border-y border-gray-200 py-5">
         <div className="flex items-start gap-3">
           <div className="rounded-lg bg-blue-50 p-2 text-blue-700"><UsersRound size={19} /></div>
           <div>
@@ -353,6 +403,7 @@ function EntityMatchingWorkspace() {
               onChange={event => {
                 setEntityType(event.target.value as EntityType)
                 invalidateTotals()
+                setApprovedMatches([])
                 setSelectedKeyColumns({})
                 setTotalDrafts([FIRST_TOTAL])
               }}
@@ -389,6 +440,13 @@ function EntityMatchingWorkspace() {
             </ul>}
           </div>
         </div>
+
+        <label className="mt-4 block max-w-md text-xs font-medium text-gray-600">
+          {t("Dataset name")}
+          <input value={nameOverride ?? suggestedName} maxLength={120} placeholder={t("Automatic name")}
+            onChange={event => { setNameOverride(event.target.value); setResult(null); setStatusMessage("") }}
+            className="mt-1 h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm font-normal" />
+        </label>
 
         {selectedDatasets.length > 0 && (
           <div className="mt-5 border-t border-gray-100 pt-5">
@@ -558,7 +616,7 @@ function EntityMatchingWorkspace() {
           <div className="mt-5 flex flex-wrap items-center gap-4">
             <button type="button" onClick={() => void handleSave()} disabled={busy || !canManageWorkspaceData || Boolean(result) || Boolean(setupIssue)}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
-              <Save size={16} />{t(busy ? "Saving..." : result ? "Linked history saved" : "Save linked history")}
+              <Save size={16} />{t(busy ? "Saving..." : editing ? "Save changes" : result ? "Linked history saved" : "Save linked history")}
             </button>
           </div>
         </section>

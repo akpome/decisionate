@@ -147,6 +147,7 @@ test("linked dataset shows each row's original name and quantity and retains the
     assert.deepEqual(await table.getByRole("row", { name: /store\.csv/ }).getByRole("cell").allTextContents(),
       ["2026-11-12", "LAMP", "store.csv", "Linked", "29", "2"])
     await page.getByRole("heading", { name: "Dataset metric", exact: true }).waitFor()
+    assert.equal(await page.getByRole("link", { name: "Edit match", exact: true }).getAttribute("href"), "/datasets/entity-matching?from=1")
     await page.getByRole("heading", { name: "Metrics", exact: true }).waitFor()
     await page.getByRole("heading", { name: "Source", exact: true }).waitFor()
     assert.equal(await table.getByRole("checkbox").count(), 2)

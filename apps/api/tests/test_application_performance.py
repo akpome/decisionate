@@ -184,6 +184,7 @@ class DatasetReadConcurrencyTests(unittest.IsolatedAsyncioTestCase):
                         ("build_entity_resolution", stage("resolve", result)),
                         ("_find_entity_matching_dataset", stage("existing")),
                         ("build_linked_entity_history", stage("history", (frame, {"date_columns": {}, "policy": {"selected": []}}, []))),
+                        ("compact_linked_entity_history", stage("compact", (frame, {"date_columns": {}, "policy": {"selected": []}, "public_columns": list(frame.columns)}))),
                         ("persist_entity_matching_dataframe", stage("persist", ("linked", "local", "linked"))),
                     ):
                         stack.enter_context(patch.object(routes, target, side_effect=callback))
@@ -252,7 +253,7 @@ class DatasetReadConcurrencyTests(unittest.IsolatedAsyncioTestCase):
                         return result
                     return call
 
-                dataset = SimpleNamespace(id=1, source_config="{}")
+                dataset = SimpleNamespace(id=1, source_config="{}", source_type="csv")
                 db = Mock()
                 db.commit.side_effect = stage("commit")
                 db.refresh.side_effect = stage("refresh")

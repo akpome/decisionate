@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
-from app.db.models import Dataset, CanonicalEntity, EntityIdentity
+from app.db.models import Dataset, DatasetAnalysis, CanonicalEntity, EntityIdentity
 from app.modules.datasets import router
 from app.modules.datasets.schemas import DatasetMetricSelectionUpdate, EntityMatchingRequest, EntityMatchingPreviewResponse
 from app.modules.datasets.services.dataset_loader import load_dataframe_from_dataset
@@ -19,7 +19,7 @@ from tests import test_entity_history as fixtures
 class EntityMatchingWorkflowTests(unittest.TestCase):
     def setUp(self):
         self.engine = create_engine("sqlite:///:memory:")
-        for model in (Dataset, CanonicalEntity, EntityIdentity):
+        for model in (Dataset, DatasetAnalysis, CanonicalEntity, EntityIdentity):
             model.__table__.create(self.engine)
         self.Session = sessionmaker(bind=self.engine)
         self.addCleanup(self.engine.dispose)
@@ -107,6 +107,59 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
             config = json.loads(db.get(Dataset, first["unified_dataset_id"]).source_config)
             self.assertEqual(config["entity_history"]["version"], 2)
 
+    def test_edit_named_match_updates_exact_dataset_even_if_sources_change(self):
+        first = self.save(dataset_name="Matched customers")
+        second = self.save(dataset_name="Another match", replace_existing=False)
+        selected = first["unified_dataset_id"]
+        with self.Session() as db:
+            original = db.get(Dataset, selected)
+            self.assertEqual(original.file_name, "Matched customers.parquet")
+            db.add(Dataset(id=20, user_id="owner", workspace_id="owner", source_type="csv",
+                           source_config="{}", file_name="third.csv", file_path="third", row_count=2, column_count=3))
+            db.add(DatasetAnalysis(dataset_id=selected, user_id="owner", workspace_id="owner", status="complete"))
+            db.commit()
+        self.frames[20] = self.frames[2].copy()
+        edited = self.payload.model_copy(update={
+            "dataset_ids": [1, 20], "dataset_name": "Renamed customers.parquet",
+            "key_columns": {"1": ["email"], "20": ["email"]},
+            "date_columns": {"1": "date", "20": "date"}, "metric_columns": {"1": [], "20": []},
+        })
+        result = router.update_entity_matching_dataset(SimpleNamespace(), selected, edited)
+        self.assertEqual(result["unified_dataset_id"], selected)
+        self.assertEqual(result["unified_dataset_name"], "Renamed customers.parquet")
+        with self.Session() as db:
+            self.assertEqual(db.query(Dataset).count(), 6)
+            self.assertEqual(db.get(Dataset, second["unified_dataset_id"]).file_name, "Another match.parquet")
+            definition = json.loads(db.get(Dataset, selected).source_config)["entity_matching_definition"]
+            self.assertEqual(definition["dataset_ids"], [1, 20])
+            self.assertEqual(definition["key_columns"], {"1": ["email"], "20": ["email"]})
+            self.assertEqual(definition["dataset_name"], result["unified_dataset_name"])
+            self.assertEqual(db.query(DatasetAnalysis).count(), 0)
+
+    def test_edit_checks_target_access_and_type_before_reading_sources(self):
+        first = self.save()
+        with self.Session() as db:
+            db.get(Dataset, first["unified_dataset_id"]).workspace_id = "other"
+            db.commit()
+        for target, status in ((first["unified_dataset_id"], 403), (1, 422), (999, 404)):
+            with patch.object(router, "load_dataframe_from_dataset", side_effect=AssertionError("Must not read source")):
+                with self.assertRaises(HTTPException) as error:
+                    router.update_entity_matching_dataset(SimpleNamespace(), target, self.payload)
+            self.assertEqual(error.exception.status_code, status)
+
+    def test_edit_cannot_choose_a_descendant_as_input(self):
+        first = self.save()
+        with self.Session() as db:
+            db.add(Dataset(id=20, user_id="owner", workspace_id="owner", source_type="merged",
+                source_config=json.dumps({"derived_from_dataset_ids": [first["unified_dataset_id"], 2]}),
+                file_name="dependent.parquet", file_path="dependent", row_count=2, column_count=3))
+            db.commit()
+        self.frames[20] = self.frames[2].copy()
+        with self.assertRaisesRegex(HTTPException, "derived from it"):
+            router.update_entity_matching_dataset(SimpleNamespace(), first["unified_dataset_id"],
+                self.payload.model_copy(update={"dataset_ids": [1, 20]}))
+        self.assertEqual(len(self.outputs), 1)
+
     def test_multiple_totals_reopen_as_distinct_measures_without_changing_source_rows(self):
         self.frames[1] = pd.DataFrame({"sku": ["lamp", "table", "pen", "bowl"], "quantity": [5, 1, 0, 4],
                                       "net_sales": [100, 20, 0, 50], "currency": "CAD"})
@@ -153,6 +206,8 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
             # Earlier compact files still list canonical_name as a public field.
             # Project it out on read without modifying the stored lineage.
             config = json.loads(linked.source_config)
+            self.assertEqual(config["entity_matching_definition"]["metric_totals"],
+                             [total.model_dump() for total in payload.metric_totals])
             contract = config["entity_history"]
             contract["public_columns"].insert(4, "canonical_name")
             contract["fields"].append({"column": "canonical_name", "role": "dimension", "status": "available"})
@@ -183,6 +238,15 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
                 filtered = load_dataframe_from_dataset(linked)
                 self.assertEqual(list(filtered.columns), [*LINKED_COLUMNS, "Net sales"])
                 self.assertEqual(filtered["Net sales"].sum(), 270)
+
+        renamed = router.update_entity_matching_dataset(SimpleNamespace(), result["unified_dataset_id"],
+            payload.model_copy(update={"dataset_name": "Updated products"}))
+        self.assertEqual(renamed["unified_dataset_id"], result["unified_dataset_id"])
+        self.assertEqual(renamed["unified_dataset_name"], "Updated products.parquet")
+        with self.Session() as db:
+            linked = db.get(Dataset, result["unified_dataset_id"])
+            self.assertEqual(json.loads(linked.source_config)["selected_metric_columns"], ["Net sales"])
+            self.assertEqual(db.query(Dataset).count(), 4)
 
     def test_totals_require_confirmation_and_report_compatible_currencies(self):
         self.frames[1]["currency"] = "CAD"
@@ -278,12 +342,14 @@ class EntityMatchingWorkflowTests(unittest.TestCase):
             self.assertEqual(db.query(CanonicalEntity).count(), 1)
 
     def test_failed_storage_rolls_back_entities_and_keeps_prior_output(self):
-        first = self.save()
+        first = self.save(dataset_name="Original match")
         with patch.object(router, "persist_entity_matching_dataframe", side_effect=ValueError("Storage failed")):
             with self.assertRaises(HTTPException):
-                self.save()
+                router.update_entity_matching_dataset(SimpleNamespace(), first["unified_dataset_id"],
+                    self.payload.model_copy(update={"dataset_name": "Failed rename"}))
         with self.Session() as db:
             self.assertEqual(db.get(Dataset, first["unified_dataset_id"]).file_path, "linked-1")
+            self.assertEqual(db.get(Dataset, first["unified_dataset_id"]).file_name, "Original match.parquet")
             self.assertEqual(db.query(EntityIdentity).count(), 4)
 
     def test_access_check_precedes_reading_source_data(self):
