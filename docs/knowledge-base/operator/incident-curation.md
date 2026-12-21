@@ -157,8 +157,10 @@ can have several workspace memberships, including agency, professional, Client
 Owner and Client User roles. Unassigned and paused accounts remain visible.
 Pending invitations are not yet joined accounts. In Customers > Workspaces the
 Owner column uses the real login identity rather than a synthetic client namespace.
-The Connectors column lists configured connection types, recorded statuses,
-counts and last sync dates for each individual workspace (including clients).
+The Connectors column previews up to two configured connector/status groups
+for each individual workspace (including clients). Select **View connectors**
+to inspect all configured types, recorded statuses, counts and last sync dates
+without expanding the workspace row.
 Draft connections are not connected accounts. These are operational summaries,
 not a live provider health check, and they never expose connection settings or
 credentials. The workspaces permission covers this inventory; the users

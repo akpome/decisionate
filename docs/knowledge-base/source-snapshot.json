@@ -1,15 +1,9 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-20",
-  "base_git_revision": "eefc6833159b5b89d7f9ba63d75e475bb503eedc",
+  "base_git_revision": "9ff685c8ac643b56d4b69a4dd3e222c1021111fe",
   "referenced_sources_modified_in_worktree": [
-    "apps/api/app/modules/organizations/directory.py",
-    "apps/api/app/modules/organizations/router.py",
-    "apps/api/app/modules/platform_admin.py",
-    "apps/web/app/dashboard/settings/settings-client.tsx",
-    "apps/web/app/platform-admin/page.tsx",
-    "apps/web/features/settings/agency-client-roster.tsx",
-    "apps/web/lib/api.ts"
+    "apps/web/app/platform-admin/page.tsx"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -173,7 +167,7 @@
     "apps/web/app/dashboard/reports/weekly/page.tsx": "29306c58787eeb07e3df8ab242db4a8c5dec1313778cdfbb738e59c23ebf0017",
     "apps/web/app/dashboard/settings/settings-client.tsx": "6bc4ddf447e378f75b526038b36083325648d450cc6804e6cdc2e9b21c2fde9c",
     "apps/web/app/layout.tsx": "6c94a0f78a673a804cc7bbc15fc6bf80044686bb786cba95c9459a04e98f211c",
-    "apps/web/app/platform-admin/page.tsx": "4be2e664baf7232df7bcd9b700916977ebbc3b19e91ca00b33a553b8de7f884a",
+    "apps/web/app/platform-admin/page.tsx": "7a6e8e91ad1e42e2360faf8ea77d18fef464d58547a9db7840de0cb131358f9c",
     "apps/web/app/privacy/page.tsx": "04979fe5ed601427d027da7b4550a3d347ef278664b2054609381626233af95c",
     "apps/web/app/share/dashboard/page.tsx": "f7e3ef2a236a5892a87060e012592a0fa3903e3451a9b4cc11247d3915c9f848",
     "apps/web/app/share/report/page.tsx": "ca6f05d192ba42629d2f1725b5c577b00e60ff44fdd54b560f9ca4d1c2038896",
@@ -368,7 +362,7 @@
     "operator/worker-verification.md": "0361853c7eeee8b3ee28d38e0a0899fd6be66452df559762be49172a321d3432",
     "operator/ai-configuration.md": "8d623c4fdf4cf50cb4f639d3f0b8e50568c25f211f238ff5ca00edd170811f05",
     "operator/email-delivery.md": "0e95dc860b806cfa6243bf7c59e12d03dd2b807c669eb0a0adb2f1ec292b8dfd",
-    "operator/incident-curation.md": "1648c7c7408144c52f309aacdb750114914656ec62ab1aa4fb951618ff9d1b03",
+    "operator/incident-curation.md": "345daeaed8d26abb8105972319b0586869b20f29825fbe21473317fea94ead51",
     "operator/maintenance-integration.md": "bdc2936f8930b6066594b994929ae513714279d61b7176baad72011f6f9ee8fd"
   }
 }

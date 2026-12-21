@@ -29,7 +29,7 @@ import {
   useClerk,
   useUser,
 } from "@clerk/nextjs"
-import { Fragment, useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useId, useRef, useState } from "react"
 import { MetricBar } from "@/components/charts/metric-bar"
 import { MarketingAdmin } from "@/features/marketing/marketing-admin"
 import { WhiteLabelSetup } from "@/features/white-label/setup"
@@ -134,6 +134,56 @@ function formatAdminDate(value?: string | null) {
   return Number.isNaN(parsed.getTime())
     ? "Not provided"
     : new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(parsed)
+}
+
+function WorkspaceConnectors({ organization }: { organization: PlatformAdminOrganization }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const connectors = organization.connectors || []
+  if (!connectors.length) return <span className="text-xs text-gray-500">No connections</span>
+
+  // Keep the directory row height independent of the number of connections.
+  // The modal retains every connector/status group and its latest sync date.
+  const connectionCount = connectors.reduce((total, connector) => total + connector.connection_count, 0)
+  return (
+    <>
+      <ul className="space-y-0.5">
+        {connectors.slice(0, 2).map(connector => (
+          <li key={`${connector.source_type}:${connector.status}`} className="flex min-w-0 items-baseline gap-2 text-xs">
+            <span className="min-w-0 flex-1 truncate font-medium" title={connector.label}>
+              {connector.label}{connector.connection_count > 1 ? ` (${connector.connection_count})` : ""}
+            </span>
+            <span className="max-w-[45%] truncate text-gray-500" title={formatAdminLabel(connector.status)}>{formatAdminLabel(connector.status)}</span>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={`View connectors for ${organization.name} (${connectionCount})`}
+        onClick={() => dialog.current?.showModal()}
+        className="mt-1 text-xs font-medium text-blue-700 hover:underline"
+      >
+        View connectors ({connectionCount})
+      </button>
+      <dialog ref={dialog} aria-labelledby={titleId} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-lg border border-gray-200 bg-white p-5 text-gray-900 shadow-xl backdrop:bg-black/40">
+        <div className="flex items-start justify-between gap-4">
+          <h2 id={titleId} className="min-w-0 break-words text-base font-semibold">Connectors for {organization.name}</h2>
+          <button type="button" autoFocus title="Close connectors" aria-label="Close connectors" onClick={() => dialog.current?.close()} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-gray-300 text-gray-700 hover:bg-gray-50">
+            <X size={15} />
+          </button>
+        </div>
+        <ul className="mt-3 divide-y divide-gray-100">
+          {connectors.map(connector => (
+            <li key={`${connector.source_type}:${connector.status}`} className="py-2.5 break-words">
+              <span className="block font-medium">{connector.label}{connector.connection_count > 1 ? ` (${connector.connection_count})` : ""}</span>
+              <span className="block text-xs text-gray-500">{formatAdminLabel(connector.status)}{connector.last_synced_at ? ` · Last sync ${formatAdminDate(connector.last_synced_at)}` : " · Not synced"}</span>
+            </li>
+          ))}
+        </ul>
+      </dialog>
+    </>
+  )
 }
 
 function formatAdminDateTime(value?: string | null) {
@@ -3674,10 +3724,7 @@ export default function PlatformAdminPage() {
                           {formatCount(organization.dataset_count)}
                         </td>
                         <td className="px-5 py-3 text-gray-700">
-                          {(organization.connectors || []).length ? <ul className="space-y-2">{(organization.connectors || []).map(connector => <li key={`${connector.source_type}:${connector.status}`}>
-                            <span className="block break-words font-medium">{connector.label}{connector.connection_count > 1 ? ` (${connector.connection_count})` : ""}</span>
-                            <span className="block text-xs text-gray-500">{formatAdminLabel(connector.status)}{connector.last_synced_at ? ` · Last sync ${formatAdminDate(connector.last_synced_at)}` : " · Not synced"}</span>
-                          </li>)}</ul> : <span className="text-xs text-gray-500">No connections</span>}
+                          <WorkspaceConnectors organization={organization} />
                         </td>
                         <td className="admin-numeric px-5 py-3 text-gray-700">
                           {formatCount(organization.decision_count)}
