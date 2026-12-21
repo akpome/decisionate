@@ -151,6 +151,18 @@ than repeating completed deletions. This does not delete external Clerk users.
 
 Client workspace namespaces are not user accounts and are no longer synthesized
 as people in the Users table. Real client owners are listed from their membership.
+In Platform Admin > People & access > Users, search across all registered accounts
+and move between pages; the first page is not the complete inventory. Each user
+can have several workspace memberships, including agency, professional, Client
+Owner and Client User roles. Unassigned and paused accounts remain visible.
+Pending invitations are not yet joined accounts. In Customers > Workspaces the
+Owner column uses the real login identity rather than a synthetic client namespace.
+The Connectors column lists configured connection types, recorded statuses,
+counts and last sync dates for each individual workspace (including clients).
+Draft connections are not connected accounts. These are operational summaries,
+not a live provider health check, and they never expose connection settings or
+credentials. The workspaces permission covers this inventory; the users
+permission covers the user directory.
 Sign-in obtains a verified email from Clerk when JWT claims omit it, using the
 existing API-side `CLERK_SECRET_KEY` scoped to the application. Lookup failures
 fail closed; the code never trusts an email header to link accounts. Verification

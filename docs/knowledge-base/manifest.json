@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "Decisionate",
   "language": "en",
-  "reviewed_on": "2026-12-18",
+  "reviewed_on": "2026-12-20",
   "verification_scope": "Current source and selected regression contracts; no production configuration or provider-account certification",
   "default_export_audience": "customer",
   "guide_groups": [
@@ -1011,6 +1011,10 @@
         "Can I unlink my agency when my workspace is paused?"
       ],
       "direct_questions": {
+        "View client owners and users": [
+          "How do I see all my client owners and users?",
+          "Where can an agency see the users of all its clients?"
+        ],
         "Invitations and first sign-in": [
           "How do I use Client Workspaces?",
           "How to use Client Workspaces?",
@@ -1062,10 +1066,12 @@
         "apps/api/app/modules/organizations/invitations.py",
         "apps/api/app/modules/organizations/email_association.py",
         "apps/api/app/modules/organizations/ownership.py",
+        "apps/api/app/modules/organizations/directory.py",
         "apps/api/app/modules/organizations/agency_accounts.py",
         "apps/api/app/modules/billing/lifecycle.py",
         "apps/web/app/dashboard/billing/page.tsx",
         "apps/web/features/settings/client-workspace-ownership.tsx",
+        "apps/web/features/settings/agency-client-roster.tsx",
         "apps/web/lib/workspace-ownership.ts",
         "apps/web/features/auth/lib/auth-workspaces.ts",
         "apps/web/features/auth/lib/auth-redirects.ts",
@@ -2903,6 +2909,8 @@
         "apps/api/app/modules/identity/clerk.py",
         "apps/api/app/modules/identity/repair.py",
         "apps/api/app/modules/platform_admin.py",
+        "apps/api/app/modules/organizations/directory.py",
+        "apps/web/app/platform-admin/page.tsx",
         "apps/web/features/platform-admin/user-email-repair.tsx",
         "apps/web/features/platform-admin/user-email-mapping.tsx",
         "apps/web/tests/user-email-mapping.test.mjs",

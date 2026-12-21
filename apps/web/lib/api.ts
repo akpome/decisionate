@@ -1272,6 +1272,7 @@ export type PlatformAdminOrganization = {
   id: number
   name: string
   owner_user_id: string
+  owner_account_id?: string | null
   owner_email?: string | null
   owner_name?: string | null
   business_type?: string | null
@@ -1307,11 +1308,19 @@ export type PlatformAdminOrganization = {
   dataset_count: number
   decision_count: number
   evaluated_decision_count: number
+  connectors?: Array<{
+    source_type: string
+    label: string
+    status: string
+    connection_count: number
+    last_synced_at?: string | null
+  }>
 }
 
 export type PlatformAdminUser = {
   clerk_user_id: string
   email?: string | null
+  name?: string | null
   access_paused?: boolean
   organization_count: number
   organization_names: string[]
@@ -1319,6 +1328,9 @@ export type PlatformAdminUser = {
   account_profiles?: Array<{
     account_type: string
     account_name: string
+    workspace_name?: string
+    workspace_id?: number
+    role?: string
   }>
   roles: string[]
   owner: boolean
@@ -2029,6 +2041,18 @@ export type OrganizationMemberRecord = {
   clerk_user_id: string
   role: string
   email?: string | null
+}
+
+export type AgencyClientRoster = {
+  workspace_id: string
+  workspace_name: string
+  is_paused: boolean
+  people: Array<{
+    email?: string | null
+    name?: string | null
+    role: string
+    status: "joined" | "paused" | "invited"
+  }>
 }
 
 export type OrganizationInviteRecord = {
@@ -4705,10 +4729,12 @@ export async function getPlatformAdminUsers(
   userId: string,
   search?: string,
   limit = 100,
-  userEmail?: string
+  userEmail?: string,
+  offset = 0,
 ): Promise<PlatformAdminUser[]> {
   const params = new URLSearchParams({
     limit: String(limit),
+    offset: String(offset),
   })
   if (search?.trim()) {
     params.set("search", search.trim())
@@ -6679,6 +6705,15 @@ export async function getOrganizationMembers(
     )
   }
 
+  return response.json()
+}
+
+export async function getAgencyClientRoster(userId: string, workspaceId: string): Promise<AgencyClientRoster[]> {
+  const response = await fetchOrganizationRequest(`${API_URL}/organizations/client-roster`, {
+    headers: await workspaceHeaders(userId, workspaceId),
+    cache: "no-store",
+  })
+  if (!response.ok) await throwApiError(response, "Unable to load client owners and users")
   return response.json()
 }
 

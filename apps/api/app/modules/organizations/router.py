@@ -32,6 +32,7 @@ from app.modules.organizations.ownership import (
     client_owner_member, has_accepted_owner, independent_client, is_workspace_owner,
     managed_client_filter, managing_agency_workspace_id,
 )
+from app.modules.organizations.directory import DirectoryContact, directory_contacts, directory_role, workspace_directory
 from app.modules.billing.service import (
     BillingProviderUnavailable,
     FREE_PLAN,
@@ -59,6 +60,7 @@ from app.modules.datasets.services.joins import (
 from app.modules.platform_admin import delete_workspace_records
 
 from app.modules.organizations.schemas import (
+    AgencyClientRosterResponse,
     OrganizationCreate,
     ClientWorkspaceCreate,
     ExistingClientInvitationResponse,
@@ -2187,6 +2189,54 @@ async def update_agency_owner_access(
         return build_organization_response(organization, db)
     finally:
         db.close()
+
+
+@router.get("/client-roster", response_model=list[AgencyClientRosterResponse])
+def get_agency_client_roster(request: Request):
+    auth = get_auth_context(request)
+    if auth.workspace_id != auth.user_id or auth.workspace_role != "owner":
+        raise HTTPException(403, "Only the agency owner can view the client directory.")
+    with SessionLocal() as db:
+        agency = get_owned_organization_or_404(db, auth.user_id)
+        subscription = db.query(WorkspaceSubscription).filter_by(workspace_id=agency.owner_user_id).first()
+        if not subscription or not is_agency_plan(subscription.plan):
+            raise HTTPException(403, "An Agency plan is required to view the client directory.")
+        # Listing the people is not a grant to read the client's business data.
+        # Scope by the current agency relationship, not the historical ID prefix
+        # or the optional agency data-sharing flag. Paused clients stay visible.
+        workspaces = [workspace for workspace in db.query(Organization).filter(
+            managed_client_filter(agency.owner_user_id),
+        ).order_by(Organization.name, Organization.id).all() if workspace_belongs_to_application(db, workspace.owner_user_id)]
+        members = workspace_directory(db, workspaces)
+        contacts = directory_contacts(db, (member.user_id for rows in members.values() for member in rows))
+        invites_by_workspace = {workspace.id: [] for workspace in workspaces}
+        if workspaces:
+            for invite in db.query(OrganizationInvite).filter(
+                OrganizationInvite.organization_id.in_(invites_by_workspace), OrganizationInvite.status == "pending",
+            ).order_by(OrganizationInvite.id).all():
+                invites_by_workspace[invite.organization_id].append(invite)
+        result = []
+        for workspace in workspaces:
+            people = []
+            for member in members[workspace.id]:
+                contact = contacts.get(member.user_id, DirectoryContact())
+                people.append(dict(email=contact.email, name=contact.name, role=member.role,
+                                   status="paused" if contact.paused else "joined"))
+            joined_emails = {str(person["email"] or "").strip().lower() for person in people}
+            for invite in invites_by_workspace[workspace.id]:
+                if invite.email.strip().lower() in joined_emails:
+                    continue
+                role = directory_role(workspace, None, invite.role)
+                # Accepted owners are represented by their live membership, not
+                # a stale onboarding invitation for a former email address.
+                if role == "client_owner" and any(person["role"] == role for person in people):
+                    continue
+                if role == "client_user" and client_invite_predates_owner(workspace, invite):
+                    continue
+                people.append(dict(email=invite.email, role=role, status="invited"))
+            result.append(AgencyClientRosterResponse(workspace_id=workspace.owner_user_id, workspace_name=workspace.name,
+                                                       is_paused=bool(workspace.is_paused), people=people))
+        return result
 
 
 @router.get(

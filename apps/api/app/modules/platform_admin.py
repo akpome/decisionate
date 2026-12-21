@@ -78,6 +78,7 @@ from app.modules.billing.notifications import get_workspace_owner_email
 from app.modules.organizations.branding import get_client_email_branding
 from app.modules.organizations.email_association import require_unassigned_workspace_email, WORKSPACE_EMAIL_CONFLICT
 from app.modules.organizations.ownership import has_accepted_owner, is_workspace_owner, managed_client_filter, managing_agency_workspace_id
+from app.modules.organizations.directory import DirectoryContact, directory_contacts, directory_owner, is_workspace_reference, workspace_directory
 from app.modules.billing.lifecycle import (
     build_subscription_access_state,
 )
@@ -178,10 +179,19 @@ class PlatformAdminAccessResponse(BaseModel):
     )
 
 
+class PlatformAdminConnectorResponse(BaseModel):
+    source_type: str
+    label: str
+    status: str
+    connection_count: int
+    last_synced_at: str | None = None
+
+
 class PlatformAdminOrganizationResponse(BaseModel):
     id: int
     name: str
     owner_user_id: str
+    owner_account_id: str | None = None
     owner_email: str | None = None
     owner_name: str | None = None
     business_type: str | None = None
@@ -218,6 +228,7 @@ class PlatformAdminOrganizationResponse(BaseModel):
     dataset_count: int
     decision_count: int
     evaluated_decision_count: int
+    connectors: list[PlatformAdminConnectorResponse] = Field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -229,7 +240,7 @@ class PlatformAdminOrganizationContext:
     made response time grow linearly with customer count. These maps are loaded
     once with grouped queries and then read while serializing each row.
 
-    Keys are workspace owner IDs except ``member_counts``, which is keyed by
+    Keys are workspace storage IDs except ``member_counts``, which is keyed by
     organization database ID. ``last_activity_at`` combines dataset,
     decision, usage, and AI activity so the UI retains the same meaning as the
     legacy serializer.
@@ -238,7 +249,9 @@ class PlatformAdminOrganizationContext:
     client_workspace_counts: dict[str, int]
     owner_emails: dict[str, str | None]
     owner_names: dict[str, str | None]
+    owner_account_ids: dict[str, str | None]
     member_counts: dict[int, int]
+    connectors: dict[str, list[PlatformAdminConnectorResponse]]
     dataset_counts: dict[str, int]
     decision_counts: dict[str, int]
     evaluated_decision_counts: dict[str, int]
@@ -263,11 +276,15 @@ class PlatformAdminSubscriptionUpdate(BaseModel):
 class PlatformAdminAccountProfileResponse(BaseModel):
     account_type: str
     account_name: str
+    workspace_name: str
+    workspace_id: int
+    role: str
 
 
 class PlatformAdminUserResponse(BaseModel):
     clerk_user_id: str
     email: str | None = None
+    name: str | None = None
     access_paused: bool = False
     organization_count: int
     organization_names: list[str]
@@ -1428,30 +1445,38 @@ def has_meaningful_text(column):
 
 
 def count_platform_admin_members(db, organization_id: int | None = None) -> int:
-    member_query = db.query(func.count(OrganizationMember.id))
-    owner_query = (
-        db.query(func.count(Organization.id))
-        .outerjoin(
-            OrganizationMember,
-            and_(
-                OrganizationMember.organization_id == Organization.id,
-                OrganizationMember.clerk_user_id == Organization.owner_user_id,
-            ),
-        )
-        .filter(OrganizationMember.id.is_(None))
-    )
-
+    from sqlalchemy.orm import load_only
+    query = db.query(Organization).options(load_only(
+        Organization.id, Organization.owner_user_id, Organization.managing_agency_workspace_id,
+        Organization.agency_detached_at, Organization.created_at,
+    ))
     if organization_id is not None:
-        member_query = member_query.filter(
-            OrganizationMember.organization_id == organization_id
-        )
-        owner_query = owner_query.filter(Organization.id == organization_id)
+        query = query.filter(Organization.id == organization_id)
+    return sum(len(rows) for rows in workspace_directory(db, query.all()).values())
 
-    return (
-        member_query.scalar() or 0
-    ) + (
-        owner_query.scalar() or 0
-    )
+
+def platform_admin_workspace_connectors(db, workspace_ids):
+    """A grouped, metadata-only inventory; never load connection_config or tokens."""
+    if not workspace_ids:
+        return {}
+    from app.modules.datasets.services.sources import DATASET_SOURCES
+
+    labels = {source["type"]: source["label"] for source in DATASET_SOURCES}
+    key = func.coalesce(DataSourceConnection.workspace_id, DataSourceConnection.user_id)
+    rows = db.query(key, DataSourceConnection.source_type, DataSourceConnection.status,
+                    func.count(DataSourceConnection.id), func.max(DataSourceConnection.last_synced_at)).filter(
+        or_(DataSourceConnection.workspace_id.in_(workspace_ids),
+            and_(DataSourceConnection.workspace_id.is_(None), DataSourceConnection.user_id.in_(workspace_ids))),
+    ).group_by(key, DataSourceConnection.source_type, DataSourceConnection.status).order_by(
+        key, DataSourceConnection.source_type, DataSourceConnection.status,
+    ).all()
+    result = {}
+    for workspace_id, source_type, status, count, last_synced_at in rows:
+        result.setdefault(workspace_id, []).append(PlatformAdminConnectorResponse(
+            source_type=source_type, label=labels.get(source_type, source_type.replace("_", " ").title()),
+            status=status, connection_count=count, last_synced_at=last_synced_at.isoformat() if last_synced_at else None,
+        ))
+    return result
 
 
 def build_platform_admin_organization_context(
@@ -1466,16 +1491,11 @@ def build_platform_admin_organization_context(
     endpoint. The empty-list guards also prevent invalid ``IN ()`` queries when
     a new installation has no workspaces yet.
     """
-    organization_ids = [
-        organization.id
-        for organization in organizations
-    ]
     workspace_ids = [
         organization.owner_user_id
         for organization in organizations
         if organization.owner_user_id
     ]
-    owner_user_ids = list(dict.fromkeys(workspace_ids))
 
     # Subscriptions are keyed by the workspace owner ID used by the billing
     # tables, not by Organization.id. Client workspaces normally have no
@@ -1503,80 +1523,13 @@ def build_platform_admin_organization_context(
             client_workspace_counts.get(parent_owner_user_id, 0) + 1
         )
 
-    # AppUser is the preferred identity source. AuthIdentity remains a fallback
-    # for older accounts whose internal user row has no email address.
-    owner_emails: dict[str, str | None] = {}
-    owner_names: dict[str, str | None] = {}
-    if owner_user_ids:
-        app_users = (
-            db.query(AppUser)
-            .filter(AppUser.id.in_(owner_user_ids))
-            .all()
-        )
-        for user in app_users:
-            owner_emails[user.id] = user.email or None
-            if user.display_name:
-                owner_names[user.id] = user.display_name
-            else:
-                name = " ".join(
-                    value.strip()
-                    for value in (user.first_name, user.last_name)
-                    if value and value.strip()
-                )
-                owner_names[user.id] = name or None
-
-        missing_email_ids = [
-            user_id
-            for user_id in owner_user_ids
-            if not owner_emails.get(user_id)
-        ]
-        if missing_email_ids:
-            identity_rows = (
-                db.query(AuthIdentity)
-                .filter(
-                    AuthIdentity.user_id.in_(missing_email_ids),
-                    AuthIdentity.revoked_at.is_(None),
-                    AuthIdentity.email.isnot(None),
-                )
-                .order_by(AuthIdentity.id.asc())
-                .all()
-            )
-            for identity in identity_rows:
-                owner_emails.setdefault(identity.user_id, identity.email)
-
-    # Owners were not always inserted into organization_members. Count explicit
-    # members first, then add the owner only when no matching owner membership
-    # exists; this mirrors count_platform_admin_members exactly.
-    member_counts: dict[int, int] = {
-        organization_id: 0
-        for organization_id in organization_ids
-    }
-    owner_member_keys: set[tuple[int, str]] = set()
-    if organization_ids:
-        member_rows = (
-            db.query(
-                OrganizationMember.organization_id,
-                OrganizationMember.clerk_user_id,
-            )
-            .filter(
-                OrganizationMember.organization_id.in_(organization_ids),
-            )
-            .all()
-        )
-        for organization_id, member_user_id in member_rows:
-            member_counts[organization_id] = (
-                member_counts.get(organization_id, 0) + 1
-            )
-            owner_member_keys.add((organization_id, member_user_id))
-
-        for organization in organizations:
-            if (
-                organization.id,
-                organization.owner_user_id,
-            ) not in owner_member_keys:
-                member_counts[organization.id] = (
-                    member_counts.get(organization.id, 0) + 1
-                )
+    members = workspace_directory(db, organizations)
+    owner_account_ids = {organization.owner_user_id: directory_owner(organization, members[organization.id]) for organization in organizations}
+    contacts = directory_contacts(db, (user_id for user_id in owner_account_ids.values() if user_id))
+    owner_emails = {workspace: contacts.get(user_id, DirectoryContact()).email for workspace, user_id in owner_account_ids.items()}
+    owner_names = {workspace: contacts.get(user_id, DirectoryContact()).name for workspace, user_id in owner_account_ids.items()}
+    member_counts = {organization_id: len(rows) for organization_id, rows in members.items()}
+    connectors = platform_admin_workspace_connectors(db, workspace_ids)
 
     dataset_counts: dict[str, int] = {}
     decision_counts: dict[str, int] = {}
@@ -1689,7 +1642,9 @@ def build_platform_admin_organization_context(
         client_workspace_counts=client_workspace_counts,
         owner_emails=owner_emails,
         owner_names=owner_names,
+        owner_account_ids=owner_account_ids,
         member_counts=member_counts,
+        connectors=connectors,
         dataset_counts=dataset_counts,
         decision_counts=decision_counts,
         evaluated_decision_counts=evaluated_decision_counts,
@@ -2286,6 +2241,10 @@ def serialize_platform_admin_organization(
     for existing internal callers.
     """
     workspace_id = organization.owner_user_id or ""
+    owner_account_id = (
+        context.owner_account_ids.get(workspace_id) if context is not None
+        else directory_owner(organization, workspace_directory(db, [organization])[organization.id])
+    )
     is_client_workspace = bool(managing_agency_workspace_id(organization))
     billing_workspace_id = managing_agency_workspace_id(organization) or workspace_id
     subscription = (
@@ -2365,21 +2324,22 @@ def serialize_platform_admin_organization(
         id=organization.id,
         name=organization.name,
         owner_user_id=workspace_id,
+        owner_account_id=owner_account_id,
         owner_email=(
             context.owner_emails.get(organization.owner_user_id)
             if context is not None
             else platform_admin_user_email(
                 db,
-                organization.owner_user_id,
-            )
+                owner_account_id,
+            ) if owner_account_id else None
         ),
         owner_name=(
             context.owner_names.get(organization.owner_user_id)
             if context is not None
             else platform_admin_user_name(
                 db,
-                organization.owner_user_id,
-            )
+                owner_account_id,
+            ) if owner_account_id else None
         ),
         business_type=organization.business_type,
         country=organization.country,
@@ -2511,6 +2471,8 @@ def serialize_platform_admin_organization(
             if context is not None
             else count_platform_admin_members(db, organization.id)
         ),
+        connectors=(context.connectors.get(workspace_id, []) if context is not None
+                    else platform_admin_workspace_connectors(db, [workspace_id]).get(workspace_id, [])),
         dataset_count=(
             context.dataset_counts.get(workspace_id, 0)
             if context is not None
@@ -2935,18 +2897,19 @@ async def get_platform_admin_users(
     request: Request,
     search: str | None = None,
     limit: int = 100,
+    offset: int = 0,
 ):
     auth_context = require_platform_admin(request)
     db = SessionLocal()
 
     try:
-        clean_search = str(search or "").strip().lower()
+        def searchable(value):
+            return " ".join(str(value or "").replace("_", " ").lower().split())
+
+        clean_search = searchable(search)
         safe_limit = min(max(limit, 1), 200)
+        safe_offset = max(offset, 0)
         organizations = db.query(Organization).all()
-        organization_by_id = {
-            organization.id: organization
-            for organization in organizations
-        }
         organizations_by_owner_user_id = {
             organization.owner_user_id: organization
             for organization in organizations
@@ -2975,8 +2938,9 @@ async def get_platform_admin_users(
             auth_context.user_id,
         )
         identity_emails: dict[str, str] = {}
-        for identity in (
-            db.query(AuthIdentity)
+        identity_user_ids = set()
+        for identity_user_id, email in (
+            db.query(AuthIdentity.user_id, AuthIdentity.email)
             .filter(AuthIdentity.revoked_at.is_(None))
             .order_by(
                 AuthIdentity.last_seen_at.desc(),
@@ -2984,116 +2948,55 @@ async def get_platform_admin_users(
             )
             .all()
         ):
-            identity_email = str(identity.email or "").strip()
-            if identity_email and identity.user_id not in identity_emails:
-                identity_emails[identity.user_id] = identity_email
+            identity_user_ids.add(identity_user_id)
+            identity_email = str(email or "").strip()
+            if identity_email and identity_user_id not in identity_emails:
+                identity_emails[identity_user_id] = identity_email
         users: dict[str, dict] = {}
-        paused_user_ids = set()
+
+        def user_record(user_id):
+            return users.setdefault(user_id, {
+                "email": identity_emails.get(user_id), "name": None, "organization_names": set(),
+                "organization_ids": set(), "account_types": set(), "account_profiles": set(), "roles": set(),
+                "owner": False, "protected": user_id in protected_user_ids, "access_paused": False,
+            })
 
         for app_user in db.query(AppUser).all():
-            if ":client:" in app_user.id:
+            if is_workspace_reference(app_user.id):
                 continue
-            if app_user.access_paused_at is not None:
-                paused_user_ids.add(app_user.id)
-            users[app_user.id] = {
-                "email": str(app_user.email or "").strip() or identity_emails.get(app_user.id),
-                "organization_names": set(),
-                "account_types": set(),
-                "account_profiles": set(),
-                "roles": set(),
-                "owner": False,
-                "protected": app_user.id in protected_user_ids,
-            }
+            record = user_record(app_user.id)
+            record["email"] = str(app_user.email or "").strip() or record["email"]
+            record["name"] = app_user.display_name or " ".join(part.strip() for part in (app_user.first_name, app_user.last_name) if part and part.strip()) or None
+            record["access_paused"] = app_user.access_paused_at is not None
 
+        # An identity or membership may predate its AppUser row. Include it as
+        # well; do not treat missing email, plan, or role as an exclusion.
+        for user_id in identity_user_ids:
+            if not is_workspace_reference(user_id):
+                user_record(user_id)
+
+        members = workspace_directory(db, organizations)
         for organization in organizations:
-            # A client namespace is a workspace reference, not a login account.
-            if ":client:" in organization.owner_user_id:
-                continue
-            owner_record = users.setdefault(
-                organization.owner_user_id,
-                {
-                    "organization_names": set(),
-                    "account_types": set(),
-                    "account_profiles": set(),
-                    "roles": set(),
-                    "owner": False,
-                    "email": identity_emails.get(organization.owner_user_id),
-                    "protected": organization.owner_user_id
-                    in protected_user_ids,
-                },
+            account_type, account_name = platform_admin_account_profile_for_organization(
+                organization, subscriptions, organizations_by_owner_user_id,
             )
-            owner_record["organization_names"].add(organization.name)
-            account_type, account_name = (
-                platform_admin_account_profile_for_organization(
-                    organization,
-                    subscriptions,
-                    organizations_by_owner_user_id,
-                )
-            )
-            owner_record["account_types"].add(account_type)
-            owner_record["account_profiles"].add(
-                (account_type, account_name)
-            )
-            owner_record["roles"].add("owner")
-            owner_record["owner"] = True
-
-        for member in db.query(OrganizationMember).all():
-            organization = organization_by_id.get(member.organization_id)
-            if not organization:
-                continue
-
-            user_record = users.setdefault(
-                member.clerk_user_id,
-                {
-                    "organization_names": set(),
-                    "account_types": set(),
-                    "account_profiles": set(),
-                    "roles": set(),
-                    "owner": False,
-                    "email": identity_emails.get(member.clerk_user_id),
-                    "protected": member.clerk_user_id
-                    in protected_user_ids,
-                },
-            )
-            user_record["organization_names"].add(organization.name)
-            account_type, account_name = (
-                platform_admin_account_profile_for_organization(
-                    organization,
-                    subscriptions,
-                    organizations_by_owner_user_id,
-                )
-            )
-            user_record["account_types"].add(account_type)
-            user_record["account_profiles"].add(
-                (account_type, account_name)
-            )
-            user_record["roles"].add(
-                "owner"
-                if member.clerk_user_id == organization.owner_user_id
-                else member.role
-            )
-            if member.clerk_user_id == organization.owner_user_id or (
-                ":client:" in organization.owner_user_id and member.role in {"client", "client_owner"}
-            ):
-                user_record["owner"] = True
+            for member in members[organization.id]:
+                record = user_record(member.user_id)
+                record["organization_names"].add(organization.name)
+                record["organization_ids"].add(organization.id)
+                record["account_types"].add(account_type)
+                # Keep the role attached to each workspace; a user can own one
+                # client's workspace and collaborate in a different one.
+                record["account_profiles"].add((account_type, account_name, organization.name, organization.id, member.role))
+                record["roles"].add(member.role)
+                if member.role in {"owner", "client_owner"}:
+                    record["owner"] = True
 
         for admin_role in db.query(PlatformAdminRole).all():
-            admin_record = users.setdefault(
-                admin_role.user_id,
-                {
-                    "organization_names": set(),
-                    "account_types": set(),
-                    "account_profiles": set(),
-                    "roles": set(),
-                    "owner": False,
-                    "email": platform_admin_user_email(
-                        db,
-                        admin_role.user_id,
-                    ),
-                    "protected": admin_role.user_id
-                    in protected_user_ids,
-                },
-            )
+            if is_workspace_reference(admin_role.user_id):
+                continue
+            admin_record = user_record(admin_role.user_id)
+            admin_record["email"] = admin_record["email"] or platform_admin_user_email(db, admin_role.user_id)
             admin_record["roles"].add("platform_admin")
             admin_record["platform_admin"] = True
             admin_record["platform_admin_permissions"] = sorted(
@@ -3112,24 +3015,25 @@ async def get_platform_admin_users(
             current_user_record["email"] = auth_context.email
 
         responses = []
-        for clerk_user_id, user_record in users.items():
+        for clerk_user_id, record in users.items():
             if clean_search:
                 searchable_values = [
                     clerk_user_id,
-                    str(user_record.get("email") or ""),
-                    *user_record["organization_names"],
-                    *user_record["account_types"],
+                    record.get("email"), record.get("name"),
+                    *record["organization_names"],
+                    *record["account_types"],
                     *[
                         value
-                        for account_type, account_name in user_record[
+                        for account_type, account_name, workspace_name, _, role in record[
                             "account_profiles"
                         ]
-                        for value in (account_type, account_name)
+                        for value in (account_type, account_name, workspace_name, role,
+                                      "agency " + role if account_type == "agency_client" else f"{account_type} {role}")
                     ],
-                    *user_record["roles"],
+                    *record["roles"],
                 ]
                 if not any(
-                    clean_search in value.lower()
+                    clean_search in searchable(value)
                     for value in searchable_values
                 ):
                     continue
@@ -3137,34 +3041,38 @@ async def get_platform_admin_users(
             responses.append(
                 PlatformAdminUserResponse(
                     clerk_user_id=clerk_user_id,
-                    email=user_record.get("email"),
-                    access_paused=clerk_user_id in paused_user_ids,
+                    email=record.get("email"),
+                    name=record.get("name"),
+                    access_paused=record["access_paused"],
                     organization_count=len(
-                        user_record["organization_names"]
+                        record["organization_ids"]
                     ),
                     organization_names=sorted(
-                        user_record["organization_names"]
+                        record["organization_names"]
                     ),
                     account_types=sorted(
-                        user_record["account_types"]
+                        record["account_types"]
                     ),
                     account_profiles=[
                         {
                             "account_type": account_type,
                             "account_name": account_name,
+                            "workspace_name": workspace_name,
+                            "workspace_id": workspace_id,
+                            "role": role,
                         }
-                        for account_type, account_name in sorted(
-                            user_record["account_profiles"]
+                        for account_type, account_name, workspace_name, workspace_id, role in sorted(
+                            record["account_profiles"]
                         )
                     ],
-                    roles=sorted(user_record["roles"]),
-                    owner=bool(user_record["owner"]),
-                    protected=bool(user_record["protected"]),
+                    roles=sorted(record["roles"]),
+                    owner=bool(record["owner"]),
+                    protected=bool(record["protected"]),
                     platform_admin=bool(
-                        user_record.get("platform_admin")
+                        record.get("platform_admin")
                     ),
                     platform_admin_permissions=list(
-                        user_record.get(
+                        record.get(
                             "platform_admin_permissions",
                             [],
                         )
@@ -3175,7 +3083,7 @@ async def get_platform_admin_users(
         return sorted(
             responses,
             key=lambda user: user.clerk_user_id.lower(),
-        )[:safe_limit]
+        )[safe_offset:safe_offset + safe_limit]
     finally:
         db.close()
 
@@ -3361,69 +3269,13 @@ async def get_platform_admin_organization_members(
                 detail="Organization not found",
             )
 
-        members = (
-            db.query(OrganizationMember)
-            .filter(
-                OrganizationMember.organization_id == organization.id,
-            )
-            .order_by(
-                OrganizationMember.created_at.asc(),
-                OrganizationMember.id.asc(),
-            )
-            .all()
-        )
-
-        member_responses = []
-        owner_member = next(
-            (
-                member
-                for member in members
-                if member.clerk_user_id == organization.owner_user_id
-            ),
-            None,
-        )
-
-        if owner_member is None:
-            member_responses.append(
-                PlatformAdminMemberResponse(
-                    id=0,
-                    clerk_user_id=organization.owner_user_id,
-                    email=platform_admin_user_email(
-                        db,
-                        organization.owner_user_id,
-                    ),
-                    role="owner",
-                    created_at=(
-                        organization.created_at.isoformat()
-                        if organization.created_at
-                        else None
-                    ),
-                )
-            )
-
-        for member in members:
-            member_responses.append(
-                PlatformAdminMemberResponse(
-                    id=member.id,
-                    clerk_user_id=member.clerk_user_id,
-                    email=platform_admin_user_email(
-                        db,
-                        member.clerk_user_id,
-                    ),
-                    role=(
-                        "owner"
-                        if member.clerk_user_id == organization.owner_user_id
-                        else member.role
-                    ),
-                    created_at=(
-                        member.created_at.isoformat()
-                        if member.created_at
-                        else None
-                    ),
-                )
-            )
-
-        return member_responses
+        members = workspace_directory(db, [organization])[organization.id]
+        contacts = directory_contacts(db, (member.user_id for member in members))
+        return [PlatformAdminMemberResponse(id=member.id, clerk_user_id=member.user_id,
+                                             email=contacts.get(member.user_id, DirectoryContact()).email,
+                                             role=member.role,
+                                             created_at=member.created_at.isoformat() if member.created_at else None)
+                for member in members]
     finally:
         db.close()
 
@@ -3811,11 +3663,11 @@ def delete_internal_user_records(
     db,
     user_id: str,
 ) -> dict[str, int]:
-    owned_client = db.query(OrganizationMember.id).join(Organization, Organization.id == OrganizationMember.organization_id).filter(
+    owned_client = db.query(Organization).join(OrganizationMember, Organization.id == OrganizationMember.organization_id).filter(
         OrganizationMember.clerk_user_id == user_id,
-        OrganizationMember.role.in_({"client", "client_owner"}), Organization.owner_user_id.contains(":client:"),
-    ).first()
-    if owned_client:
+        OrganizationMember.role.in_({"client", "client_owner", "owner"}), Organization.owner_user_id.contains(":client:"),
+    ).all()
+    if any(managing_agency_workspace_id(workspace) != user_id for workspace in owned_client):
         raise HTTPException(409, "This user owns a client workspace. The workspace owner must delete it before their account can be removed.")
     from app.modules.marketing.service import remove_user_marketing
     remove_user_marketing(db, user_id)
@@ -4535,7 +4387,9 @@ async def update_platform_admin_member_role(
                 status_code=404,
                 detail="Organization member not found",
             )
-        if member.clerk_user_id == organization.owner_user_id:
+        if member.clerk_user_id == organization.owner_user_id or (
+            is_workspace_reference(organization.owner_user_id) and is_workspace_owner(db, organization, member.clerk_user_id)
+        ):
             raise HTTPException(
                 status_code=400,
                 detail="The workspace owner role cannot be changed",
@@ -4608,7 +4462,9 @@ async def remove_platform_admin_member(
                 status_code=404,
                 detail="Organization member not found",
             )
-        if member.clerk_user_id == organization.owner_user_id:
+        if member.clerk_user_id == organization.owner_user_id or (
+            is_workspace_reference(organization.owner_user_id) and is_workspace_owner(db, organization, member.clerk_user_id)
+        ):
             raise HTTPException(
                 status_code=400,
                 detail="The workspace owner cannot be removed",

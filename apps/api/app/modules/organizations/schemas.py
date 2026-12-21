@@ -106,6 +106,20 @@ class OrganizationWorkspaceResponse(BaseModel):
     independent_trial_started: bool = False
 
 
+class AgencyClientPersonResponse(BaseModel):
+    email: str | None = None
+    name: str | None = None
+    role: str
+    status: Literal["joined", "paused", "invited"]
+
+
+class AgencyClientRosterResponse(BaseModel):
+    workspace_id: str
+    workspace_name: str
+    is_paused: bool
+    people: list[AgencyClientPersonResponse]
+
+
 class ClientWorkspaceDeleteResponse(BaseModel):
     deleted: bool
     summary: dict[str, int]

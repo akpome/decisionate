@@ -59,6 +59,7 @@ import { DashboardPageHeader } from "@/features/dashboard/components/dashboard-p
 import { getSignInUrl } from "@/features/auth/lib/auth-redirects"
 import { EmailPreferences } from "@/features/marketing/email-preferences"
 import { ClientWorkspaceOwnership, ExistingClientInvitation } from "@/features/settings/client-workspace-ownership"
+import { AgencyClientRoster } from "@/features/settings/agency-client-roster"
 import { ClientWorkspaceSharing } from "@/features/settings/client-workspace-sharing"
 import { WorkspaceDeletion } from "@/features/settings/workspace-deletion"
 import { isAgencyManagedWorkspace } from "@/lib/workspace-ownership"
@@ -1778,6 +1779,9 @@ export function SettingsClient({
               {clientWorkspaceNotice}
             </p>
           )}
+
+          <AgencyClientRoster key={`${userId}:${activeWorkspaceId}`} userId={userId} workspaceId={activeWorkspaceId || userId}
+            workspaceVersion={JSON.stringify([managedClientWorkspaces.map(workspace => [workspace.id, workspace.name, workspace.client_owner_accepted, workspace.is_paused]), clientWorkspaceInvites.map(invite => [invite.id, invite.status])])} />
 
           {selectedClientWorkspace && (
             <div className="mt-5 space-y-4 border-t border-gray-100 pt-5">

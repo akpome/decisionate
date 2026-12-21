@@ -13,6 +13,8 @@ import {
   FileCheck2,
   Gauge,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   LogOut,
   Mail,
   RefreshCw,
@@ -83,6 +85,8 @@ import {
 function formatCount(value: number) {
   return value.toLocaleString()
 }
+
+const USER_PAGE_SIZE = 100
 
 function AdminReference({ value, label }: { value: string; label: string }) {
   const [status, setStatus] = useState<"idle" | "copied" | "error">("idle")
@@ -356,6 +360,8 @@ export default function PlatformAdminPage() {
     useState(true)
   const [platformUsersError, setPlatformUsersError] =
     useState("")
+  const [userPage, setUserPage] = useState(0)
+  const [userDirectoryRevision, setUserDirectoryRevision] = useState(0)
   const [adminAccess, setAdminAccess] =
     useState<PlatformAdminAccessDetails | null>(null)
   const [adminAccessLoading, setAdminAccessLoading] =
@@ -568,6 +574,7 @@ export default function PlatformAdminPage() {
     (adminAccess.full_access || adminAccess.permissions.includes("overview"))
   )
   const canReadUsage = Boolean(adminAccess?.allowed && (adminAccess.full_access || adminAccess.permissions.includes("analytics")))
+  const canReadUsers = Boolean(adminAccess?.allowed && (adminAccess.full_access || adminAccess.permissions.includes("users")))
   const editorBusy = activeSection === "white_label" ? operatorNavigation.busy : activeSection === "marketing" && marketingNavigation.busy
 
   function canLeaveEditor() {
@@ -719,40 +726,6 @@ export default function PlatformAdminPage() {
           )
         } else {
           setAlertDeliveriesLoading(false)
-        }
-
-        if (canView("users")) {
-          setPlatformUsersLoading(true)
-          tasks.push(
-            getPlatformAdminUsers(
-              user.id,
-              undefined,
-              100,
-              currentUserEmail
-            )
-              .then((userData) => {
-                if (!ignoreResult) {
-                  setPlatformUsers(userData)
-                  setPlatformUsersError("")
-                }
-              })
-              .catch((loadError) => {
-                if (!ignoreResult) {
-                  setPlatformUsersError(
-                    loadError instanceof Error
-                      ? loadError.message
-                      : "Platform users are unavailable."
-                  )
-                }
-              })
-              .finally(() => {
-                if (!ignoreResult) {
-                  setPlatformUsersLoading(false)
-                }
-              })
-          )
-        } else {
-          setPlatformUsersLoading(false)
         }
 
         if (canView("email_settings")) {
@@ -951,6 +924,29 @@ export default function PlatformAdminPage() {
     currentUserEmail,
     selectedSection,
   ])
+
+  // Search the complete server directory, then load a bounded page. The extra
+  // row indicates whether there is another page without requiring a second query.
+  useEffect(() => {
+    if (!user?.id || !canReadUsers || activeSection !== "users") return
+    let current = true
+    setPlatformUsersLoading(true)
+    setPlatformUsersError("")
+    const timer = window.setTimeout(() => {
+      void getPlatformAdminUsers(user.id, userSearch, USER_PAGE_SIZE + 1, currentUserEmail, userPage * USER_PAGE_SIZE)
+        .then(rows => {
+          if (!current) return
+          setPlatformUsers(rows)
+          if (!rows.length && userPage > 0) setUserPage(page => Math.max(0, page - 1))
+        }).catch(failure => {
+          if (current) {
+            setPlatformUsers([])
+            setPlatformUsersError(failure instanceof Error ? failure.message : "Platform users are unavailable.")
+          }
+        }).finally(() => { if (current) setPlatformUsersLoading(false) })
+    }, 200)
+    return () => { current = false; window.clearTimeout(timer) }
+  }, [user?.id, canReadUsers, activeSection, userSearch, userPage, currentUserEmail, userDirectoryRevision, retryKey])
 
   useEffect(() => {
     if (!user?.id || !canRefreshAIStatus) return
@@ -1389,13 +1385,7 @@ export default function PlatformAdminPage() {
       setMemberRoleDrafts(
         Object.fromEntries(
           data
-            .filter(
-              member =>
-                member.role === "member" ||
-                member.role === "client" ||
-                member.role === "client_owner" ||
-                member.role === "client_user"
-            )
+            .filter(member => member.role === "member" || member.role === "client")
             .map(member => [member.id, member.role])
         ) as Record<number, "member" | "client">
       )
@@ -1672,6 +1662,7 @@ export default function PlatformAdminPage() {
             currentUser.clerk_user_id !== platformUser.clerk_user_id,
         ),
       )
+      setUserDirectoryRevision(value => value + 1)
       await refreshPlatformSummary()
       setOrganizations(
         await getPlatformAdminOrganizations(user.id),
@@ -1715,14 +1706,7 @@ export default function PlatformAdminPage() {
       setAdminGrantMessage(
         `${administrators.length} platform admin user${administrators.length === 1 ? "" : "s"} added or updated.`
       )
-      setPlatformUsers(
-        await getPlatformAdminUsers(
-          user.id,
-          undefined,
-          100,
-          currentUserEmail,
-        )
-      )
+      setUserDirectoryRevision(value => value + 1)
       await refreshAuditEvents()
     } catch (grantError) {
       setAdminGrantError(
@@ -1854,7 +1838,10 @@ export default function PlatformAdminPage() {
       return [
         organization.name,
         organization.owner_user_id,
+        organization.owner_account_id || "",
         organization.owner_email || "",
+        organization.owner_name || "",
+        ...(organization.connectors || []).flatMap(connector => [connector.label, connector.source_type, connector.status]),
       ].some(value =>
         value.toLowerCase().includes(search)
       )
@@ -2052,24 +2039,7 @@ export default function PlatformAdminPage() {
     ...aiChart.map(item => item.credits),
     1
   )
-  const visiblePlatformUsers = platformUsers.filter((platformUser) => {
-    const search = userSearch.trim().toLowerCase()
-    const accountProfiles = platformUser.account_profiles || []
-    if (!search) {
-      return true
-    }
-
-    return [
-      platformUser.clerk_user_id,
-      platformUser.email || "",
-      ...platformUser.organization_names,
-      ...accountProfiles.flatMap(profile => [
-        profile.account_type,
-        profile.account_name,
-      ]),
-      ...platformUser.roles,
-    ].some(value => value.toLowerCase().includes(search))
-  })
+  const visiblePlatformUsers = platformUsers.slice(0, USER_PAGE_SIZE)
   const canView = (permission: string) =>
     adminAccess?.full_access === true ||
     adminAccess?.permissions.includes(permission) === true
@@ -3633,7 +3603,7 @@ export default function PlatformAdminPage() {
                   <div>
                     <h2 className="font-semibold">Workspaces</h2>
                     <p className="mt-1 text-sm text-gray-500">
-                      All customer workspaces, their activity, and individual deletion controls. Deleting an agency workspace also deletes its managed client workspaces and their data.
+                      All customer and client workspaces, their members, connectors and activity.
                     </p>
                   </div>
                   <label className="text-xs font-medium text-gray-600">
@@ -3641,7 +3611,7 @@ export default function PlatformAdminPage() {
                     <input
                       value={organizationSearch}
                       onChange={(event) => setOrganizationSearch(event.target.value)}
-                      placeholder="Name or owner email"
+                      placeholder="Workspace, owner or connector"
                       className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 sm:w-56"
                     />
                   </label>
@@ -3649,7 +3619,7 @@ export default function PlatformAdminPage() {
               </div>
 
               <div className="max-w-full overflow-x-auto" role="region" aria-label="Workspaces table" tabIndex={0}>
-                <table className="admin-data-table min-w-[1112px] divide-y divide-gray-200 text-left text-sm">
+                <table className="admin-data-table min-w-[1352px] divide-y divide-gray-200 text-left text-sm">
                   <colgroup>
                     <col style={{ width: 164 }} />
                     <col style={{ width: 216 }} />
@@ -3657,6 +3627,7 @@ export default function PlatformAdminPage() {
                     <col style={{ width: 120 }} />
                     <col style={{ width: 88 }} />
                     <col style={{ width: 84 }} />
+                    <col style={{ width: 240 }} />
                     <col style={{ width: 92 }} />
                     <col style={{ width: 92 }} />
                     <col style={{ width: 144 }} />
@@ -3669,6 +3640,7 @@ export default function PlatformAdminPage() {
                       <th scope="col" className="px-5 py-3 font-medium">Expires</th>
                       <th scope="col" className="admin-numeric px-5 py-3 font-medium">Members</th>
                       <th scope="col" className="admin-numeric px-5 py-3 font-medium">Datasets</th>
+                      <th scope="col" className="px-5 py-3 font-medium">Connectors</th>
                       <th scope="col" className="admin-numeric px-5 py-3 font-medium">Decisions</th>
                       <th scope="col" className="admin-numeric px-5 py-3 font-medium">Evaluated</th>
                       <th scope="col" className="px-5 py-3 font-medium">Actions</th>
@@ -3682,7 +3654,10 @@ export default function PlatformAdminPage() {
                           <span className="block truncate" title={organization.name}>{organization.name}</span>
                         </td>
                         <td className="whitespace-nowrap px-5 py-3 text-gray-500">
-                          <AdminReference value={organization.owner_email || organization.owner_user_id} label="owner reference" />
+                          {organization.owner_name && <span className="block truncate text-gray-900" title={organization.owner_name}>{organization.owner_name}</span>}
+                          {organization.owner_email || organization.owner_account_id || !organization.owner_user_id.includes(":client:")
+                            ? <AdminReference value={organization.owner_email || organization.owner_account_id || organization.owner_user_id} label="owner reference" />
+                            : <span className="text-xs">No accepted owner</span>}
                         </td>
                         <td className="whitespace-nowrap px-5 py-3 capitalize text-gray-700">
                           {planLabel(organization.plan)}
@@ -3697,6 +3672,12 @@ export default function PlatformAdminPage() {
                         </td>
                         <td className="admin-numeric px-5 py-3 text-gray-700">
                           {formatCount(organization.dataset_count)}
+                        </td>
+                        <td className="px-5 py-3 text-gray-700">
+                          {(organization.connectors || []).length ? <ul className="space-y-2">{(organization.connectors || []).map(connector => <li key={`${connector.source_type}:${connector.status}`}>
+                            <span className="block break-words font-medium">{connector.label}{connector.connection_count > 1 ? ` (${connector.connection_count})` : ""}</span>
+                            <span className="block text-xs text-gray-500">{formatAdminLabel(connector.status)}{connector.last_synced_at ? ` · Last sync ${formatAdminDate(connector.last_synced_at)}` : " · Not synced"}</span>
+                          </li>)}</ul> : <span className="text-xs text-gray-500">No connections</span>}
                         </td>
                         <td className="admin-numeric px-5 py-3 text-gray-700">
                           {formatCount(organization.decision_count)}
@@ -3735,7 +3716,7 @@ export default function PlatformAdminPage() {
                       </tr>
                       {deleteConfirmationId === organization.id && (
                         <tr id={`workspace-delete-confirm-${organization.id}`}>
-                          <td colSpan={9} className="border-y border-red-100 bg-red-50">
+                          <td colSpan={10} className="border-y border-red-100 bg-red-50">
                             <div className="flex max-w-[calc(100vw-4rem)] flex-wrap items-center gap-3">
                               <label className="text-sm font-medium text-red-800" htmlFor={`workspace-delete-input-${organization.id}`}>
                                 Delete {organization.name}
@@ -3789,7 +3770,7 @@ export default function PlatformAdminPage() {
                       {selectedOrganizationId === organization.id && (
                         <tr>
                           <td
-                            colSpan={9}
+                            colSpan={10}
                             className="border-t border-blue-100 bg-blue-50/50 px-5 py-3"
                           >
                             {membersLoading && (
@@ -3865,7 +3846,7 @@ export default function PlatformAdminPage() {
                 <div>
                   <h2 className="font-semibold">Users</h2>
                   <p className="mt-1 text-sm text-gray-500">
-                    Workspace memberships across the application.
+                    All accounts, including client owners, client users and unassigned users.
                   </p>
                 </div>
                 <div className="flex min-w-0 flex-wrap items-end gap-3">
@@ -3873,7 +3854,7 @@ export default function PlatformAdminPage() {
                   Search
                   <input
                     value={userSearch}
-                    onChange={(event) => setUserSearch(event.target.value)}
+                    onChange={(event) => { setUserSearch(event.target.value); setUserPage(0) }}
                     placeholder="User, workspace, or role"
                     className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal text-gray-900 sm:w-64"
                   />
@@ -3974,7 +3955,7 @@ export default function PlatformAdminPage() {
               {adminAccess?.full_access && <details className="border-b border-gray-200 px-5 py-4">
                 <summary className="cursor-pointer text-sm text-gray-600">Sign-in recovery</summary>
                 <div className="py-4">{adminAccess?.full_access && user?.id && <UserEmailRepair userId={user.id} onRepaired={async () => {
-                  setPlatformUsers(await getPlatformAdminUsers(user.id, undefined, 100, currentUserEmail))
+                  setUserDirectoryRevision(value => value + 1)
                   await refreshAuditEvents()
                 }} />}</div>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -4025,9 +4006,7 @@ export default function PlatformAdminPage() {
 
               {!platformUsersLoading && !platformUsersError && visiblePlatformUsers.length === 0 && (
                 <p className="px-5 py-4 text-sm text-gray-500">
-                  {platformUsers.length === 0
-                    ? "No users are available."
-                    : "No users match this search."}
+                  {userSearch.trim() ? "No users match this search." : "No users are available."}
                 </p>
               )}
 
@@ -4061,12 +4040,12 @@ export default function PlatformAdminPage() {
                             <AdminReference value={platformUser.clerk_user_id} label="user ID" />
                           </td>
                           <td className="px-5 py-3 text-gray-500">
-                            <div className="space-y-2"><span className="block truncate" title={platformUser.email || undefined}>{platformUser.email || "Legacy account recovery"}</span>
+                            <div className="space-y-2">{platformUser.name && <span className="block truncate font-medium text-gray-900" title={platformUser.name}>{platformUser.name}</span>}<span className="block truncate" title={platformUser.email || undefined}>{platformUser.email || "Email unavailable"}</span>
                             {platformUser.access_paused && <span className="block text-xs text-amber-800">Paused - previous email shown. Reassign to restore access.</span>}
                             {adminAccess?.full_access && user?.id && platformUser.clerk_user_id.startsWith("usr_") && !platformUser.clerk_user_id.includes(":client:") && <UserEmailMapping
                               userId={user.id} targetUserId={platformUser.clerk_user_id} currentEmail={platformUser.email || null} paused={platformUser.access_paused} disabled={platformUser.protected || platformUser.platform_admin} onMapped={async email => {
                                 setPlatformUsers(current => current.map(item => item.clerk_user_id === platformUser.clerk_user_id ? { ...item, email } : item))
-                                setPlatformUsers(await getPlatformAdminUsers(user.id, undefined, 100, currentUserEmail))
+                                setUserDirectoryRevision(value => value + 1)
                                 await refreshAuditEvents()
                               }} />}</div>
                           </td>
@@ -4075,15 +4054,16 @@ export default function PlatformAdminPage() {
                               <div className="flex flex-col items-start gap-1">
                                 {(platformUser.account_profiles || []).map((profile) => (
                                   <div
-                                    key={`${profile.account_type}:${profile.account_name}`}
+                                    key={`${profile.workspace_id ?? profile.account_name}:${profile.account_type}:${profile.role ?? ""}`}
                                     className="min-w-0 max-w-full"
                                   >
                                     <span className="inline-flex whitespace-nowrap rounded border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-800">
-                                      {formatAdminLabel(profile.account_type)}
+                                      {formatAdminLabel(profile.account_type === "agency_client" && profile.role ? `agency_${profile.role}` : profile.account_type)}
                                     </span>
                                     <span className="mt-1 block truncate text-xs text-gray-500" title={profile.account_name}>
                                       {profile.account_name}
                                     </span>
+                                    {profile.workspace_name && profile.workspace_name !== profile.account_name && <span className="block truncate text-xs text-gray-500" title={profile.workspace_name}>{profile.workspace_name}</span>}
                                   </div>
                                 ))}
                               </div>
@@ -4139,6 +4119,15 @@ export default function PlatformAdminPage() {
                   </table>
                 </div>
               )}
+              <div className="flex items-center justify-between gap-3 border-t border-gray-200 px-5 py-3 text-sm text-gray-600">
+                <span>{visiblePlatformUsers.length ? `Showing ${userPage * USER_PAGE_SIZE + 1}–${userPage * USER_PAGE_SIZE + visiblePlatformUsers.length}` : "No users to display"}</span>
+                <div className="flex items-center gap-2">
+                  <button type="button" aria-label="Previous users page" title="Previous page" disabled={platformUsersLoading || userPage === 0}
+                    onClick={() => setUserPage(page => page - 1)} className="inline-flex h-9 w-9 items-center justify-center rounded border border-gray-300 disabled:opacity-40"><ChevronLeft size={18} /></button>
+                  <button type="button" aria-label="Next users page" title="Next page" disabled={platformUsersLoading || platformUsers.length <= USER_PAGE_SIZE}
+                    onClick={() => setUserPage(page => page + 1)} className="inline-flex h-9 w-9 items-center justify-center rounded border border-gray-300 disabled:opacity-40"><ChevronRight size={18} /></button>
+                </div>
+              </div>
             </section>}
 
             {showSection("audit") && <section className="mt-6 border-t border-gray-200">
@@ -4646,7 +4635,7 @@ export default function PlatformAdminPage() {
                                   )}
                                 </td>
                                 <td className="px-5 py-3 capitalize text-gray-700">
-                                  {member.role}
+                                  {formatAdminLabel(member.role)}
                                 </td>
                                 <td className="px-5 py-3 text-gray-500">
                                   {member.created_at
@@ -4654,13 +4643,13 @@ export default function PlatformAdminPage() {
                                     : "Unknown"}
                                 </td>
                                 <td className="px-5 py-3">
-                                  {member.role === "owner" ? (
+                                  {["owner", "client_owner"].includes(member.role) ? (
                                     <span className="text-xs font-medium text-gray-500">
                                       Protected owner
                                     </span>
                                   ) : (
                                     <div className="flex flex-wrap items-center gap-2">
-                                      <select
+                                      {member.role !== "client_user" && <><select
                                         aria-label={`Role for ${member.clerk_user_id}`}
                                         value={memberRoleDrafts[member.id] || member.role}
                                         disabled={memberActionId === member.id}
@@ -4687,7 +4676,7 @@ export default function PlatformAdminPage() {
                                         className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
                                       >
                                         Save
-                                      </button>
+                                      </button></>}
                                       <button
                                         type="button"
                                         disabled={memberActionId === member.id}

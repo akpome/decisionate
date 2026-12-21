@@ -78,7 +78,7 @@ function components(workspace, overrides = {}, settingsState = {}) {
 
 const render = (Component, props) => renderToStaticMarkup(React.createElement(Component, props))
 const settingsMarkup = (workspace, overrides) => render(components(workspace, overrides).Settings, { userId: "client", fullName: "Client Owner", emailAddress: "client@example.test" })
-const noFullSettings = /Workspace Name|Logo link or upload|Email preferences|Shared Workspaces|Team Members|Create and invite owner|Start free trial/
+const noFullSettings = /Workspace Name|Logo link or upload|Email preferences|Shared Workspaces|Team Members|Create and invite owner|Start free trial|Client owners and users/
 
 test("active linked client owners can share, delete or unlink without seeing agency settings", () => {
   for (const role of ["client", "client_owner", "owner"]) {
@@ -122,6 +122,7 @@ test("the agency sees the accepted owner separately from linking a new workspace
   const html = render(Settings, { userId: "agency", fullName: "Agency Owner", emailAddress: "agency@example.test" })
   assert.match(html, /Manage client workspaces[\s\S]*Client Shop[\s\S]*Workspace owner:<\/strong> owner@example.test[\s\S]*Link an existing workspace/)
   assert.match(html, /Remove from agency/)
+  assert.match(html, /Client owners and users/)
   assert.doesNotMatch(html, /Share workspace|Allow agency access/)
 })
 

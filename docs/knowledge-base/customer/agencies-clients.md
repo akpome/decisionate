@@ -33,6 +33,20 @@ open the client workspace. Turn it off to revoke access without unlinking,
 changing ownership, or changing billing. This is separate from Share workspace,
 which invites an individual collaborator.
 
+## View client owners and users
+
+As the agency owner, open Settings > Client Workspaces > Client owners and users.
+The directory lists the people in every currently linked client workspace, not
+only the workspace selected in Manage client workspaces. It identifies Client
+Owners and Client Users and distinguishes joined accounts, paused accounts and
+pending invitations. Use Search clients or users to find a workspace, name,
+email or role, and Refresh to reload the current directory.
+
+Paused client workspaces remain listed. If a client unlinks from the agency,
+their workspace and people disappear from this directory. Listing the members
+does not grant access to their business datasets or connectors, and the client
+owner still controls sharing, invitations and agency data access.
+
 ## Invitations and first sign-in
 
 In Settings > Client Workspaces, enter the client workspace name and Workspace
