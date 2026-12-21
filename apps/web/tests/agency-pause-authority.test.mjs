@@ -30,7 +30,7 @@ test("agency pause and resume controls are available after client ownership is a
 })
 
 test("paused managed clients cannot use independent-trial recovery controls", () => {
-  assert.match(shell, /activeWorkspaceRecord\.agency_removed && \["\/settings"/)
+  assert.match(shell, /activeWorkspaceRecord\?\.agency_removed && canManageClientOwnership &&\s*\["\/settings"/)
   assert.match(shell, /activeWorkspaceRecord\.agency_removed && canManageClientOwnership && <Link href="\/settings#agency-invitations"/)
   assert.match(shell, /!activeWorkspaceRecord\.agency_removed && canManageClientOwnership && user\?\.id && <ClientWorkspaceOwnership/)
   assert.match(shell, /\["client", "client_owner", "owner"\]\.includes\(activeWorkspaceRole\)/)
@@ -60,13 +60,31 @@ test("unlinked dashboards direct owners to invitations and other members to the 
   for (const pathname of ["/dashboard", "/business-analysis", "/forecasts"]) {
     const html = pausedMarkup({ pathname })
     assert.match(html, /Client account unlinked/)
-    assert.match(html, /Your data is preserved\. Accept an agency invitation to restore access\./)
+    assert.match(html, /Your data is preserved\. Start or renew an independent plan, or accept an agency invitation to restore access\./)
     assert.match(html, /href="\/settings#agency-invitations"[^>]*>Review agency invitations/)
+    assert.match(html, /href="\/billing"[^>]*>Open Billing/)
     assert.doesNotMatch(html, /Ownership choices|Start free trial|Subscribe directly|Delete workspace/)
   }
   const member = pausedMarkup({ canManageClientOwnership: false })
   assert.match(member, /Contact your workspace owner to restore access/)
-  assert.doesNotMatch(member, /Review agency invitations|href="\/settings/)
+  assert.doesNotMatch(member, /Review agency invitations|Open Billing|href="\/settings|href="\/billing/)
+})
+
+test("only detached owners can mount recovery pages while paused", () => {
+  const parsed = ts.createSourceFile("shell.tsx", shell, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  let recovery
+  function visit(node) {
+    if (ts.isVariableDeclaration(node) && node.name.getText(parsed) === "canOpenPausedWorkspaceRecovery") recovery = node.initializer.getText(parsed)
+    ts.forEachChild(node, visit)
+  }
+  visit(parsed); assert.ok(recovery)
+  const evaluate = (activeWorkspaceRecord, canManageClientOwnership, pathname) => vm.runInNewContext(recovery, { activeWorkspaceRecord, canManageClientOwnership, pathname })
+  for (const pathname of ["/settings", "/billing", "/help"]) {
+    assert.equal(evaluate({ agency_removed: true }, true, pathname), true)
+    assert.equal(evaluate({ agency_removed: true }, false, pathname), false)
+    assert.equal(evaluate({ agency_removed: false }, true, pathname), false)
+  }
+  assert.equal(evaluate({ agency_removed: true }, true, "/datasets"), false)
 })
 
 test("linked paused owners retain unlink controls while other users see only the pause notice", () => {

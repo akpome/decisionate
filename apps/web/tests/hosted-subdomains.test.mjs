@@ -10,7 +10,7 @@ function load(path, dependencies = {}, globals = {}) {
   const loaded = { exports: {} }
   vm.runInNewContext(ts.transpileModule(read(path), { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
-  } }).outputText, { module: loaded, exports: loaded.exports, URL, AbortSignal, ...globals,
+  } }).outputText, { module: loaded, exports: loaded.exports, URL, URLSearchParams, AbortSignal, ...globals,
     require: name => { assert.ok(name in dependencies, name); return dependencies[name] } })
   return loaded.exports
 }
@@ -91,6 +91,8 @@ test("an invitation's hosted sign-in offers login creation and preserves its wor
   assert.match(html, /Accept your invitation/)
   assert.match(html, /Use the email address from your workspace invitation/)
   assert.match(html, /Create your login/)
+  assert.match(html, /Open on Decisionate/)
+  assert.ok(html.includes(`href="${types.getHostedWorkspaceRecoveryUrl("client")}"`))
   assert.doesNotMatch(html, /New here|Create an account/)
 })
 

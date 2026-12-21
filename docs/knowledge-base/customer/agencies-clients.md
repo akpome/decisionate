@@ -161,11 +161,13 @@ must finish first; this protects against a worker recreating deleted data.
 
 When the agency removes the client or the client chooses Unlink agency, the locked
 workspace shows Client account unlinked and confirms that its data is preserved.
-The notice offers the owner a link to review agency invitations in Settings.
+The notice offers the owner links to review agency invitations in Settings and
+open Billing to restore independent access.
 An unlinked agency must send a new invitation, not simply resume the old account.
 On a hosted agency portal, Open my workspace takes the client to Decisionate
 sign-in and their own Settings. They cannot open an unlinked workspace through
-the former agency's portal.
+the former agency's portal. If an older invitation opens that portal, select
+Open on Decisionate to sign in to the same workspace on the main application.
 Limited client Settings shows Share workspace, Allow agency access, Unlink agency and Delete workspace
 as allowed by the workspace status and the user's role. It does not show branding,
 agency team management or email preferences. An unlinked owner reviews agency
@@ -174,6 +176,13 @@ After independent Professional access is active, full workspace Settings is avai
 The client owner can still open Settings and Billing. Their data
 is preserved while they choose how to continue. Data analysis, shared links and
 background work wait until an independent plan or an agency relationship is active.
+
+Existing shared memberships and pending invitations are kept when the client
+unlinks. An invited collaborator cannot start the owner's trial or change their
+billing. While the workspace has no active access, the collaborator sees a notice
+to contact its owner. Once the owner restores access, existing members can open
+the same workspace and eligible pending invitations can be accepted using the
+verified invited email. The former agency's management permission is not restored.
 
 Start free trial opens the existing workspace with full Professional-trial access
 for 30 days. It does not create a replacement workspace or move any data. Each

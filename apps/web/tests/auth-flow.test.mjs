@@ -181,6 +181,14 @@ test("an independent former client still opens the same workspace after an agenc
   assert.equal(workspaces.chooseAuthWorkspace([own, independent], "reviewer", independent.owner_user_id), independent)
 })
 
+test("a detached shared membership respects a personal workspace selection and explicit invitations", () => {
+  const independent = { ...shared, role: "member", is_managed_client: false, agency_removed: true, is_paused: true }
+  assert.equal(workspaces.chooseAuthWorkspace([own, independent], "reviewer", "reviewer"), own)
+  assert.equal(workspaces.chooseAuthWorkspace([own, independent], "reviewer", independent.owner_user_id), independent)
+  assert.equal(workspaces.chooseAuthWorkspace([own, independent], "reviewer", "reviewer", independent.owner_user_id), independent)
+  assert.equal(workspaces.chooseAuthWorkspace([independent], "reviewer", "reviewer"), independent)
+})
+
 test("ordinary login prefers a linked portal and explicit workspace links still win", () => {
   const staff = { ...shared, role: "member", portal_origin: "https://agency.decisionate.app" }
   const independent = { ...own, id: 3, owner_user_id: "former:client:shop", agency_removed: true }

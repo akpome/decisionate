@@ -1164,7 +1164,10 @@ def claim_pending_invites(
         )
         if organization is None or not workspace_belongs_to_application(db, organization.owner_user_id):
             continue
-        if organization and organization.is_paused:
+        # A detached workspace may still have its old pause flag after a direct
+        # subscription becomes active. Use current access, as workspace discovery does.
+        paused = workspace_is_paused(db, organization.owner_user_id) if independent_client(organization) else organization.is_paused
+        if paused:
             continue
         invite_role = canonical_client_workspace_role(
             organization,

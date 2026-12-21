@@ -2,7 +2,7 @@
 
 import { useClerk } from "@clerk/nextjs"
 import { ArrowRight } from "lucide-react"
-import { getHostedAuthUrl, getHostedLogo, type HostedBrand } from "./types"
+import { getHostedAuthUrl, getHostedLogo, getHostedWorkspaceRecoveryUrl, type HostedBrand } from "./types"
 import { getBrandSurfaceTextColor } from "@/lib/workspace-brand"
 import { getHostedInvitationWorkspaceId } from "@/features/auth/lib/auth-redirects"
 
@@ -11,7 +11,8 @@ export function HostedSignIn({ brand, returnTo, alternateUrl, signup = false }: 
 }) {
   const clerk = useClerk()
   const logo = getHostedLogo(brand)
-  const invitation = Boolean(getHostedInvitationWorkspaceId(returnTo))
+  const invitedWorkspaceId = getHostedInvitationWorkspaceId(returnTo)
+  const invitation = Boolean(invitedWorkspaceId)
   const inviteSignupUrl = invitation && !signup && getHostedAuthUrl("sign-up", returnTo, clerk.buildSignUpUrl({ redirectUrl: returnTo }))
   return <main className="flex min-h-screen items-center justify-center px-5 py-12" style={{ backgroundColor: brand.background_color,
     ...(brand.background_url ? { backgroundImage: `url(${JSON.stringify(brand.background_url)})`, backgroundSize: "cover" } : {}) }}>
@@ -33,6 +34,9 @@ export function HostedSignIn({ brand, returnTo, alternateUrl, signup = false }: 
         <a href={inviteSignupUrl || alternateUrl} className="inline-flex min-h-10 items-center font-semibold text-gray-950 underline underline-offset-4">
           {signup ? "Sign in" : "Create your login"}
         </a>
+      </p>}
+      {invitedWorkspaceId && <p className="mt-3 text-center text-sm leading-6 text-gray-600">
+        Workspace no longer with this agency?{" "}<a href={getHostedWorkspaceRecoveryUrl(invitedWorkspaceId)} className="font-semibold text-gray-950 underline underline-offset-4">Open on Decisionate</a>
       </p>}
       <div className="mt-5 flex flex-wrap justify-between gap-3 text-xs text-gray-600">
         <a href={`mailto:${brand.support_email}`} className="underline">Contact support</a>

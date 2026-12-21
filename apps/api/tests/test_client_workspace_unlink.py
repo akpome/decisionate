@@ -1,6 +1,7 @@
 import unittest
+from datetime import timedelta
 
-from app.db.models import AppUser, DataIngestionJob, Dataset, Organization, OrganizationMember, WorkspaceSubscription
+from app.db.models import AppUser, DataIngestionJob, Dataset, Organization, OrganizationMember, OrganizationInvite, WorkspaceSubscription, utc_now
 from app.modules.organizations.ownership import managing_agency_workspace_id
 from tests import test_agency_pause_authority as pause_tests
 
@@ -55,6 +56,49 @@ class ClientWorkspaceUnlinkTests(unittest.TestCase):
         with self.Session() as db:
             self.assertEqual(db.get(Organization, 2).independent_trial_started_at, started)
             self.assertFalse(db.get(Organization, 2).is_paused)
+
+    def test_existing_collaborator_can_open_detached_workspace_after_owner_starts_trial(self):
+        with self.Session() as db:
+            db.add(OrganizationMember(organization_id=2, clerk_user_id="viewer", role="client_user"))
+            db.commit()
+        self.assertEqual(self.post("leave-agency").status_code, 200)
+        self.actor, self.email = "viewer", "viewer@example.test"
+        listing = self.client.get("/organizations/workspaces", headers=self.headers())
+        self.assertEqual(listing.status_code, 200, listing.text)
+        workspace = next(item for item in listing.json() if item["id"] == 2)
+        self.assertTrue(workspace["agency_removed"])
+        self.assertTrue(workspace["is_paused"])
+        self.assertEqual(workspace["role"], "member")
+        self.assertEqual(self.client.get("/datasets/21", headers=self.headers(self.workspace)).status_code, 402)
+        self.actor, self.email = "client", "client@example.test"
+        self.assertEqual(self.post("independent-trial").status_code, 200)
+        self.actor, self.email = "viewer", "viewer@example.test"
+        self.assertEqual(self.client.get("/datasets/21", headers=self.headers(self.workspace)).status_code, 200)
+        self.assertEqual(self.client.get("/organizations/members", headers=self.headers(self.workspace)).status_code, 403)
+        self.assertEqual(self.client.get("/billing", headers=self.headers(self.workspace)).status_code, 403)
+
+    def test_pending_shared_invitation_can_be_accepted_after_independent_payment(self):
+        self.actor, self.email = "agency", "agency@example.test"
+        self.assertEqual(self.client.patch("/organizations/client-workspaces/2", headers=self.headers(), json={"is_paused": False}).status_code, 200)
+        self.actor, self.email = "client", "client@example.test"
+        invite = self.client.post("/organizations/invites", headers=self.headers(self.workspace), json={"email": "viewer@example.test", "role": "client_user"})
+        self.assertEqual(invite.status_code, 200, invite.text)
+        self.assertEqual(self.post("leave-agency").status_code, 200)
+        self.actor, self.email = "viewer", "viewer@example.test"
+        self.assertEqual(self.client.get("/organizations/workspaces", headers=self.headers()).json(), [])
+        with self.Session() as db:
+            # Direct payment restores billing access without clearing the old pause flag.
+            subscription = db.query(WorkspaceSubscription).filter_by(workspace_id=self.workspace).one()
+            subscription.status = "active"
+            subscription.current_period_end = utc_now() + timedelta(days=30)
+            self.assertTrue(db.get(Organization, 2).is_paused)
+            db.commit()
+        listing = self.client.get("/organizations/workspaces", headers=self.headers())
+        self.assertEqual(listing.status_code, 200, listing.text)
+        self.assertEqual([(item["owner_user_id"], item["role"], item["is_paused"]) for item in listing.json()], [(self.workspace, "member", False)])
+        self.assertEqual(self.client.get("/datasets/21", headers=self.headers(self.workspace)).status_code, 200)
+        with self.Session() as db:
+            self.assertEqual(db.get(OrganizationInvite, invite.json()["id"]).status, "accepted")
 
     def test_former_agency_loses_its_listing_data_and_resume_authority(self):
         with self.Session() as db:

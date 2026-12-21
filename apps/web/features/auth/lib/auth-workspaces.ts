@@ -20,7 +20,9 @@ export function chooseAuthWorkspace(
   const hosted = accessible.find(workspace => workspace.portal_origin && !workspace.agency_removed)
   if (hosted) return hosted
   if (activeWorkspaceId === userId) {
-    const client = accessible.find(workspace => isClientWorkspaceRole(workspace.role) || workspace.agency_removed)
+    // An independent former client owner still owns that workspace. A shared
+    // membership should not override the user's personal workspace selection.
+    const client = accessible.find(workspace => isClientWorkspaceRole(workspace.role) || (workspace.agency_removed && workspace.role === "owner"))
     if (client) return client
   }
   return selected

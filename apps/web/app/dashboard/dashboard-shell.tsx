@@ -9,7 +9,7 @@ import {
 } from "next/navigation"
 import { UserButton, useUser } from "@clerk/nextjs"
 import { useHostedPortal } from "@/features/hosted-subdomains/provider"
-import { getHostedLogo, hostedWorkspaceRecoveryUrl } from "@/features/hosted-subdomains/types"
+import { getHostedLogo, getHostedWorkspaceRecoveryUrl, hostedWorkspaceRecoveryUrl } from "@/features/hosted-subdomains/types"
 import { WorkspaceBrandMark } from "./workspace-brand-mark"
 import {
   AlertCircle,
@@ -500,7 +500,7 @@ export function DashboardShell({
           const clientWorkspaces =
             sharedWorkspaces.filter(
               (workspace) =>
-                isClientWorkspaceRole(workspace.role) || workspace.agency_removed
+                isClientWorkspaceRole(workspace.role) || (workspace.agency_removed && workspace.role === "owner")
             )
           let defaultWorkspaceId = userId
 
@@ -844,7 +844,16 @@ export function DashboardShell({
     isOrganizationOwner
   const canSwitchWorkspaces =
     activeWorkspaceRole === "owner" ||
-    activeWorkspaceRole === "managed_client"
+    activeWorkspaceRole === "managed_client" ||
+    Boolean(activeWorkspaceRecord?.agency_removed)
+
+  // Only the owner can recover billing or an agency relationship. A detached
+  // collaborator must see the access notice instead of mounting a recovery page
+  // whose API requests are denied while the subscription is inactive.
+  const canOpenPausedWorkspaceRecovery = Boolean(
+    activeWorkspaceRecord?.agency_removed && canManageClientOwnership &&
+    ["/settings", "/billing", "/help"].includes(pathname)
+  )
 
   const subscriptionAccessBlocked =
     Boolean(
@@ -1197,7 +1206,7 @@ export function DashboardShell({
             <p className="mt-2 text-sm text-gray-600">Sign in with the email address invited to this workspace, or return to a workspace you can access.</p>
             <div className="mt-4 flex flex-wrap gap-3 text-sm font-medium">
               <Link href={deniedWorkspaceSignIn} className="text-[var(--decisionate-brand-primary-text)] underline">Use invited account</Link>
-              <Link href="/auth/redirect" className="text-gray-700 underline">Open my workspace</Link>
+              {hostedPortalId ? <a href={getHostedWorkspaceRecoveryUrl(new URLSearchParams(window.location.search).get("workspace_id"))} className="text-gray-700 underline">Open on Decisionate</a> : <Link href="/auth/redirect" className="text-gray-700 underline">Open my workspace</Link>}
             </div>
           </section> : noHostedWorkspace ? <section className="py-6">
             <h1 className="text-lg font-semibold">No workspace on this portal</h1>
@@ -1207,12 +1216,13 @@ export function DashboardShell({
             <p className="text-sm text-gray-600">{workspaceAccessError || "Loading your workspace..."}</p>
             {workspaceAccessError && <button type="button" onClick={() => window.location.reload()} className="mt-3 inline-flex h-10 items-center gap-2 rounded-md border border-gray-200 bg-white px-3 text-sm font-medium"><RefreshCw size={16} aria-hidden="true" />Reload</button>}
           </section>
-        ) : activeWorkspaceRecord?.is_paused && !(activeWorkspaceRecord.agency_removed && ["/settings", "/billing", "/help"].includes(pathname)) ? (
+        ) : activeWorkspaceRecord?.is_paused && !canOpenPausedWorkspaceRecovery ? (
           <div>
             <section role="status" className="border-l-4 border-amber-400 px-4 py-3">
               <h1 className="text-lg font-semibold">{activeWorkspaceRecord.agency_removed ? "Client account unlinked" : "Client account paused"}</h1>
-              <p className="mt-2 text-sm text-gray-600">{!activeWorkspaceRecord.agency_removed ? "Your data is preserved. Contact your agency to resume access." : canManageClientOwnership ? "Your data is preserved. Accept an agency invitation to restore access." : "Your data is preserved. Contact your workspace owner to restore access."}</p>
+              <p className="mt-2 text-sm text-gray-600">{!activeWorkspaceRecord.agency_removed ? "Your data is preserved. Contact your agency to resume access." : canManageClientOwnership ? "Your data is preserved. Start or renew an independent plan, or accept an agency invitation to restore access." : "Your data and shared access are preserved. Contact your workspace owner to restore access with an active plan or agency relationship."}</p>
               {activeWorkspaceRecord.agency_removed && canManageClientOwnership && <Link href="/settings#agency-invitations" className="mt-3 inline-flex items-center text-sm font-medium text-blue-600">Review agency invitations</Link>}
+              {activeWorkspaceRecord.agency_removed && canManageClientOwnership && <Link href="/billing" className="mt-3 ml-4 inline-flex items-center text-sm font-medium text-blue-600">Open Billing</Link>}
             </section>
             {!activeWorkspaceRecord.agency_removed && canManageClientOwnership && user?.id && <ClientWorkspaceOwnership key={activeWorkspaceRecord.owner_user_id} userId={user.id} workspace={activeWorkspaceRecord} />}
           </div>

@@ -85,6 +85,22 @@ test("a removed client owner keeps their existing independent workspace", async 
   assert.equal(h.ready(), true)
 })
 
+test("a detached shared workspace can be selected without trapping a member outside their own workspace", async () => {
+  const independent = { ...client, role: "member", agency_removed: true, is_managed_client: false, is_paused: true }
+  const h = harness({ activeWorkspaceId: own.owner_user_id, getOrganizationWorkspaces: async () => [independent, own] })
+  await h.load("agency")
+  assert.equal(h.context.activeWorkspaceId, own.owner_user_id)
+  h.context.activeWorkspaceId = independent.owner_user_id
+  await h.load("agency")
+  assert.equal(h.context.activeWorkspaceId, independent.owner_user_id)
+  assert.equal(h.ready(), true)
+  const switcher = find(shell, node => ts.isVariableDeclaration(node) && node.name.getText() === "canSwitchWorkspaces")
+  assert.equal(compile(`(() => { const ${switcher}; return canSwitchWorkspaces })()`, { activeWorkspaceRole: "member", activeWorkspaceRecord: independent }), true)
+  h.context.activeWorkspaceId = own.owner_user_id
+  await h.load("agency")
+  assert.equal(h.context.activeWorkspaceId, own.owner_user_id)
+})
+
 test("a hosted client removed from the agency sees recovery rather than a failed personal workspace check", async () => {
   let listed = [{ ...client, role: "client_owner" }]
   const h = harness({ user: { id: "client" }, hostedPortalId: "agency-portal", getOrganizationWorkspaces: async () => listed,

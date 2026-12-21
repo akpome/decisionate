@@ -17,7 +17,13 @@ export function isHostedLogoUrl(value: string) {
   } catch { return false }
 }
 export const hostedPrimaryOrigin = "https://app.decisionate.ca"
-export const hostedWorkspaceRecoveryUrl = `${hostedPrimaryOrigin}/sign-in?redirect_url=${encodeURIComponent("/settings")}`
+export function getHostedWorkspaceRecoveryUrl(workspaceId?: string | null) {
+  // An old invitation can point to a former agency's portal. Keep its workspace
+  // reference, but require normal membership verification on the main application.
+  const destination = workspaceId ? `/dashboard?${new URLSearchParams({ workspace_id: workspaceId })}` : "/settings"
+  return `${hostedPrimaryOrigin}/sign-in?redirect_url=${encodeURIComponent(destination)}`
+}
+export const hostedWorkspaceRecoveryUrl = getHostedWorkspaceRecoveryUrl()
 export const isPrimaryOnlyPortalPath = (pathname: string) =>
   ["/platform-admin", "/white-label", "/hosted-portal", "/onboarding", "/demo"]
     .some(path => pathname === path || pathname.startsWith(path + "/"))
