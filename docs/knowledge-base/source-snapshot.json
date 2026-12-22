@@ -1,13 +1,12 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-21",
-  "base_git_revision": "b42ad34a2222d00c63376d4dbb3c57af47c74a10",
+  "base_git_revision": "b5f6910566a86f36bd2da81f0a539040c7a0174f",
   "referenced_sources_modified_in_worktree": [
-    "apps/api/app/modules/organizations/router.py",
-    "apps/web/app/dashboard/dashboard-shell.tsx",
-    "apps/web/features/auth/lib/auth-workspaces.ts",
-    "apps/web/features/hosted-subdomains/sign-in.tsx",
-    "apps/web/features/hosted-subdomains/types.ts"
+    "apps/api/app/modules/platform_admin.py",
+    "apps/web/app/platform-admin/page.tsx",
+    "apps/web/features/platform-admin/connector-usage.tsx",
+    "apps/web/lib/api.ts"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
@@ -97,7 +96,7 @@
     "apps/api/app/modules/performance/router.py": "53863ccc97c8a6e133380938fa40181a480895d0d3f59b9cb5fb73db5c52696d",
     "apps/api/app/modules/performance/schemas.py": "567676d81a4bc38eff48968acf8770ccf0bfe112639c31e05d1b483c8e4f2746",
     "apps/api/app/modules/performance/service.py": "c715214127db6b507cbd59b3fb9f9c72def377c84676818d02f9fa62229f79fc",
-    "apps/api/app/modules/platform_admin.py": "3bc2a08ce3d31512dab1e09f61e2d874dc7c519c4e931ed51a1f0996ceee8e03",
+    "apps/api/app/modules/platform_admin.py": "4c946abdd69fbd8ce09998449e9d29ce11788e082e88e92eed71c2cb2c9466fe",
     "apps/api/app/modules/public_dashboard.py": "fc2b4c310ab3540db9b36cb91469b7e8e71e9302508029112349a214f44fa10d",
     "apps/api/app/modules/reports/anomalies.py": "72599a42cc57b51a4ecc4326b841da7ad5b3c31c89c11275f22e48910660c324",
     "apps/api/app/modules/reports/catalog.py": "7aa44768e7614daaf6a10862827e12145337a7cbcbf48aa4dc5a75d46a15b305",
@@ -171,7 +170,7 @@
     "apps/web/app/dashboard/reports/weekly/page.tsx": "29306c58787eeb07e3df8ab242db4a8c5dec1313778cdfbb738e59c23ebf0017",
     "apps/web/app/dashboard/settings/settings-client.tsx": "6bc4ddf447e378f75b526038b36083325648d450cc6804e6cdc2e9b21c2fde9c",
     "apps/web/app/layout.tsx": "6c94a0f78a673a804cc7bbc15fc6bf80044686bb786cba95c9459a04e98f211c",
-    "apps/web/app/platform-admin/page.tsx": "7a6e8e91ad1e42e2360faf8ea77d18fef464d58547a9db7840de0cb131358f9c",
+    "apps/web/app/platform-admin/page.tsx": "3b48ecde6e7a5e14d82550edf740a12b888f24fceef5bb4245e30a6640e76db9",
     "apps/web/app/privacy/page.tsx": "04979fe5ed601427d027da7b4550a3d347ef278664b2054609381626233af95c",
     "apps/web/app/share/dashboard/page.tsx": "f7e3ef2a236a5892a87060e012592a0fa3903e3451a9b4cc11247d3915c9f848",
     "apps/web/app/share/report/page.tsx": "ca6f05d192ba42629d2f1725b5c577b00e60ff44fdd54b560f9ca4d1c2038896",
@@ -253,6 +252,7 @@
     "apps/web/features/performance/performance-workspace.tsx": "ed46382afaf7e6fb1fa4577ab0ce87fb688c9fcd296781b6bfaf09ba757a8723",
     "apps/web/features/performance/product-sales-results.tsx": "5040f081867ece6ab2d56a0cf3ddd7cc9df4c3879b75fb28fbf5822585efa6d1",
     "apps/web/features/performance/types.ts": "fb2f88ce8888cfa50031a05b502600d226a0e3179129014e0dbe40232b8d1c8a",
+    "apps/web/features/platform-admin/connector-usage.tsx": "ad4a7f9f3b6dfc5b522ea6c682146fdf64914ccc54b4fbb72e1bd5dd466e7a1a",
     "apps/web/features/platform-admin/user-email-mapping.tsx": "ddef6b02badf802bddc4794ebf8a8ba86b9493291ac16a7a4724a11d094168c4",
     "apps/web/features/platform-admin/user-email-repair.tsx": "0a4d3e0a76f511eccd9e2807d14f1b41a00489c646a0704ac6cfe820c93fc530",
     "apps/web/features/relationships/defaults.ts": "0b16071ab117aa0263a2f980ac7b0c5506b00f7b9e942a13971314067517a626",
@@ -309,7 +309,7 @@
     "apps/web/features/white-label/hosted-setup.tsx": "7a433c8702d617df6b29626cbc08f891a91b67b327ef63afbfacc57abdd5da1b",
     "apps/web/features/white-label/setup.tsx": "1b6b851ebb2e159208aa2ff806d78990602e97775d3b25fa567e301ee516e8b9",
     "apps/web/features/white-label/state.ts": "1335aa31b14a723f8c0b05d0a73f403ecce090fb0054c2b890a20f89017c2d4b",
-    "apps/web/lib/api.ts": "5c31711744f82256c5c6c65086b077d52f6114e6dbfa598ce5f5028e6c35abc1",
+    "apps/web/lib/api.ts": "9847ba52b11e1b36695acc9ffa17ffcdcb8f0f09009ace47ea4c621171fe5619",
     "apps/web/lib/application-routes.ts": "af26cff92a4485b725d079655a51ca8c14d3302d9baeffa1ba0a1ca2803e2ae1",
     "apps/web/lib/use-workspace-access.ts": "0492b20b88557e7f08291c4354150654e8df80d0dc832f7b6fbd88d8c9fdb3c5",
     "apps/web/lib/workspace-brand.ts": "6b4deae35380a8a294cb228eb2a0e7ee439bb55a3314d852439c07a8539911ec",
@@ -366,7 +366,7 @@
     "operator/worker-verification.md": "0361853c7eeee8b3ee28d38e0a0899fd6be66452df559762be49172a321d3432",
     "operator/ai-configuration.md": "8d623c4fdf4cf50cb4f639d3f0b8e50568c25f211f238ff5ca00edd170811f05",
     "operator/email-delivery.md": "0e95dc860b806cfa6243bf7c59e12d03dd2b807c669eb0a0adb2f1ec292b8dfd",
-    "operator/incident-curation.md": "345daeaed8d26abb8105972319b0586869b20f29825fbe21473317fea94ead51",
+    "operator/incident-curation.md": "274a5a813de65e1ad6fd0bb21d1f2b40b9f52955d71b8de4da6086ea7f077ab9",
     "operator/maintenance-integration.md": "bdc2936f8930b6066594b994929ae513714279d61b7176baad72011f6f9ee8fd"
   }
 }

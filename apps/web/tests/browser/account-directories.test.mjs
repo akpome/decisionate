@@ -63,16 +63,18 @@ test("agency roster and paged platform directory show real memberships and works
     page.setDefaultTimeout(5_000)
     const calls = []
     let refreshed = false
+    let connectorsRefreshed = false
     const ownerProfile = { account_type: "agency_client", account_name: "Test Agency", workspace_name: "Client Shop", workspace_id: 2, role: "client_owner" }
     const userProfile = { ...ownerProfile, role: "client_user" }
     const user = (id, email, profile) => ({ clerk_user_id: id, email, organization_count: 1, organization_names: [profile.workspace_name], account_types: [profile.account_type], account_profiles: [profile], roles: [profile.role], owner: profile.role.endsWith("owner") })
     const users = [...Array.from({ length: 100 }, (_, i) => user(`usr_${i}`, `business${i}@example.test`, { account_type: "professional", account_name: "Business", workspace_name: "Business", workspace_id: 1, role: "owner" })),
       user("usr_client_owner", "owner@example.test", ownerProfile), user("usr_client_user", "staff@example.test", userProfile)]
     const workspace = { id: 2, name: "Client Shop", owner_user_id: "agency:client:shop", owner_account_id: "usr_client_owner", owner_email: "owner@example.test", plan: "client", subscription_status: "managed", member_count: 2, dataset_count: 1, decision_count: 0, evaluated_decision_count: 0,
-      connectors: [{ source_type: "shopify", label: "Shopify", status: "connected", connection_count: 1, last_synced_at: "2026-12-20T01:00:00" }, { source_type: "google_ads", label: "Google Ads", status: "draft", connection_count: 1 }] }
+      connectors: [{ source_type: "shopify", label: "Shopify", status: "connected", connection_count: 1, reconnect_required_count: 0, last_synced_at: "2026-12-20T01:00:00" }, { source_type: "google_ads", label: "Google Ads", status: "draft", connection_count: 1, reconnect_required_count: 0 }] }
     const connectorHeavyWorkspace = { ...workspace, connectors: [...workspace.connectors,
-      ...["QuickBooks", "Xero", "Square", "Stripe", "Meta Ads", "Lightspeed", "Google Business Profile", "Google Search Console", "Google Local Inventory Ads", "WooCommerce"].map(label => ({ source_type: label, label, status: "connected", connection_count: 1 }))] }
-    const otherWorkspace = (id, name) => ({ ...workspace, id, name, owner_email: `owner${id}@example.test`, connectors: [] })
+      ...["QuickBooks", "Xero", "Square", "Stripe", "Meta Ads", "Lightspeed", "Google Business Profile", "Google Search Console", "Google Local Inventory Ads", "WooCommerce"].map(label => ({ source_type: label.toLowerCase().replaceAll(" ", "_"), label, status: "connected", connection_count: 1, reconnect_required_count: 0 })),
+      { source_type: "shopify", label: "Shopify", status: "draft", connection_count: 2, reconnect_required_count: 1 }] }
+    const otherWorkspace = (id, name, connectors) => ({ ...workspace, id, name, owner_user_id: `workspace-${id}`, owner_email: `owner${id}@example.test`, connectors })
     await page.route(`${origin}/**`, route => {
       const url = new URL(route.request().url())
       if (url.pathname === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
@@ -84,7 +86,10 @@ test("agency roster and paged platform directory show real memberships and works
           { email: refreshed ? "newstaff@example.test" : "staff@example.test", role: "client_user", status: "joined" },
         ] }, { workspace_id: "agency:client:second", workspace_name: "Pending Shop", is_paused: true, people: [{ email: "pending@example.test", role: "client_owner", status: "invited" }] }] })
       }
-      if (url.pathname === "/fixtures/workspaces") return route.fulfill({ json: [otherWorkspace(1, "First Shop"), connectorHeavyWorkspace, otherWorkspace(3, "Last Shop")] })
+      if (url.pathname === "/fixtures/workspaces") return route.fulfill({ json: [
+        otherWorkspace(1, "First Shop", [{ ...workspace.connectors[0] }, { source_type: "meta_ads", label: "Meta Ads", status: "draft", connection_count: 2, reconnect_required_count: 0 }]), connectorHeavyWorkspace,
+        otherWorkspace(3, "Last Shop", [{ source_type: "google_ads_manager", label: "Google Ads Manager", status: "draft", connection_count: 1, reconnect_required_count: 0 }, ...(connectorsRefreshed ? [{ ...workspace.connectors[0] }] : [])]),
+      ] })
       if (url.pathname === "/fixtures/members") return route.fulfill({ json: [
         { id: 1, clerk_user_id: "usr_client_owner", email: "owner@example.test", role: "client_owner" },
         { id: 2, clerk_user_id: "usr_client_user", email: "staff@example.test", role: "client_user" },
@@ -117,13 +122,14 @@ test("agency roster and paged platform directory show real memberships and works
     assert.ok(await preview.getByText("Google Ads", { exact: true }).isVisible())
     assert.ok(await preview.getByText("Draft", { exact: true }).isVisible())
     assert.ok(await workspaces.getByText("owner@example.test", { exact: true }).isVisible())
-    const connectorButton = workspaces.getByRole("button", { name: "View connectors for Client Shop (12)" })
+    const connectorButton = workspaces.getByRole("button", { name: "View connectors for Client Shop (14)" })
     await connectorButton.click()
     const connectorDialog = page.getByRole("dialog", { name: "Connectors for Client Shop" })
     assert.ok(await connectorDialog.getByText("Google Local Inventory Ads", { exact: true }).isVisible())
-    assert.ok(await connectorDialog.getByText(/Draft · Not synced/).isVisible())
+    assert.ok(await connectorDialog.getByText(/Draft · Not synced/).first().isVisible())
     assert.ok(await connectorDialog.getByText(/Connected · Last sync/).isVisible())
-    assert.equal(await connectorDialog.getByRole("listitem").count(), 12)
+    assert.ok(await connectorDialog.getByText("Reconnect required: 1", { exact: true }).isVisible())
+    assert.equal(await connectorDialog.getByRole("listitem").count(), 13)
     assert.deepEqual(await workspaces.locator("tbody > tr").evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height)), heights)
     await page.keyboard.press("Escape")
     await connectorDialog.waitFor({ state: "hidden" })
@@ -135,6 +141,50 @@ test("agency roster and paged platform directory show real memberships and works
     assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 375 && bounds.y >= 0 && bounds.y + bounds.height <= 667)
     await connectorDialog.getByRole("button", { name: "Close connectors" }).click()
     await connectorDialog.waitFor({ state: "hidden" })
+    await page.setViewportSize({ width: 1280, height: 820 })
+    await page.getByPlaceholder("Workspace, owner or connector").fill("Last Shop")
+    await page.getByRole("button", { name: "Connector usage", exact: true }).click()
+    const inventory = page.getByRole("region", { name: "Connector usage table" })
+    const shopify = inventory.getByRole("row", { name: /Shopify/ })
+    await shopify.waitFor()
+    // The platform total is independent of the workspace table's search. A
+    // workspace with several Shopify records still counts as one workspace.
+    const counts = row => row.locator("td").allTextContents()
+    assert.deepEqual((await counts(shopify)).slice(0, 7), ["Shopify", "2", "2", "1", "1", "4", "2"])
+    assert.deepEqual(await page.locator("dl dd").allTextContents(), ["11", "2", "12", "1", "18"])
+    assert.equal(await inventory.locator("tbody tr").first().locator("td").first().textContent(), "Shopify")
+    assert.deepEqual(await inventory.locator("thead th").evaluateAll(cells => cells.filter(cell => cell.scrollWidth > cell.clientWidth + 1).map(cell => cell.textContent)), [])
+    if (process.env.ADMIN_CONNECTOR_SCREENSHOT_PREFIX) await page.screenshot({ path: `${process.env.ADMIN_CONNECTOR_SCREENSHOT_PREFIX}-desktop.png` })
+    const ads = inventory.getByRole("row", { name: /^Google Ads 0/ })
+    assert.deepEqual((await counts(ads)).slice(0, 7), ["Google Ads", "0", "0", "0", "1", "1", "1"])
+    assert.deepEqual((await counts(inventory.getByRole("row", { name: /Meta Ads/ }))).slice(0, 7), ["Meta Ads", "1", "1", "0", "2", "3", "2"])
+    await page.getByLabel("Sort by").selectOption("label")
+    assert.equal(await inventory.locator("tbody tr").first().locator("td").first().textContent(), "Google Ads")
+    await page.getByLabel("Sort by").selectOption("reconnect")
+    assert.equal(await inventory.locator("tbody tr").first().locator("td").first().textContent(), "Shopify")
+    await inventory.getByRole("button", { name: "View Meta Ads workspaces", exact: true }).click()
+    assert.equal(await workspaces.locator("tbody tr").count(), 1)
+    await page.getByLabel("In use only").uncheck()
+    assert.equal(await workspaces.locator("tbody tr").count(), 2)
+    await page.getByRole("button", { name: "Connector usage", exact: true }).click()
+    await page.getByLabel("Search connectors").fill("google ads")
+    assert.equal(await inventory.locator("tbody tr").count(), 2)
+    await inventory.getByRole("button", { name: "View Google Ads workspaces", exact: true }).click()
+    assert.equal(await workspaces.locator("tbody tr").count(), 1)
+    assert.ok(await workspaces.getByText("Client Shop", { exact: true }).isVisible())
+    assert.ok(await workspaces.getByRole("row", { name: /Client Shop/ }).getByRole("list").getByText("Google Ads", { exact: true }).isVisible())
+    await page.getByRole("button", { name: "Clear connector filter" }).click()
+    assert.equal(await workspaces.locator("tbody tr").count(), 3)
+    await page.getByRole("button", { name: "Connector usage", exact: true }).click()
+    connectorsRefreshed = true
+    await page.getByRole("button", { name: "Refresh", exact: true }).click()
+    await shopify.getByRole("cell", { name: "3", exact: true }).first().waitFor()
+    assert.deepEqual((await counts(shopify)).slice(0, 7), ["Shopify", "3", "3", "1", "1", "5", "3"])
+    await page.setViewportSize({ width: 375, height: 667 })
+    const tableBounds = await inventory.boundingBox()
+    assert.ok(tableBounds && tableBounds.width <= 375)
+    assert.ok(await inventory.evaluate(element => element.scrollWidth > element.clientWidth))
+    if (process.env.ADMIN_CONNECTOR_SCREENSHOT_PREFIX) await page.screenshot({ path: `${process.env.ADMIN_CONNECTOR_SCREENSHOT_PREFIX}-mobile.png` })
     await page.setViewportSize({ width: 1280, height: 820 })
     await page.getByRole("button", { name: "People & access" }).click()
     await page.getByText("Showing 1–100", { exact: true }).waitFor()

@@ -1313,6 +1313,7 @@ export type PlatformAdminOrganization = {
     label: string
     status: string
     connection_count: number
+    reconnect_required_count?: number
     last_synced_at?: string | null
   }>
 }

@@ -184,6 +184,7 @@ class PlatformAdminConnectorResponse(BaseModel):
     label: str
     status: str
     connection_count: int
+    reconnect_required_count: int = 0
     last_synced_at: str | None = None
 
 
@@ -1463,18 +1464,22 @@ def platform_admin_workspace_connectors(db, workspace_ids):
 
     labels = {source["type"]: source["label"] for source in DATASET_SOURCES}
     key = func.coalesce(DataSourceConnection.workspace_id, DataSourceConnection.user_id)
+    # An expired authorization moves a connector to draft. Count that recorded
+    # failure separately from ordinary setup, without fetching its error text.
+    reconnect_required = func.sum(case((has_meaningful_text(DataSourceConnection.authorization_error), 1), else_=0))
     rows = db.query(key, DataSourceConnection.source_type, DataSourceConnection.status,
-                    func.count(DataSourceConnection.id), func.max(DataSourceConnection.last_synced_at)).filter(
+                    func.count(DataSourceConnection.id), reconnect_required, func.max(DataSourceConnection.last_synced_at)).filter(
         or_(DataSourceConnection.workspace_id.in_(workspace_ids),
             and_(DataSourceConnection.workspace_id.is_(None), DataSourceConnection.user_id.in_(workspace_ids))),
     ).group_by(key, DataSourceConnection.source_type, DataSourceConnection.status).order_by(
         key, DataSourceConnection.source_type, DataSourceConnection.status,
     ).all()
     result = {}
-    for workspace_id, source_type, status, count, last_synced_at in rows:
+    for workspace_id, source_type, status, count, reconnect_count, last_synced_at in rows:
         result.setdefault(workspace_id, []).append(PlatformAdminConnectorResponse(
             source_type=source_type, label=labels.get(source_type, source_type.replace("_", " ").title()),
-            status=status, connection_count=count, last_synced_at=last_synced_at.isoformat() if last_synced_at else None,
+            status=status, connection_count=count, reconnect_required_count=reconnect_count or 0,
+            last_synced_at=last_synced_at.isoformat() if last_synced_at else None,
         ))
     return result
 

@@ -160,10 +160,22 @@ Owner column uses the real login identity rather than a synthetic client namespa
 The Connectors column previews up to two configured connector/status groups
 for each individual workspace (including clients). Select **View connectors**
 to inspect all configured types, recorded statuses, counts and last sync dates
-without expanding the workspace row.
-Draft connections are not connected accounts. These are operational summaries,
+without expanding the workspace row. A recorded authorization failure is counted
+as needing reconnect even when its connection status is Draft.
+
+In Customers > Connector usage, use Workspaces in use to prioritize connector
+maintenance by the number of distinct workspaces that rely on each connector.
+This includes connected records and records needing reauthorization, including
+those in paused workspaces. Multiple connections and status groups in one workspace
+count once for that connector. Connected, Need reconnect and Setup / other are
+connection-record counts; Total connections includes every configured record.
+Configured workspaces includes setup-only workspaces. Sort or search the inventory,
+and use the Workspaces button to inspect customers using that exact connector.
+The In use only checkbox excludes setup-only workspaces; clear it to inspect all
+configured workspaces. Use the platform Refresh button to reload the counts.
+These are operational summaries,
 not a live provider health check, and they never expose connection settings or
-credentials. The workspaces permission covers this inventory; the users
+credentials or raw provider authorization errors. The workspaces permission covers this inventory; the users
 permission covers the user directory.
 Sign-in obtains a verified email from Clerk when JWT claims omit it, using the
 existing API-side `CLERK_SECRET_KEY` scoped to the application. Lookup failures

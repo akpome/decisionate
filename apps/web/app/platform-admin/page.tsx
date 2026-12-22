@@ -36,6 +36,7 @@ import { WhiteLabelSetup } from "@/features/white-label/setup"
 import { WhiteLabelAvailabilityPanel } from "@/features/white-label/availability"
 import { UserEmailRepair } from "@/features/platform-admin/user-email-repair"
 import { UserEmailMapping } from "@/features/platform-admin/user-email-mapping"
+import { ConnectorUsagePanel } from "@/features/platform-admin/connector-usage"
 import { adminSections, sectionNeedsPermission, visibleAdminSections, type AdminSection } from "@/features/platform-admin/sections"
 import { AUTH_REDIRECTS } from "@/features/auth/lib/auth-redirects"
 
@@ -136,7 +137,7 @@ function formatAdminDate(value?: string | null) {
     : new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(parsed)
 }
 
-function WorkspaceConnectors({ organization }: { organization: PlatformAdminOrganization }) {
+function WorkspaceConnectors({ organization, selectedSource }: { organization: PlatformAdminOrganization; selectedSource?: string }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const connectors = organization.connectors || []
@@ -145,10 +146,11 @@ function WorkspaceConnectors({ organization }: { organization: PlatformAdminOrga
   // Keep the directory row height independent of the number of connections.
   // The modal retains every connector/status group and its latest sync date.
   const connectionCount = connectors.reduce((total, connector) => total + connector.connection_count, 0)
+  const preview = selectedSource ? connectors.filter(connector => connector.source_type === selectedSource) : connectors
   return (
     <>
       <ul className="space-y-0.5">
-        {connectors.slice(0, 2).map(connector => (
+        {preview.slice(0, 2).map(connector => (
           <li key={`${connector.source_type}:${connector.status}`} className="flex min-w-0 items-baseline gap-2 text-xs">
             <span className="min-w-0 flex-1 truncate font-medium" title={connector.label}>
               {connector.label}{connector.connection_count > 1 ? ` (${connector.connection_count})` : ""}
@@ -178,6 +180,7 @@ function WorkspaceConnectors({ organization }: { organization: PlatformAdminOrga
             <li key={`${connector.source_type}:${connector.status}`} className="py-2.5 break-words">
               <span className="block font-medium">{connector.label}{connector.connection_count > 1 ? ` (${connector.connection_count})` : ""}</span>
               <span className="block text-xs text-gray-500">{formatAdminLabel(connector.status)}{connector.last_synced_at ? ` · Last sync ${formatAdminDate(connector.last_synced_at)}` : " · Not synced"}</span>
+              {!!connector.reconnect_required_count && <span className="block text-xs font-medium text-amber-700">Reconnect required: {formatCount(connector.reconnect_required_count)}</span>}
             </li>
           ))}
         </ul>
@@ -599,7 +602,8 @@ export default function PlatformAdminPage() {
   const [operatorSetupOpen, setOperatorSetupOpen] = useState(false)
   const [operatorNavigation, setOperatorNavigation] = useState({ dirty: false, busy: false })
   const [marketingNavigation, setMarketingNavigation] = useState({ dirty: false, busy: false })
-  const [customerView, setCustomerView] = useState<"accounts" | "workspaces" | "create">("accounts")
+  const [customerView, setCustomerView] = useState<"accounts" | "workspaces" | "connectors" | "create">("accounts")
+  const [connectorFilter, setConnectorFilter] = useState<{ sourceType: string; label: string; inUseOnly: boolean } | null>(null)
   const loadedSections = useRef(new Map<string, string>())
   const availableSections = visibleAdminSections(adminAccess)
   const activeSection = availableSections.find(section => section.id === selectedSection)?.id
@@ -1880,6 +1884,10 @@ export default function PlatformAdminPage() {
 
   const visibleOrganizations = organizations.filter(
     organization => {
+      if (connectorFilter && !organization.connectors?.some(connector =>
+        connector.source_type === connectorFilter.sourceType &&
+        (!connectorFilter.inUseOnly || connector.status === "connected" || (connector.reconnect_required_count ?? 0) > 0)
+      )) return false
       const search = organizationSearch.trim().toLowerCase()
       if (!search) {
         return true
@@ -2181,10 +2189,18 @@ export default function PlatformAdminPage() {
               </details>
             </>}
             {activeSection === "workspaces" && <nav aria-label="Customer management" className="mt-5 flex flex-wrap gap-2">
-              {([['accounts', 'Accounts'], ['workspaces', 'Workspaces'], ['create', 'New workspace']] as const).map(([id, label]) =>
+              {([['accounts', 'Accounts'], ['workspaces', 'Workspaces'], ['connectors', 'Connector usage'], ['create', 'New workspace']] as const).map(([id, label]) =>
                 <button key={id} type="button" aria-current={customerView === id ? "page" : undefined} onClick={() => setCustomerView(id)}
                   className={`min-h-10 border-b-2 px-3 text-sm ${customerView === id ? "border-blue-600 font-medium text-blue-700" : "border-transparent text-gray-600"}`}>{label}</button>)}
             </nav>}
+            {activeSection === "workspaces" && canView("workspaces") && customerView === "connectors" && <ConnectorUsagePanel
+              organizations={organizations}
+              onViewWorkspaces={(sourceType, label, inUseOnly) => {
+                setConnectorFilter({ sourceType, label, inUseOnly })
+                setOrganizationSearch("")
+                setCustomerView("workspaces")
+              }}
+            />}
             {overview && showSection("overview") && (
               <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <MetricCard
@@ -3666,6 +3682,11 @@ export default function PlatformAdminPage() {
                     />
                   </label>
                 </div>
+                {connectorFilter && <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-gray-600">
+                  <span>Connector: <strong className="font-semibold text-gray-900">{connectorFilter.label}</strong> ({formatCount(visibleOrganizations.length)} workspaces)</span>
+                  <label className="inline-flex items-center gap-2"><input type="checkbox" checked={connectorFilter.inUseOnly} onChange={event => setConnectorFilter({ ...connectorFilter, inUseOnly: event.target.checked })} />In use only</label>
+                  <button type="button" title="Clear connector filter" aria-label="Clear connector filter" onClick={() => setConnectorFilter(null)} className="inline-flex h-7 w-7 items-center justify-center rounded border border-gray-300 bg-white hover:bg-gray-50"><X size={14} /></button>
+                </div>}
               </div>
 
               <div className="max-w-full overflow-x-auto" role="region" aria-label="Workspaces table" tabIndex={0}>
@@ -3724,7 +3745,7 @@ export default function PlatformAdminPage() {
                           {formatCount(organization.dataset_count)}
                         </td>
                         <td className="px-5 py-3 text-gray-700">
-                          <WorkspaceConnectors organization={organization} />
+                          <WorkspaceConnectors organization={organization} selectedSource={connectorFilter?.sourceType} />
                         </td>
                         <td className="admin-numeric px-5 py-3 text-gray-700">
                           {formatCount(organization.decision_count)}
@@ -3871,7 +3892,7 @@ export default function PlatformAdminPage() {
 
             {visibleOrganizations.length === 0 && (
                 <p className="px-5 py-4 text-sm text-gray-500">
-                  {organizationSearch.trim()
+                  {organizationSearch.trim() || connectorFilter
                     ? "No workspaces match this search."
                     : "No workspaces are available."}
                 </p>

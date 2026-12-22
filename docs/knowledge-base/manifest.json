@@ -2911,6 +2911,7 @@
         "apps/api/app/modules/platform_admin.py",
         "apps/api/app/modules/organizations/directory.py",
         "apps/web/app/platform-admin/page.tsx",
+        "apps/web/features/platform-admin/connector-usage.tsx",
         "apps/web/features/platform-admin/user-email-repair.tsx",
         "apps/web/features/platform-admin/user-email-mapping.tsx",
         "apps/web/tests/user-email-mapping.test.mjs",

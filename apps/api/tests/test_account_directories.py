@@ -133,6 +133,27 @@ class AccountDirectoriesTests(unittest.TestCase):
         self.assertEqual(self.client.patch(f"/admin/organizations/2/members/{owner['id']}", headers=self.headers(), json={"role": "member"}).status_code, 400)
         self.assertEqual(self.client.delete(f"/admin/organizations/2/members/{owner['id']}", headers=self.headers()).status_code, 400)
 
+    def test_inventory_distinguishes_reconnect_requirements_from_unused_drafts(self):
+        with self.Session() as db:
+            db.add_all([
+                DataSourceConnection(user_id="client", workspace_id=self.workspace, source_type="shopify", display_name="Needs reconnect", status="draft", authorization_error="private-provider-error", authorization_error_at=utc_now()),
+                DataSourceConnection(user_id="client", workspace_id=self.workspace, source_type="shopify", display_name="New shop", status="draft", authorization_error=" "),
+                DataSourceConnection(user_id="professional", workspace_id=None, source_type="shopify", display_name="Legacy shop", status="connected"),
+                DataSourceConnection(user_id="professional", workspace_id="missing-workspace", source_type="shopify", display_name="Orphaned connection", status="connected"),
+            ])
+            db.commit()
+        response = self.get("/admin/organizations")
+        self.assertEqual(response.status_code, 200, response.text)
+        workspaces = {row["owner_user_id"]: row["connectors"] for row in response.json()}
+        groups = {(c["source_type"], c["status"]): (c["connection_count"], c["reconnect_required_count"]) for c in workspaces[self.workspace]}
+        self.assertEqual(groups["shopify", "connected"], (2, 0))
+        self.assertEqual(groups["shopify", "draft"], (2, 1))
+        self.assertEqual(groups["meta_ads", "draft"], (1, 0))
+        self.assertEqual(workspaces["professional"][0]["connection_count"], 1)
+        self.assertNotIn("private-provider-error", response.text)
+        self.assertNotIn("authorization_error", response.text)
+        self.assertNotIn("connection_config", response.text)
+
 
 if __name__ == "__main__":
     unittest.main()
