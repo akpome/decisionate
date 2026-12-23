@@ -40,7 +40,7 @@ Use Shopify + QuickBooks + Stripe + Google Ads in Sample datasets. Add: maple-sh
 1. Business Analysis > Return on spend. Choose Combined return and Revenue and spending in different datasets. Set From to 2026-11-16, To to 2026-12-13, Currency to CAD.
 2. Revenue dataset: maple-shopify-sales.csv; Revenue column: net_sales. Do not select the Stripe collections or Google conversion values as extra sales.
 3. Choose maple-google-search.csv / cost. Click Add spending source, then choose maple-google-shopping.csv / cost. For each source, open Dates and filters: use its date column and Daily totals. Confirm the records, then click Compare results.
-4. Read recorded revenue per dollar in the Business row. Modeled revenue breakdown separately compares lagged spending changes with the observed low-spending reference.
+4. Read recorded revenue per dollar in the Business row. In Modeled revenue breakdown, check the reference date, each delay and the 95% model ranges.
 
 Sample answer: Business: CAD 41,275.00 / CAD 3,407.00 = 12.11 per CAD 1 spent. Modeled unallocated revenue: CAD 33,580.35 (81.4%), relative to the observed low-spend reference.
 
@@ -85,7 +85,7 @@ Use Shopify + QuickBooks + Stripe + Google Ads in Sample datasets. Add: maple-sh
 1. Business Analysis > Performance Insights > Build analysis. Add maple-shopify-sales.csv / net_sales, maple-google-search.csv / cost and maple-google-shopping.csv / cost. For each use date and All rows.
 2. Under Outcome / revenue metric to forecast choose Shopify net_sales. Under Input / expense metrics select both cost metrics. Include only spending that could directly affect the outcome.
 3. Set Start to 2024-12-16, End to 2026-12-13 and Group results by to weekly. Choose Spearman (rank-based), minimum 30 observations and maximum delay 4 weeks. Leave seasonal adjustment off. Click Preview analysis.
-4. Open View forecast details. Check Modeled revenue breakdown for amounts above the observed reference and unallocated revenue. Review Next steps before creating a decision.
+4. Open View forecast details. Check the 95% model ranges in Modeled revenue breakdown. The unallocated amount is not proven organic sales. Review Next steps.
 
 Sample answer: Four-week forecast averages CAD 10,651.32 per week. Predictive shares: Search 65.3%, Shopping 34.7%. Both delays: one week. Unallocated revenue: CAD 866,286.13 (79.2% in 103 matched weeks), relative to low spending.
 

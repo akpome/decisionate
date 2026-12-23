@@ -1,12 +1,14 @@
 import { useState } from "react"
-import { amount, recommendedScenario, type BudgetResult } from "./types"
+import { amount, recommendedScenario, type BudgetResult, type SpendingPart } from "./types"
 
 export function SpendingBreakdown({ result }: { result: BudgetResult }) {
   const [selected, setSelected] = useState("")
   const breakdown = result.result_breakdown
   if (!breakdown) return result.status === "ready" ? <p className="text-sm text-gray-600">This test was calculated without a modeled result breakdown. Run a new test to calculate one.</p> : null
   const value = (n: number) => amount(n, result.outcome?.currency)
-  const part = (row: { amount: number; percent: number }) => `${value(row.amount)} (${row.percent.toFixed(1)}%)`
+  const part = (row: SpendingPart) => <><span>{value(row.amount)} ({row.percent.toFixed(1)}%)</span>
+    {row.lower != null && row.upper != null && <span className="block text-xs font-normal text-gray-600">
+      90% model range: {value(row.lower)} to {value(row.upper)}</span>}</>
   const label = result.outcome?.label || "result"
   const scenarios = breakdown.status === "ready" ? breakdown.scenario_projections ?? [] : []
   const key = (row: { name: string; increase_pct?: number | null }) => JSON.stringify([row.name, row.increase_pct ?? null])
@@ -19,7 +21,7 @@ export function SpendingBreakdown({ result }: { result: BudgetResult }) {
   return <section aria-label="Modeled spending result breakdown" className="space-y-4 border-y border-gray-200 py-5">
     <h3 className="text-base font-semibold">Modeled {label} breakdown</h3>
     {breakdown.status === "unavailable" ? <p className="text-sm text-gray-600">{breakdown.reason}</p> : <>
-      <p className="text-sm"><strong>Expected {label} not allocated to expense changes {result.definition.mode === "extra_spending" ? "at usual spending" : "at the recent mix for this budget"}:</strong> {part(breakdown.usual.unallocated)}.</p>
+      <p className="text-sm"><strong>Expected {label} not allocated to expense changes {result.definition.mode === "extra_spending" ? "at usual spending" : "at the recent mix for this budget"}:</strong> {value(breakdown.usual.unallocated.amount)} ({breakdown.usual.unallocated.percent.toFixed(1)}%).</p>
       <p className="text-sm text-gray-600">{breakdown.basis === "zero_spend"
         ? "Reference: repeatedly observed zero spending over a supported planning duration."
         : "Reference: historically observed low spending. A zero-spending baseline was not supported."} Reference spend is shown for the whole {breakdown.weeks}-week plan. Earlier spending effects, seasonality and other supplied influences stay in the model.</p>
@@ -44,10 +46,15 @@ export function SpendingBreakdown({ result }: { result: BudgetResult }) {
               {comparison && <td className="p-2 text-right tabular-nums">{proposed ? part(proposed) : "Unavailable"}</td>}</tr>
           })}
         </tbody>
-        <tfoot className="border-y border-gray-200 font-semibold"><tr><th scope="row" className="p-2 text-left">Estimated total</th><td />
+        <tfoot className="border-y border-gray-200 font-semibold">
+          {breakdown.usual.allocated && breakdown.usual.expenses.length > 1 && <tr><th scope="row" className="p-2 text-left">Expense subtotal vs. reference</th><td />
+            <td className="p-2 text-right tabular-nums">{part(breakdown.usual.allocated)}</td>
+            {comparison && <td className="p-2 text-right tabular-nums">{comparison.allocated && part(comparison.allocated)}</td>}</tr>}
+          <tr><th scope="row" className="p-2 text-left">Estimated total</th><td />
           <td className="p-2 text-right">{value(breakdown.usual.total)} (100%)</td>
           {comparison && <td className="p-2 text-right">{value(comparison.total)} (100%)</td>}</tr></tfoot>
       </table></div>
+      {breakdown.usual.allocated && <p className="text-sm text-gray-600">The ranges show how the estimates vary when the model is refitted with resampled historical errors. They do not cover all future risks. A range that includes zero does not establish a gain.</p>}
       {comparison && <p className="text-sm"><strong>Estimated {active ? "difference" : "additional " + label} from {active ? comparisonName : "the suggested test"}:</strong> {value(comparison.total - breakdown.usual.total)}.</p>}
       <p className="text-sm text-gray-600">The amounts are projected differences relative to reference spending, not credited sales. The reference result is not proof of {result.outcome?.currency ? "organic revenue" : "results independent of spending"} or a recommendation to stop spending. {result.definition.mode === "extra_spending" && "Each extra-spending test is compared separately with usual spending. "}Rounded amounts may differ slightly from totals.</p>
     </>}

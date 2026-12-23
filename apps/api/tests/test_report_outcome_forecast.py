@@ -10,6 +10,48 @@ from app.modules.reports.spending_shift import is_expense_total, spending_shift
 
 
 class OutcomeForecastTests(TestCase):
+    def test_staggered_zeros_are_not_an_observed_zero_spend_mix(self):
+        rng = np.random.default_rng(17)
+        dates = pd.date_range("2024-01-01", periods=300)
+        frame = pd.DataFrame(rng.integers(20, 100, (300, 2)), columns=["a", "b"], index=dates)
+        frame.iloc[1::10, 0] = 0
+        frame.iloc[::10, 1] = 0
+        frame["y"] = 500 + 2 * frame.a.shift(1) + 3 * frame.b.shift(2) + rng.normal(0, 4, len(frame))
+        meta = {key: {"expense_total": True, "dataset_id": key, "metric_key": "spend"} for key in ("a", "b")}
+        window = {"start": "2024-09-01", "end": "2024-09-30"}
+        result = assess_inputs(frame, "y", ["a", "b"], meta, "daily", 7, 3, 30, revenue_window=window)
+        breakdown = result["revenue_breakdown"]
+        self.assertEqual(breakdown["basis"], "observed_low_spend")
+        a, b = breakdown["expenses"]
+        self.assertEqual([a["lag"], b["lag"]], [1, 2])
+        reference = frame.loc[breakdown["reference_date"]]
+        self.assertEqual([a["reference_spend"], b["reference_spend"]], [reference.a, reference.b])
+        self.assertGreater(reference.a + reference.b, 0)
+        allocated, remainder = breakdown["allocated"], breakdown["unallocated"]
+        self.assertAlmostEqual(allocated["amount"], a["amount"] + b["amount"])
+        self.assertAlmostEqual(allocated["upper"] + remainder["lower"], breakdown["observed"])
+        self.assertAlmostEqual(allocated["lower"] + remainder["upper"], breakdown["observed"])
+        for item in (a, b, allocated, remainder):
+            self.assertLess(item["lower"], item["amount"])
+            self.assertGreater(item["upper"], item["amount"])
+        self.assertLess(allocated["upper"], a["upper"] + b["upper"])
+
+    def test_a_strong_expense_cannot_mask_an_unstable_second_expense(self):
+        rng = np.random.default_rng(77)
+        frame = pd.DataFrame(rng.integers(20, 100, (300, 2)), columns=["a", "b"],
+                             index=pd.date_range("2024-01-01", periods=300))
+        frame["y"] = 500 + 6 * frame.a.shift(1) + frame.b.shift(1)
+        frame.loc[frame.index[-30:], "y"] = 560 + 6 * frame.a.shift(1)
+        meta = {key: {"expense_total": True, "dataset_id": key, "metric_key": "spend", "currency": "CAD"}
+                for key in ("a", "b")}
+        result = assess_inputs(frame, "y", ["a", "b"], meta, "daily", 7, 3, 30,
+                               revenue_window={"start": "2024-09-01", "end": "2024-09-30"})
+        self.assertEqual(result["status"], "ready")
+        self.assertEqual(result["inputs"][1]["share"], 0)
+        self.assertNotIn("scenario", result["inputs"][1])
+        self.assertEqual(result["revenue_breakdown"]["status"], "unavailable")
+        self.assertEqual(result["spending_shift"]["status"], "unavailable")
+
     def test_revenue_breakdown_reconciles_recorded_revenue_and_recovers_known_baseline(self):
         rng = np.random.default_rng(71)
         dates = pd.date_range("2025-01-01", periods=300)

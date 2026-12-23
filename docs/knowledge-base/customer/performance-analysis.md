@@ -98,12 +98,19 @@ adds the selected totals; it cannot detect the same sale or cost in separate fil
   independent total. A remainder can include other channels, direct sales or
   untracked sales; it is not proven organic revenue. Overlapping platform
   claims, missing records or channel sales exceeding total sales cannot be
-  reconciled. The recorded return per dollar is unchanged.
+  reconciled. Do not use an unfiltered channel's sales as its own independent
+  total. If the supplied total cannot be reconciled, including when a channel
+  has negative net sales, check the filters and refunds before comparing
+  channels. No winner is shown. The recorded return per dollar is unchanged.
 - For Combined return, enter actual revenue once and each separate spending
   total. If the dated history supports a validated model, Modeled revenue
   breakdown shows estimated expense contributions relative to observed zero
   or low spending, plus reference revenue and unexplained differences. It
   reports the matched reporting periods, not sales assigned to channels.
+  Reference amounts come from the same date even if expense delays differ.
+  Each expense must improve predictions in both later validation periods.
+  The 95% model ranges reflect uncertainty in the expense effects for that
+  reference and those delays. A range crossing zero leaves direction unclear.
   It uses up to three years of history ending no later than the report end;
   What is included shows the model's later-period validation improvement.
   Daily models test positive delays up to seven days; complete weekly records

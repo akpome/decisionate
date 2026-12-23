@@ -27,7 +27,7 @@ def recommended_scenario(result):
                  and row.get("reason") is None and row.get("suggested_result") is not None), None)
 
 
-def extra_spending_scenarios(result, definition, recent, spend, predict, x, y, coef, candidates, fit):
+def extra_spending_scenarios(result, definition, recent, spend, predict, draws, y, coef, candidates, fit):
     count = len(recent)
     current = np.round(recent, 2)
     usual = predict(current)
@@ -41,14 +41,7 @@ def extra_spending_scenarios(result, definition, recent, spend, predict, x, y, c
         result["checks"].append("At your usual spending, the spending model already estimates that you will reach your goal. No increase is suggested.")
         return result
 
-    fitted = x @ coef
-    residuals = y - fitted
-    rng = np.random.default_rng(20261031)
-    slopes = []
-    for _ in range(80):
-        starts = rng.integers(4, len(y) - 3, size=(len(y) + 3) // 4)
-        sample = np.concatenate([residuals[start:start + 4] for start in starts])[:len(y)]
-        slopes.append(fit(x[4:], (fitted + sample)[4:], count, signed=True)[-count:])
+    slopes = draws[:, -count:]
     alternatives = [(fit(matrix[4:], y[4:], count, signed=True), decay)
                     for error, _, decay, matrix in candidates if error <= max(candidates[0][0] * 1.15, 1e-9)]
     alternative_baselines = [predict(current, co, decay) for co, decay in alternatives]
@@ -96,13 +89,15 @@ def extra_spending_scenarios(result, definition, recent, spend, predict, x, y, c
             # Only this expense changes, so paired resampled gains depend on
             # its slope rather than on unrelated outcome noise.
             response = predict(proposed, unit) - unit_baseline
-            low, high = np.quantile(np.asarray(slopes)[:, i] * response, [.05, .95])
+            low, high = np.quantile(slopes[:, i] * response, [.05, .95])
             margin = definition.contribution_margin_pct
             net = gain * margin / 100 - cents / 100 if margin is not None else None
             if reason is None:
                 if gain <= 0 or low <= 0 or any(predict(proposed, co, d) <= base
                         for (co, d), base in zip(alternatives, alternative_baselines)):
                     reason = "The evidence does not consistently support a gain."
+                elif option.name in result["validation"]["unsupported_expenses"]:
+                    reason = "This expense did not consistently improve predictions in both later periods."
                 elif margin is not None and low * margin / 100 <= cents / 100:
                     reason = "The estimated gain does not reliably cover the extra cost at your margin."
             row.update(suggested_result=round(projected, 2), additional_result=round(gain, 2),

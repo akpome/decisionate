@@ -46,7 +46,9 @@ scenario alongside usual spending. The forecast recommendation includes the
 unallocated result for usual spending and the suggested test when supported.
 
 The reference uses sustained, repeatedly observed zero spending when supported,
-otherwise a low observed spending mix. It retains earlier spending effects,
+otherwise a low observed spending mix. For a four-week plan the reference
+uses four consecutive weeks of spending, spread evenly over the plan, not a
+single low week multiplied by four. It retains earlier spending effects,
 trend, seasonality and supplied business influences. Reference revenue is
 therefore not proven organic revenue or a prediction of what would happen if
 all spending stopped permanently. The reference is explanatory, not a
@@ -209,6 +211,20 @@ recent history. A product's sales alone is not a spending option. This is not a
 general product-mix, price, inventory-ordering or staffing optimizer. For past
 product performance, use Profitability; for past channel returns, use Return on
 spend. A future allocation is a scenario to test, not a historical attribution.
+
+## What does the 90% model range mean?
+
+The model refits 80 times using blocks of four weeks of historical errors.
+The 5th and 95th percentiles show how much the estimates vary across these
+fits. The expense subtotal uses the same refits for all expenses. Do not sum
+the individual range endpoints or interpret this as a guarantee about future
+sales. If the range crosses zero, a gain is uncertain.
+
+Each expense must improve predictions independently in both later 16-week
+periods with a consistent direction to support a complete breakdown. If one
+fails, a separate increase for another supported expense may still qualify,
+but the full split is withheld. A fixed split must also stay within observed
+weekly spending and the 20% limit around each option's recent average.
 
 ## Why will Spending Tests not recommend a mix for my new business?
 

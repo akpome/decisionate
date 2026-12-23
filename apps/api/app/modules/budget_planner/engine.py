@@ -9,7 +9,7 @@ from scipy.signal import lfilter
 from .extra_spending import extra_spending_scenarios, recommended_scenario
 from .result_breakdown import spending_result_breakdown
 
-VERSION = "budget-scenarios-v2"
+VERSION = "budget-scenarios-v3"
 DECAYS = (0.0, 0.3, 0.6)
 
 
@@ -39,6 +39,20 @@ def fit(x, y, count, *, signed=False):
     if not fitted.success:
         raise ValueError("The spending model could not be fitted reliably")
     return fitted.x
+
+
+def resample_fits(x, y, coef, count, signed):
+    # Reuse the same four-week error blocks for the plan, every scenario
+    # and its expense components, so comparisons remain paired.
+    fitted = x @ coef
+    residuals = y - fitted
+    rng = np.random.default_rng(20261031)
+    draws = []
+    for _ in range(80):
+        starts = rng.integers(4, len(y) - 3, size=(len(y) + 3) // 4)
+        sampled = np.concatenate([residuals[start:start + 4] for start in starts])[:len(y)]
+        draws.append(fit(x[4:], (fitted + sampled)[4:], count, signed=signed))
+    return np.asarray(draws)
 
 
 def cent_bounds(lower, upper):
@@ -92,51 +106,90 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
         return stop("The earlier records need positive results to estimate a spending response.")
     y = outcome / yscale
     candidates = []
+    validations = {}
     for decay in DECAYS:
         x = design(base, spend, scale, decay)
         errors, baseline_errors = [], []
+        validations[decay] = []
         for split in (n - 32, n - 16):
             fold_base = baseline(periods, (controls - controls[:split].mean(axis=0)) / np.maximum(controls[:split].std(axis=0), 1e-9))
             fold_x = design(fold_base, spend, np.maximum(spend[:split].mean(axis=0), 1e-9), decay)
             coefficient = fit(fold_x[4:split], y[4:split], count, signed=extra)
             ordinary = np.linalg.lstsq(fold_base[4:split], y[4:split], rcond=None)[0]
-            errors.extend((y[split:split + 16] - fold_x[split:split + 16] @ coefficient) ** 2)
-            baseline_errors.extend((y[split:split + 16] - fold_base[split:split + 16] @ ordinary) ** 2)
+            test = slice(split, split + 16)
+            loss = np.mean((y[test] - fold_x[test] @ coefficient) ** 2)
+            errors.append(loss)
+            baseline_errors.append(np.mean((y[test] - fold_base[test] @ ordinary) ** 2))
+            validations[decay].append((split, fold_x, coefficient[-count:], loss, baseline_errors[-1]))
         candidates.append((float(np.mean(errors)), float(np.mean(baseline_errors)), decay, x))
     candidates.sort(key=lambda item: item[0])
     error, base_error, decay, x = candidates[0]
     result["validation"] = {"held_out_weeks": 32, "relative_error": float(np.sqrt(error)),
                             "improvement_over_baseline": float(1 - error / max(base_error, 1e-12))}
-    if np.sqrt(error) > .25 or error >= .9 * base_error:
+    if (np.sqrt(error) > .25 or error >= .9 * base_error
+            or any(loss >= benchmark for _, _, _, loss, benchmark in validations[decay])):
         return stop("Spending does not explain later results reliably enough beyond normal trends and seasons. Collect better evidence or test a change.")
     if np.linalg.cond(x[4:]) > 1000:
         return stop("The spending and business-context data are too similar to separate reliably.")
     coef = fit(x[4:], y[4:], count, signed=extra)
+    # A strong expense can carry an otherwise uninformative model. Check
+    # each one against the same fit without that expense on both holdouts.
+    supported = np.ones(count, dtype=bool)
+    for split, fold_x, slopes, loss, benchmark in validations[decay]:
+        for i in range(count):
+            reduced_loss = benchmark
+            if count > 1:
+                reduced = np.delete(fold_x, i - count, axis=1)
+                partial = fit(reduced[4:split], y[4:split], count - 1, signed=extra)
+                reduced_loss = np.mean((y[split:split + 16] - reduced[split:split + 16] @ partial) ** 2)
+            supported[i] &= reduced_loss > loss and slopes[i] * coef[i - count] > 0
+    unsupported = [option.name for i, option in enumerate(definition.options) if not supported[i]]
+    result["validation"]["unsupported_expenses"] = unsupported
+    if unsupported:
+        names = ", ".join(unsupported)
+        reason = f"Cannot separate every expense. {names}: inconsistent direction or no independent improvement in one or both later periods."
+        result["result_breakdown"] = {"status": "unavailable", "reason": reason}
+        if not extra:
+            return stop(reason)
     weeks, total = definition.weeks, definition.budget
     recent = np.mean(spend[-8:], axis=0) * weeks
     future_base = baseline(np.arange(periods[-1] + 1 + gap_weeks, periods[-1] + 1 + gap_weeks + weeks),
                            np.tile((controls[-8:].mean(axis=0) - control_mean) / control_scale, (weeks, 1)))
-    def prediction(allocation, coefficient=coef, carryover=decay):
+    def prediction_terms(allocation, carryover=decay):
         future = np.tile(allocation / weeks, (weeks, 1))
         bridge = np.tile(spend[-8:].mean(axis=0), (gap_weeks, 1))
         transformed = np.log1p(exposure(np.vstack([spend, bridge, future]), carryover)[-weeks:] / scale)
-        return float(np.sum(np.column_stack([future_base, transformed]) @ coefficient) * yscale)
+        return np.column_stack([future_base, transformed]).sum(axis=0) * yscale
+
+    def prediction(allocation, coefficient=coef, carryover=decay):
+        return float(prediction_terms(allocation, carryover) @ coefficient)
+
+    def breakdown(draws, current, proposed=None, scenarios=()):
+        fits = np.vstack([coef, draws])
+        return spending_result_breakdown(definition, spend, lambda allocation: fits @ prediction_terms(allocation),
+                                         current, proposed, scenarios=scenarios)
+
     if extra:
         if not definition.comparable_spend_confirmed or not definition.business_context_confirmed:
             return stop("Confirm the currency, non-overlapping spending and other business influences before testing extra spending.")
-        calculated = extra_spending_scenarios(result, definition, recent, spend, prediction, x, y, coef, candidates, fit)
+        draws = resample_fits(x, y, coef, count, signed=True)
+        calculated = extra_spending_scenarios(result, definition, recent, spend, prediction, draws, y, coef, candidates, fit)
         usual = np.round(recent, 2)
         chosen = recommended_scenario(calculated)
         proposed = None
         if chosen:
             proposed = usual.copy()
             proposed[next(i for i, option in enumerate(definition.options) if option.name == chosen["name"])] = chosen["suggested"]
-        calculated["result_breakdown"] = spending_result_breakdown(
-            definition, spend, prediction, usual, proposed, scenarios=calculated.get("scenarios", []))
+        if not unsupported:
+            calculated["result_breakdown"] = breakdown(draws, usual, proposed, calculated.get("scenarios", []))
         return calculated
     current = total * recent / recent.sum()
     lower = np.maximum(.8 * recent, [item.minimum or 0 for item in definition.options])
     upper = np.minimum(1.2 * recent, [item.maximum if item.maximum is not None else np.inf for item in definition.options])
+    observed_low, observed_high = spend.min(axis=0) * weeks, spend.max(axis=0) * weeks
+    if (current < observed_low - .005).any() or (current > observed_high + .005).any():
+        return stop("This budget puts the recent mix outside observed weekly spending. Try a budget closer to recent spending.")
+    lower, upper = np.maximum(lower, observed_low), np.minimum(upper, observed_high)
     if np.any(lower > upper) or lower.sum() > total or upper.sum() < total:
         return stop("This budget or its limits fall outside the supported range. Keep spending within 20% of each option's recent weekly level, or collect evidence at the new level.")
     solution = minimize(lambda fractions: -prediction(fractions * total) / yscale, np.clip(current, lower, upper) / total,
@@ -153,20 +206,9 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
     # Compare two full-period predictions from the same fit. A goal is a
     # benchmark, not an input to the fit or a reason to relax spending limits.
     usual_result, suggested_result = prediction(current), prediction(proposed)
-    if definition.comparable_spend_confirmed and definition.business_context_confirmed:
-        result["result_breakdown"] = spending_result_breakdown(definition, spend, prediction, current)
     gain = suggested_result - usual_result
-    fitted = x @ coef
-    residuals = y - fitted
-    rng = np.random.default_rng(20261031)
-    gains = []
-    # Four-week residual blocks preserve some time dependence; this is not a
-    # causal interval and excludes uncertainty about omitted business drivers.
-    for _ in range(80):
-        starts = rng.integers(4, n - 3, size=(n + 3) // 4)
-        sampled = np.concatenate([residuals[start:start + 4] for start in starts])[:n]
-        bootstrap = fit(x[4:], (fitted + sampled)[4:], count)
-        gains.append(prediction(proposed, bootstrap) - prediction(current, bootstrap))
+    draws = resample_fits(x, y, coef, count, signed=False)
+    gains = draws @ (prediction_terms(proposed) - prediction_terms(current))
     low, high = np.quantile(gains, [.05, .95])
     sensitivity = []
     for alternative_error, _, alternative_decay, alternative_x in candidates:
@@ -174,6 +216,8 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
             alternative_coef = fit(alternative_x[4:], y[4:], count)
             sensitivity.append(prediction(proposed, alternative_coef, alternative_decay) - prediction(current, alternative_coef, alternative_decay))
     if gain <= 0 or low <= 0 or min(sensitivity) <= 0:
+        if definition.comparable_spend_confirmed and definition.business_context_confirmed:
+            result["result_breakdown"] = breakdown(draws, current)
         return stop("The possible improvement is too uncertain to recommend moving money. Keep the current mix or run a measured test.")
     if not definition.comparable_spend_confirmed or not definition.business_context_confirmed:
         return stop("Confirm that spending options do not overlap, use the same currency, and that important business influences have been considered.")
@@ -188,6 +232,6 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
                   estimate={"usual_result": round(usual_result, 2), "suggested_result": round(suggested_result, 2),
                             "additional_result": round(gain, 2), "lower": round(float(low), 2), "upper": round(float(high), 2)},
                   carryover=decay)
-    result["result_breakdown"] = spending_result_breakdown(definition, spend, prediction, current, proposed)
+    result["result_breakdown"] = breakdown(draws, current, proposed)
     result["checks"].append("The suggested mix improved the model estimate and passed the history, held-out accuracy and uncertainty checks.")
     return result

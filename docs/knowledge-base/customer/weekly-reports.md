@@ -152,7 +152,11 @@ Preview and save the independent weekly setup before use.
    week. Zero spending is used as the reference only with sufficient observed
    support; otherwise the reference is an observed low-spending mix. The
    unallocated amount includes reference revenue and unexplained differences,
-   not proven organic revenue. The weekly email includes this calculation.
+   not proven organic revenue. The weekly email includes this calculation
+   and 95% model ranges. In a saved Combined return analysis, previous
+   modeled amounts are hidden when the spending mix used as a reference,
+   the delays or the time grouping change, or either week has incomplete
+   matched coverage. Recorded returns can still be compared.
 5. Choose Save report (or Save changes) to keep the outlook settings for subsequent weekly
    reports. The email includes the outlook when configured. It includes spending
    suggestions only when recommendations are enabled and the evidence supports

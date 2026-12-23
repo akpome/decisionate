@@ -163,7 +163,7 @@ def assess_inputs(aligned, outcome, inputs, metadata, grain, horizon, maximum, c
         if not joint.tail(horizon).index.equals(available.tail(horizon).index):
             return limited("Recent outcome and lagged input records do not cover the same periods. Update the input data and preview again.")
         baseline_loss, model_loss = 0., 0.
-        removed_loss = np.zeros(len(inputs))
+        fold_gains = []
         fold_slopes = []
         for holdout in folds:
             train = joint.loc[joint.index < holdout.index[0]]
@@ -176,15 +176,25 @@ def assess_inputs(aligned, outcome, inputs, metadata, grain, horizon, maximum, c
             fold_slopes.append(fit[0].params[-len(inputs):] / fit[2][inputs].to_numpy())
             baseline_loss += base
             model_loss += full
+            gains = []
             for i, key in enumerate(inputs):
                 fewer = features + [item for item in inputs if item != key]
-                removed_loss[i] += _errors(_fit(train, outcome, fewer), holdout, outcome, fewer).sum()
-        gains = np.maximum(0., removed_loss - model_loss)
+                removed = _errors(_fit(train, outcome, fewer), holdout, outcome, fewer).sum()
+                gains.append(removed - full)
+            fold_gains.append(gains)
+        # One very good window must not mask a predictor that hurt the other.
+        gains = np.where(np.min(fold_gains, axis=0) > 0, np.sum(fold_gains, axis=0), 0.)
         improvement = (baseline_loss - model_loss) / baseline_loss
         if improvement < .05 or not np.isfinite(gains).all() or not gains.sum():
             return limited("The inputs did not add enough independently measurable predictive value to report shares.")
         model, center, spread = _fit(joint, outcome, features + inputs)
-        coefficients = model.params[-len(inputs):] / spread[inputs].to_numpy()
+        scale = spread[inputs].to_numpy()
+        coefficients = model.params[-len(inputs):] / scale
+        # Undo standardization for both individual slopes and joint contrasts.
+        robust = model.get_robustcov_results(cov_type="HAC", maxlags=max(horizon, *lags.values()), use_correction=True)
+        cov = robust.cov_params()[-len(inputs):, -len(inputs):] / np.outer(scale, scale)
+        if not np.isfinite(cov).all():
+            return limited("The input model's uncertainty could not be estimated reliably.")
     except (ValueError, np.linalg.LinAlgError, FloatingPointError, OverflowError):
         return limited("Some inputs have too little variation or move too closely together to separate their contributions reliably.")
 
@@ -193,7 +203,8 @@ def assess_inputs(aligned, outcome, inputs, metadata, grain, horizon, maximum, c
         share = {"metric": metric_summary(key, metadata), "lag": lags[key], "share": float(100 * gains[i] / gains.sum())}
         coefficient = float(coefficients[i])
         recent_values = aligned[key].iloc[-horizon:]
-        if gains[i] > 0 and recent_values.notna().all() and all(np.sign(coefficient) == np.sign(slopes[i]) for slopes in fold_slopes):
+        if (gains[i] > 0 and abs(coefficient) > 2 * np.sqrt(max(0., cov[i, i])) and recent_values.notna().all()
+                and all(np.sign(coefficient) == np.sign(slopes[i]) for slopes in fold_slopes)):
             recent = float(recent_values.mean())
             change = abs(recent) * .05 * np.sign(coefficient)
             effect = change * coefficient
@@ -203,18 +214,13 @@ def assess_inputs(aligned, outcome, inputs, metadata, grain, horizon, maximum, c
         shares.append(share)
     shift = None
     if sum(bool(metadata.get(key, {}).get("expense_total")) for key in inputs) >= 2:
-        # Differences in return per dollar need to exceed sampling noise as well
-        # as agree across fits. Undo predictor scaling for the covariance too.
-        scale = spread[inputs].to_numpy()
-        cov = model.get_robustcov_results(cov_type="HAC", maxlags=max(lags.values())).cov_params()
-        cov = cov[-len(inputs):, -len(inputs):] / np.outer(scale, scale)
         shift = spending_shift(inputs, metadata, aligned, joint, horizon, gains, [*fold_slopes, coefficients], lags, cov)
     breakdown = None
     if revenue_window:
         expenses = [key for key in inputs if metadata.get(key, {}).get("expense_total")]
         if expenses:
             breakdown = revenue_breakdown(joint, outcome, inputs, expenses, model, center, spread, features + inputs,
-                                          gains, [*fold_slopes, coefficients], lags, metadata, grain, revenue_window, first)
+                                          gains, [*fold_slopes, coefficients], lags, metadata, grain, revenue_window, first, cov)
     return {"status": "ready", **({"spending_shift": shift} if shift else {}),
             **({"revenue_breakdown": breakdown} if breakdown else {}), "observations": len(joint), "validation_periods": len(later),
             "error_reduction_percent": float(100 * improvement), "inputs": sorted(shares, key=lambda item: -item["share"])}

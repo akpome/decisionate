@@ -73,6 +73,10 @@ test("the report leads with a business answer, original units and a next step", 
   assert.match(html, /Actual measured Orders/)
   assert.match(html, /Expected without the change/)
   assert.match(html, /Estimated impact breakdown/)
+  const withRanges = render({ ...analysis, estimate: { ...analysis.estimate,
+    effect_percent_range: [5, 15], without_change_percent_range: [85, 95] } })
+  assert.match(withRanges, /5\.0% to 15\.0% of actual/)
+  assert.match(withRanges, /85\.0% to 95\.0% of actual/)
   assert.match(html, /90\.0%/)
   assert.match(html, /10\.0%/)
   assert.match(html, /Estimated change in Orders/)

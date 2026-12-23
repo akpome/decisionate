@@ -11,7 +11,7 @@ from build import (ASSETS, ROOT, SCREENS, BLUE, BLUE_TEXT, MUTED, TEAL, WASH, WH
                    rectangle, slide_base, workflow_screen, zip_files)
 
 
-REVISION = 7
+REVISION = 8
 SAMPLES_REVISION = 1
 ARTICLE = ROOT / "docs/knowledge-base/customer/connected-business-examples.md"
 SETUP_SCREENS = {"maple-profit", "cedar-forecast", "harbour-cash"}

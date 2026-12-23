@@ -130,7 +130,7 @@ GUIDES = {
                 ("Check dates and preview", "Open Dates and data requirements. Check that the period includes later matched weeks. The earlier report supplies the response delay. Click Analyze business impact."),
             ], "The pre-change report must not include the implementation date. The assessment needs records both before and after the action."),
             ("Read and keep the staffing assessment", "Business Analysis > Business impact > Assessment preview", [
-                ("Read the estimated result", "Review Estimated impact breakdown. Compare actual orders, expected orders without the change, and their difference as a percentage of actual. Negative impact remains signed."),
+                ("Read the estimated result", "Review Estimated impact breakdown. The 95% range shows the change as a share of actual orders, not a growth rate. Without this change does not mean without all spending."),
                 ("Check the basis", "Read how much history was usable, the range and any limits. If no estimate appears, fix the missing evidence reported on screen; do not assume zero impact."),
                 ("Keep the assessment", "Click Save assessment to decision. It attaches this evidence to Add staff at North Shop; it does not change the recorded outcome or close the decision."),
             ], "The comparison helps account for shared conditions, but it cannot prove the change caused every extra order."),
@@ -172,7 +172,7 @@ GUIDES = {
                 ("Use a separate practice business", "Open the Shopify + QuickBooks + Stripe + Google Ads guide. Find Which Google Ads spend could we test to improve Shopify revenue?"),
                 ("Import the required files", "Follow that question's import step in Datasets. Use maple-shopify-sales.csv, maple-google-search.csv and maple-google-shopping.csv. Do not use the clicks and sessions report for a spending test."),
                 ("Build and run the new comparison", "Follow the linked guide's date, metric and timing settings. Select Shopify net_sales as outcome and both Google cost metrics as inputs before clicking Preview analysis."),
-                ("Read the supported evidence", "Open View forecast details. Review Modeled revenue breakdown for expense amounts and unallocated revenue above the observed reference. Predictive shares are separate, and unallocated revenue is not measured organic sales."),
+                ("Read the supported evidence", "Open View forecast details. In Modeled revenue breakdown, check the reference date and each expense's 95% model range. Predictive shares are separate. Unallocated revenue is not measured organic sales."),
             ], "The connected-business guide contains the worked answer for these exact files and settings."),
             ("Change the outcome or start a fresh report", "Business Analysis > Performance Insights", [
                 ("Open the comparison", "Under Saved reports, choose the saved search and web traffic report, or repeat Compare search interest and web traffic first."),
@@ -203,13 +203,13 @@ GUIDES = {
                 ("Name the first pair", "In Channel 1, set Channel name to Meta Ads. Choose meta-ads-daily.csv and spend under Spending. Choose paid-social-sales.csv and net sales under Revenue."),
                 ("Add the second pair", "Click Add channel. Set Channel name to Google Ads. Choose google-ads-daily.csv and cost under Spending. Choose paid-search-sales.csv and net sales under Revenue."),
                 ("Check the inputs and run", "Use date_start for Meta spend, date elsewhere, and Daily totals. Confirm once-credited sales. Add business-wide revenue total: sales-by-channel.csv / net_sales / date, all rows. Confirm and click Compare results."),
-            ], "Recorded revenue breakdown reconciles the channels against the independent total. This sample's two paid channels exhaust its sales; selecting only one leaves the other channel unallocated."),
+            ], "Use the unfiltered business total, not a channel's own sales. Both paid channels together account for the sample total. Selecting only one leaves the other unallocated."),
             ("Use two sales files and two spending files", "Business Analysis > Return on spend", [
                 ("Choose the layout", "Click New report if a result is open. Select Combined return and Revenue and spending in different datasets. Set From to 2026-01-01, To to 2026-11-29, and Currency to CAD."),
                 ("Add recorded revenue", "Under Revenue dataset choose paid-social-sales.csv; under Revenue column choose net_sales. Click Add revenue source and select paid-search-sales.csv and net_sales."),
                 ("Add the matching costs", "Under Spending dataset choose meta-ads-daily.csv and spend. Click Add spending source and select google-ads-daily.csv and cost. Do not use either platform's sales estimate."),
                 ("Check dates and run", "Open Dates and filters for each source. Choose date_start for Meta, date for the other three, and Daily totals for each. Confirm the records are not counted twice and click Compare results."),
-            ], "The combined ratio remains recorded. If historical evidence supports it, a separate Modeled revenue breakdown estimates differences relative to reference spending."),
+            ], "The ratio is recorded. The separate Modeled revenue breakdown uses expenses recorded together on the reference date. If a 95% model range crosses zero, the direction is uncertain."),
         ],
     },
     "customers": {
@@ -402,7 +402,7 @@ GUIDES = {
             ("Read and save a budget proposal", "Spending Tests > Results", [
                 ("Open the Workshop test result", "Continue from Finish the spending setup and run the plan. If already saved, choose Workshop test in Saved plans. Check that both mixes use CAD 8,000."),
                 ("Read the bars and estimate", "Gray is Recent mix at this budget; green is Suggested test. Both use the full budget as their scale. Check the amounts beside each bar, the estimated additional result and the model range."),
-                ("Review limits and the breakdown", "Actual spend shows the last eight weeks' average scaled to four weeks. The 20% cap uses that amount. Modeled result breakdown compares usual and suggested totals with the observed spend reference."),
+                ("Review limits and the breakdown", "The 20% cap uses the last eight weeks' average. Modeled result breakdown compares both mixes with a four-week spending reference. Check the 90% model ranges for each expense and the subtotal."),
                 ("Save or make a decision", "Click Save plan. To record a test, click Create Decision, complete Decision name, Action to take, Expected result and Review date, then click Create Decision and Open decision."),
             ], "This is a budget to test, not a guarantee. Decisionate does not change your spending."),
             ("Why the sample moves CAD 751.33", "Spending Tests > Results", [
@@ -437,7 +437,7 @@ GUIDES = {
             ("Read the overtime result and record a test", "Forecasts > Extra spending test > Results", [
                 ("Read the overtime preview", "After clicking Preview budget in the previous exercise, usual overtime is CAD 401.25. The model estimates about 100 orders (99.59) at that spend, a separate baseline from the chart."),
                 ("Read the three estimates", "Adding CAD 20.06 (5%), 40.13 (10%), or 80.25 (20%) gives estimates of about 102, 104, or 109 orders, respectively. Only the 20% estimate meets 108."),
-                ("Compare the breakdown", "Suggested test marks the lowest-cost supported increase. Read the unallocated result and modeled expense contribution in each row. Under Modeled result breakdown, choose Compare expense breakdown for to inspect 5%, 10%, or 20%."),
+                ("Compare the breakdown", "Under Modeled result breakdown, choose Compare expense breakdown for to inspect 5%, 10%, or 20%. Compare each test with usual spending. The 90% ranges reflect variation across model refits, not a guarantee."),
                 ("Record the plan", "Click Create Decision in the spending results. Review Decision name, Action to take, Expected result and Review date. Click Create Decision again; use Open decision to follow up."),
             ], "When a scenario goes beyond the highest observed weekly spend, the tool does not show an estimate."),
             ("Save and reopen a forecast with its spending test", "Forecasts > Saved forecasts", [
@@ -479,7 +479,7 @@ GUIDES = {
                 ("Select one outcome", "Under Outcome / revenue metric to forecast, choose orders from the dated file. Leave Input / expense metrics empty. No relationship analysis will run."),
                 ("Read the forecast", "Click Preview report. Read Four-week outlook, then click View forecast details and open Forecast values for the four week-start dates and values."),
                 ("Optionally test a related input", "In Report setup click Add dataset and choose the matching weekly-shop-operations file. Select date and check staffing_cost. Add it under Input / expense metrics, set Maximum delay (weeks) and preview again."),
-            ], "Select net_sales and relevant expense totals for a modeled revenue breakdown when supported. The unallocated balance includes reference revenue and unexplained differences."),
+            ], "Select net_sales and relevant expenses. Check the 95% model ranges. Unallocated revenue includes reference revenue and unexplained differences, not just organic sales."),
             ("Did higher sales leave more money?", "Business Analysis > Profitability", [
                 ("Add one file for both comparisons", "Use weekly-shop-economics-history.csv from Planning and weekly review. For both tools choose Both in the same dataset, the newest file, date, Daily totals and CAD. Use the report week's Monday to Sunday."),
                 ("Save the first comparison", "In Profitability choose net_sales as Revenue column and inventory_cost as Cost column. Click Add another cost and choose ad_spend. Leave grouping off. Confirm, click Compare results and Save report."),

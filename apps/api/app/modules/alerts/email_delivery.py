@@ -545,6 +545,11 @@ def weekly_forecast_lines(report):
         currency = item.get("currency")
         return f"{currency + ' ' if currency else ''}{format_digest_number(value)}"
 
+    def model_range(part):
+        if "lower" not in part or "upper" not in part:
+            return ""
+        return f" 95% model range: {amount(part['lower'], metric)} to {amount(part['upper'], metric)}."
+
     lines = [f"{metric['label']}: {amount(forecast['forecast_average'], metric)} per week for four weeks starting "
              f"{forecast['points'][0]['period']}; recent average {amount(forecast['recent_average'], metric)} per week. "
              "The baseline does not assume any changes to spending or operations."]
@@ -569,11 +574,15 @@ def weekly_forecast_lines(report):
                          f"{breakdown['window']['start']} to {breakdown['window']['end']}: "
                          f"{amount(breakdown['unallocated']['amount'], metric)} ({breakdown['unallocated']['percent']:.1f}%) "
                          f"of {amount(breakdown['observed'], metric)} recorded revenue is not allocated to modeled expense changes "
-                         f"relative to {reference}. This is not proven organic revenue or causal attribution.")
+                         f"relative to {reference}.{model_range(breakdown['unallocated'])} This is not proven organic revenue or causal attribution.")
+            if allocated := breakdown.get("allocated"):
+                lines.append(f"Modeled difference from expense changes: {amount(allocated['amount'], metric)} "
+                             f"({allocated['percent']:.1f}%).{model_range(allocated)}")
             for item in breakdown["expenses"]:
                 peer = peers[item["metric_id"]]
                 lines.append(f"{peer['label']} ({peer['dataset_label']}): {amount(item['amount'], metric)} "
-                             f"({item['percent']:.1f}% of recorded revenue), reference spend {amount(item['reference_spend'], peer)} per week.")
+                             f"({item['percent']:.1f}% of recorded revenue), reference spend {amount(item['reference_spend'], peer)} per week."
+                             + model_range(item))
             lines.append(f"Modeled revenue at reference: {amount(breakdown['baseline']['amount'], metric)}; "
                          f"unexplained difference: {amount(breakdown['unexplained']['amount'], metric)}.")
     shift = model.get("spending_shift") or {}

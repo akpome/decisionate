@@ -166,11 +166,14 @@ test("setup has one preview command and no early save or decision command", () =
   assert.doesNotMatch(html, /Save plan|Create Decision/)
 })
 test("spending breakdown reconciles reference, usual and suggested projections", () => {
-  const projection = (total, contributed) => ({ total, unallocated: { amount: 600, percent: 600 / total * 100 },
+  const projection = (total, contributed) => ({ total, unallocated: { amount: 600, percent: 600 / total * 100, lower: 590, upper: 610 },
+    allocated: { amount: contributed, percent: contributed / total * 100 },
     expenses: [{ name: "Channel A", reference_spend: 100, spend: 200, amount: contributed, percent: contributed / total * 100 }] })
   const html = render({ ...ready, result_breakdown: { status: "ready", basis: "observed_low_spend", weeks: 4,
     usual: projection(1000, 400), suggested: projection(1100, 500), additional_result: 100 } }, 1)
   assert.match(html, /Modeled spending result breakdown/)
+  assert.match(html, /90% model range: 590 to 610/)
+  assert.doesNotMatch(html, /Expense subtotal/)
   assert.match(html, /600 \(60\.0%\)/)
   assert.match(html, /600 \(54\.5%\)/)
   assert.match(html, /Estimated additional orders from the suggested test/)

@@ -51,6 +51,14 @@ their recorded values. Revenue at reference spend plus the unexplained differenc
 between recorded and fitted revenue is the unallocated balance. Negative
 contributions and unexplained differences remain signed.
 
+The reference date is a day or week when the selected expenses were recorded
+together. Different delays do not turn zeros on different dates into a shared
+zero. Each expense must improve prediction accuracy in both later test periods
+and have a consistent direction across fits. The 95% model ranges reflect
+uncertainty in the regression coefficients with the delays and reference held
+fixed. A range spanning zero leaves the direction uncertain. The combined
+range accounts for the estimates moving together; do not add the endpoints.
+
 For example, if matched revenue is 10,000, modeled differences above the
 reference are 3,500 and 1,500, and reference revenue is 4,000 with a 1,000
 unexplained difference, the unallocated balance is 5,000 (50%). This is not
@@ -173,6 +181,12 @@ The chart opens with After the change. Full history can show the earlier records
 without changing the calculation or the saved assessment. The legend names the
 actual result and the estimate without the change separately. The start of the
 first measured period is not presented as a guessed implementation date.
+
+For a positive measured total, Estimated impact breakdown also shows the
+model's 95% range as a share of that total. For example, 100 to 300 additional
+orders out of 2,000 recorded orders is 5% to 15% of actual. That is not a
+5% to 15% growth rate. The corresponding estimate without this specific
+change is 85% to 95% of actual, not an estimate without all advertising.
 
 Supporting business results contains the selected-metric charts, unusual
 changes and metric movements, not a second correlation analysis. Relationship

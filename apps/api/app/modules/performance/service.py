@@ -259,6 +259,11 @@ def calculate(frames, definition: PerformanceDefinition):
         from .return_breakdown import return_breakdown
         result["revenue_breakdown"] = return_breakdown(frames, definition, catalogs, result)
         breakdown = result["revenue_breakdown"]
+        if (breakdown["kind"] == "recorded" and breakdown["status"] == "unavailable"
+                and definition.business_revenue and result["status"] == "ready"):
+            result["winner"] = None
+            result["headline"] = "Check the sales totals before comparing channels."
+            result["next_action"] = breakdown["reason"]
         if breakdown["kind"] == "modeled" and breakdown["status"] == "ready":
             result["limitations"].append(
                 f"The separate revenue model reduced prediction error by {breakdown['error_reduction_percent']:.1f}% "

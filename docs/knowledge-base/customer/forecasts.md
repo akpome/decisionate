@@ -162,7 +162,11 @@ That test is separate from **Test extra spending** in Forecasts.
    particular expense alongside usual spending. Each column reconciles to its
    own modeled total. Unsupported rows have no invented breakdown. The
    unallocated result is reference revenue or orders, not verified organic
-   revenue. It can still include earlier spending effects.
+   revenue. It can still include earlier spending effects. The 90% model
+   ranges show variation across refits using historical errors. Compare
+   each increase against usual spending, not the separate forecast. A test
+   can qualify without a full breakdown if another expense does not add
+   reliable information in both later test periods.
 6. Read **Recommended Action** at the bottom of the page. It updates after the preview
    with the expense, extra amount, modeled result, supported unallocated
    amounts and what to review, or the

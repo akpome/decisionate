@@ -136,13 +136,17 @@ test("revenue breakdown displays recorded totals and the unallocated balance sep
     revenue_breakdown: { status: "ready", basis: "observed_low_spend", matched_periods: 4, expected_periods: 5,
       window: { start: "2026-11-02", end: "2026-11-29" }, observed: 10000,
       baseline: { amount: 5000, percent: 50 }, unexplained: { amount: -500, percent: -5 },
-      unallocated: { amount: 4500, percent: 45 },
+      allocated: { amount: 5500, percent: 55, lower: 5000, upper: 6000 }, reference_date: "2026-09-07",
+      unallocated: { amount: 4500, percent: 45, lower: 4000, upper: 5000 },
       expenses: [{ metric_id: "2:spend", reference_spend: 100, lag: 1, amount: 5500, percent: 55 }] } }
   const forecast = { metric, status: "ready", grain: "weekly", history_end: "2026-11-23", history: [],
     points: [{ period: "2026-11-30", value: 2500 }], forecast_average: 2500, recent_average: 2400, regression }
   const html = renderToStaticMarkup(React.createElement(OutcomeForecast, { forecast }))
   assert.match(html, /Modeled revenue breakdown/)
   assert.match(html, /Revenue not allocated to modeled expense changes/)
+  assert.match(html, /95% model range: CA\$4,000\.00 to CA\$5,000\.00/)
+  assert.match(html, /Spending mix recorded for the week starting 2026-09-07/)
+  assert.match(html, /1-week delay/)
   assert.match(html, /CA\$4,500\.00.*45\.0%/)
   assert.match(html, /4\/5 complete weeks matched/)
   assert.match(html, /A zero-spending baseline could not be established/)

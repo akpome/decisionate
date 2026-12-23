@@ -6,7 +6,8 @@ import pandas as pd
 from app.modules.reports.revenue_breakdown import observed_spend_reference
 
 
-def spending_result_breakdown(definition, spend, predict, current, proposed=None, *, scenarios=()):
+def spending_result_breakdown(definition, spend, project, current, proposed=None, *, scenarios=()):
+    """Each projection contains the fitted total followed by paired bootstrap totals."""
     def unavailable(reason):
         return {"status": "unavailable", "reason": reason}
 
@@ -16,29 +17,37 @@ def spending_result_breakdown(definition, spend, predict, current, proposed=None
     except ValueError as error:
         return unavailable(str(error))
     reference = weekly_reference.to_numpy() * weeks
-    reference_result = predict(reference)
+    reference_results = project(reference)
     low, high = spend.min(axis=0) * weeks, spend.max(axis=0) * weeks
-    if not np.isfinite(reference_result) or reference_result < 0:
+    if not np.isfinite(reference_results).all() or reference_results[0] < 0:
         return unavailable("The model's estimate at reference spending is not a usable non-negative result.")
+
+    def component(values, total):
+        lower, upper = np.quantile(values[1:], [.05, .95])
+        return {"amount": float(values[0]), "percent": float(values[0] / total * 100),
+                "lower": float(lower), "upper": float(upper)}
 
     def components(allocation):
         if (allocation < low - .011).any() or (allocation > high + .011).any():
             return None
-        total = predict(allocation)
-        if not np.isfinite(total) or total <= 0:
+        totals = project(allocation)
+        total = float(totals[0])
+        if not np.isfinite(totals).all() or total <= 0:
             return None
         values = []
-        for i, option in enumerate(definition.options):
+        for i in range(len(definition.options)):
             changed = reference.copy()
             changed[i] = allocation[i]
-            values.append(predict(changed) - reference_result)
-        if not np.isfinite(values).all() or not np.isclose(reference_result + sum(values), total, rtol=1e-9, atol=1e-7):
+            values.append(project(changed) - reference_results)
+        allocated = sum(values)
+        if not np.isfinite(values).all() or not np.allclose(reference_results + allocated, totals, rtol=1e-9, atol=1e-7):
             return None
-        if not np.isfinite(np.asarray([reference_result, *values]) / total * 100).all():
+        if not np.isfinite(np.asarray([reference_results, allocated, *values])[:, 0] / total * 100).all():
             return None
-        return {"total": total, "unallocated": {"amount": reference_result, "percent": 100 * reference_result / total},
+        return {"total": total, "unallocated": component(reference_results, total),
+                "allocated": component(allocated, total),
                 "expenses": [{"name": option.name, "spend": float(allocation[i]), "reference_spend": float(reference[i]),
-                              "amount": value, "percent": 100 * value / total}
+                              **component(value, total)}
                              for i, (option, value) in enumerate(zip(definition.options, values))]}
 
     usual = components(current)

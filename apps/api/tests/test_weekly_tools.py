@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from unittest.mock import patch
 
 import pandas as pd
+import numpy as np
 from fastapi import HTTPException
 
 from app.db.models import AppUser, Dataset, Organization, WeeklyReportPreference
@@ -115,6 +116,26 @@ class WeeklyToolWorkflowTests(unittest.TestCase):
             db.commit()
             self.assertIsNone(db.get(CurrentWeeklyReport, "owner"))
             self.assertFalse(db.query(WeeklyReportPreference).one().enabled)
+
+    def test_weekly_return_only_compares_amounts_at_the_same_reference(self):
+        dates = pd.date_range(end=weekly_context()["window"]["end"], periods=300)
+        spend = pd.Series(np.random.default_rng(71).permutation(300) + 10.)
+        # Make the last week change the 10th percentile of the mix.
+        spend.iloc[-7:] = 1.
+        for identity, key, series in [(1, "spend", spend), (2, "net_sales", 500 + 2 * spend.shift(1).fillna(0))]:
+            self.frames[identity] = self.frames[identity][0], pd.DataFrame({"date": dates, key: series, "currency": "CAD"})
+        with self.Session() as db:
+            setup = db.get(PerformanceAnalysis, "return")
+            setup.definition = json.dumps({**json.loads(setup.definition), "return_view": "combined"})
+            db.commit()
+        _, preview = self.draft_preview(payload=self.payload)
+        returns = preview["result"]["weekly_results"][1]
+        ratio, modeled, remainder = returns["values"]
+        self.assertIn("per dollar", ratio["previous"])
+        for row in (modeled, remainder):
+            self.assertIn("95% model range", row["current"])
+            self.assertIsNone(row["previous"])
+        self.assertTrue(any("Previous modeled amounts" in note for note in returns["notes"]))
 
     def test_schedule_keeps_valid_results_when_one_setup_is_removed(self):
         job, _ = self.draft_preview(payload=self.payload)

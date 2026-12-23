@@ -33,6 +33,7 @@ export type ImpactAnalysis = {
   estimate: { effect: number; lower: number; upper: number; confidence_level: number; verdict: "helped" | "hurt" | "unclear"
     per_period_effect: number; actual: number; expected_without_change: number; relative_percent: number | null
     without_change_percent_of_actual?: number; effect_percent_of_actual?: number
+    without_change_percent_range?: [number, number]; effect_percent_range?: [number, number]
     is_total: boolean; worthwhile_change: number | null; worthwhile_result: "likely" | "unlikely" | "unclear" | null } | null
   trend: { period: string; actual: number; without_change: number; after_change: boolean; response_phase?: "before" | "early" | "later" }[]
 }

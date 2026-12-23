@@ -71,6 +71,10 @@ class BusinessImpactTests(unittest.TestCase):
                 estimate = result["estimate"]
                 self.assertAlmostEqual(estimate["expected_without_change"] + estimate["effect"], estimate["actual"])
                 self.assertAlmostEqual(estimate["without_change_percent_of_actual"] + estimate["effect_percent_of_actual"], 100)
+                low, high = estimate["effect_percent_range"]
+                self.assertAlmostEqual(low, 100 * estimate["lower"] / estimate["actual"])
+                self.assertAlmostEqual(high, 100 * estimate["upper"] / estimate["actual"])
+                self.assertEqual(estimate["without_change_percent_range"], [100 - high, 100 - low])
                 if effect < 0:
                     self.assertLess(estimate["effect_percent_of_actual"], 0)
                 self.assertLessEqual(result["estimate"]["lower"], effect * result["after_periods"])

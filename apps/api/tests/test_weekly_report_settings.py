@@ -164,6 +164,8 @@ class WeeklyReportSettingsTests(unittest.TestCase):
             self.assertIn("Four-week outlook", text)
             self.assertIn("Predictive contributions", text)
             self.assertIn("Modeled revenue breakdown", text)
+            self.assertIn("95% model range:", text)
+            self.assertIn("Modeled difference from expense changes", text)
             self.assertIn("not proven organic revenue", text)
         self.assertIn("Same-budget spending test", build_weekly_report_email_text(digest))
         digest.cross_dataset_report["intelligence"]["include_forecast_actions"] = False

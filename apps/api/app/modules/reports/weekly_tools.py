@@ -62,9 +62,13 @@ def _measurements(result, setup):
             yield row["name"], row["name"], value
         breakdown = result.get("revenue_breakdown")
         if kind == "return" and breakdown and breakdown["status"] == "ready":
-            balance = breakdown["unallocated"]
             label = "Revenue not credited to selected channels" if breakdown["kind"] == "recorded" else "Revenue not allocated to modeled expense changes"
-            yield "revenue_unallocated", label, f"{_number(balance['amount'], setup.currency)} ({balance['percent']:.1f}%)"
+            for key, title in (("allocated", "Modeled difference from expense changes"), ("unallocated", label)):
+                if part := breakdown.get(key):
+                    value = f"{_number(part['amount'], setup.currency)} ({part['percent']:.1f}%)"
+                    if "lower" in part and "upper" in part:
+                        value += f"; 95% model range: {_number(part['lower'], setup.currency)} to {_number(part['upper'], setup.currency)}"
+                    yield ("breakdown", key), title, value
     elif kind == "product_sales":
         sales = result["product_sales"]
         yield "total", sales["metric_name"], _number(sales["totals"]["combined"], sales["currency"])
@@ -78,6 +82,15 @@ def _measurements(result, setup):
         for item in result["highlights"]:
             value = _number(item["value"], getattr(setup, "currency", None) if item["format"] == "money" else None)
             yield item["label"], item["label"], value + ("%" if item["format"] == "percent" else "")
+
+
+def _same_spending_reference(current, previous):
+    def signature(item):
+        return (item["grain"], item["basis"], sorted((row["metric_id"], row["reference_spend"], row["lag"])
+                                                      for row in item["expenses"]))
+
+    return (all(item["matched_periods"] == item["expected_periods"] for item in (current, previous))
+            and signature(current) == signature(previous))
 
 
 def _comparison(db, user, workspace, setup, report, anchor):
@@ -118,6 +131,12 @@ def _comparison(db, user, workspace, setup, report, anchor):
             prior = run(report["previous_window"])
             if prior["status"] == "ready":
                 previous = {key: value for key, _, value in _measurements(prior, setup)}
+                now, then = current.get("revenue_breakdown"), prior.get("revenue_breakdown")
+                if (now and then and now["status"] == then["status"] == "ready" and now["kind"] == "modeled"
+                        and not _same_spending_reference(now, then)):
+                    for component in ("allocated", "unallocated"):
+                        previous.pop(("breakdown", component), None)
+                    notes.append("Previous modeled amounts are hidden because the spending reference, delays or coverage differ. Recorded returns are still comparable.")
         except HTTPException as error:
             if error.status_code != 422:
                 raise

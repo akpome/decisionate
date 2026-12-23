@@ -68,11 +68,16 @@ class BudgetEngineTests(unittest.TestCase):
         breakdown = result["result_breakdown"]
         self.assertEqual(breakdown["status"], "ready", breakdown)
         self.assertEqual(breakdown["basis"], "observed_low_spend")
+        reference = [row["reference_spend"] for row in breakdown["usual"]["expenses"]]
+        self.assertTrue(any(np.allclose(reference, spend[start:start + 4].sum(axis=0)) for start in range(4, len(spend) - 3)))
         for projection, key in (("usual", "usual_result"), ("suggested", "suggested_result")):
             row = breakdown[projection]
             self.assertAlmostEqual(row["total"], result["estimate"][key], delta=.0051)
             self.assertAlmostEqual(row["unallocated"]["amount"] + sum(item["amount"] for item in row["expenses"]), row["total"])
             self.assertAlmostEqual(row["unallocated"]["percent"] + sum(item["percent"] for item in row["expenses"]), 100)
+            self.assertAlmostEqual(row["unallocated"]["amount"] + row["allocated"]["amount"], row["total"])
+            for part in [*row["expenses"], row["allocated"], row["unallocated"]]:
+                self.assertLess(part["lower"], part["upper"])
         self.assertAlmostEqual(breakdown["additional_result"], result["estimate"]["additional_result"], delta=.0051)
         for row, recent in zip(result["allocations"], spend[-8:].mean(axis=0) * 4):
             self.assertAlmostEqual(row["recent_spend"], recent)
@@ -89,6 +94,16 @@ class BudgetEngineTests(unittest.TestCase):
         self.assertAlmostEqual(estimate["suggested_result"] - estimate["usual_result"], estimate["additional_result"], delta=.011)
         with self.assertRaises(ValidationError):
             definition(outcome_goal=-1)
+
+    def test_do_not_attribute_to_an_expense_that_stops_helping_in_the_second_holdout(self):
+        spend, outcome = observations()
+        outcome[-16:] += 200 * (np.log(2) - np.log1p(exposure(spend, .3)[-16:, 1] / 1000))
+        result = self.calculate(spend, outcome, mode="extra_spending", budget=None)
+        self.assertEqual(result["validation"]["unsupported_expenses"], ["Option 3"])
+        self.assertEqual(result["result_breakdown"]["status"], "unavailable")
+        self.assertEqual(result["recommended_option"], "Option 2")
+        self.assertTrue(all(row["reason"] for row in result["scenarios"] if row["name"] == "Option 3"))
+        self.assertEqual(self.calculate(spend, outcome)["status"], "needs_evidence")
 
     def test_extra_spend_can_test_a_single_expense_and_find_the_minimum_cent(self):
         s, _ = observations()
@@ -162,6 +177,9 @@ class BudgetEngineTests(unittest.TestCase):
             projection = projections[key]
             self.assertAlmostEqual(projection["total"], row["suggested_result"], delta=.0051)
             self.assertEqual(projection["unallocated"]["amount"], breakdown["usual"]["unallocated"]["amount"])
+            self.assertEqual(projection["unallocated"]["lower"], breakdown["usual"]["unallocated"]["lower"])
+            self.assertAlmostEqual(projection["allocated"]["amount"] + projection["unallocated"]["amount"], projection["total"])
+            self.assertLess(projection["allocated"]["lower"], projection["allocated"]["upper"])
             self.assertAlmostEqual(projection["unallocated"]["amount"] + sum(item["amount"] for item in projection["expenses"]), projection["total"])
             self.assertAlmostEqual(projection["unallocated"]["percent"] + sum(item["percent"] for item in projection["expenses"]), 100)
             for usual, proposed in zip(breakdown["usual"]["expenses"], projection["expenses"]):

@@ -321,9 +321,14 @@ def evaluate_impact(series, definition, metadata):
     if additive and result["estimate"]["actual"] > 0:
         total = result["estimate"]["actual"]
         baseline_share, effect_share = (100 * result["estimate"][key] / total for key in ("expected_without_change", "effect"))
-        if math.isfinite(baseline_share) and math.isfinite(effect_share):
+        # With the recorded total fixed, the upper effect implies the lower
+        # without-change value. This is a share of actual, not relative lift.
+        bounds = [100 * bound / total for bound in (low, high)]
+        if all(map(math.isfinite, [baseline_share, effect_share, *bounds])):
             result["estimate"]["without_change_percent_of_actual"] = baseline_share
             result["estimate"]["effect_percent_of_actual"] = effect_share
+            result["estimate"]["effect_percent_range"] = bounds
+            result["estimate"]["without_change_percent_range"] = [100 - bounds[1], 100 - bounds[0]]
     return result
 
 
@@ -361,6 +366,9 @@ def impact_lines(report):
                      f"({100 * estimate['expected_without_change'] / estimate['actual']:.1f}% of actual). "
                      f"Estimated difference associated with the change: {_format(estimate['effect'], currency)} "
                      f"({100 * estimate['effect'] / estimate['actual']:.1f}% of actual)."]
+        if bounds := estimate.get("effect_percent_range"):
+            breakdown.append(f"Model range for the change: {bounds[0]:.1f}% to {bounds[1]:.1f}% of actual. "
+                             "Without this change does not mean without all spending.")
     return [analysis["headline"], f"Business change: {analysis['change']}. Date: {analysis['change_date']}.",
             f"Study dates: {analysis['window']['start']} to {analysis['window']['end']} ({analysis['grain']}).",
             analysis["summary"], *breakdown, *timing_lines, *phases, *analysis["next_steps"], "Model-based evidence, not a randomized test. The comparison must be unaffected by the change."]

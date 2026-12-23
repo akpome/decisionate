@@ -71,6 +71,8 @@ class PerformanceCalculationTests(unittest.TestCase):
         rejected = calculate(data, setup)
         self.assertEqual(rejected["status"], "ready")
         self.assertEqual(rejected["revenue_breakdown"]["status"], "unavailable")
+        self.assertIsNone(rejected["winner"])
+        self.assertIn("exceed", rejected["next_action"])
         self.assertIn("exceed", rejected["revenue_breakdown"]["reason"])
         self.assertEqual(calculate(data, definition(return_view="by_channel"))["revenue_breakdown"]["status"], "unavailable")
         with self.assertRaises(ValidationError):
@@ -88,6 +90,19 @@ class PerformanceCalculationTests(unittest.TestCase):
         breakdown = calculate(grouped, setup)["revenue_breakdown"]
         self.assertEqual(breakdown["observed"], 1200)
         self.assertEqual(breakdown["unallocated"]["amount"], 300)
+
+    def test_channel_sales_cannot_be_their_own_business_total_or_be_negative(self):
+        data = frames()
+        setup = definition(return_view="by_channel", business_revenue=selection(1),
+                           items=[dict(name="One channel", revenue=selection(1), costs=[selection(1, "ad_spend")])])
+        result = calculate(data, setup)
+        self.assertEqual(result["revenue_breakdown"]["status"], "unavailable")
+        self.assertIn("also a channel", result["revenue_breakdown"]["reason"])
+        self.assertEqual(result["rows"][0]["return_per_dollar"], 6)
+        data[1][1]["revenue"] = -1
+        result = calculate(data, definition(return_view="by_channel", business_revenue=selection(2), items=setup.items))
+        self.assertEqual(result["revenue_breakdown"]["status"], "unavailable")
+        self.assertIn("negative", result["revenue_breakdown"]["reason"])
 
     def test_combined_return_keeps_its_recorded_ratio_and_adds_modeled_breakdown(self):
         rng = np.random.default_rng(413)

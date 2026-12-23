@@ -26,6 +26,7 @@ export function ImpactResult({ analysis, compact = false, children }: { analysis
   const scope = estimate?.is_total ? analysis.after_periods != null ? `Across ${analysis.after_periods} complete ${period}${analysis.after_periods === 1 ? "" : "s"} after the change` : "Across the measured time after the change" : `Average difference per ${period}, not a total`
   const hasRange = estimate && Number.isFinite(estimate.lower) && Number.isFinite(estimate.upper)
   const rangeLabel = estimate && Number.isFinite(estimate.confidence_level) ? `Estimated range (${Math.round(estimate.confidence_level * 100)}%)` : "Estimated range"
+  const shareRange = (bounds?: [number, number]) => bounds && <dd className="text-xs text-gray-600">{rangeLabel}: {bounds[0].toFixed(1)}% to {bounds[1].toFixed(1)}% of actual</dd>
   const measured = estimate ? measuredDates(analysis) : null
   const composition = Boolean(estimate?.is_total && estimate.actual > 0 && Number.isFinite(estimate.actual)
     && Number.isFinite(100 * estimate.expected_without_change / estimate.actual) && Number.isFinite(100 * estimate.effect / estimate.actual))
@@ -45,8 +46,8 @@ export function ImpactResult({ analysis, compact = false, children }: { analysis
       <h4 className="text-base font-semibold">Estimated impact breakdown</h4>
       <dl className="grid min-w-0 gap-4 sm:grid-cols-3">
         <div><dt className="text-sm text-gray-600">Actual measured {analysis.outcome?.label || "result"}</dt><dd className="mt-1 break-words text-lg font-semibold tabular-nums">{value(estimate.actual)} (100%)</dd></div>
-        <div><dt className="text-sm text-gray-600">Expected without the change</dt><dd className="mt-1 break-words text-lg font-semibold tabular-nums">{value(estimate.expected_without_change)} ({(100 * estimate.expected_without_change / estimate.actual).toFixed(1)}%)</dd></div>
-        <div><dt className="text-sm text-gray-600">Estimated difference associated with the change</dt><dd className="mt-1 break-words text-lg font-semibold tabular-nums">{signed(estimate.effect)} ({(100 * estimate.effect / estimate.actual).toFixed(1)}%)</dd></div>
+        <div><dt className="text-sm text-gray-600">Expected without the change</dt><dd className="mt-1 break-words text-lg font-semibold tabular-nums">{value(estimate.expected_without_change)} ({(100 * estimate.expected_without_change / estimate.actual).toFixed(1)}%)</dd>{shareRange(estimate.without_change_percent_range)}</div>
+        <div><dt className="text-sm text-gray-600">Estimated difference associated with the change</dt><dd className="mt-1 break-words text-lg font-semibold tabular-nums">{signed(estimate.effect)} ({(100 * estimate.effect / estimate.actual).toFixed(1)}%)</dd>{shareRange(estimate.effect_percent_range)}</div>
       </dl>
       <p className="text-sm text-gray-600">Percentages are relative to the actual measured total. The difference can be negative; the without-change estimate is not necessarily revenue without other expenses.</p>
     </section>}

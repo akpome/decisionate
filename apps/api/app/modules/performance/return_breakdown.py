@@ -21,12 +21,30 @@ def recorded_breakdown(frames, definition, catalogs, result):
     source = definition.business_revenue
     if not source:
         return unavailable("Add a business-wide revenue total to calculate revenue not credited to the selected channels.", "recorded")
+    # Using a channel as its own denominator gives a spurious 100% share.
+    # Grouping or filtering a common sales ledger is valid when the total
+    # includes the full ledger (or a strictly wider set of the same groups).
+    for item in definition.items:
+        for channel in item.revenue_sources:
+            if (source.dataset_id, source.metric_key) != (channel.dataset_id, channel.metric_key):
+                continue
+            if source.date_column != channel.date_column:
+                return unavailable("Use the same sales date column for the channels and the business-wide total.", "recorded")
+            subset, scope = channel.dimension_filter, source.dimension_filter
+            if scope:
+                if (not subset or scope.column != subset.column or not set(subset.values) <= set(scope.values)
+                        or (not definition.group_column and set(subset.values) == set(scope.values))):
+                    return unavailable("Use a business-wide total that includes all selected channels, without a channel filter.", "recorded")
+            elif not subset and not definition.group_column:
+                return unavailable("The business-wide total is also a channel's sales. Filter sales by channel or choose a separate business-wide total.", "recorded")
     total, issue = amount(frames, source, definition, catalogs[source.dataset_id])
     if issue:
         return unavailable(f"Business-wide revenue: {issue}", "recorded")
     rows = result["rows"]
     if not rows or any(row["revenue"] is None for row in rows):
         return unavailable("Complete revenue records for every selected channel before calculating the remainder.", "recorded")
+    if any(row["revenue"] < 0 for row in rows):
+        return unavailable("A channel has negative net sales. Check refunds and the reporting period before calculating credited shares.", "recorded")
     credited = sum(row["revenue"] for row in rows)
     if total <= 0 or not np.isfinite([total, credited]).all():
         return unavailable("A positive business-wide revenue total is needed for percentage reconciliation.", "recorded")

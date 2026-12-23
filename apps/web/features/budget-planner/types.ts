@@ -6,8 +6,9 @@ export type SpendingOption = Selection & { name: string; minimum?: number | null
 export type BudgetDateWindow = { first_monday: string; last_monday: string; timezone: string }
 export type BudgetDefinition = { name: string; mode?: "fixed_split" | "extra_spending"; contribution_margin_pct?: number | null; outcome: Selection; outcome_goal?: number | null; options: SpendingOption[]; controls: Selection[]; budget?: number | null; currency: string; start_date: string; weeks: number; comparable_spend_confirmed: boolean; business_context_confirmed: boolean }
 export type SpendingTest = { name: string; increase_pct?: number; current: number; extra: number; suggested: number; suggested_result: number | null; additional_result: number | null; lower: number | null; upper: number | null; contribution_after_cost: number | null; reason: string | null }
-export type SpendingProjection = { total: number; unallocated: { amount: number; percent: number };
-  expenses: { name: string; spend: number; reference_spend: number; amount: number; percent: number }[] }
+export type SpendingPart = { amount: number; percent: number; lower?: number; upper?: number }
+export type SpendingProjection = { total: number; unallocated: SpendingPart; allocated?: SpendingPart
+  expenses: (SpendingPart & { name: string; spend: number; reference_spend: number })[] }
 export type SpendingResultBreakdown = { status: "unavailable"; reason: string } | {
   status: "ready"; basis: "zero_spend" | "observed_low_spend"; weeks: number; usual: SpendingProjection
   suggested?: SpendingProjection; additional_result?: number
