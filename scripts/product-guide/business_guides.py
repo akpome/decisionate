@@ -11,7 +11,8 @@ from build import (ASSETS, ROOT, SCREENS, BLUE, BLUE_TEXT, MUTED, TEAL, WASH, WH
                    rectangle, slide_base, workflow_screen, zip_files)
 
 
-REVISION = 1
+REVISION = 2
+SAMPLES_REVISION = 1
 ARTICLE = ROOT / "docs/knowledge-base/customer/connected-business-examples.md"
 SETUP_SCREENS = {"maple-profit", "cedar-forecast", "harbour-cash"}
 LIVE_SOURCE_NOTES = {
@@ -22,14 +23,14 @@ LIVE_SOURCE_NOTES = {
 
 
 def case_start(pack):
-    return f"Open Datasets > Sample datasets > {pack.title}. Click Add to workspace beside the files named below; wait for Added."
+    return f"Open Datasets > Sample datasets > {pack.title}. Click Add to workspace beside the files named below; wait for Added. Start a new analysis for each question."
 
 
 FOLLOW_UP = (
-    ("Keep the evidence", "In an analysis preview click Save report; in a return, profitability, retention or cash comparison use Save comparison. This keeps the result used for the decision."),
+    ("Keep the evidence", "First complete one of this guide's questions and leave its result open. In Compare metrics click Save report; in the other analysis tools use Save comparison. Keep results you want to revisit."),
     ("Record one measurable action", "Click Create decision. Enter What will you change?, What result do you want?, Planned start and Review on when available. Include the test cost, success measure and stop condition in the action and expected result."),
     ("Review your actual result", "Open Decisions in the sidebar after the test and review its outcome. Compare actual revenue or orders, expense and contribution with the baseline. An observed improvement is not automatically caused by the test."),
-    ("Set up a live weekly review", "In Weekly Reports > Report setup add your own synced or uploaded datasets, select the relevant date and metrics, set Weekly target values if needed, then click Preview report. Configure scheduled delivery only after reviewing the preview."),
+    ("Set up a live weekly review", "Use current data, not these fixed-date files. In Weekly Reports > Report setup, select Compare metrics and add live metrics, or select another analysis and its saved setup from live data. Preview before saving or scheduling."),
 )
 
 
@@ -122,7 +123,7 @@ def publish_business_packs(logo, *, write_samples=True):
                "These are prepared CSV exports, not raw connector schemas or a promise of provider data availability.", ""]
     entries = []
     for pack in PACKS:
-        archive = f"decisionate-{pack.id}-samples-r{REVISION}.zip"
+        archive = f"decisionate-{pack.id}-samples-r{SAMPLES_REVISION}.zip"
         names = [name for name, _ in pack.files]
         if write_samples:
             rows = histories[pack.id]

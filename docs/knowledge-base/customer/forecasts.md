@@ -59,7 +59,9 @@ different baseline from the chart forecast. Do not add the test's gain to the ch
 ## How do I save and reopen a forecast with its spending test?
 
 1. Open **Forecasts** in the sidebar and generate the forecast. To include a
-   spending test, run **Preview budget** under **Plan your next move**. A
+   spending test, choose an upcoming week under **Plan your next move**,
+   click **Test extra spending**, configure the expense and confirm the
+   assumptions, then run **Preview budget**. A
    completed test for the same outcome can be saved even if it found no
    supported spending change.
 2. At the top of **Forecasts**, click **Save forecast with spending test**
@@ -76,8 +78,12 @@ different baseline from the chart forecast. Do not add the test's gain to the ch
 
 ## How do I test extra spending against a forecast goal?
 
-For a supported sales, revenue or orders forecast, select **Use weekly totals to test a
-goal** if you are not already viewing Weekly and Sum. Choose **Week starting**.
+Start in **Forecasts > Forecast setup**. Select a dataset, a supported sales,
+revenue or orders metric and its date column. Set the history and choose
+**Weekly** and **Sum**. Wait until **Forecast Trend** appears and review the
+recorded and projected values. If you already have a forecast with a different
+grouping, select **Use weekly totals to test a goal** under **Plan your next
+move** and wait for the recalculation. Choose **Week starting** below the chart.
 You can enter a **Weekly goal** to compare against the estimates, or leave it
 blank. For example, if 100 orders are forecast and you
 want 120, the gap is 20 orders. It is not a prediction that extra spending will
@@ -181,11 +187,18 @@ repair orders next week?" It uses one expense, not a transfer between budgets.
    **repair-shop-overtime-weekly.csv**. Use the newly dated copy. Each of its
    144 rows represents one complete week: the Monday date, orders finished and
    the overtime bill in Canadian dollars.
-2. Open **Forecasts** in the sidebar. Under **Dataset** select the repair shop
+2. Open **Forecasts** in the sidebar. If a saved forecast is open, select
+   **Back to forecast setup**. Under **Dataset** select the repair shop
    file. Under **Metric** select **service orders**. Select **date** as the
-   date column, leave all rows selected and use **Weekly** and **Sum**.
-   Under **Plan your next move**, choose next week's Monday, enter **108** as
-   the weekly goal and click **Test extra spending**.
+   date column, leave all rows selected, leave Start date blank and set Period
+   to Up to 3 years. Use **Weekly** and **Sum**, with seasonal activity off.
+   Wait for the forecast to load automatically. Review the summary (96 actual
+   orders and about 93 in the final forecast week), Forecast Trend, validation
+   and Recommended Action.
+   Under **Plan your next move**, choose next week's Monday and enter **108**
+   as the weekly goal. The sample forecast for that week is about 93.9 orders,
+   leaving a gap of 14.1. Only then click **Test extra spending**. All subsequent
+   steps use the repair shop file and the selected forecast week.
 3. Name the plan **Repair shop overtime**, select **CAD**, and keep **1**
    planning week. Set **Records contain**
    to **Complete weekly totals (Monday dates)**. For the outcome, keep

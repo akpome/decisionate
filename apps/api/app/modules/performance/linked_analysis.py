@@ -192,6 +192,7 @@ def matched_retention(frames, definition, result):
         parts.append(pd.DataFrame({"entity": frame.loc[mask, "canonical_entity_key"], "date": dates.loc[mask],
             "source": source, "reference": _reference_values(frame.loc[mask, key])}))
     through = min(latest)
+    result["follow_up_through"] = str(through.date())
     all_purchases = pd.concat(parts, ignore_index=True)
     purchases = all_purchases.loc[all_purchases.date.le(through)].copy()
     if purchases.reference.isna().any():

@@ -580,8 +580,27 @@ def weekly_forecast_lines(report):
     return lines
 
 
+def weekly_analysis_sections(report):
+    for section in report.get("weekly_results", []):
+        lines = [("" if section["ready"] else "Not assessed. ") + section["headline"]]
+        # The first product sales row is the combined total, not a ranked product.
+        limit = 6 if section["kind"] == "product_sales" else 5
+        for row in section["values"][:limit]:
+            prior = f" (previous week: {row['previous']})" if row.get("previous") else ""
+            lines.append(f"{row['label']}: {row['current']}{prior}")
+        if len(section["values"]) > limit:
+            lines.append("Open the full report for the remaining results.")
+        lines.extend(section["notes"])
+        if section.get("action"):
+            lines.append("Next step: " + section["action"])
+        yield section["title"], lines
+
+
 def weekly_intelligence_email_sections(digest):
     intelligence = digest.cross_dataset_report["intelligence"]
+    sections = list(weekly_analysis_sections(digest.cross_dataset_report))
+    if digest.cross_dataset_report.get("tools_only"):
+        return [("This week", [intelligence["summary"]]), *sections]
     findings = intelligence["findings"][:3]
     ids = {item["id"] for item in findings}
     actions = [item for item in intelligence["recommendations"] if item["finding_id"] in ids][:3]
@@ -593,9 +612,10 @@ def weekly_intelligence_email_sections(digest):
     return [("This week", [intelligence["summary"]]),
             *([("Weekly targets", targets)] if targets else []),
             *([("Four-week outlook", forecast)] if forecast else []),
+            *sections,
             *([("Selected data", filters)] if filters else []),
             ("Priority findings", [item["observation"] for item in findings] or ["No supported priority changes to highlight."]),
-            ("Recommended investigations", [(f"Follow up Decision #{item['related_decision_id']}: " if item.get("related_decision_id") else "") + item["action"] for item in actions] or ["No new action recommended."]),
+            ("Recommended investigations", [(f"Follow up Decision #{item['related_decision_id']}: " if item.get("related_decision_id") else "") + item["action"] for item in actions] or ["No new metric investigation recommended." if sections else "No new action recommended."]),
             ("Decisions and outcomes", [f"{item['title']}: {item['assessment']}".rstrip(".") + "." for item in intelligence["decisions"]] or ["No relevant decision progress recorded."]),
             ("Data limitations", intelligence["quality"][:3])]
 

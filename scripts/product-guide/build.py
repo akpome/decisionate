@@ -28,14 +28,14 @@ from practice_data import MONDAY_ANCHOR, samples
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v4"
 GUIDE_REVISION = 15
-GUIDE_REVISIONS = {"start-here": 58, "commerce": 28, "storefront": 24, "source-formats": 16, "customers": 35, "finance": 16, "planning": 25}
+GUIDE_REVISIONS = {"start-here": 60, "commerce": 29, "storefront": 25, "source-formats": 17, "customers": 37, "finance": 17, "planning": 27}
 SCREENS = Path(__file__).with_name("screens")
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
 SAMPLES_URL = "https://app.decisionate.ca/datasets#sample-datasets"
 OWNER_ARTICLE = ROOT / "docs/knowledge-base/customer/owner-questions.md"
 OWNER_TITLE = "Everyday business questions"
-OWNER_SUMMARY = "Seven decisions for a shop or service business. Work through the numbers, then choose a practical next step."
+OWNER_SUMMARY = "Eight decisions for a shop or service business. Work through the numbers, then choose a practical next step."
 INK, MUTED, RULE, WHITE = "111827", "475569", "E5E7EB", "FFFFFF"
 BLUE, BLUE_TEXT, TEAL = "2563EB", "1D4ED8", "0F766E"
 WASH, CHIP = "F9FAFB", "EFF6FF"
@@ -199,9 +199,12 @@ def sample_setup(deck, logo, chapter):
 
     label(slide, "Exercise", .81, 3.55, 3.85, .28, size=14, tone=MUTED, bold=True)
     label(slide, "Files to add", 4.65, 3.55, 7.86, .28, size=14, tone=MUTED, bold=True)
-    for i, (task, names) in enumerate(chapter["sample_setup"]):
-        y = 3.91 + i * .59
-        rectangle(slide, .66, y, 12, .58, WASH if i % 2 == 0 else WHITE)
+    # Reserve the space below the table for the import note, even with five exercises.
+    rows = chapter["sample_setup"]
+    row_height = min(.59, 2.4 / len(rows))
+    for i, (task, names) in enumerate(rows):
+        y = 3.91 + i * row_height
+        rectangle(slide, .66, y, 12, row_height - .01, WASH if i % 2 == 0 else WHITE)
         label(slide, task, .81, y + .095, 3.67, .47, size=14, bold=True)
         label(slide, names, 4.65, y + .095, 7.86, .47, size=14)
     note = chapter.get("sample_note", "Add only the files needed for your exercise.")
@@ -331,9 +334,9 @@ def make_owner_deck(logo, entries):
         page = len(deck.slides) + 1
         start = import_step(case, GUIDES)
         exercise(deck, logo, page, case.tool, case.question, start, case.steps, case.limit, title_size=24)
-        link = label(index, case.question, 1.21, 2.52 + .59*i, 10.95, .44, size=19, tone=BLUE_TEXT)
+        link = label(index, case.question, 1.21, 2.52 + .54*i, 10.95, .44, size=18, tone=BLUE_TEXT)
         link_to_slide(link.paragraphs[0].runs[0], index, deck.slides[-1])
-        label(index, f"{i+1:02}", .68, 2.55 + .59*i, .47, .33, size=15, bold=True)
+        label(index, f"{i+1:02}", .68, 2.55 + .54*i, .47, .33, size=15, bold=True)
 
         slide = slide_base(deck, logo, page + 1, f"Worked example  /  {case.tool}")
         label(slide, case.question, .66, 1.04, 12, .85, size=26, bold=True)
@@ -355,12 +358,12 @@ def make_owner_deck(logo, entries):
 
 def owner_workbook(logo, entries):
     deck, article = make_owner_deck(logo, entries)
-    document = publish_pdf(deck, "decisionate-owner-questions-r3")
+    document = publish_pdf(deck, "decisionate-owner-questions-r5")
     OWNER_ARTICLE.write_text(article, encoding="utf-8")
     return dict(title=OWNER_TITLE, summary=OWNER_SUMMARY, **document)
 
 
-def main(guides_only=False, owner_only=False, business_only=False):
+def main(guides_only=False, owner_only=False, business_only=False, chapters=None):
     ASSETS.mkdir(parents=True, exist_ok=True)
     logo = guide_logo()
     if business_only:
@@ -375,9 +378,29 @@ def main(guides_only=False, owner_only=False, business_only=False):
         MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         return
     packs, rolling = samples()
+    listed = GUIDES["planning"]["rolling"]
+    if len(rolling) != len(listed) or set(rolling) != set(listed):
+        raise ValueError("Every rolling sample must appear once in Planning and weekly review.")
     catalog = json.loads((ROOT / "docs/knowledge-base/connector-catalog.json").read_text())["sources"]
     if set(SOURCE_FILES) != {item["type"] for item in catalog}:
         raise ValueError("The practice source index must map every catalog source.")
+    if not guides_only and (not chapters or "planning" in chapters):
+        for filename, records in rolling.items():
+            (ASSETS / filename).write_bytes(csv_bytes(records))
+    if chapters:
+        # Preserve the published binaries and links for the unaffected chapters.
+        manifest = json.loads(MANIFEST.read_text())
+        for entry in manifest["guides"]:
+            case = entry["id"]
+            if case == "start-here" or case in chapters:
+                guide = GUIDES[case]
+                document = publish_pdf(make_deck(case, guide, logo, catalog), f"decisionate-{case}-r{GUIDE_REVISIONS[case]}")
+                entry.update(title=guide["title"], summary=guide["summary"], **document)
+                if case == "planning":
+                    entry["rolling"] = guide["rolling"]
+        manifest["ownerWorkbook"] = owner_workbook(logo, manifest["guides"])
+        MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        return
     files_by_pack = {}
     for case, rows in packs.items():
         extras = extra_formats(rows["service-tickets.csv"]) if case == "source-formats" else {}
@@ -388,9 +411,6 @@ def main(guides_only=False, owner_only=False, business_only=False):
         }
     if any(name not in files_by_pack[case] for case, name in SOURCE_FILES.values()):
         raise ValueError("A catalog source refers to a file missing from its practice pack.")
-    if not guides_only:
-        for filename, records in rolling.items():
-            (ASSETS / filename).write_bytes(csv_bytes(records))
     entries = []
     for case, guide in GUIDES.items():
         revision = GUIDE_REVISIONS.get(case, GUIDE_REVISION)
@@ -427,5 +447,7 @@ if __name__ == "__main__":
     mode.add_argument("--guides-only", action="store_true", help="Keep the existing sample data files.")
     mode.add_argument("--owner-only", action="store_true", help="Build just the business questions workbook and support article.")
     mode.add_argument("--business-only", action="store_true", help="Build just the connected-business practice packs and support article.")
+    mode.add_argument("--chapters", nargs="+", choices=list(GUIDES),
+                      help="Refresh selected chapters, the full guide and workbook. Planning also refreshes rolling samples.")
     args = parser.parse_args()
-    main(guides_only=args.guides_only, owner_only=args.owner_only, business_only=args.business_only)
+    main(**vars(args))

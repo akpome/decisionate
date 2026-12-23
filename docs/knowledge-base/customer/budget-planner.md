@@ -2,7 +2,7 @@
 
 ## How to compare advertising spend and get a budget recommendation
 
-You choose how much to spend. Spending Tests compares two ways to use that same amount: keep your usual split, or test a different one. For example, could moving some money from partnerships to workshops bring in more service orders? To see what might happen if you add spending without cutting another expense, open Forecasts and choose Test extra spending. Neither test decides what you can afford or spends money for you.
+You choose how much to spend. Spending Tests compares two ways to use that same amount: keep your usual split, or test a different one. For example, could moving some money from partnerships to workshops bring in more service orders? To see what might happen if you add spending without cutting another expense, open Forecasts, generate and review a weekly sum forecast for your outcome, then choose Test extra spending under Plan your next move. Neither test decides what you can afford or spends money for you.
 
 1. Open Spending Tests in the sidebar. In Set up budget, select the dataset,
    metric and date column under Result to improve, such as store revenue or orders.
@@ -29,8 +29,9 @@ You choose how much to spend. Spending Tests compares two ways to use that same 
 
 You need at least 104 complete matching weeks of recent history, plus enough separate variation in each option's spending. The data and model checks must pass before a mix is recommended. A recommendation is a test to review, not a guarantee of more sales or proof that a channel caused them. The planner never changes an advertising platform's budget automatically.
 
-To compare spending more on one expense, open **Forecasts** and choose
-**Test extra spending**. It compares 5%, 10%, and 20% above usual spending,
+To compare spending more on one expense, generate a weekly sum outcome
+forecast in **Forecasts**. Review Forecast Trend, choose an upcoming week
+under Plan your next move, then choose **Test extra spending**. It compares 5%, 10%, and 20% above usual spending,
 with the other expenses unchanged. A weekly goal is optional and does not
 affect which increase passes the evidence checks. In the **Assessment** column,
 **Suggested test** is the lowest-cost supported increase and **Supported increase**

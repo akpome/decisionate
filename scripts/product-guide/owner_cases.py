@@ -30,7 +30,7 @@ CASES = (
         "Visits rose from 1,000 to 1,200 (+20%). Orders slipped from 447 to 442 (five fewer). More people came through the door, but the till did not record more orders.",
         "Before buying more foot traffic, ask the team about stockouts or queues that week. Check the next week's orders alongside visits.",
         "A door counter counts entries, not unique shoppers. These two files cannot tell you which visitors bought.",
-        "report-visits", "The visits card compares the selected week with the previous week.",
+        "report-traffic-orders", "The two metric cards compare visits and orders with the previous week.",
     ),
     Case(
         "Which ads brought in more sales for each dollar we spent?", "commerce",
@@ -106,7 +106,7 @@ CASES = (
         "Did we hit both our order target and our sales target last week?", "planning",
         ("weekly-shop-targets.csv",), "Weekly Reports",
         (
-            ("Start a weekly preview", "Open Weekly Reports > Report setup. Click Add dataset, search weekly-shop-targets and select its newest dated copy. Use a practice workspace with no other metrics selected."),
+            ("Start a weekly preview", "Open Weekly Reports > Report setup. Under Analyses to include keep only Compare metrics. Click Add dataset, search weekly-shop-targets and select its newest dated copy."),
             ("Set two targets", "Choose date under Date column and keep All rows. Check orders and net_sales. Under Weekly target enter 300 for orders and 9300 for net sales. Choose At least for both."),
             ("Check which week you are reviewing", "In Weekly settings choose UTC. Verify the last completed Monday through Sunday. The sample dates move when imported; if a week has passed, add a fresh copy."),
             ("Read the result without sending it", "Click Preview report. In Report preview find Weekly targets and compare each actual with its target. You do not have to save the report or email anyone to do this exercise."),
@@ -115,6 +115,20 @@ CASES = (
         "Review both measures before changing the target. A shop could reach its order goal by discounting and still miss the sales goal.",
         "Previewing does not change delivery settings. Missing days in your own data are not zero-activity days.",
         "weekly-preview", "Compare the selected week's actuals with each target separately.",
+    ),
+    Case(
+        "We sold more last week. Why did we keep less money?", "planning",
+        ("weekly-shop-economics.csv",), "Weekly Reports",
+        (
+            ("Set the dates for both comparisons", "Use the latest dated copy. Set From and To to the last complete Monday-Sunday in UTC. Use Both in the same dataset, date, Daily totals, CAD and no grouping."),
+            ("Save Profitability", "In Business Analysis > Profitability, choose net_sales as revenue. Choose inventory_cost as cost, then Add another cost and choose ad_spend. Confirm, click Compare results, then Save comparison."),
+            ("Save Return on spend", "In Business Analysis > Return on spend, select Combined return. Use net_sales for revenue and ad_spend for spending. Confirm, click Compare results, then Save comparison."),
+            ("Preview the two results together", "In Weekly Reports > Report setup, clear Compare metrics. Select Profitability and Return on spend. Choose the two saved setups, use UTC and click Preview report."),
+        ),
+        "Sales rose CAD 899. Inventory cost rose CAD 1,166 and ads cost CAD 650 more. That left CAD 3,450 after these costs, down CAD 917. Sales per ad dollar fell from 6.80 to 5.24.",
+        "Check invoices: cost per box rose from CAD 14 to 16. Check other costs and campaign-level sales before raising or cutting ad spend.",
+        "Total sales per ad dollar do not show which ads caused sales. Preview only in a practice workspace.",
+        "weekly-tool-results", "Compare money left and sales per dollar for the same two weeks.",
     ),
 )
 

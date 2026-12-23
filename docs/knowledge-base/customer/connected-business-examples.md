@@ -8,7 +8,7 @@ Import only files needed for each question; use the fixed dates below. All amoun
 
 Maple Home sells homewares online. Shopify records net sales; Stripe collects those same sales. QuickBooks cost exports exclude the Stripe fees and Google Ads costs, which are supplied separately.
 
-Open Datasets > Sample datasets > Shopify + QuickBooks + Stripe + Google Ads. Click Add to workspace beside the files named below; wait for Added.
+Open Datasets > Sample datasets > Shopify + QuickBooks + Stripe + Google Ads. Click Add to workspace beside the files named below; wait for Added. Start a new analysis for each question.
 
 - maple-shopify-sales.csv: Daily completed orders and net sales, after refunds/discounts and excluding tax.
 - maple-quickbooks-costs.csv: Daily inventory, fulfillment and operating costs, plus their total; no ads or payment fees.
@@ -97,7 +97,7 @@ The regression describes predictive evidence, not a causal or transaction-level 
 
 Cedar Garden sells in one physical shop using Lightspeed Retail. Its Google Ads export contains Search and a separately identified Local inventory campaign. Profile actions are not visits or purchases. QuickBooks costs exclude Google Ads.
 
-Open Datasets > Sample datasets > Lightspeed + QuickBooks + Google Business Profile + Google Ads (LIA). Click Add to workspace beside the files named below; wait for Added.
+Open Datasets > Sample datasets > Lightspeed + QuickBooks + Google Business Profile + Google Ads (LIA). Click Add to workspace beside the files named below; wait for Added. Start a new analysis for each question.
 
 - cedar-lightspeed-sales.csv: Daily completed till orders and net sales for the one shop.
 - cedar-quickbooks-costs.csv: Daily merchandise, staffing and operating costs, excluding ads.
@@ -170,7 +170,7 @@ Profile actions, clicks and orders do not identify which customers visited or pu
 
 Harbour Studio takes payment through Square. Its daily sales extract and purchase-detail extract describe the same completed sales: never add them together. Xero costs exclude Meta Ads; the separate cash schedule covers future expected payments only.
 
-Open Datasets > Sample datasets > Square + Xero + Meta Ads. Click Add to workspace beside the files named below; wait for Added.
+Open Datasets > Sample datasets > Square + Xero + Meta Ads. Click Add to workspace beside the files named below; wait for Added. Start a new analysis for each question.
 
 - harbour-square-sales.csv: Daily orders and net sales, excluding tax.
 - harbour-square-purchases.csv: Completed purchase detail with synthetic customer and order IDs.
@@ -257,9 +257,9 @@ This is a historical practice scenario with fictional opening cash and due dates
 
 ## Turn the result into a decision
 
-1. In an analysis preview click Save report; in a return, profitability, retention or cash comparison use Save comparison. This keeps the result used for the decision.
+1. First complete one of this guide's questions and leave its result open. In Compare metrics click Save report; in the other analysis tools use Save comparison. Keep results you want to revisit.
 2. Click Create decision. Enter What will you change?, What result do you want?, Planned start and Review on when available. Include the test cost, success measure and stop condition in the action and expected result.
 3. Open Decisions in the sidebar after the test and review its outcome. Compare actual revenue or orders, expense and contribution with the baseline. An observed improvement is not automatically caused by the test.
-4. In Weekly Reports > Report setup add your own synced or uploaded datasets, select the relevant date and metrics, set Weekly target values if needed, then click Preview report. Configure scheduled delivery only after reviewing the preview.
+4. Use current data, not these fixed-date files. In Weekly Reports > Report setup, select Compare metrics and add live metrics, or select another analysis and its saved setup from live data. Preview before saving or scheduling.
 
 The archived sample files do not advance with the calendar. Use current connected or uploaded records for recurring Weekly Reports.

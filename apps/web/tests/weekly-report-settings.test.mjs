@@ -22,6 +22,25 @@ const { weeklyDefinition, weeklyPreviewDefinition } = load("../features/reports/
 const metrics = [{ dataset_id: 1, metric_key: "spend", date_column: "date", aggregation: "sum" }, { dataset_id: 2, metric_key: "orders", date_column: "created", aggregation: "sum" }]
 const direction = { metric_a: metrics[0], metric_b: metrics[1], direction: "a_leads_b" }
 
+test("turning off Compare metrics hides its sources and roles from preview but retains the draft", () => {
+  const tools = [{ kind: "profit", setup_id: "saved" }]
+  const draft = weeklyDefinition({ metrics, compareMetrics: false, weekly_tools: [{ ...tools[0], source_ids: [42], revision: "old" }],
+    dimension_filters: [{ dataset_id: 1, column: "shop", values: ["A"] }],
+    weekly_targets: [{ dataset_id: 1, metric_key: "spend", value: 50, direction: "at_most" }],
+    relationship_roles: { outcome: metrics[1], inputs: [metrics[0]] }, include_relationships: true })
+  const preview = JSON.parse(JSON.stringify(weeklyPreviewDefinition(draft)))
+  assert.deepEqual(preview.weekly_tools, tools)
+  for (const key of ["metrics", "dimension_filters", "weekly_targets", "pair_directions"]) assert.deepEqual(preview[key], [])
+  for (const key of ["compareMetrics", "relationship_roles", "forecast_outcome"]) assert.equal(preview[key], undefined)
+  assert.equal(preview.include_relationships, false)
+  assert.equal(preview.include_anomalies, false)
+  assert.equal(weeklyDefinition(preview).compareMetrics, false)
+  const restored = weeklyPreviewDefinition({ ...draft, compareMetrics: true })
+  assert.equal(restored.metrics.length, 2)
+  assert.equal(restored.weekly_targets.length, 1)
+  assert.equal(restored.relationship_roles.inputs.length, 1)
+})
+
 test("weekly targets stay with their selected dataset and metric when reopening settings", () => {
   const spend = { dataset_id: 1, metric_key: "spend", value: 0, direction: "at_most" }
   const outside = { ...spend, dataset_id: 9 }

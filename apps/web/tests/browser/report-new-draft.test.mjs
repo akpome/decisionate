@@ -104,6 +104,7 @@ test("New report starts a separate draft for either dataset count in the same bu
             .h-80 { height: 320px; } .relative { position: relative; } .absolute { position: absolute; }
             .inset-0 { inset: 0; } .top-2 { top: 8px; } .right-2 { right: 8px; } .z-10 { z-index: 10; }
             .h-full { height: 100%; } .min-h-0 { min-height: 0; }
+            figure .flex.flex-col { display: flex; flex-direction: column; } figure .flex-1 { flex: 1; }
             [role="dialog"][aria-label$="full screen chart"] { position: fixed; inset: 12px; background: white; z-index: 80; }
             [role="dialog"][aria-label$="full screen chart"] > div { display: flex; flex-direction: column; height: 100%; }
             [role="dialog"][aria-label$="full screen chart"] .flex-1 { flex: 1; }
@@ -284,7 +285,7 @@ test("New report starts a separate draft for either dataset count in the same bu
       await takeaways.getByRole("button", { name: "View forecast details" }).click()
       assert.ok(await forecast.evaluate(node => document.activeElement === node))
       const chart = forecast.getByRole("figure", { name: "Orders forecast chart" })
-      await chart.locator("path.recharts-line-curve[stroke-dasharray='6 4']").waitFor()
+      await chart.locator("path.forecast-curve-forecastValue[stroke-dasharray='6 4']").waitFor()
       assert.ok((await chart.getByRole("application").boundingBox()).height > 0)
       assert.ok(await chart.getByRole("button", { name: "View Orders forecast full screen" }).isVisible())
       await forecast.getByText("Forecast values", { exact: true }).click()
@@ -337,6 +338,72 @@ test("New report starts a separate draft for either dataset count in the same bu
   } finally {
     await browser.close()
   }
+})
+
+test("Weekly Reports can run saved analyses independently of Compare metrics", { timeout: 40_000 }, async () => {
+  const bundle = await bundleReportWorkspace()
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
+  try {
+    const api = "/api/api/v2/business-reports"
+    const window = { start: "2026-11-23", end: "2026-11-29" }
+    const page = await browser.newPage({ viewport: { width: 390, height: 850 } })
+    page.setDefaultTimeout(5000)
+    let submitted
+    const errors = []
+    page.on("pageerror", error => errors.push(error.message))
+    await page.route(base + "/**", route => {
+      const request = route.request(), url = new URL(request.url())
+      if (url.pathname === "/weekly-reports") return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
+      if (url.pathname === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
+      if (url.pathname === "/api/organizations/me") return route.fulfill({ json: null })
+      if (url.pathname === "/api/organizations/workspaces" || url.pathname === api) return route.fulfill({ json: [] })
+      if (url.pathname === api + "/weekly-settings") return route.fulfill({ json: { definition: submitted || null, enabled: true, reporting_timezone: "UTC", window, history_window: window } })
+      if (url.pathname === "/api/api/v2/performance-analyses") return route.fulfill({ json: {
+        analyses: [{ analysis_id: "saved-1", name: "Shop", created_at: "2026-11-15T12:00:00Z" }], next_offset: null,
+      } })
+      if (url.pathname === api + "/weekly-preview-jobs") {
+        submitted = request.postDataJSON()
+        return route.fulfill({ json: { job_id: "tools", kind: "weekly_preview", status: "queued", definition: submitted } })
+      }
+      if (url.pathname === api + "/jobs/tools") return route.fulfill({ json: {
+        job_id: "tools", kind: "weekly_preview", status: "succeeded", definition: submitted,
+        result: { definition: submitted, analysis_job_id: "tools", weekly_report: true, name: submitted.name,
+          status: "ready", generated_at: "2026-11-30T12:00:00Z", window, previous_window: window, grain: "daily", analysis_grain: "weekly",
+          dataset_count: 1, metrics: [], decisions: [], findings: [], observations: [], contrasts: [], recommendations: [], limitations: [],
+          intelligence: { summary: "1 of 1 selected analyses have results.", reporting_timezone: "UTC" }, tools_only: true,
+          weekly_results: [{ kind: "profit", ready: true, title: "Profitability", headline: "Recorded results",
+            values: [{ label: "Shop", current: "CAD 105 left", previous: "CAD 90 left" }], action: "Review costs.", notes: [] }],
+        },
+      } })
+      return route.fulfill({ status: 404, json: {} })
+    })
+    await page.goto(base + "/weekly-reports")
+    const check = name => page.getByRole("checkbox", { name, exact: true })
+    const preview = page.getByRole("button", { name: "Preview report" })
+    await check("Compare metrics").waitFor()
+    assert.equal(await page.getByRole("region", { name: "Weekly analyses" }).getByRole("checkbox").count(), 9)
+    await check("Compare metrics").uncheck()
+    assert.equal(await preview.isEnabled(), false)
+    await check("Profitability").check()
+    assert.equal(await preview.isEnabled(), false)
+    const setup = page.getByRole("combobox", { name: "Profitability saved setup" })
+    await setup.selectOption("saved-1")
+    await preview.click()
+    await page.getByText("CAD 105 left", { exact: true }).waitFor()
+    assert.deepEqual(submitted.weekly_tools, [{ kind: "profit", setup_id: "saved-1" }])
+    assert.deepEqual(submitted.metrics, [])
+    assert.equal("compareMetrics" in submitted, false)
+    assert.equal(await page.getByText("What deserves attention").count(), 0)
+    await page.setViewportSize({ width: 1350, height: 800 })
+    await page.goto(base + "/weekly-reports")
+    await setup.waitFor()
+    await page.waitForFunction(() => document.getElementById("weekly-profit")?.value === "saved-1")
+    assert.equal(await check("Compare metrics").isChecked(), false)
+    await check("Compare metrics").check()
+    await page.getByRole("button", { name: "Add dataset" }).waitFor()
+    assert.equal(await preview.isEnabled(), false)
+    assert.deepEqual(errors, [])
+  } finally { await browser.close() }
 })
 
 test("Weekly Reports restores metrics and targets, and previews a four-week forecast with input roles", { timeout: 40_000 }, async () => {

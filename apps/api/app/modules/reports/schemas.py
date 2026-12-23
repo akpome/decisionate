@@ -220,7 +220,17 @@ def weekly_history_range():
     return DateRange.model_validate(weekly_context()["history_window"])
 
 
+class WeeklyTool(StrictModel):
+    kind: Literal["return", "profit", "product_sales", "retention", "conversion", "cashflow", "spending", "impact"]
+    setup_id: str = Field(min_length=1, max_length=120)
+    # Set by the server at preview. Clients cannot choose the authorized sources.
+    source_ids: list[int] = Field(default_factory=list, max_length=200)
+    revision: str = Field(default="", max_length=128)
+
+
 class WeeklyReportSettings(ReportDefinition):
+    metrics: list[MetricRef] = Field(default_factory=list, max_length=25)
+    weekly_tools: list[WeeklyTool] = Field(default_factory=list, max_length=8, exclude_if=lambda value: not value)
     grain: Literal["weekly"] = "weekly"
     date_range: DateRange = Field(default_factory=weekly_history_range)
     reporting_timezone: str | None = Field(default=None, max_length=100)
@@ -228,6 +238,23 @@ class WeeklyReportSettings(ReportDefinition):
 
     @model_validator(mode="after")
     def check_metrics(self):
+        if len({tool.kind for tool in self.weekly_tools}) != len(self.weekly_tools):
+            raise ValueError("Select one saved setup per weekly analysis")
+        if self.impact and self.weekly_tools:
+            raise ValueError("Switch the legacy assessment to a weekly report before adding analyses")
+        if not self.metrics:
+            if not self.name.strip():
+                raise ValueError("An analysis name is required")
+            if not self.weekly_tools or self.impact:
+                raise ValueError("Choose a metric or a saved analysis for the weekly report")
+            if self.dimension_filters or self.metric_targets or self.forecast_outcome or self.relationship_roles:
+                raise ValueError("Metric filters, targets and forecasts require Compare metrics")
+            self.scope = "multi"
+            self.include_relationships = self.include_anomalies = False
+            self.lag = LagPolicy()
+            self.pair_directions = []
+            self.excluded_pairs = []
+            return self
         if self.metric_targets:
             raise ValueError("Use weekly targets for Weekly Reports")
         self.scope = "single" if len({item.dataset_id for item in self.metrics}) == 1 and not self.impact else "multi"

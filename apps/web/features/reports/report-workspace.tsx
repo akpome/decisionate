@@ -31,7 +31,7 @@ import { impactReady, newImpactStudy, retainedImpactStudy, type ImpactStudy } fr
 import { ImpactBuilder } from "./impact-builder"
 import { impactSetupIssue } from "./impact-builder-state"
 import { ImpactResult } from "./impact-result"
-import { weeklyDefinition, weeklyDeliveryIssue, weeklyPreviewDefinition, type WeeklySettings } from "./weekly-settings"
+import { weeklyAnalysisCount, weeklyDefinition, weeklyDeliveryIssue, weeklyPreviewDefinition, type WeeklySettings } from "./weekly-settings"
 import { automaticImpactDefinition, decisionReviewDefinition, decisionReviewDetails, type DecisionReviewContext } from "./decision-review"
 import { ImpactDecisionPicker } from "./impact-decision-picker"
 import { WeeklyAssessmentSetup, WeeklyDecisionUpdate } from "./weekly-decision-update"
@@ -40,6 +40,7 @@ import { AnalysisTools } from "./analysis-tools"
 import { WeeklyIntelligenceReport } from "./weekly-intelligence"
 import { ReportTargetResults } from "./report-target-results"
 import { WeeklyTimezone } from "./weekly-timezone"
+import { WeeklyTools } from "./weekly-tools"
 import { defaultReportQuestion, reportSetupIssue } from "./report-workflow"
 import { ReportTakeaways } from "./report-takeaways"
 
@@ -151,7 +152,8 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   const reportDatasets = addDatasetsManually ? datasets.filter(dataset => reportDatasetIds.has(dataset.dataset_id)) : datasets
   const restoringDatasets = addDatasetsManually && reportDatasets.length < reportDatasetIds.size
   const joinedDatasetIds = new Set(datasets.filter(isJoinedReportDataset).map(dataset => dataset.dataset_id))
-  const joinedSelection = definition.metrics.some(metric => joinedDatasetIds.has(metric.dataset_id))
+  const compareMetrics = !weekly || definition.compareMetrics !== false
+  const joinedSelection = compareMetrics && definition.metrics.some(metric => joinedDatasetIds.has(metric.dataset_id))
   const roles = retainRelationshipRoles(definition.relationship_roles, definition.metrics)
   const pairCount = roles.outcome ? roles.inputs.length : 0
   const showForecastMetrics = !definition.impact && definition.metrics.length > 0
@@ -522,7 +524,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
         : { include_relationships: false, lag: { enabled: false, minimum: 0, maximum: 0, direction: "a_leads_b" as const },
           filters: editableDefinition({}).filters, excluded_pairs: [], source_run_id: null }
       const targetSettings = weekly ? { weekly_targets } : !settings.impact && metric_targets?.length ? { metric_targets } : {}
-      const payload = { ...reportSettings, ...roleSettings, ...(!settings.impact && assigned?.outcome ? { forecast_outcome: assigned.outcome } : {}), ...targetSettings, business_question: selected.business_question.trim() || defaultReportQuestion(settings, weekly), dimension_filters: selectedReportDimensionFilters(selected), included_findings: null,
+      const payload = { ...reportSettings, ...roleSettings, ...(!settings.impact && assigned?.outcome ? { forecast_outcome: assigned.outcome } : {}), ...targetSettings, business_question: selected.business_question.trim() || defaultReportQuestion(settings, weekly), dimension_filters: selectedReportDimensionFilters(settings), included_findings: null,
         pair_directions: weekly && correlate && !relationship_roles ? reportPairDirections(settings.metrics, settings.pair_directions) : [] }
       if (!weekly && payload.impact?.decision_id) {
         const context = await request<DecisionReviewContext>(`/review-decisions/${payload.impact.decision_id}`, { signal })
@@ -692,7 +694,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   </div>}</section>
   const previewActions = <>
     <div className="space-y-1">
-    <p className="shrink-0 text-sm text-gray-600">{definition.metrics.length} {t(definition.metrics.length === 1 ? "metric" : "metrics")} / {datasetCount} {t(datasetCount === 1 ? "dataset" : "datasets")}{relationships && <> / {legacyWeeklyRelationships ? `${taskCount} relationship checks` : `${pairCount} ${t(pairCount === 1 ? "input comparison" : "input comparisons")}`}</>}</p>
+    {compareMetrics && <p className="shrink-0 text-sm text-gray-600">{definition.metrics.length} {t(definition.metrics.length === 1 ? "metric" : "metrics")} / {datasetCount} {t(datasetCount === 1 ? "dataset" : "datasets")}{relationships && <> / {legacyWeeklyRelationships ? `${taskCount} relationship checks` : `${pairCount} ${t(pairCount === 1 ? "input comparison" : "input comparisons")}`}</>}</p>}
     {previewIssue && <p id="report-preview-issue" role="status" className="shrink-0 text-sm text-amber-800">{t(previewIssue)}</p>}
     </div>
     {previewButton}
@@ -818,6 +820,10 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
             actions={previewButton} loading={catalogBusy} catalogError={catalogError} retryingDataset={retryingDataset} footer={catalogFooter}
             onChange={edit} onStudyChange={editImpact} onRetry={refreshCatalog} onRetryDataset={dataset => void retryDataset(dataset)} /> : <>
           {!weekly && reportDetails}
+          {weekly && <WeeklyTools userId={userId} workspaceId={workspaceId} definition={definition} edit={edit} />}
+          {!compareMetrics ? <div className="max-w-md border-t border-gray-200 pt-4">
+            <WeeklyTimezone zone={definition.reporting_timezone || weeklySettings?.reporting_timezone || "UTC"} onChange={reporting_timezone => edit({ reporting_timezone })} />
+          </div> : <>
           <div data-compare-setup={weekly ? undefined : ""} className="grid min-w-0 items-start gap-6 border-y border-gray-200 py-5 @min-[36rem]:grid-cols-[minmax(0,1fr)_clamp(17rem,33%,20rem)]">
             <ReportMetricPicker userId={userId} workspaceId={workspaceId} selectionDisabled={busy} dimensionFilters={definition.dimension_filters}
               onDimensionFilterChange={(identity, filter) => edit({ dimension_filters: [
@@ -867,6 +873,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
             } : {}) })}>
             {!legacyWeeklyRelationships && relationshipSettings}
           </ReportRelationshipRoles>}
+          </>}
           {(!weekly || canManage) && <div className="grid items-center gap-3 border-t border-gray-200 pt-4 sm:grid-cols-[1fr_auto]">
             {previewActions}
           </div>}
@@ -879,7 +886,15 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
 
     <section role="tabpanel" id="report-report" aria-labelledby="tab-report" hidden={view !== "report"} className="space-y-6">
       {view !== "report" ? null : !report ? <div className="border-y border-gray-200 py-12 text-center"><FileText className="mx-auto text-gray-400" size={32} /><h2 className="mt-3 text-lg font-medium">{t(weekly ? "No report generated" : "No analysis generated")}</h2><button type="button" className={`${button} mt-4`} onClick={() => setView("explore")}><ChartNoAxesCombined size={16} />{t(setupLabel)}</button></div> : <>
-        <header className="border-b border-gray-200 pb-5"><div className="flex items-center gap-3"><WorkspaceBrandMark name={brand.name} logoUrl={brand.logoUrl} primaryColor={brand.primaryColor} className="h-10 w-10 rounded-md text-sm" /><span className="text-sm font-medium">{brand.name}</span></div><h2 className="mt-4 break-words text-2xl font-semibold">{report.name}</h2><p className="mt-2 break-words text-base text-gray-700">{report.business_question}</p><p className="mt-2 text-xs text-gray-500">{report.window.start} to {report.window.end} / {report.dataset_count} datasets / Generated {report.generated_at.slice(0, 10)}</p><ReportGrouping report={report} /></header>
+        <header className="border-b border-gray-200 pb-5">
+          <div className="flex items-center gap-3"><WorkspaceBrandMark name={brand.name} logoUrl={brand.logoUrl} primaryColor={brand.primaryColor} className="h-10 w-10 rounded-md text-sm" /><span className="text-sm font-medium">{brand.name}</span></div>
+          <h2 className="mt-4 break-words text-2xl font-semibold">{report.name}</h2>
+          <p className="mt-2 break-words text-base text-gray-700">{report.business_question}</p>
+          <p className="mt-2 text-xs text-gray-500">{report.window.start} to {report.window.end} / {report.weekly_results?.length
+            ? weeklyAnalysisCount(report.weekly_results.length, !report.tools_only)
+            : `${report.dataset_count} ${report.dataset_count === 1 ? "dataset" : "datasets"}`} / Generated {report.generated_at.slice(0, 10)}</p>
+          {!report.tools_only && <ReportGrouping report={report} />}
+        </header>
         <ReportTargetResults weekly={weekly} targets={weekly ? report.weekly_target_assessments : report.metric_target_assessments} />
         {!weekly && report.impact_analysis && <ImpactResult analysis={report.impact_analysis}>
           <ImpactChart analysis={report.impact_analysis} />

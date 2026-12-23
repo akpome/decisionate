@@ -17,7 +17,20 @@ export type WeeklyTargetAssessment = TargetAssessment & {
 export type MetricTargetAssessment = TargetAssessment & {
   observed_periods: number; expected_periods: number; reason: "incomplete_period" | "metric_unavailable" | "currency_unavailable" | null
 }
-export type ReportDefinition = CorrelationDefinition & { reporting_timezone?: string; scope: ReportScope; include_relationships?: boolean; include_anomalies?: boolean; dimension_filters?: DatasetDimensionFilter[]; business_question: string; seasonal_business: boolean; include_ai_analysis: boolean; included_findings: string[] | null; source_run_id?: string | null; pair_directions: ReportPairDirection[]; excluded_pairs: ReportMetricPair[]; relationship_roles?: RelationshipRoles; forecast_outcome?: ReportMetricKey; impact?: ImpactStudy | null; weekly_targets?: ReportMetricTarget[]; metric_targets?: ReportMetricTarget[] }
+export type WeeklyTool = { kind: import("@/features/performance/types").ToolKind | "spending" | "impact"; setup_id: string }
+export type WeeklyResult = {
+  kind: WeeklyTool["kind"]; title: string; ready: boolean; headline: string; notes: string[]
+  values: { label: string; current: string; previous?: string | null }[]
+  action?: string; decision_id?: number
+}
+export type ReportDefinition = CorrelationDefinition & {
+  weekly_tools?: WeeklyTool[]; compareMetrics?: boolean
+  reporting_timezone?: string; scope: ReportScope; include_relationships?: boolean; include_anomalies?: boolean
+  dimension_filters?: DatasetDimensionFilter[]; business_question: string; seasonal_business: boolean; include_ai_analysis: boolean
+  included_findings: string[] | null; source_run_id?: string | null; pair_directions: ReportPairDirection[]; excluded_pairs: ReportMetricPair[]
+  relationship_roles?: RelationshipRoles; forecast_outcome?: ReportMetricKey; impact?: ImpactStudy | null
+  weekly_targets?: ReportMetricTarget[]; metric_targets?: ReportMetricTarget[]
+}
 export type ReportAnomalyPoint = { period: string; value: number; expected: number; lower: number; upper: number; deviation: number; deviation_percent: number | null; score: number | null; direction: "high" | "low"; seasonalities: string[]; unusual?: boolean }
 export type ReportAnomalyMetric = {
   metric_id: string; dataset_id: number; dataset_label: string; metric_key: string; label: string
@@ -55,6 +68,8 @@ export type ReportDecision = {
   baseline: number | null; measured_value: number | null; change_percent: number | null
 }
 export type BusinessReport = {
+  weekly_results?: WeeklyResult[]
+  tools_only?: boolean
   intelligence?: import("./weekly-intelligence-types").WeeklyIntelligence
   weekly_report?: boolean
   weekly_current?: boolean

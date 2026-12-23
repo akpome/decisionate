@@ -20,6 +20,7 @@ from .payloads import payload_metadata, read_payload, store_payload
 from .catalog import require_report_sources
 from .relationships import report_test_count
 from .job_constants import ACTIVE, WORKER_NAME
+from .weekly import report_source_ids
 
 
 def worker_ready(db):
@@ -40,7 +41,10 @@ def validate_definition(db, payload, user, workspace):
         allowed_run(db, payload.source_run_id, user, workspace)
     definition = payload.model_dump(mode="json")
     definition["reporting_timezone"] = getattr(payload, "reporting_timezone", None) or reporting_timezone()
-    datasets = authorize_datasets(db, user, workspace, [item.dataset_id for item in payload.metrics])
+    if definition.get("weekly_tools"):
+        from .weekly_tools import resolve_selection
+        definition["weekly_tools"] = [resolve_selection(db, user, workspace, tool)[0] for tool in definition["weekly_tools"]]
+    datasets = authorize_datasets(db, user, workspace, report_source_ids(definition))
     require_report_sources(datasets.values())
     bind_decision_review(db, definition, user, workspace, required=True, editable=True)
     return definition, datasets
@@ -144,7 +148,7 @@ def enqueue_weekly(db, user, workspace, preference, *, send=False, scheduled=Fal
         recipients = weekly_delivery_recipients(db, workspace, definition["configuration"]["preference"]["recipient_emails"])
         definition["delivery"] = {"mode": "workspace_owner_and_additional", "recipient": recipients[0], "recipients": recipients}
     template = definition["configuration"]["template"]
-    datasets = (authorize_datasets(db, user, workspace, [item["dataset_id"] for item in template["metrics"]])
+    datasets = (authorize_datasets(db, user, workspace, report_source_ids(template))
                 if template else {item.id: item for item in get_alert_datasets(db, workspace)})
     authorize_datasets(db, user, workspace, datasets)
     if template:
@@ -233,7 +237,7 @@ def save_completed_job(db, identity, user, workspace, *, commit=True):
         result["weekly_report"] = True
         result["weekly_history_kind"] = "evidence"
         minimum = 1 if result["definition"].get("scope") == "single" else 2
-        if len({item["dataset_id"] for item in result["definition"]["metrics"]}) < minimum:
+        if not result.get("tools_only") and len({item["dataset_id"] for item in result["definition"]["metrics"]}) < minimum:
             raise HTTPException(400, "This weekly report does not have enough available metrics to save a snapshot.")
     report = BusinessReport(workspace_id=workspace, user_id=user, name=result["name"],
                             definition=encode(result["definition"]), snapshot="{}")

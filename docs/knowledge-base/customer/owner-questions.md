@@ -1,6 +1,6 @@
 # Everyday business questions
 
-Seven decisions for a shop or service business. Work through the numbers, then choose a practical next step.
+Eight decisions for a shop or service business. Work through the numbers, then choose a practical next step.
 
 For the illustrated workbook, open Help & Support > Step-by-step product guides > Everyday business questions. Use a practice workspace. Each example uses fictional data, not your account's results.
 
@@ -91,7 +91,7 @@ The counts locate the drop. They do not identify its cause or prove that every m
 ## Did we hit both our order target and our sales target last week?
 
 1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside weekly-shop-targets.csv. Wait for Added.
-2. Open Weekly Reports > Report setup. Click Add dataset, search weekly-shop-targets and select its newest dated copy. Use a practice workspace with no other metrics selected.
+2. Open Weekly Reports > Report setup. Under Analyses to include keep only Compare metrics. Click Add dataset, search weekly-shop-targets and select its newest dated copy.
 3. Choose date under Date column and keep All rows. Check orders and net_sales. Under Weekly target enter 300 for orders and 9300 for net sales. Choose At least for both.
 4. In Weekly settings choose UTC. Verify the last completed Monday through Sunday. The sample dates move when imported; if a week has passed, add a fresh copy.
 5. Click Preview report. In Report preview find Weekly targets and compare each actual with its target. You do not have to save the report or email anyone to do this exercise.
@@ -101,3 +101,17 @@ Sample answer: The practice week finished with 380 orders against 300 and CAD 11
 Next step: Review both measures before changing the target. A shop could reach its order goal by discounting and still miss the sales goal.
 
 Previewing does not change delivery settings. Missing days in your own data are not zero-activity days.
+
+## We sold more last week. Why did we keep less money?
+
+1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside weekly-shop-economics.csv. Wait for Added.
+2. Use the latest dated copy. Set From and To to the last complete Monday-Sunday in UTC. Use Both in the same dataset, date, Daily totals, CAD and no grouping.
+3. In Business Analysis > Profitability, choose net_sales as revenue. Choose inventory_cost as cost, then Add another cost and choose ad_spend. Confirm, click Compare results, then Save comparison.
+4. In Business Analysis > Return on spend, select Combined return. Use net_sales for revenue and ad_spend for spending. Confirm, click Compare results, then Save comparison.
+5. In Weekly Reports > Report setup, clear Compare metrics. Select Profitability and Return on spend. Choose the two saved setups, use UTC and click Preview report.
+
+Sample answer: Sales rose CAD 899. Inventory cost rose CAD 1,166 and ads cost CAD 650 more. That left CAD 3,450 after these costs, down CAD 917. Sales per ad dollar fell from 6.80 to 5.24.
+
+Next step: Check invoices: cost per box rose from CAD 14 to 16. Check other costs and campaign-level sales before raising or cutting ad spend.
+
+Total sales per ad dollar do not show which ads caused sales. Preview only in a practice workspace.

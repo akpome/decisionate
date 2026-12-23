@@ -47,6 +47,14 @@ decks and manifest without rewriting the datasets. For changes to sample files,
 run the full build. Preserve old asset URLs for previously shared references.
 PDF and Parquet container metadata can vary between builds.
 
+For a Weekly Reports release, update the rolling sample definitions in
+`practice_data.py` and the planning list in `content.py` together. Bump the
+planning, start-here and owner workbook revisions. Run the builder with
+`--chapters planning` to refresh the rolling CSVs, these three PDFs and their
+manifest entries. After changing the sample list, recapture the groups
+`sample-planning weekly-tools weekly` against the new manifest, then run
+`--chapters planning` again to embed the reviewed screenshots.
+
 The **Everyday business questions** workbook and the matching customer guidance
 article share one source: `owner_cases.py`. After changing a case, check its
 answer against the sample using `verify_examples.py`, then run

@@ -95,6 +95,7 @@ def retention(frames, definition, result):
     purchases = purchases.drop_duplicates("purchase").sort_values("date", kind="stable")
     first = purchases.groupby("customer").date.min()
     first = first.loc[first >= pd.Timestamp(definition.date_range.start)]
+    result["follow_up_through"] = str(through.date())
     cutoff = through - pd.Timedelta(days=definition.return_days)
     eligible = first.loc[first <= cutoff]
     later = purchases.loc[purchases.duplicated("customer")].copy()

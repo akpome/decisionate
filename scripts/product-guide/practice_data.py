@@ -151,6 +151,47 @@ def rolling():
     return budget, weekly, operations
 
 
+def weekly_shop(weekly):
+    """Different views of the same two weeks. A gift box order contains one unit."""
+    daily, store_lines, web_lines = [], [], []
+    for i, row in enumerate(weekly[-14:]):
+        day, orders = row["date"], row["orders"]
+        spend = (200, 180, 210, 220, 240, 310, 240, 280, 290, 295, 320, 330, 390, 345)[i]
+        # Each enquiry belongs to one daily cohort; each order closes one enquiry that day.
+        daily.append(dict(date=day, enquiry_leads=(180 if i < 7 else 200) + (i % 7 - 3) * 8,
+                          orders=orders, net_sales=row["net_sales"], inventory_cost=orders * (14 if i < 7 else 16),
+                          ad_spend=spend, currency="CAD"))
+        online = round(orders * (.32 + .03 * (i % 4)))
+        for channel, lines, count in (("POS", store_lines, orders - online), ("WEB", web_lines, online)):
+            classic, seasonal = round(count * .45), round(count * .32)
+            for sku, units in (("Classic", classic), ("Seasonal", seasonal), ("Mini", count - classic - seasonal)):
+                for _ in range(units):
+                    lines.append(dict(date=day, order_id=f"{channel}{len(lines) + 1:05}", sku=sku,
+                                      quantity=1, net_sales=31, currency="CAD"))
+
+    # A loyalty subset, not another source of sales. Include both complete
+    # 30-day cohorts and newer customers whose return windows are still open.
+    purchases = []
+    for i, day in enumerate(days(HISTORY_END - 55 * DAY)):
+        for member in range(10):
+            customer = f"MEM{10 * i + member:04}"
+            purchase = dict(date=day, customer_id=customer, order_id=customer + "A", orders=1)
+            purchases.append(purchase)
+            repeat = day + (7 + (i + member) % 17) * DAY
+            if repeat <= HISTORY_END and member < (4 if day >= HISTORY_END - 36 * DAY else 3):
+                purchases.append(dict(purchase, date=repeat, order_id=customer + "B"))
+    # The filename is the import reference Sunday. These payments are future dates.
+    cash = [dict(date=MONDAY_ANCHOR + n * WEEK, expected_revenue=incoming, expected_expenses=outgoing, currency="CAD")
+            for n, (incoming, outgoing) in enumerate(((7800, 8500), (9200, 10500), (9600, 7700), (10200, 8600)), 1)]
+    return {
+        "weekly-shop-economics.csv": daily,
+        "weekly-shop-members.csv": sorted(purchases, key=lambda row: row["date"]),
+        "weekly-shop-counter.csv": store_lines,
+        "weekly-shop-web.csv": web_lines,
+        "weekly-shop-cash.csv": cash,
+    }
+
+
 def repair_shop_overtime():
     """One weekly expense, with changing spend and a diminishing return in completed jobs."""
     rng = Random(715)
@@ -166,6 +207,11 @@ def repair_shop_overtime():
 def samples():
     sales, local, staffed, comparison = store()
     hours, staffing_orders = staffing_study(comparison)
+    # Weekly impact looks back three calendar years, even before the first
+    # date in the fixed storefront exercise. Cover the entire first week.
+    lake_history = [dict(date=day, orders=37 + day.weekday() + 8 * (day.weekday() >= 5))
+                    for day in days(MONDAY_ANCHOR - 157 * WEEK, HISTORY_START - DAY)] + comparison
+    weekly_hours, weekly_orders = staffing_study(lake_history)
     shopify, woo, search, traffic, meta, google, assigned = commerce()
     funnel, purchases, physical, online = service()
     profit, receipts, bills, cash, stripe = finance()
@@ -235,4 +281,7 @@ def samples():
             "service-tickets.csv": [dict(date=row["date"], team="Service desk", tickets_quantity=row["orders"]) for row in comparison[:90]],
         },
     }, {"service-budget-allocation-weekly.csv": budget, "repair-shop-overtime-weekly.csv": repair_shop_overtime(),
-        "weekly-shop-targets.csv": weekly, "weekly-shop-operations.csv": operations}
+        "weekly-shop-targets.csv": weekly, "weekly-shop-operations.csv": operations,
+        **weekly_shop(weekly),
+        "weekly-staff-hours.csv": weekly_hours, "weekly-staff-orders.csv": weekly_orders,
+        "weekly-lake-orders.csv": lake_history}

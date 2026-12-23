@@ -29,6 +29,7 @@ def delete_reports(db, identities):
 
 
 def cleanup_source(db, dataset_id):
+    from .weekly import report_source_ids
     from app.modules.sharing_links import SharedDashboardGroupView, SharedLink
     if inspect(db.connection()).has_table(SharedLink.__tablename__):
         db.query(SharedLink).filter_by(dataset_id=dataset_id).delete(synchronize_session=False)
@@ -60,7 +61,7 @@ def cleanup_source(db, dataset_id):
             db.query(SavedForecast).filter(SavedForecast.id.in_(identities)).delete(synchronize_session=False)
     if inspect(db.connection()).has_table(CurrentWeeklyReport.__tablename__):
         for current in db.query(CurrentWeeklyReport):
-            if any(item["dataset_id"] == dataset_id for item in json.loads(current.definition)["metrics"]):
+            if dataset_id in report_source_ids(json.loads(current.definition)):
                 db.delete(current)
     if inspect(db.connection()).has_table(DecisionImpactReview.__tablename__):
         identities = [row.id for row in db.query(DecisionImpactReview) if any(
@@ -69,7 +70,7 @@ def cleanup_source(db, dataset_id):
             db.query(DecisionImpactReview).filter(DecisionImpactReview.id.in_(identities)).delete(synchronize_session=False)
     if inspect(db.connection()).has_table(WeeklyReportPreference.__tablename__):
         for preference in db.query(WeeklyReportPreference).filter(WeeklyReportPreference.weekly_report_definition.isnot(None)):
-            if any(item["dataset_id"] == dataset_id for item in json.loads(preference.weekly_report_definition)["metrics"]):
+            if dataset_id in report_source_ids(json.loads(preference.weekly_report_definition)):
                 preference.weekly_report_definition = None
                 preference.business_report_id = None
                 preference.metric_focus = None
@@ -84,7 +85,7 @@ def cleanup_source(db, dataset_id):
     identities = []
     for identity, encoded in db.query(BusinessReport.id, BusinessReport.definition):
         definition = json.loads(encoded)
-        if any(item["dataset_id"] == dataset_id for item in definition["metrics"]):
+        if dataset_id in report_source_ids(definition):
             identities.append(identity)
     delete_reports(db, identities)
 

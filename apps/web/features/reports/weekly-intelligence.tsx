@@ -72,10 +72,45 @@ function Finding({ item, report, actions, onReview, busy }: { item: Intelligence
   </article>
 }
 
+function WeeklyResults({ report }: { report: BusinessReport }) {
+  return report.weekly_results?.map(item => {
+    const comparison = item.kind !== "cashflow"
+    return <section key={item.kind} aria-label={item.title} className={section}>
+      <h3 className={heading}>{item.title}</h3>
+      <p className={item.ready ? "break-words text-sm" : "break-words border-l-2 border-amber-500 pl-3 text-sm text-amber-900"}>
+        {!item.ready && <strong>Not assessed. </strong>}{item.headline}
+      </p>
+      {item.values.length > 0 && <table className="w-full table-fixed break-words text-left text-sm">
+        <thead className="bg-gray-50"><tr>
+          <th scope="col" className="p-2">Measure</th>
+          <th scope="col" className="p-2">{comparison ? "Report week" : "Scheduled scenario"}</th>
+          {comparison && <th scope="col" className="p-2">Previous week</th>}
+        </tr></thead>
+        <tbody>{item.values.map((row, index) => <tr key={index} className="border-b border-gray-100">
+          <th scope="row" className="p-2 font-medium">{row.label}</th>
+          <td className="p-2 tabular-nums">{row.current}</td>
+          {comparison && <td className="p-2 tabular-nums text-gray-600">{row.previous ?? "Unavailable"}</td>}
+        </tr>)}</tbody>
+      </table>}
+      <Notes values={item.notes} />
+      {item.action && <p className="break-words text-sm leading-6"><strong>Next step: </strong>{item.action}</p>}
+      {item.decision_id && <Link href={`/decisions/${item.decision_id}`} className={link}>View decision<ArrowRight size={16} /></Link>}
+    </section>
+  })
+}
+
 export function WeeklyIntelligenceReport({ report, snapshot, outlook, forecast, onReview, busy }: {
   report: BusinessReport; snapshot: ReactNode; outlook?: ReactNode; forecast?: ReactNode; onReview?: (findingId: string) => void; busy: boolean
 }) {
   const intelligence = report.intelligence!
+  if (report.tools_only) return <div className="min-w-0 space-y-6">
+    <section className={section}>
+      <h3 className={heading}>This week at a glance</h3>
+      <p className="break-words text-sm leading-7">{intelligence.summary} / {intelligence.reporting_timezone}</p>
+      {report.status !== "ready" && <p role="status" className="text-sm text-amber-900">Email delivery requires at least one usable analysis.</p>}
+    </section>
+    <WeeklyResults report={report} />
+  </div>
   const single = report.definition.scope === "single"
   const label = (id: string) => { const metric = report.metrics.find(item => item.id === id); return metric ? `${metric.dataset_label} / ${metric.label}` : id }
   const count = intelligence.default_finding_count
@@ -91,11 +126,12 @@ export function WeeklyIntelligenceReport({ report, snapshot, outlook, forecast, 
       <p className="text-xs text-gray-500">{intelligence.narrative_source === "rules" ? "Evidence-based summary" : "AI-selected summary from verified evidence"} / {intelligence.reporting_timezone}</p>
     </section>
     {outlook}
+    <WeeklyResults report={report} />
     <section className={section} aria-label="Priority intelligence findings"><h3 className={heading}>What deserves attention</h3>
       {intelligence.findings.length === 0 && <p className="text-sm text-gray-600">No supported priority change was identified. Review the coverage below.</p>}
       {intelligence.findings.slice(0, count).map(finding)}
       {intelligence.findings.length > count && <details className="space-y-4"><summary className="cursor-pointer text-sm font-medium">More findings ({intelligence.findings.length - count})</summary>{intelligence.findings.slice(count).map(finding)}</details>}
-      {!intelligence.recommendations.length && <p className="text-sm text-gray-600">No supported action is included in this report.</p>}
+      {!intelligence.recommendations.length && <p className="text-sm text-gray-600">{report.weekly_results?.length ? "No additional action for the selected metrics." : "No supported action is included in this report."}</p>}
       <details><summary className="cursor-pointer text-xs text-gray-600">How findings are prioritized</summary><p className="mt-2 text-xs leading-5 text-gray-600">{intelligence.prioritization}</p></details>
       {report.definition.include_anomalies !== false && <details className="min-w-0 space-y-4"><summary className="cursor-pointer text-sm font-medium">Daily and whole-week anomaly checks</summary>
         <ReportAnomalies analysis={report.weekly_anomaly_analysis} title="Whole-week anomaly detection" />

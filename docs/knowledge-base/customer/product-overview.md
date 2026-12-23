@@ -132,16 +132,17 @@ regularly:
   least 104 complete matching weeks and enough evidence, it suggests a mix to
   test at the same total budget and estimates the possible difference. It does
   not rate past ad returns or change budgets for you. To test adding spending
-  instead, open Forecasts and choose Test extra spending.
+  instead, open Forecasts, generate and review a weekly sum forecast for the
+  outcome, then choose Test extra spending under Plan your next move.
 - [Forecasts](/forecasts): "What might monthly orders look like next?" Choose
   a metric with usable dated history and the right grouping. The projection
   continues patterns in that history. Check the warnings, particularly if the
   business has changed. To test a proposed payment delay instead, use Cash flow planning.
 - [Weekly Reports](/weekly-reports): "What needs my attention every week?"
-  Choose the metrics, date columns and optional targets once. Preview and save
-  to monitor last week's totals, missed targets and unusual changes where the
-  data supports them. It's a recurring review, not a forecast. Monitor one
-  dataset or several. Email delivery requires usable data in the completed week.
+  Under Analyses to include, choose Compare metrics for last week's totals,
+  targets, unusual changes and an optional four-week outlook. Add saved
+  analyses such as Profitability and Return on spend, or use those without
+  Compare metrics. Preview and save the report to monitor results each week.
 - [Relationships](/relationships): "I want to revisit the same pair of numbers."
   Choose two dated metrics from different datasets, such as ad spend and orders.
   Preview and save their relationship. It gives a coefficient and observed delay

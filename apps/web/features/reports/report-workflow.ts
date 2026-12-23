@@ -19,6 +19,10 @@ export function reportMetadataIssue(definition: ReportDefinition) {
 
 export function reportSetupIssue(definition: ReportDefinition, weekly: boolean, taskCount: number) {
   if (definition.impact) return ""
+  if (weekly) {
+    if (definition.weekly_tools?.some(tool => !tool.setup_id)) return "Choose a saved setup for each selected analysis."
+    if (definition.compareMetrics === false) return definition.weekly_tools?.length ? reportMetadataIssue(definition) : "Choose at least one analysis."
+  }
   if (!definition.metrics.length) return "Choose at least one metric to report on."
   const datasets = new Set(definition.metrics.map(metric => metric.dataset_id))
   if (definition.metrics.length > 25) return "Keep up to 25 metrics in this report."

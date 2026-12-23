@@ -19,7 +19,7 @@ from app.modules.reports.schemas import ReportDefinition, WeeklyReportSettings
 from app.modules.reports.service import build_report
 from app.modules.reports.metric_targets import assess_weekly_targets
 
-from verify_examples import uploaded
+from verify_examples import add_shop_comparisons, shop_files, uploaded
 
 
 def main(fixture):
@@ -106,9 +106,13 @@ def main(fixture):
         return build_dataset_relationship(list(inputs.values()), DatasetRelationshipRequest.model_validate(definition).model_dump())
     if kind == "forecast":
         (dataset, frame), = inputs.values()
+        dimension_filter = definition.pop("dimension_filter", None)
+        if dimension_filter:
+            from app.modules.datasets.services.dimension_filters import apply_dimension_filter
+            frame = apply_dimension_filter(dataset, frame, dimension_filter, metrics=[definition["metric"]])
         series = generate_forecast(frame, **definition)
         return {"dataset_id": dataset.id, "file_name": dataset.file_name, "source_type": dataset.source_type,
-                "dimension_filter": None, "historical": series.pop("historical"), "forecast": series}
+                "dimension_filter": dimension_filter, "historical": series.pop("historical"), "forecast": series}
     if kind == "budget":
         result = build_plan(inputs, BudgetDefinition.model_validate(definition), today=date(2026, 11, 30))
     elif kind in ("report", "weekly"):
@@ -116,6 +120,7 @@ def main(fixture):
         definition = model.model_validate(definition).model_dump(mode="json")
         if kind == "weekly":
             anchor = date(2026, 11, 30)
+            definition["reporting_timezone"] = definition.get("reporting_timezone") or "UTC"
             definition["date_range"] = {"start": str(anchor - timedelta(days=7)), "end": str(anchor - timedelta(days=1))}
             result = build_report(inputs, definition, history_anchor=anchor, summary_grain="daily",
                                   relationship_history_end=str(anchor - timedelta(days=8)),
@@ -131,6 +136,8 @@ def main(fixture):
     result["generated_at"] = "2026-11-30T12:00:00Z"
     if kind == "weekly":
         result["intelligence"] = build_intelligence(result)
+        if definition.get("weekly_tools"):
+            add_shop_comparisons(result, shop_files())
     return result
 
 

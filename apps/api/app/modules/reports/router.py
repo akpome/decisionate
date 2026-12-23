@@ -64,7 +64,8 @@ def identity(request):
 
 
 def check_report_sources(db, definition, user, workspace):
-    authorize_datasets(db, user, workspace, [item["dataset_id"] for item in definition["metrics"]])
+    from .weekly import report_source_ids
+    authorize_datasets(db, user, workspace, report_source_ids(definition))
 
 
 def allowed_report(db, report_id, user, workspace, *, for_update=False):
@@ -374,6 +375,8 @@ def save_weekly_preview(job_id: str, request: Request, db=Depends(database)):
         raise HTTPException(409, "The reporting week or timezone changed. Preview the current week before saving.")
     payload = WeeklyReportSettings.model_validate(frozen["configuration"]["template"])
     definition, datasets = validate_definition(db, payload, user, workspace)
+    if definition.get("weekly_tools") != frozen["configuration"]["template"].get("weekly_tools"):
+        raise HTTPException(409, "A saved analysis changed. Preview the weekly report again before saving.")
     if snapshot(datasets) != json.loads(job.sources):
         raise HTTPException(409, "A selected dataset changed. Preview the latest data before saving.")
     preference = db.query(WeeklyReportPreference).filter_by(workspace_id=workspace).with_for_update().first()
@@ -487,7 +490,7 @@ def weekly_settings(request: Request, db=Depends(database)):
     context = weekly_context(zone=(definition or {}).get("reporting_timezone"))
     current = current_weekly_report(db, user, workspace, definition) if definition else None
     if definition:
-        authorize_datasets(db, user, workspace, [item["dataset_id"] for item in definition["metrics"]])
+        check_report_sources(db, definition, user, workspace)
         definition = {**definition, "date_range": context["history_window"]}
     return {"definition": definition, "current_report": current, "enabled": bool(preference and preference.enabled), **context}
 

@@ -5,7 +5,7 @@ import Link from "next/link"
 import { ArrowRight, LoaderCircle, RefreshCw, Save, Send } from "lucide-react"
 import { correlationRequest, getWeeklyReportDeliveryConfig, getWeeklyReportDeliveryHistory, getWeeklyReportPreference,
   sendWeeklyReportTestEmail, updateWeeklyReportPreference, type WeeklyReportDeliveryConfig, type WeeklyReportDeliveryLog, type WeeklyReportPreference } from "@/lib/api"
-import type { WeeklySettings } from "@/features/reports/weekly-settings"
+import { weeklyAnalysisCount, type WeeklySettings } from "@/features/reports/weekly-settings"
 import { deliveryChanges, deliveryStatus, deliveryValidation, recipientEmails } from "./weekly-email-state"
 
 const input = "mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950"
@@ -144,7 +144,9 @@ export function WeeklyEmailSettings({ userId, workspaceId }: { userId: string; w
     <section aria-label="Report content" className="space-y-2 border-b border-gray-200 pb-5">
       <h2 className="text-base font-semibold">Report content</h2>
       <p className="break-words text-sm">{hasReport ? settings?.definition?.name || "Saved weekly report" : legacy ? "Existing metric email" : "No weekly report saved"}</p>
-      {hasReport ? <p className="text-sm text-gray-600">{saved.metric_focus.length} selected metrics{settings && ` / ${settings.reporting_timezone}`}</p>
+      {hasReport ? <p className="text-sm text-gray-600">{settings?.definition?.weekly_tools?.length
+        ? weeklyAnalysisCount(settings.definition.weekly_tools.length, settings.definition.metrics.length > 0)
+        : `${saved.metric_focus.length} selected metrics`}{settings && ` / ${settings.reporting_timezone}`}</p>
         : <p className="text-sm text-gray-600">{legacy ? "Your earlier metric and relationship selections are preserved." : "Preview and save your report in Weekly Reports. Owner delivery starts automatically; no email setup is needed."}</p>}
     </section>
     <form onSubmit={event => { event.preventDefault(); void save() }} className="space-y-5">

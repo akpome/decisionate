@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "Decisionate",
   "language": "en",
-  "reviewed_on": "2026-12-21",
+  "reviewed_on": "2026-12-22",
   "verification_scope": "Current source and selected regression contracts; no production configuration or provider-account certification",
   "default_export_audience": "customer",
   "guide_groups": [
@@ -246,7 +246,8 @@
         "Can we cover bills if customers pay a week late?": "/business-analysis/cash-flow",
         "Are enough first-time shoppers coming back within 60 days?": "/business-analysis/retention",
         "Should my team follow up on new enquiries or chase old quotes?": "/business-analysis/conversion",
-        "Did we hit both our order target and our sales target last week?": "/weekly-reports"
+        "Did we hit both our order target and our sales target last week?": "/weekly-reports",
+        "We sold more last week. Why did we keep less money?": "/weekly-reports"
       },
       "direct_questions": {
         "Overview": [
@@ -272,6 +273,9 @@
         ],
         "Did we hit both our order target and our sales target last week?": [
           "Did we hit both our order target and our sales target last week?"
+        ],
+        "We sold more last week. Why did we keep less money?": [
+          "We sold more last week. Why did we keep less money?"
         ]
       }
     },
@@ -2068,6 +2072,12 @@
       "title": "Configure a meaningful weekly report",
       "path": "customer/weekly-reports.md",
       "direct_questions": {
+        "Which analyses can I include in Weekly Reports?": [
+          "Which analyses can I include in Weekly Reports?",
+          "How do I add Profitability or Return on spend to my weekly report?",
+          "Can I run Weekly Reports without Compare metrics?",
+          "How do I add a saved analysis to my weekly email?"
+        ],
         "Configure weekly analysis and sending separately": [
           "How do I use Weekly Reports?",
           "How to use Weekly Reports?",
@@ -2103,6 +2113,10 @@
         ],
         "Dates and historical context": [
           "Does Weekly Reports analyze the whole week as well as each day?"
+        ],
+        "Which sample datasets work with Weekly Reports?": [
+          "Which sample datasets work with Weekly Reports?",
+          "How can I practise the weekly analyses with sample data?"
         ],
         "Practise weekly targets with one dataset": [
           "How do I test weekly targets with the sample dataset?",
@@ -2142,6 +2156,10 @@
         "apps/api/app/modules/reports/jobs.py",
         "apps/api/app/modules/reports/router.py",
         "apps/api/app/modules/reports/weekly.py",
+        "apps/api/app/modules/reports/weekly_tools.py",
+        "apps/web/features/reports/weekly-tools.tsx",
+        "apps/web/features/support/practice-library.generated.json",
+        "apps/web/features/datasets/components/sample-datasets.tsx",
         "apps/api/app/modules/reports/metric_targets.py",
         "apps/api/app/modules/reports/intelligence.py",
         "apps/api/app/modules/reports/next_steps.py",

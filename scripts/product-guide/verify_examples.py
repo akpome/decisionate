@@ -23,14 +23,16 @@ from app.modules.datasets.services.entity_resolution import build_entity_resolut
 from app.modules.datasets.services.joins import build_join_dataset_metadata, build_joined_dataset
 from app.modules.datasets.services.merges import build_merged_dataset
 from app.modules.forecasting.services import generate_forecast
-from app.modules.performance.growth_schemas import definition_adapter
+from app.modules.performance.growth_schemas import definition_adapter, references
 from app.modules.performance.growth_service import calculate_growth
 from app.modules.performance.service import calculate
 from app.modules.reports.impact import evaluate_impact
 from app.modules.reports.impact_timing import decision_timing
 from app.modules.reports.schemas import ReportDefinition
-from app.modules.reports.service import build_report
+from app.modules.reports.service import build_report, previous_window
 from app.modules.reports.metric_targets import assess_weekly_targets
+from app.modules.reports.weekly_tools import _comparison, _spending, attach_weekly_tools
+from app.modules.reports.weekly import weekly_context
 
 from build import ASSETS, MANIFEST, ROOT, SAMPLES_URL, SCREENS, guide_logo, make_deck, make_owner_deck
 from content import GUIDES, WORKFLOW_SCREENS
@@ -53,6 +55,55 @@ def uploaded(pack, filename, identity=1):
 
 DATE_RANGE = {"start": "2026-01-01", "end": str(HISTORY_END)}
 SOURCE = {"dataset_id": 1, "date_column": "date"}
+
+
+def shop_setups(anchor):
+    """Shared recipes for the workbook, the browser fixture and rolling-date checks."""
+    window = weekly_context(anchor, "UTC")["window"]
+    common = dict(date_range=window, amounts_confirmed=True)
+    revenue = dict(SOURCE, metric_key="net_sales")
+    ads = dict(SOURCE, metric_key="ad_spend")
+    inventory = dict(SOURCE, metric_key="inventory_cost")
+    return {
+        "profit": dict(common, kind="profit", currency="CAD",
+                       items=[dict(name="Business", revenue=revenue, costs=[inventory, ads])]),
+        "return": dict(common, kind="return", currency="CAD", return_view="combined",
+                       items=[dict(name="Combined return", revenue=revenue, costs=[ads])]),
+        "conversion": dict(common, kind="conversion", source=SOURCE,
+                           steps=[dict(name="Enquiries", metric_key="enquiry_leads"), dict(name="Orders", metric_key="orders")]),
+        "retention": dict(kind="retention", source=dict(SOURCE, dataset_id=2), customer_column="customer_id",
+                          order_column="order_id", return_days=30, amounts_confirmed=True,
+                          date_range=dict(start=str(anchor - timedelta(days=56)), end=window["end"])),
+        "cashflow": dict(kind="cashflow", source=dict(SOURCE, dataset_id=3), incoming_metric="expected_revenue",
+                         outgoing_metric="expected_expenses", currency="CAD", weeks=4, opening_balance=3000,
+                         reserve=1500, start_date=str(anchor + timedelta(weeks=1)), amounts_confirmed=True),
+    }
+
+
+def shop_files():
+    return {i: uploaded(None, f"weekly-shop-{name}.csv", i)
+            for i, name in enumerate(("economics", "members", "cash"), 1)}
+
+
+def add_shop_comparisons(report, frames, anchor=MONDAY_ANCHOR):
+    # Only the workspace and saved-record lookup are simulated. All figures
+    # come from the same weekly calculators as preview and scheduled delivery.
+    template = report["definition"]
+    setups = shop_setups(anchor)
+
+    def resolve(db, user, workspace, tool):
+        assert tool["setup_id"] == "practice-" + tool["kind"]
+        setup = definition_adapter.validate_python(setups[tool["kind"]])
+        tool["source_ids"] = sorted({item.dataset_id for item in references(setup)})
+        return tool, setup
+
+    def selected_files(db, setup, user, workspace):
+        return {item.dataset_id: frames[item.dataset_id] for item in references(setup)}
+
+    digest = SimpleNamespace(cross_dataset_report=report)
+    with patch("app.modules.reports.weekly_tools.resolve_selection", side_effect=resolve), \
+         patch("app.modules.performance.service.load_frames", side_effect=selected_files):
+        attach_weekly_tools(digest, template, None, "practice", "practice", anchor, True)
 
 
 @cache
@@ -224,18 +275,58 @@ class PracticeExamplesTest(unittest.TestCase):
             ("customers", "Align sales on a dashboard by month", (
                 "Under Source datasets, select square-product-lines.csv", "shopify-product-lines.csv",
                 "set Date column to date", "Metrics or columns to include", "Dataset name", "Click Create joined dataset",
-                "Scroll to Dataset Preview", "Use Dashboard", "Open Dashboard", "Under Dataset, select the saved joined dataset",
+                "Scroll to Dataset Preview",
+            )),
+            ("customers", "Chart the joined monthly sales", (
+                "Use Dashboard", "Open Dashboard", "Under Dataset, select the saved joined dataset",
+                "Click Filters", "Date column", "Click Edit dashboard > Select Metrics",
+                "click Done editing", "Start date to 2025-01-01",
             )),
         ):
             for guide in (guides[chapter], guides["start-here"]):
                 with self.subTest(guide=guide["id"], exercise=title):
                     slide_text, = ["\n".join(texts) for slide in manuscript(guide["id"]).slides
                                    if title in (texts := [shape.text for shape in slide.shapes if shape.has_text_frame])]
-                    navigation = ("Datasets > Join datasets",) if chapter == "customers" else ("Dashboards > General Business Overview",)
+                    navigation = ("Datasets > Join datasets",) if title.startswith("Align sales") else ("Dashboards > General Business Overview",)
                     if steps[0].startswith("Under Dataset"):
                         navigation += ("Use Dashboard", "Open Dashboard")
                     positions = [slide_text.index(label) for label in (*navigation, *steps)]
                     self.assertEqual(positions, sorted(positions))
+
+    def test_forecast_guide_follows_one_complete_workflow(self):
+        # A goal/test is only available after an outcome forecast is generated.
+        # Check page order including screenshots, not just that all images exist.
+        ordered = (
+            "Forecast repair orders before testing overtime",
+            "Set up the weekly repair shop forecast",
+            "Read the forecast before changing spending",
+            "Read the latest actual and final forecast",
+            "Read historical orders and their forecast",
+            "Find the forecast next step at the bottom",
+            "Could extra overtime help us reach 108 orders?",
+            "Choose a test week and an optional goal",
+            "Enter the overtime test",
+            "Keep the forecast outcome and week",
+            "Map the overtime expense",
+            "Read the overtime result and record a test",
+            "Check the assessment and goal separately",
+            "Read the test recommendation at the bottom",
+            "Save and reopen a forecast with its spending test",
+            "Save the forecast and test together",
+            "Reopen the saved forecast from the same page",
+        )
+        for guide in ("planning", "start-here"):
+            pages = [[shape.text for shape in slide.shapes if shape.has_text_frame]
+                     for slide in manuscript(guide).slides]
+            positions = [next(i for i, page in enumerate(pages) if heading in page) for heading in ordered]
+            self.assertEqual(positions, sorted(set(positions)))
+            setup, goal, test = (pages[positions[ordered.index(title)]] for title in
+                                 ("Forecast repair orders before testing overtime",
+                                  "Could extra overtime help us reach 108 orders?", "Enter the overtime test"))
+            self.assertIn("repair-shop-overtime-weekly.csv", "\n".join(setup))
+            self.assertNotIn("Test extra spending", "\n".join(setup))
+            self.assertIn("Forecast Trend", "\n".join(goal))
+            self.assertIn("Preview budget", "\n".join(test))
 
     def test_budget_suggests_a_supported_test_at_the_same_total(self):
         reference = dict(SOURCE, data_grain="weekly")
@@ -252,6 +343,12 @@ class PracticeExamplesTest(unittest.TestCase):
         self.assertEqual(round(sum(item["suggested"] for item in result["allocations"]), 2), 8000)
         self.assertEqual([(r["current"], r["suggested"]) for r in result["allocations"]],
                          [(3848.07, 4599.40), (4151.93, 3400.60)])
+        ds, frame = uploaded(None, "service-budget-allocation-weekly.csv")
+        with patch("app.modules.budget_planner.service.authorize_datasets", return_value={1: ds}), \
+             patch("app.modules.budget_planner.service.load_dataframe_from_dataset", return_value=frame):
+            test = _spending(None, "practice", "practice", plan, weekly_context(MONDAY_ANCHOR), MONDAY_ANCHOR)
+        self.assertTrue(test["ready"], test)
+        self.assertIn("Workshops: CAD 4,599.40", test["action"])
 
     def test_forecast_extra_spend_example_tests_one_change_at_a_time(self):
         reference = dict(SOURCE, data_grain="weekly")
@@ -281,6 +378,8 @@ class PracticeExamplesTest(unittest.TestCase):
         forecast = generate_forecast(frame, metric="service_orders", date_column="date", aggregation="weekly",
                                      aggregation_type="sum", period_filter="all")
         self.assertIn(str(start), forecast["forecast_periods"])
+        next_week = forecast["forecast_periods"].index(str(start))
+        self.assertAlmostEqual(forecast["forecast"][next_week], 93.9, places=1)
         ref = dict(SOURCE, data_grain="weekly")
         for goal in (None, 108, 111):
             with self.subTest(goal=goal):
@@ -298,12 +397,13 @@ class PracticeExamplesTest(unittest.TestCase):
                 self.assertEqual((result["recommended_option"], result["recommended_increase_pct"]), ("Overtime", 5))
 
     def test_saved_match_can_be_used_in_both_linked_tools(self):
-        for kind, identity, files in (
-            ("product", "sku", ("square-product-lines.csv", "shopify-product-lines.csv")),
-            ("customer", "email", ("store-member-purchases.csv", "web-member-purchases.csv")),
+        for pack, kind, identity, files in (
+            ("customers", "product", "sku", ("square-product-lines.csv", "shopify-product-lines.csv")),
+            ("customers", "customer", "email", ("store-member-purchases.csv", "web-member-purchases.csv")),
+            (None, "product", "sku", ("weekly-shop-counter.csv", "weekly-shop-web.csv")),
         ):
-            with self.subTest(kind=kind):
-                frames = [uploaded("customers", f, i) for i, f in enumerate(files, 1)]
+            with self.subTest(kind=kind, files=files):
+                frames = [uploaded(pack, f, i) for i, f in enumerate(files, 1)]
                 keys = {str(ds.id): [identity] for ds, _ in frames}
                 resolution = build_entity_resolution(frames, kind, keys, approved_match_keys=[])
                 ids = {entity["canonical_key"]: i for i, entity in enumerate(resolution["entities"], 1)}
@@ -320,6 +420,18 @@ class PracticeExamplesTest(unittest.TestCase):
                 self.assertEqual(list(public.columns), ["record_date", "identity", "source_dataset", "match_status", *measures])
                 self.assertTrue(public["record_date"].is_monotonic_increasing)
                 common = dict(source=dict(dataset_id=3, date_column="record_date"), amounts_confirmed=True)
+                if pack is None:
+                    window = weekly_context(MONDAY_ANCHOR)["window"]
+                    report = dict(window=window, previous_window=previous_window(window))
+                    setup = definition_adapter.validate_python(dict(common, kind="product_sales", date_range=window, total_name="Units sold"))
+                    with patch("app.modules.performance.service.load_frames", return_value={3: (ds, history)}):
+                        result = _comparison(None, "practice", "practice", setup, report, MONDAY_ANCHOR)
+                    self.assertTrue(result["ready"], result)
+                    total, *products = result["values"]
+                    self.assertEqual((total["current"], total["previous"]), ("380", "351"))
+                    self.assertEqual([(row["label"].lower(), row["current"]) for row in products],
+                                     [("classic", "172"), ("seasonal", "122"), ("mini", "86")])
+                    continue
                 if kind == "product":
                     self.assertEqual((len(history), len(ids), resolution["matched_row_count"]), (64, 6, 51))
                     catalog = metric_catalog(ds, public)
@@ -499,6 +611,50 @@ class PracticeExamplesTest(unittest.TestCase):
         result = build_report({i: frames[i] for i in (2, 3)}, assessment)["impact_analysis"]
         self.assertEqual(result["status"], "estimated", result)
         self.assertEqual(result["estimate"]["verdict"], "helped", result)
+        from app.modules.alerts.router import build_weekly_cross_dataset_report
+        self.assertEqual(MONDAY_ANCHOR - CHANGE_DATE, timedelta(weeks=39))
+        rolling = {i: uploaded(None, name, i) for i, name in enumerate(
+            ("weekly-staff-hours.csv", "weekly-staff-orders.csv", "weekly-lake-orders.csv"), 1)}
+        history = build_report({i: rolling[i] for i in (1, 2)}, definition)
+        self.assertEqual(history["findings"][0]["timing_validation"]["status"], "supported")
+        db.get.return_value.snapshot = json.dumps(history)
+        with patch("app.modules.reports.impact_timing.authorize_datasets"):
+            assessment["impact"]["timing_evidence"] = decision_timing(db, decision, keys[1], "owner", "practice")
+        study = build_weekly_cross_dataset_report({i: rolling[i] for i in (2, 3)}, None, assessment,
+                                                  analysis_date=MONDAY_ANCHOR)["impact_analysis"]
+        self.assertEqual(study["status"], "estimated", study["summary"])
+
+    def test_weekly_shop_examples_at_capture_and_after_a_date_refresh(self):
+        for name in GUIDES["planning"]["rolling"]:
+            self.assertEqual(metric_catalog(*uploaded(None, name))["date_columns"], ["date"], name)
+        # Retention cannot count purchases in the future. Exercise another
+        # completed period here; the browser tests also shift forward to 2028.
+        for shift in (timedelta(), timedelta(weeks=-68)):
+            anchor = MONDAY_ANCHOR + shift
+            window = weekly_context(anchor, "UTC")["window"]
+            frames = shop_files()
+            daily = frames[1][1]
+            targets = uploaded(None, "weekly-shop-targets.csv")[1].tail(14)
+            for column in ("date", "net_sales", "orders"):
+                self.assertEqual(daily[column].tolist(), targets[column].tolist())
+            self.assertEqual(daily.inventory_cost.iloc[:7].sum(), 4914)
+            self.assertEqual(daily.inventory_cost.iloc[7:].sum(), 6080)
+            for _, data in frames.values():
+                data["date"] = (pd.to_datetime(data.date) + shift).dt.strftime("%Y-%m-%d")
+            tools = [dict(kind=kind, setup_id="practice-" + kind) for kind in shop_setups(anchor)]
+            report = dict(definition=dict(weekly_tools=tools, metrics=[], reporting_timezone="UTC"),
+                          window=window, previous_window=previous_window(window), intelligence={}, recommendations=[])
+            add_shop_comparisons(report, frames, anchor)
+            self.assertTrue(all(row["ready"] for row in report["weekly_results"]), report)
+            results = {row["kind"]: row["values"] for row in report["weekly_results"]}
+            self.assertEqual([results["profit"][0][week].split(" left")[0] for week in ("current", "previous")],
+                             ["CAD 3,450.00", "CAD 4,367.00"])
+            self.assertIn("5.24 per dollar (CAD 11,780.00 sales / CAD 2,250.00 spent)", results["return"][0]["current"])
+            self.assertIn("6.80 per dollar (CAD 10,881.00 sales / CAD 1,600.00 spent)", results["return"][0]["previous"])
+            self.assertEqual([results["conversion"][-1][week] for week in ("current", "previous")], ["27.14%", "27.86%"])
+            self.assertEqual([results["retention"][0][week] for week in ("current", "previous")],
+                             ["28 of 70 (40.0%)", "21 of 70 (30.0%)"])
+            self.assertEqual([row["current"] for row in results["cashflow"]], ["CAD 4,500.00", "CAD 1,000.00", "CAD 500.00"])
 
     def test_weekly_and_local_metrics_are_available(self):
         for pack, name, expected in [

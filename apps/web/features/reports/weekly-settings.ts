@@ -8,6 +8,11 @@ export type WeeklySettings = {
   current_report?: BusinessReport | null
 }
 
+export function weeklyAnalysisCount(tools: number, withMetrics: boolean) {
+  const total = tools + Number(withMetrics)
+  return total === 1 ? "1 selected analysis" : `${total} selected analyses`
+}
+
 export function weeklyDefinition(value: Partial<ReportDefinition>, history?: WeeklySettings["history_window"]): ReportDefinition {
   const base = { ...value }
   delete base.metric_targets
@@ -16,11 +21,18 @@ export function weeklyDefinition(value: Partial<ReportDefinition>, history?: Wee
     : base
   return { ...editableDefinition({ ...copied, name: weeklyReportName(value.name), grain: "weekly", scope: "multi", date_range: history || value.date_range,
     include_relationships: copied.include_relationships ?? false, source_run_id: null, included_findings: null }),
-    ...(value.reporting_timezone ? { reporting_timezone: value.reporting_timezone } : {}) }
+    ...(value.reporting_timezone ? { reporting_timezone: value.reporting_timezone } : {}),
+    ...(value.weekly_tools?.length ? { weekly_tools: value.weekly_tools.map(({ kind, setup_id }) => ({ kind, setup_id })) } : {}),
+    ...(value.compareMetrics === false || (value.compareMetrics === undefined && value.weekly_tools?.length && !value.metrics?.length)
+      ? { compareMetrics: false } : {}) }
 }
 
 export function weeklyPreviewDefinition(value: ReportDefinition, history?: WeeklySettings["history_window"]): ReportDefinition {
-  const { relationship_roles, ...base } = reportPreviewDefinition(weeklyDefinition(value, history))
+  const { relationship_roles, compareMetrics, ...base } = reportPreviewDefinition(weeklyDefinition(value, history))
+  // Keep hidden selections in the draft only. A tool-only report must not query their sources.
+  if (compareMetrics === false) return { ...base, scope: "multi", metrics: [], weekly_targets: [], dimension_filters: [],
+    include_relationships: false, include_anomalies: false, pair_directions: [], excluded_pairs: [],
+    lag: { enabled: false, minimum: 0, maximum: 0, direction: "a_leads_b" } }
   const { outcome, inputs } = retainRelationshipRoles(relationship_roles, base.metrics)
   if (!outcome || base.impact) return base
   const correlate = base.scope === "multi" && inputs.length > 0
@@ -32,6 +44,7 @@ export function weeklyPreviewDefinition(value: ReportDefinition, history?: Weekl
 
 export function weeklyDeliveryIssue(report: BusinessReport | null, window?: WeeklySettings["window"]) {
   if (!report?.weekly_report || !window || report.window.start !== window.start || report.window.end !== window.end) return ""
+  if (report.tools_only) return report.status === "ready" ? "" : "No analysis has usable results. Check the selected setups and data before sending."
   const single = report.definition?.scope === "single"
   if (report.status === "ready" && report.dataset_count >= (single ? 1 : 2)) return ""
   const coverage = single ? "the selected dataset has no usable data" : "fewer than two datasets have usable data"

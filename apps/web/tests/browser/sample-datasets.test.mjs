@@ -118,19 +118,29 @@ test("samples only offer direct imports and stay in the workspace that added the
     const weekly = samples.getByText("weekly-shop-targets.csv", { exact: true }).locator("..")
     await weekly.getByText("Added", { exact: true }).waitFor()
 
+    for (const file of [
+      "weekly-shop-economics", "weekly-shop-counter", "weekly-shop-web", "weekly-shop-members",
+      "weekly-shop-cash", "weekly-staff-hours", "weekly-staff-orders", "weekly-lake-orders",
+    ]) {
+      await samples.getByRole("button", { name: `Add to workspace ${file}.csv` }).click()
+      await page.getByText(`Saved: ${file}-2028-03-19.csv`, { exact: true }).waitFor()
+      assert.equal(uploads.at(-1).workspace, "owner")
+      assert.match(uploads.at(-1).csv, file === "weekly-shop-cash" ? /^2028-03-27,/m : /^2028-03-19,/m)
+    }
+
     await page.evaluate(() => window.switchWorkspace("agency:client:owned"))
     await page.getByRole("button", { name: "Add data", exact: true }).waitFor()
     assert.equal(await page.getByText(/This shared workspace is read-only/).count(), 0)
     await samples.getByText("Planning and weekly review", { exact: true }).click()
     await samples.getByRole("button", { name: "Add to workspace weekly-shop-targets.csv" }).click()
     await page.getByText("Saved: weekly-shop-targets-2028-03-19.csv", { exact: true }).waitFor()
-    assert.equal(uploads[2].workspace, "agency:client:owned")
+    assert.equal(uploads.at(-1).workspace, "agency:client:owned")
     await samples.getByText("Shopify + QuickBooks + Stripe + Google Ads", { exact: true }).click()
     await samples.getByRole("button", { name: "Add to workspace maple-shopify-sales.csv" }).click()
     await page.getByText("Saved: maple-shopify-sales.csv", { exact: true }).waitFor()
-    assert.equal(uploads[3].workspace, "agency:client:owned")
-    assert.equal(uploads[3].name, "maple-shopify-sales.csv")
-    assert.match(uploads[3].csv.trim().split(/\r?\n/).at(-1), /^2026-12-13,/)
+    assert.equal(uploads.at(-1).workspace, "agency:client:owned")
+    assert.equal(uploads.at(-1).name, "maple-shopify-sales.csv")
+    assert.match(uploads.at(-1).csv.trim().split(/\r?\n/).at(-1), /^2026-12-13,/)
     await page.evaluate(() => window.switchWorkspace("agency:client:shared"))
     await page.getByText(/This shared workspace is read-only/).waitFor()
     assert.equal(await page.getByRole("button", { name: "Add data", exact: true }).count(), 0)

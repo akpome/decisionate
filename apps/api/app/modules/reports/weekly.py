@@ -13,6 +13,13 @@ from .payloads import read_payload, store_payload, update_payload_metadata
 from .service import complete_week, previous_window
 
 
+def report_source_ids(definition):
+    ids = {item["dataset_id"] for item in definition["metrics"]}
+    for tool in definition.get("weekly_tools", []):
+        ids.update(tool["source_ids"])
+    return ids
+
+
 def weekly_context(anchor=None, zone=None):
     zone = zone or reporting_timezone()
     anchor = anchor or datetime.now(ZoneInfo(zone)).date()
@@ -81,7 +88,7 @@ def current_weekly_report(db, user, workspace, definition):
     report["name"] = weekly_report_name(report.get("name"))
     report["definition"]["name"] = weekly_report_name(report["definition"].get("name"))
     dataset_ids = {item["dataset_id"] for item in report["definition"]["metrics"]}
-    authorize_datasets(db, user, workspace, dataset_ids)
+    authorize_datasets(db, user, workspace, report_source_ids(report["definition"]))
     if report.get("report_id") and db.get(BusinessReport, report["report_id"]) is None:
         report.pop("report_id")
     attach_report_decisions(report, db, workspace, dataset_ids, report.get("report_id"))

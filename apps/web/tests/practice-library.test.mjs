@@ -89,6 +89,14 @@ test("the latest finished week is selectable even after archived exercise dates 
     ["repair-shop-overtime-weekly.csv", "2028-03-13"],
     ["weekly-shop-targets.csv", "2028-03-19"],
     ["weekly-shop-operations.csv", "2028-03-19"],
+    ["weekly-shop-economics.csv", "2028-03-19"],
+    ["weekly-shop-members.csv", "2028-03-19"],
+    ["weekly-shop-counter.csv", "2028-03-19"],
+    ["weekly-shop-web.csv", "2028-03-19"],
+    ["weekly-shop-cash.csv", "2028-04-17"],
+    ["weekly-staff-hours.csv", "2028-03-19"],
+    ["weekly-staff-orders.csv", "2028-03-19"],
+    ["weekly-lake-orders.csv", "2028-03-19"],
   ]) {
     const input = readFileSync(asset(filename), "utf8")
     const now = new Date("2028-03-20T00:00:00Z")
@@ -98,6 +106,7 @@ test("the latest finished week is selectable even after archived exercise dates 
     const after = rows(shifted)
     assert.deepEqual(after[0], before[0])
     assert.equal(after.at(-1)[0], expectedLast)
+    if (filename === "weekly-shop-cash.csv") assert.equal(after[1][0], "2028-03-27")
     assert.deepEqual(before.slice(1).map(row => row.slice(1)), after.slice(1).map(row => row.slice(1)))
     assert.equal(new Date(after[1][0]).getUTCDay(), new Date(before[1][0]).getUTCDay())
   }

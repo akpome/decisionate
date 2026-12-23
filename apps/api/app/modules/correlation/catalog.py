@@ -1,6 +1,8 @@
 """Server-approved metric semantics, independent of client-supplied labels."""
 
 from collections import Counter
+from contextlib import contextmanager
+from contextvars import ContextVar
 import os
 from zoneinfo import ZoneInfo
 
@@ -16,8 +18,21 @@ from app.modules.datasets.services.sources import IMPLEMENTED_CONNECTOR_TYPES
 from app.modules.datasets.services.summary_query import is_summary_dataframe
 
 
+_report_zone = ContextVar("report_zone", default=None)
+
+
+@contextmanager
+def using_report_timezone(zone):
+    """Run standalone calculators in the weekly calendar without changing other requests."""
+    token = _report_zone.set(zone)
+    try:
+        yield
+    finally:
+        _report_zone.reset(token)
+
+
 def reporting_timezone():
-    value = os.getenv("CORRELATION_REPORTING_TIMEZONE", "UTC")
+    value = _report_zone.get() or os.getenv("CORRELATION_REPORTING_TIMEZONE", "UTC")
     ZoneInfo(value)
     return value
 

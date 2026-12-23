@@ -18,14 +18,18 @@ from .schemas import PerformanceDefinition
 from .growth_schemas import ProductSalesDefinition, RetentionDefinition, references
 
 
-def generate(db, definition, user, workspace, progress=None):
+def load_frames(db, definition, user, workspace):
     datasets = authorize_datasets(db, user, workspace, [item.dataset_id for item in references(definition)])
     linked = isinstance(definition, ProductSalesDefinition) or (
         isinstance(definition, RetentionDefinition) and definition.linked_order_columns is not None
     )
-    frames = {key: prepare_report_source(dataset, load_dataframe_from_dataset(
+    return {key: prepare_report_source(dataset, load_dataframe_from_dataset(
         dataset, apply_metric_selection=False, include_linked_lineage=linked))
               for key, dataset in datasets.items()}
+
+
+def generate(db, definition, user, workspace, progress=None):
+    frames = load_frames(db, definition, user, workspace)
     if progress:
         progress("computing")
     if not isinstance(definition, PerformanceDefinition):
@@ -33,7 +37,7 @@ def generate(db, definition, user, workspace, progress=None):
         result = calculate_growth(frames, definition)
     else:
         result = calculate(frames, definition)
-    return {**result, "source_labels": {key: dataset.file_name for key, dataset in datasets.items()}}
+    return {**result, "source_labels": {key: dataset.file_name for key, (dataset, _) in frames.items()}}
 
 
 def amount(frames, selection, definition, catalog, *, group_filter=None, count=False, allow_empty=False):

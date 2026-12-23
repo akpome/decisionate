@@ -1143,6 +1143,9 @@ def build_weekly_report_digest_for_workspace(
         digest.cross_dataset_report, db, workspace_id, {metric.dataset_id for metric in digest.metrics},
         report_id,
     )
+    if template and template.get("weekly_tools"):
+        from app.modules.reports.weekly_tools import attach_weekly_tools
+        attach_weekly_tools(digest, template, db, user_id, workspace_id, analysis_date, preference_response.include_recommendations)
     return digest
 
 
@@ -1167,7 +1170,11 @@ def validate_weekly_report_digest_for_delivery(
         )
 
     report = digest.cross_dataset_report
-    if report is not None:
+    tools_only = bool(report and report.get("tools_only"))
+    if tools_only:
+        if report.get("status") != "ready" or not any(section["ready"] for section in report["weekly_results"]):
+            raise HTTPException(400, "No weekly analysis has a usable result. Review the selected setups and source coverage.")
+    elif report is not None:
         single = (report.get("definition") or {}).get("scope") == "single"
         if report.get("status") != "ready" or report.get("dataset_count", 0) < (1 if single else 2):
             window = report.get("window", {})
@@ -1183,13 +1190,13 @@ def validate_weekly_report_digest_for_delivery(
             detail="Add at least one weekly KPI email recipient",
         )
 
-    if not digest.metric_focus and not digest.relationship_focus:
+    if not tools_only and not digest.metric_focus and not digest.relationship_focus:
         raise HTTPException(
             status_code=400,
             detail="Select at least one dataset KPI metric or relationship",
         )
 
-    if not digest.metrics and not digest.relationships:
+    if not tools_only and not digest.metrics and not digest.relationships:
         raise HTTPException(
             status_code=400,
             detail="No matching dataset KPI metrics or relationships are available to send",
