@@ -5,11 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { ArrowLeft, Check, LoaderCircle, Plus, Play, RefreshCw, Save, Target, Trash2, TriangleAlert, X } from "lucide-react"
 import { correlationRequest } from "@/lib/api"
 import { SearchableSelect } from "@/components/searchable-select"
-import { MetricBar } from "@/components/charts/metric-bar"
 import { AnalysisUnavailableError, analysisPhaseLabel, waitForAnalysis, type AnalysisJob } from "@/features/reports/analysis-jobs"
 import { EditResultName } from "@/features/reports/edit-result-name"
 import { SourcePicker } from "./source-picker"
 import { ExtraSpendingResults } from "./extra-spending-results"
+import { SpendingSplitResults } from "./spending-split-results"
 import { SpendingBreakdown } from "./result-breakdown"
 import type { ForecastGoal } from "./forecast-goal"
 import { amount, blankSelection, budgetSetupIssue, budgetStartDateIssue, newBudgetDefinition, recommendedScenario, recordGrains, sharedBudgetRecordGrain, withBudgetRecordGrain, type BudgetDateWindow, type BudgetDefinition, type BudgetResult, type RecordGrain, type Selection } from "./types"
@@ -225,7 +225,8 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
       {extra && <ExtraSpendingResults result={result} />}
       <SpendingBreakdown result={result} />
       {result.history && <p>{result.history.weeks} shared weeks: {result.history.start} to {result.history.end}.</p>}
-      <ul className="list-disc space-y-3 pl-5">{[...result.checks, ...result.limitations].map(check => <li key={check}>{check}</li>)}</ul>
+      <ul className="list-disc space-y-3 pl-5">{result.checks.map(check => <li key={check}>{check}</li>)}</ul>
+      <details className="text-sm"><summary>What this estimate is based on</summary><ul className="list-disc space-y-2 pl-5 pt-3">{result.limitations.map(text => <li key={text}>{text}</li>)}</ul></details>
       {!extra && result.definition.outcome_goal != null && <p>There is not enough evidence to say whether this budget could reach your goal.</p>}
       <p>No budget changes have been made.</p>
       {!archivedResult && <button onClick={() => setStep(0)}><ArrowLeft size={16} />Edit setup</button>}
@@ -246,38 +247,12 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
       </div><p>{result.definition.weeks} {result.definition.weeks === 1 ? "week" : "weeks"} from {result.definition.start_date} / {result.definition.budget != null
         ? `${amount(result.definition.budget, result.definition.currency)} ${extra ? "extra spending limit" : "total"}` : "5%, 10%, and 20% increases"}</p>
         <p className="mt-2 text-sm text-gray-600">{result.plan_id ? "Saved estimate" : "Preview calculated"}: {result.generated_at?.slice(0, 10)}{result.outcome?.dataset_label ? ` / Result: ${result.outcome.dataset_label} / ${result.outcome.label}` : ""}</p></div>
-      {extra ? <ExtraSpendingResults result={result} /> : <><div className="grid gap-6 border-y py-5 lg:grid-cols-2"><div><h3>Estimated additional {result.outcome?.label || "result"}</h3><p className="text-2xl font-semibold text-emerald-700">{amount(result.estimate!.additional_result, result.outcome?.currency)}</p><p>Model range: {amount(result.estimate!.lower, result.outcome?.currency)} to {amount(result.estimate!.upper, result.outcome?.currency)}</p></div><p>Compared with keeping the recent spending mix at the same total budget. This is a candidate for a measured test, not a guaranteed improvement.</p></div>
-      {result.estimate?.usual_result != null && result.estimate.suggested_result != null && <div>
-        <h3>Expected {result.outcome?.label || "result"} for the whole plan</h3>
-        <dl className="mt-3 flex flex-wrap gap-x-10 gap-y-2">
-          <div><dt>Keep the recent split</dt><dd>{amount(result.estimate.usual_result, result.outcome?.currency)}</dd></div>
-          <div><dt>Test the suggested split</dt><dd>{amount(result.estimate.suggested_result, result.outcome?.currency)}</dd></div>
-          {result.definition.outcome_goal != null && <div><dt>Your goal</dt><dd>{amount(result.definition.outcome_goal, result.outcome?.currency)}</dd></div>}
-        </dl>
-        {result.definition.outcome_goal != null && <p className="mt-3">{result.estimate.suggested_result < result.definition.outcome_goal
-          ? `Even with the suggested split, the estimate is ${amount(result.definition.outcome_goal - result.estimate.suggested_result, result.outcome?.currency)} short of your goal.`
-          : "The suggested split is estimated to reach your goal. Check the actual result after the test."}</p>}
-      </div>}
-      <div className="flex flex-wrap gap-5 text-sm"><span><i className="mr-2 inline-block h-3 w-3 bg-gray-400" />Recent mix at this budget</span><span><i className="mr-2 inline-block h-3 w-3 bg-emerald-600" />Suggested test</span></div>
-      {result.allocations.map(item => <div key={item.name} className="space-y-2">
-        <h3>{item.name}</h3>
-        {(["current", "suggested"] as const).map(kind => <div key={kind} className="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-3">
-          <MetricBar value={item[kind]} max={result.definition.budget ?? 0} color={kind === "current" ? "var(--color-gray-400)" : "var(--color-emerald-600)"} height={16} />
-          <span className="text-right text-sm"><span className="sr-only">{kind === "current" ? "Recent mix at this budget: " : "Suggested test: "}</span>{amount(item[kind], result.definition.currency)}</span>
-        </div>)}
-        <p className="text-sm">{item.suggested === item.current ? "Keep this amount unchanged" :
-          `${item.suggested > item.current ? "Increase" : "Decrease"} by ${amount(Math.abs(item.suggested - item.current), result.definition.currency)}${item.current > 0 ? ` (${(100 * Math.abs(item.suggested - item.current) / item.current).toFixed(1)}%)` : ""} vs. the recent mix at this budget`}</p>
-        {item.recent_spend != null && <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-600">
-          <div><dt>Actual spend (8-week average scaled to this plan)</dt><dd className="font-medium text-gray-900">{amount(item.recent_spend, result.definition.currency)}</dd></div>
-          <div><dt>Allowed range (up to 20% above or below actual)</dt><dd className="font-medium text-gray-900">{amount(item.minimum, result.definition.currency)} to {amount(item.maximum, result.definition.currency)}</dd></div>
-        </dl>}
-        {item.reason && <p className="text-sm text-gray-600">{item.reason}</p>}
-      </div>)}</>}
+      {extra ? <ExtraSpendingResults result={result} /> : <SpendingSplitResults result={result} />}
+      <section className="space-y-2 border-t border-gray-200 pt-4 text-sm">
+        <h3>How to check if the test worked</h3>
+        <p>Record actual spending, {result.outcome?.label || result.definition.outcome.metric_key}, and other costs for the {result.definition.weeks}-week plan starting {result.definition.start_date}. Compare with an unchanged group over the same dates if possible. Continue only if the extra result and money left after costs meet your expectations.</p>
+      </section>
       <SpendingBreakdown result={result} />
-      <p className="break-words text-sm leading-6"><strong>Review the test: </strong>
-        Record actual spending and {result.outcome?.label || result.definition.outcome.metric_key} for the {result.definition.weeks}-week plan starting {result.definition.start_date}.
-        Compare with an unchanged group over the same dates. Check costs and your minimum acceptable result before continuing.
-      </p>
       <details className="border-t pt-5"><summary>What this estimate is based on</summary>{result.history && <p className="my-2">{result.history.weeks} shared weeks: {result.history.start} to {result.history.end}.</p>}<ul className="list-disc space-y-2 pl-5">{[...result.checks, ...result.limitations].map(text => <li key={text}>{text}</li>)}</ul></details>
       {!archivedResult && <div className="flex flex-wrap gap-3 border-t pt-5">
         <button disabled={busy} onClick={() => setStep(0)}><ArrowLeft size={16} />Edit setup</button>
@@ -290,6 +265,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
           const chosen = recommendedScenario(result)
           const outcomeLabel = result.outcome?.label || plan.outcome.metric_key
           const expected = chosen?.increase_pct != null ? `Compare actual ${outcomeLabel} with the modeled result of ${amount(chosen.suggested_result, result.outcome?.currency)} over the test period.`
+            : result.estimate?.suggested_result != null ? `Compare actual ${outcomeLabel} with the estimated ${amount(result.estimate.suggested_result, result.outcome?.currency)} over the plan period (${amount(result.estimate.additional_result, result.outcome?.currency)} additional). ${plan.outcome_goal != null ? `Your goal is ${amount(plan.outcome_goal, result.outcome?.currency)}.` : ""}`.trim()
             : plan.outcome_goal == null ? "" : `Reach ${amount(plan.outcome_goal, result.outcome?.currency)} in ${outcomeLabel} over the plan period.`
           setDecision({ title: `${plan.name.slice(0, 120)}: spending test`, action: chosen ? `Increase ${chosen.name} by ${amount(chosen.extra, plan.currency)} to ${amount(chosen.suggested, plan.currency)} for the plan period. Keep other spending unchanged.` : `Test this spending split: ${result.allocations.map(item => item.name + ": " + amount(item.suggested, plan.currency)).join("; ")}.`,
             expected_outcome: expected, review_date: end.toISOString().slice(0, 10) })

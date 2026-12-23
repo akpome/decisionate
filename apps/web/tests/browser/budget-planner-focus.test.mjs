@@ -121,8 +121,11 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
         case "/fixture/budget-plans/jobs": {
           budgetJobs++
           const definition = route.request().postDataJSON()
+          const firstSpend = Math.floor((definition.budget ?? 0) * 50) / 100
+          const secondSpend = Math.round(((definition.budget ?? 0) - firstSpend) * 100) / 100
           spendingPreview = { status: "ready", definition, outcome: { label: "revenue" }, checks: [], limitations: [],
-            allocations: [{name: "Option 1", current: 50, suggested: 60}], estimate: { additional_result: 195.3, lower: 190, upper: 200, usual_result: 1104.7, suggested_result: 1300 } }
+            allocations: [{name: definition.options[0].name, current: firstSpend, suggested: firstSpend + 100},
+              {name: definition.options[1]?.name, current: secondSpend, suggested: secondSpend - 100}], estimate: { additional_result: 195.3, lower: 190, upper: 200, usual_result: 1104.7, suggested_result: 1300 } }
           if (definition.mode === "extra_spending") Object.assign(spendingPreview, { allocations: [], usual_result: 1104.7, recommended_option: "Workshops", recommended_increase_pct: 5,
             scenarios: [
               { name: "Workshops", increase_pct: 5, current: 160, extra: 8, suggested: 168, suggested_result: 1200, additional_result: 95.3, lower: 94, upper: 97, reason: null, contribution_after_cost: null },
@@ -200,7 +203,7 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     await budget.getByRole("button", { name: "Preview budget" }).click()
     await budget.getByText(/Test an extra .*8.00 on Workshops/).waitFor()
     for (const pct of [5, 10, 20]) await budget.getByRole("cell", { name: `${pct}%`, exact: true }).waitFor()
-    assert.equal(await budget.getByRole("row").filter({ has: page.getByRole("cell", { name: "20%", exact: true }) }).getByText("Not estimated", { exact: true }).count(), 5)
+    assert.equal(await budget.getByRole("row").filter({ has: page.getByRole("cell", { name: "20%", exact: true }) }).getByText("Not estimated", { exact: true }).count(), 3)
     await recommendation.getByRole("heading", { name: /Test an extra .*8.00 on Workshops/ }).waitFor()
     assert.match(await recommendation.innerText(), /1,200 revenue.*1,104\.7 revenue/)
     assert.ok(await latestGap.isVisible())
@@ -271,12 +274,15 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     await assertBelow(testRecommendation, budget)
     assert.equal(await forecastOnly.count(), 0)
     const breakdown = budget.getByRole("region", { name: "Modeled spending result breakdown" })
+    assert.equal(await breakdown.count(), 0)
+    await budget.getByText("Detailed expense breakdown", { exact: true }).click()
     await breakdown.getByText("800 (66.7%)", { exact: true }).waitFor()
     await breakdown.getByLabel("Compare expense breakdown for").selectOption({ label: "Workshops +10%" })
     await breakdown.getByText("800 (62.5%)", { exact: true }).waitFor()
-    assert.match(await testRecommendation.innerText(), /800 revenue \(66.7% of its expected total\)/)
+    assert.doesNotMatch(await testRecommendation.innerText(), /unallocated result|66\.7%/)
     await budget.getByRole("button", { name: "Close spending test" }).click()
     await page.getByText("Review completed spending test", { exact: true }).click()
+    await page.getByText("Detailed expense breakdown", { exact: true }).click()
     await page.getByRole("region", { name: "Modeled spending result breakdown" }).getByText("800 (66.7%)", { exact: true }).waitFor()
     await assertBelow(save, testRecommendation)
     await save.getByRole("button", { name: "Save forecast with spending test" }).click()
@@ -296,6 +302,7 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     const savedTest = page.getByRole("region", { name: "Saved spending test" })
     await savedTest.getByText("Spending test to consider").waitFor()
     const savedBreakdown = savedTest.getByRole("region", { name: "Modeled spending result breakdown" })
+    await savedTest.getByText("Detailed expense breakdown", { exact: true }).click()
     await savedBreakdown.getByLabel("Compare expense breakdown for").selectOption({ label: "Workshops +10%" })
     await savedBreakdown.getByText("800 (62.5%)", { exact: true }).waitFor()
     await assertBelow(testRecommendation, savedTest)
@@ -359,6 +366,8 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     await page.getByLabel("Starts on Monday").fill("2026-12-28")
     await page.getByRole("button", { name: "Preview budget" }).click()
     await page.getByText("Estimated additional revenue").waitFor()
+    await page.getByRole("region", { name: "Recommended spending test" }).getByText(/Move .*100.00 from Option 2 to Search ads/).waitFor()
+    assert.equal(await page.getByRole("region", { name: "Modeled spending result breakdown" }).count(), 0)
     assert.equal(spendingPreview.definition.start_date, "2026-12-28")
     await page.getByRole("combobox", { name: "Saved plans" }).click()
     await page.getByRole("option", { name: /Mixed records/ }).click()

@@ -4,7 +4,7 @@ import { amount, recommendedScenario, type BudgetResult, type SpendingPart } fro
 export function SpendingBreakdown({ result }: { result: BudgetResult }) {
   const [selected, setSelected] = useState("")
   const breakdown = result.result_breakdown
-  if (!breakdown) return result.status === "ready" ? <p className="text-sm text-gray-600">This test was calculated without a modeled result breakdown. Run a new test to calculate one.</p> : null
+  if (!breakdown) return result.status === "ready" ? <details className="border-t border-gray-200 pt-4 text-sm"><summary className="cursor-pointer font-medium">Detailed expense breakdown</summary><p className="pt-3 text-gray-600">This saved test does not include a detailed breakdown. Run a new test to calculate one.</p></details> : null
   const value = (n: number) => amount(n, result.outcome?.currency)
   const part = (row: SpendingPart) => <><span>{value(row.amount)} ({row.percent.toFixed(1)}%)</span>
     {row.lower != null && row.upper != null && <span className="block text-xs font-normal text-gray-600">
@@ -18,13 +18,15 @@ export function SpendingBreakdown({ result }: { result: BudgetResult }) {
   const comparison = active?.projection ?? (breakdown.status === "ready" ? breakdown.suggested : undefined)
   const comparisonName = active ? `${active.name}${active.increase_pct != null ? ` +${active.increase_pct}%` : " increase"}` : "Suggested test"
   const rejected = active && result.scenarios?.find(row => key(row) === key(active))?.reason
-  return <section aria-label="Modeled spending result breakdown" className="space-y-4 border-y border-gray-200 py-5">
+  return <details className="border-t border-gray-200 pt-4">
+    <summary className="cursor-pointer text-sm font-medium">Detailed expense breakdown</summary>
+    <section aria-label="Modeled spending result breakdown" className="space-y-4 py-4">
     <h3 className="text-base font-semibold">Modeled {label} breakdown</h3>
     {breakdown.status === "unavailable" ? <p className="text-sm text-gray-600">{breakdown.reason}</p> : <>
-      <p className="text-sm"><strong>Expected {label} not allocated to expense changes {result.definition.mode === "extra_spending" ? "at usual spending" : "at the recent mix for this budget"}:</strong> {value(breakdown.usual.unallocated.amount)} ({breakdown.usual.unallocated.percent.toFixed(1)}%).</p>
+      <p className="text-sm"><strong>Estimated {label} at the reference spending level:</strong> {value(breakdown.usual.unallocated.amount)}.</p>
       <p className="text-sm text-gray-600">{breakdown.basis === "zero_spend"
-        ? "Reference: repeatedly observed zero spending over a supported planning duration."
-        : "Reference: historically observed low spending. A zero-spending baseline was not supported."} Reference spend is shown for the whole {breakdown.weeks}-week plan. Earlier spending effects, seasonality and other supplied influences stay in the model.</p>
+        ? "The comparison uses a period with observed zero spending."
+        : "The comparison uses a lower level of spending observed in your history, because there was not enough evidence for zero spending."} The reference is for the whole {breakdown.weeks}-week plan. It can still include the effects of earlier spending and other business influences.</p>
       {scenarios.length > 0 && <label className="block max-w-sm text-sm font-medium">Compare expense breakdown for
         <select className="mt-1 min-h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm" value={active ? key(active) : ""} onChange={event => setSelected(event.target.value)}>
           {scenarios.map(row => <option key={key(row)} value={key(row)}>{row.name}{row.increase_pct == null ? " increase" : ` +${row.increase_pct}%`}{recommended && key(recommended) === key(row) ? " (suggested test)" : ""}</option>)}
@@ -34,7 +36,7 @@ export function SpendingBreakdown({ result }: { result: BudgetResult }) {
       {rejected && <p className="text-sm text-amber-800">{rejected}</p>}
       <div className="overflow-x-auto"><table className="w-full min-w-[480px] text-sm">
         <thead className="border-y border-gray-200 text-left text-xs text-gray-600"><tr><th scope="col" className="p-2">Result component</th><th scope="col" className="p-2 text-right">Reference spend</th>
-          <th scope="col" className="p-2 text-right">{result.definition.mode === "extra_spending" ? "Usual spending" : "Recent mix at this budget"}</th>
+          <th scope="col" className="p-2 text-right">{result.definition.mode === "extra_spending" ? "Usual spending" : "Usual split"}</th>
           {comparison && <th scope="col" className="p-2 text-right">{comparisonName}</th>}</tr></thead>
         <tbody className="divide-y divide-gray-200">
           <tr><th scope="row" className="p-2 text-left font-medium">Result at reference spending</th><td className="p-2 text-right">-</td>
@@ -54,9 +56,10 @@ export function SpendingBreakdown({ result }: { result: BudgetResult }) {
           <td className="p-2 text-right">{value(breakdown.usual.total)} (100%)</td>
           {comparison && <td className="p-2 text-right">{value(comparison.total)} (100%)</td>}</tr></tfoot>
       </table></div>
-      {breakdown.usual.allocated && <p className="text-sm text-gray-600">The ranges show how the estimates vary when the model is refitted with resampled historical errors. They do not cover all future risks. A range that includes zero does not establish a gain.</p>}
+      {breakdown.usual.allocated && <p className="text-sm text-gray-600">The ranges show uncertainty based on past results. They do not cover all future risks. A range that includes zero does not establish a gain.</p>}
       {comparison && <p className="text-sm"><strong>Estimated {active ? "difference" : "additional " + label} from {active ? comparisonName : "the suggested test"}:</strong> {value(comparison.total - breakdown.usual.total)}.</p>}
-      <p className="text-sm text-gray-600">The amounts are projected differences relative to reference spending, not credited sales. The reference result is not proof of {result.outcome?.currency ? "organic revenue" : "results independent of spending"} or a recommendation to stop spending. {result.definition.mode === "extra_spending" && "Each extra-spending test is compared separately with usual spending. "}Rounded amounts may differ slightly from totals.</p>
+      <p className="text-sm text-gray-600">The expense rows show estimated differences from the reference, not sales credited to each expense. The reference result is not proof of {result.outcome?.currency ? "organic revenue" : "results independent of spending"} or a recommendation to stop spending. {result.definition.mode === "extra_spending" && "Each extra-spending test is compared separately with usual spending. "}Rounded amounts may differ slightly from totals.</p>
     </>}
   </section>
+  </details>
 }

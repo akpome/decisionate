@@ -100,6 +100,7 @@ function render(result, step = 0, canSave = true, canDecide = true, forecastGoal
     react: hooks, "next/link": { default: ({ children, ...props }) => React.createElement("a", props, children) },
     "./types": helpers, "./forecast-goal": handoff, "./source-picker": { SourcePicker: () => React.createElement("div", null, "Source picker") },
     "./extra-spending-results": module("extra-spending-results.tsx", { "./types": helpers }),
+    "./spending-split-results": module("spending-split-results.tsx", { "./types": helpers }),
     "./result-breakdown": module("result-breakdown.tsx", { "./types": helpers }),
     "./planner.module.css": { default: {} }, "@/lib/api": { correlationRequest: async () => ({ plans: [] }) },
     "@/components/charts/metric-bar": { MetricBar: ({ value, max }) => React.createElement("span", { "data-budget-bar": value, "data-budget-max": max }) },
@@ -191,12 +192,13 @@ test("unsupported evidence withholds allocations and decision creation", () => {
   assert.match(html, /More evidence needed/)
   assert.doesNotMatch(html, /Save plan|Create Decision|Estimated additional/)
 })
-test("supported preview can save but cannot create a decision before saving", () => {
+test("supported preview leads with the recommended change and can save before creating a decision", () => {
   const html = render(ready, 1)
   assert.match(html, /Estimated additional orders/)
-  assert.match(html, /data-budget-bar="5000" data-budget-max="10000"/)
-  assert.match(html, /data-budget-bar="6000" data-budget-max="10000"/)
-  assert.doesNotMatch(html, /Compare allocations|Check evidence/)
+  assert.match(html, /What to spend/)
+  assert.match(html, /5,000\.00/)
+  assert.match(html, /6,000\.00/)
+  assert.match(html, /Increase by .*1,000\.00/)
   assert.match(html, /Save plan/)
   assert.match(html, /Not proof of causation/)
   assert.doesNotMatch(html, /Create Decision/)
@@ -204,19 +206,37 @@ test("supported preview can save but cannot create a decision before saving", ()
 test("goal comparisons use the two allocation estimates, and withhold both without evidence", () => {
   const plan = { ...ready, definition: { ...ready.definition, outcome_goal: 120 },
     estimate: { additional_result: 9, lower: 6, upper: 12, usual_result: 100, suggested_result: 109 } }
-  assert.match(render(plan, 1), /Test the suggested split<\/dt><dd>109<\/dd>/)
+  assert.match(render(plan, 1), /With the suggested split<\/p><p[^>]*>109<\/p>/)
   assert.match(render(plan, 1), /11 short of your goal/)
   assert.match(render({ ...plan, definition: { ...plan.definition, outcome_goal: 109 } }, 1), /estimated to reach your goal/)
-  assert.doesNotMatch(render({ ...plan, status: "needs_evidence", estimate: null }, 1), /Keep the recent split|estimated to reach/)
+  assert.doesNotMatch(render({ ...plan, status: "needs_evidence", estimate: null }, 1), /With the suggested split|estimated to reach/)
 })
 test("results show the 20% spending reference and allowed range separately from the budget-scaled mix", () => {
   const html = render({ ...ready, allocations: [{ name: "Channel A", current: 5000, suggested: 6000, recent_spend: 5200, minimum: 4160, maximum: 6240 }] }, 1)
-  assert.match(html, /Actual spend \(8-week average scaled to this plan\)/)
+  assert.match(html, /<details[^>]*><summary[^>]*>Spending limits and recent spending<\/summary>/)
+  assert.match(html, /Recent actual spend \(for this plan length\)/)
   assert.match(html, /5,200\.00/)
-  assert.match(html, /Allowed range \(up to 20% above or below actual\)/)
+  assert.match(html, /Allowed range/)
   assert.match(html, /4,160\.00[^<]* to [^<]*6,240\.00/)
-  assert.match(html, /vs\. the recent mix at this budget/)
+  assert.match(html, /within 20% of the recent actual spending pace/)
   assert.doesNotMatch(render(ready, 1), /Allowed range|NaN/)
+})
+test("fixed splits explain each estimated change without making reference percentages part of the recommendation", () => {
+  const part = (amount, total) => ({ amount, percent: amount / total * 100 })
+  const projection = (total, a, b) => ({ total, unallocated: part(800, total),
+    expenses: [{ name: "Workshops", reference_spend: 100, spend: 500, ...part(a, total) },
+      { name: "Partnerships", reference_spend: 100, spend: 500, ...part(b, total) }] })
+  const html = render({ ...ready, definition: { ...ready.definition, budget: 1000 },
+    allocations: [{ name: "Workshops", current: 500, suggested: 600 }, { name: "Partnerships", current: 500, suggested: 400 }],
+    estimate: { usual_result: 1000, suggested_result: 1100, additional_result: 100, lower: 60, upper: 130 },
+    result_breakdown: { status: "ready", basis: "observed_low_spend", weeks: 4,
+      usual: projection(1000, 100, 100), suggested: projection(1100, 230, 70) } }, 1)
+  assert.match(html, /Move .*100\.00 from Partnerships to Workshops/)
+  assert.match(html, /Workshops:<\/strong> 130 more/)
+  assert.match(html, /Partnerships:<\/strong> 30 fewer/)
+  assert.match(html, /<details[^>]*><summary[^>]*>Detailed expense breakdown<\/summary>/)
+  const beforeDetails = html.split("Detailed expense breakdown")[0]
+  assert.doesNotMatch(beforeDetails, /Reference spend|80\.0%|model range:/)
 })
 test("saved plan has one decision action and an existing decision replaces that action", () => {
   assert.match(render({ ...ready, plan_id: "plan" }, 1), /Create Decision/)

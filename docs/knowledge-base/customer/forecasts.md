@@ -155,9 +155,8 @@ That test is separate from **Test extra spending** in Forecasts.
    observed, the row has no estimate; it is not silently lowered. If you
    entered a goal, **Compared with goal** shows which estimates meet it.
    The model range is for the gain, not a promise about next week's sales.
-   When reference-spending evidence is available, **Unallocated result** and
-   **Modeled expense contribution** split each estimated scenario's expected
-   result into amounts and percentages. In **Modeled result breakdown**, choose
+   Open **Detailed expense breakdown** to see the reference result and expense
+   contributions for the supported scenarios. Choose
    **Compare expense breakdown for** to inspect the 5%, 10% or 20% test for a
    particular expense alongside usual spending. Each column reconciles to its
    own modeled total. Unsupported rows have no invented breakdown. The
@@ -168,8 +167,7 @@ That test is separate from **Test extra spending** in Forecasts.
    can qualify without a full breakdown if another expense does not add
    reliable information in both later test periods.
 6. Read **Recommended Action** at the bottom of the page. It updates after the preview
-   with the expense, extra amount, modeled result, supported unallocated
-   amounts and what to review, or the
+   with the expense, extra amount, expected result and what to review, or the
    reason no increase is supported. If a test is suggested, choose **Create
    Decision** in its results, review the extra amount, expected result and
    review date, then confirm. No spending changes automatically.

@@ -717,6 +717,7 @@
         "apps/api/app/modules/budget_planner/service.py",
         "apps/api/app/modules/budget_planner/router.py",
         "apps/web/features/budget-planner/budget-planner.tsx",
+        "apps/web/features/budget-planner/spending-split-results.tsx",
         "apps/web/features/budget-planner/result-breakdown.tsx",
         "apps/web/components/charts/metric-bar.tsx",
         "apps/web/features/budget-planner/types.ts",
@@ -732,7 +733,8 @@
       "section_questions": {
         "How to compare advertising spend and get a budget recommendation": [
           "How do I plan next month's spending mix?",
-          "How should I spend money on Meta Ads or Google Ads for my Shopify store?"
+          "How should I spend money on Meta Ads or Google Ads for my Shopify store?",
+          "Where do I preview a recommended advertising budget allocation?"
         ],
         "Can I plan spending by campaign, region or product instead of ad platform?": [
           "Is Budget Allocation limited to Meta Google and Shopify?",
@@ -750,6 +752,8 @@
           "How does Spending Tests separate baseline revenue from extra spending?"
         ],
         "Interpret the allocation and uncertainty": [
+          "How do I read the Spending Tests results?",
+          "What spending changes are recommended?",
           "How do I read the bars in Spending Tests?",
           "How do I read the bars in Budget Allocation?",
           "What are the gray and green bars in Budget Allocation?"

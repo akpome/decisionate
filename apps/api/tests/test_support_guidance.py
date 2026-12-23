@@ -46,7 +46,7 @@ class GuidanceTests(unittest.TestCase):
             ("Why does the dashboard KPI gauge show more than 100 percent?", "/dashboard",
              ("latest plotted period", "125%", "needle ends at 100%")),
             ("How do I read the bars in Spending Tests?", "/budget-planner",
-             ("Recent mix at this budget", "Suggested test", "full plan budget")),
+             ("Usual split", "Suggested spend", "full plan budget")),
         ):
             with self.subTest(question=question):
                 response = guidance.answer_guidance(GuidanceRequest(question=question))

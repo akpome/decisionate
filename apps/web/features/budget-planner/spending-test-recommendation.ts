@@ -1,4 +1,4 @@
-import { amount, isModeledScenario, recommendedScenario, scenarioProjection, type BudgetResult } from "./types"
+import { amount, isModeledScenario, recommendedScenario, type BudgetResult } from "./types"
 
 export function spendingTestRecommendation(result: BudgetResult) {
   const { definition, estimate, outcome } = result
@@ -9,14 +9,6 @@ export function spendingTestRecommendation(result: BudgetResult) {
   const period = `the ${weeks}-week test starting ${start_date}`
   const review = `Record actual spending and ${outcome?.label || "the outcome"} for ${period}, and compare with an unchanged group over the same dates.`
   const usual = extra ? result.usual_result : estimate?.usual_result
-  const breakdown = result.result_breakdown
-  function unallocated(resultProjection?: ReturnType<typeof scenarioProjection>) {
-    if (breakdown?.status === "unavailable") return ` Modeled result breakdown unavailable: ${breakdown.reason}`
-    if (breakdown?.status !== "ready") return ""
-    const balance = breakdown.usual.unallocated
-    const reference = breakdown.basis === "zero_spend" ? "observed zero spending" : "an observed low-spending reference"
-    return ` Relative to ${reference}, the unallocated result at usual spending is ${outcomeValue(balance.amount)} (${balance.percent.toFixed(1)}%).${resultProjection ? ` Under the suggested test, the unallocated result is ${outcomeValue(resultProjection.unallocated.amount)} (${resultProjection.unallocated.percent.toFixed(1)}% of its expected total).` : ""} It is not proof of ${outcome?.currency ? "organic revenue" : "results independent of spending"}. These totals come from the spending model, not the separate forecast.`
-  }
   const comparison = (projected: number, gain: number, lower: number, upper: number) => {
     const baseline = usual == null ? "" : `, versus ${outcomeValue(usual)} ${extra ? "at usual spending" : "with the recent mix at the same budget"}`
     const target = goal == null ? "" : projected < goal
@@ -35,14 +27,14 @@ export function spendingTestRecommendation(result: BudgetResult) {
       return {
         title: `Test an extra ${spend(suggested.extra)} on ${suggested.name}`,
         decisionBrief: `Raise ${suggested.name} from ${spend(suggested.current)} to ${spend(suggested.suggested)}${percent} for ${period}. Keep other expenses unchanged.`,
-        reason: `${comparison(suggested.suggested_result, suggested.additional_result, suggested.lower, suggested.upper)}${unallocated(scenarioProjection(result, suggested) ?? (breakdown?.status === "ready" ? breakdown.suggested : undefined))} ${review}`,
+        reason: `${comparison(suggested.suggested_result, suggested.additional_result, suggested.lower, suggested.upper)} ${review}`,
       }
     }
     if (definition.budget != null && usual != null && goal != null && usual >= goal) {
       return {
         title: "Keep spending at its usual level",
         decisionBrief: `The spending model estimates ${outcomeValue(usual)} at usual spending for ${period}. That already meets the goal of ${amount(goal, outcome?.currency)} in the model.`,
-        reason: `You do not need extra spending to reach the goal in this estimate.${unallocated(undefined)} Check the actual result once the test period ends.`,
+        reason: "You do not need extra spending to reach the goal in this estimate. Check the actual result once the test period ends.",
       }
     }
     const best = rows.reduce<(typeof rows)[number] | undefined>((highest, row) =>
@@ -54,7 +46,7 @@ export function spendingTestRecommendation(result: BudgetResult) {
       decisionBrief: best
         ? `The highest modeled result for ${period} was ${outcomeValue(best.suggested_result)}, testing ${spend(best.extra)} extra on ${best.name}.${gap}`
         : `Do not raise spending based on this test for ${period}.`,
-      reason: `${best?.reason || result.checks[0] || "The test did not establish a supported increase."}${unallocated(undefined)}`,
+      reason: best?.reason || result.checks[0] || "The test did not establish a supported increase.",
     }
   }
 

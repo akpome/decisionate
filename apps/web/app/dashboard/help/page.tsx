@@ -553,11 +553,11 @@ const referenceChapters: ReferenceChapter[] = [
         title: "Plan future spending",
         steps: [
           "Open Spending Tests in the sidebar. Choose one result, the spending options, the total budget and the planning period. Only include expenses you have a clear reason to expect will directly affect the result. Options may come from separate datasets or dimension values in one dataset.",
-          "When the spending model supports it, the Modeled result breakdown shows the result at reference spending, each option's modeled difference, and the usual and suggested projected totals. The reference retains earlier spending effects and other business influences. It is not proof of organic revenue or a suggestion to stop spending.",
+          "Read Recommended spending test first. What to spend gives the usual split, suggested amounts and exactly how much to increase or reduce. Why this change could help shows the expected difference from changing each expense, when supported. The budget stays the same.",
           "Within Forecasts > Test extra spending, compare each 5%, 10% or 20% test with usual spending, one expense at a time. The gain is the change from usual spending, not the whole expense contribution above reference spending. Do not add gains to the separate forecast.",
-          "When supported, choose Compare expense breakdown for to inspect a test. The 90% model ranges show how estimates vary across model refits. An estimate may be available without a reliable breakdown by expense. Review completed spending test reopens the calculations without rerunning them. Save forecast with spending test preserves both.",
+          "Open Detailed expense breakdown only when you need the underlying figures. Choose Compare expense breakdown for to inspect an extra-spending test. The result at the reference spending level is not proof of organic revenue. Review completed spending test reopens the calculations without rerunning them. Save forecast with spending test preserves both.",
           "Preview budget checks whether there are at least 104 complete matching weeks and recent enough data. Weak evidence withholds an allocation instead of inventing a spending split.",
-          "On Results, gray is Recent mix at this budget and green is Suggested test. Both use the total plan budget as their scale. Read the currency amounts beside the bars and the separate Allowed range before saving. Choose Create Decision to record a test. The planner does not change real budgets.",
+          "Check Spending limits and recent spending for the allowed range. Save the plan, then choose Create Decision to record the spending change and estimated result. Follow How to check if the test worked to review actual orders or sales and costs. The planner does not change real budgets.",
         ],
       },
       {

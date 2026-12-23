@@ -41,7 +41,7 @@ orders. The reference result of about 4,142 orders is an estimate at a lower
 historical spending level, not orders the business would get without spending.
 It helps explain the forecast but is not itself the spending recommendation.
 
-Read the Modeled result breakdown in Spending Tests results, or in an extra
+Open **Detailed expense breakdown** in Spending Tests results, or in an extra
 spending test under Forecasts. When the spending model supports it, the table
 shows the projected outcome at an observed reference spending mix, the
 modeled difference for each expense, and the resulting total at usual spending
@@ -49,11 +49,11 @@ modeled difference for each expense, and the resulting total at usual spending
 its own decomposition and estimated additional result. Each column reconciles
 to its own projected total. For 5%, 10% and 20% tests, each row in the extra
 spending test results still compares one expense change with usual spending;
-do not add their estimated gains. The Unallocated result and Modeled expense
-contribution columns show the split for each estimated row. Use Compare expense
-breakdown for to inspect the full per-expense decomposition of a selected
-scenario alongside usual spending. The forecast recommendation includes the
-unallocated result for usual spending and the suggested test when supported.
+do not add their estimated gains. Use Compare expense breakdown for to see the
+reference result and how each expense contributes to the selected scenario's
+estimate alongside usual spending. The forecast recommendation focuses on the
+spending change, expected improvement and review action; the underlying numbers
+remain available in Detailed expense breakdown.
 
 The reference uses sustained, repeatedly observed zero spending when supported,
 otherwise a low observed spending mix. For a four-week plan the reference
@@ -92,7 +92,7 @@ already spent, go to Business Analysis and choose Return on spend instead.
 2. Under **Analysis**, open **Spending Tests**. Choose **New plan** to start fresh. In **Set up budget**, name it Workshop test, enter **8000** for Total budget, select **CAD**, set Planning weeks to **4** and choose the next Monday under Starts on Monday. Set **Records contain** once to **Complete weekly totals (Monday dates)**.
 3. Under **Result to improve**, select the dated sample as the Outcome dataset. Choose **service orders** (`service_orders`) for Result metric and **date** for Date column.
 4. Name the two spending options **Workshops** and **Partnerships**. For each, choose the same file and date column. Under Spending metric select **workshop_spend** for Workshops and **partner_spend** for Partnerships.
-5. Leave the optional limits and other influences unchanged for this exercise. Check the two confirmations, then choose **Preview budget**. Gray shows your usual split scaled to CAD 8,000. Green shows the alternative to test: in this example CAD 751.33 moves from Partnerships to Workshops and the total stays CAD 8,000.
+5. Leave the optional limits and other influences unchanged for this exercise. Check the two confirmations, then choose **Preview budget**. **Recommended spending test** shows CAD 751.33 moving from Partnerships to Workshops, with about 228 more orders estimated. **What to spend** lists the exact amounts and the unchanged CAD 8,000 total.
 6. **Save plan** keeps the preview. To track a real test, use **Create Decision** after saving and set a review date. Neither action moves money.
 
 ## Select the result and spending options
@@ -141,15 +141,16 @@ The model cannot certify that you have captured every important influence.
 
 ## Interpret the allocation and uncertainty
 
-On Results, each spending option has two bars. The gray Recent mix at this
-budget bar applies the recent spending proportions to your proposed total.
-The green Suggested test bar shows the proposed amount. Both use the full plan
-budget as their scale; read the exact currency amounts at the right. The two
-sets of bars each add to the same budget, so estimated
-additional results reflect a change in mix rather than simply more money.
-The 20% limit does not use the gray bars as its starting point. Under each
-option, Actual spend shows the average of the last eight weeks multiplied
-by the number of planning weeks. Allowed range shows the most that option
+Read Recommended spending test for the proposed action, expected result with
+the usual and suggested spending splits, and the estimated extra sales or
+orders. The What to spend table compares the Usual split, Suggested spend and
+Change. Both columns add to the same full plan budget. When supported, Why
+this change could help shows how many more or fewer orders or how much more
+or less revenue each spending change is estimated to provide.
+Open Spending limits and recent spending to see the historical spending pace
+and allowed amounts for each expense. The 20% limit is based on the average
+of the last eight weeks multiplied by the number of planning weeks, not the
+Usual split in the table. Allowed range shows the most that option
 can be reduced or increased, including any tighter limits you set. The
 suggested amount must stay inside that range; it need not change by 20%.
 Spending is modeled evenly across the planning weeks. Any gap before the plan
@@ -171,7 +172,7 @@ estimated 4,329 orders, the new split could deliver about 4,557 orders.
 Save the plan, record the action with Create Decision and check actual
 spending, orders and money left after costs at the end of the test.
 
-Why exactly CAD 751.33? The gray bars show how the CAD 8,000 would be spent
+Why exactly CAD 751.33? The Usual split column shows how the CAD 8,000 would be spent
 with the old proportions (CAD 3,848.07 and CAD 4,151.93). They are not actual
 past payments. The app won't reduce Partnerships more than 20% below its
 recent actual spending pace of CAD 4,250.74 per four weeks. That sets a floor

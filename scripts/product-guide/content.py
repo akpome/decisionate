@@ -403,7 +403,7 @@ GUIDES = {
             ], "One row in this file is a whole week, not one day. Choosing Daily totals makes the six other days look missing."),
             ("Read and save a budget proposal", "Spending Tests > Results", [
                 ("Open the Workshop test result", "Continue from Finish the spending setup and run the plan. If already saved, choose Workshop test in Saved plans. Check that both mixes use CAD 8,000."),
-                ("See what to change", "The gray bars show how you would spend the budget if you kept your usual split. The green bars show the amounts to try instead. Both use exactly CAD 8,000."),
+                ("See what to change", "Read Recommended spending test, then What to spend. Usual split shows how you would spend the budget without changing the proportions. Suggested spend and Change give the amounts to try."),
                 ("Check the benefit", "Look at Estimated additional service orders. The sample suggests about 228 more orders in four weeks, without spending more. The next two pages explain the amounts and why this test is worth trying."),
                 ("Save the test", "Click Save plan. Click Create Decision to record the action and expected result. Set a review date after the four weeks so you can check whether the change helped."),
             ], "You choose whether to run the test. Decisionate does not move money or guarantee extra orders."),
@@ -439,11 +439,11 @@ GUIDES = {
             ("Read the overtime result and record a test", "Forecasts > Extra spending test > Results", [
                 ("Read the overtime preview", "After clicking Preview budget in the previous exercise, usual overtime is CAD 401.25. The model estimates about 100 orders (99.59) at that spend, a separate baseline from the chart."),
                 ("Read the three estimates", "Adding CAD 20.06 (5%), 40.13 (10%), or 80.25 (20%) gives estimates of about 102, 104, or 109 orders, respectively. Only the 20% estimate meets 108."),
-                ("Compare the breakdown", "Under Modeled result breakdown, choose Compare expense breakdown for to inspect 5%, 10%, or 20%. Compare each test with usual spending. The 90% ranges reflect variation across model refits, not a guarantee."),
+                ("Check the supporting figures", "Open Detailed expense breakdown and choose Compare expense breakdown for to inspect 5%, 10%, or 20%. The results are compared with usual spending, not the separate forecast."),
                 ("Record the plan", "Click Create Decision in the spending results. Review Decision name, Action to take, Expected result and Review date. Click Create Decision again; use Open decision to follow up."),
             ], "At 5%, the gain is about 2.5 orders above usual spending. The full contribution above reference spending is not the gain from that extra 5%."),
             ("Save and reopen a forecast with its spending test", "Forecasts > Saved forecasts", [
-                ("Keep the completed overtime test", "Continue from Read the overtime result and record a test. If closed, expand Review completed spending test without rerunning it. Recommended Action shows the suggested test and its unallocated result."),
+                ("Keep the completed overtime test", "Continue from Read the overtime result and record a test. If closed, expand Review completed spending test without rerunning it. Recommended Action shows the suggested change and expected improvement."),
                 ("Save both together", "Below Recommended Action, click Save forecast with spending test. Enter a Forecast name and click Save forecast and spending test. Check the confirmation beside the save action."),
                 ("Reopen the saved results", "Open Forecasts in the same workspace. Select the name under Saved forecasts. Review the original chart, Saved spending test and Recommended Action. Rename it with Edit name and Save name."),
             ], "Saved results do not change when new data arrives. Choose Back to forecast setup to start a new analysis."),
@@ -698,8 +698,8 @@ WORKFLOW_EXPLANATIONS = {
     ],
     "budget-result-breakdown": [
         ("Why the change could help", "The test estimates about 307 more orders from Workshops and 79 fewer from Partnerships. Overall, that is about 228 extra orders."),
-        ("What does reference result mean?", "The 4,142 orders are an estimate at a lower level of spending seen in past records. They are not orders you would get without spending."),
-        ("Focus on the totals", "The 95.7% compares the lower-spending estimate with expected orders under the usual split. It does not tell you how many orders came without spending."),
+        ("How to check if it worked", "Record spending and orders for four weeks and check the money left after costs. Keep the split only if the real results are worth the change."),
+        ("See more evidence if needed", "Open Detailed expense breakdown for the underlying estimates. The reference result of about 4,142 orders uses lower historical spending, not orders without spending."),
     ],
 }
 

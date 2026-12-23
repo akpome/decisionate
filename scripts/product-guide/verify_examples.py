@@ -372,7 +372,7 @@ class PracticeExamplesTest(unittest.TestCase):
         self.assertEqual(changes, [307, -79])
         # The example is useful without having to read numbers off a screenshot.
         for page, phrases in ((8, ("Move CAD 751.33", "Aim for about 228 extra orders", "Make it a four-week test")),
-                              (9, ("What does reference result mean?", "Focus on the totals")),
+                              (9, ("How to check if it worked", "See more evidence if needed")),
                               (10, ("Write down what success looks like", "Check the actual result"))):
             slide = manuscript("planning").slides[page - 1]
             text = [shape.text for shape in slide.shapes if shape.has_text_frame]
