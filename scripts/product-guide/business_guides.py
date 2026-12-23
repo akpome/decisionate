@@ -11,7 +11,7 @@ from build import (ASSETS, ROOT, SCREENS, BLUE, BLUE_TEXT, MUTED, TEAL, WASH, WH
                    rectangle, slide_base, workflow_screen, zip_files)
 
 
-REVISION = 5
+REVISION = 6
 SAMPLES_REVISION = 1
 ARTICLE = ROOT / "docs/knowledge-base/customer/connected-business-examples.md"
 SETUP_SCREENS = {"maple-profit", "cedar-forecast", "harbour-cash"}
@@ -88,6 +88,7 @@ def make_business_deck(pack, logo, results):
         label(slide, next_step(case, result), 8.44, 4.72, 4.22, 2.03, size=15)
         if case.id == "maple-forecast":
             workflow_screen(deck, logo, "Worked answer", "maple-forecast-inputs", "Compare the modeled input contributions")
+            workflow_screen(deck, logo, "Worked answer", "maple-forecast-revenue-breakdown", "Read modeled and unallocated revenue")
     exercise(deck, logo, len(deck.slides)+1, "Apply to your business", "Turn the result into a decision", "Business Analysis > your completed preview", FOLLOW_UP,
              "The archived practice files do not advance with the calendar. Use fresh live data for your ongoing weekly reports.", body_size=13)
     exercise(deck, logo, len(deck.slides)+1, "Apply to your business", "Replace the examples with your own records", "Connections > Connection sources", (

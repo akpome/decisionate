@@ -123,6 +123,34 @@ test("forecast summary separates revenue outlook, predictive shares and a qualif
   assert.match(unavailable.outlook, /No forecast for Net sales: Choose daily or weekly grouping/)
   assert.equal(unavailable.nextStep, null)
 })
+test("revenue breakdown displays recorded totals and the unallocated balance separately from predictive percentages", () => {
+  const { OutcomeForecast } = load("../features/reports/report-outcome-forecast.tsx", {
+    "./types": reportTypes, "./forecast-takeaways": forecastCopy,
+    "@/features/dashboard/components/dashboard-chart": { FullscreenChartArea: ({ children }) => children },
+    "@/features/dashboard/components/forecast-chart": { ForecastChart: () => null },
+  })
+  const metric = { id: "1:sales", label: "Net sales", currency: "CAD", dataset_label: "Store" }
+  const input = { metric: { id: "2:spend", label: "Ad spend", currency: "CAD", dataset_label: "Ads" }, lag: 1, share: 100 }
+  const regression = { status: "ready", observations: 150, validation_periods: 30, error_reduction_percent: 25, inputs: [input],
+    revenue_breakdown: { status: "ready", basis: "observed_low_spend", matched_periods: 4, expected_periods: 5,
+      window: { start: "2026-11-02", end: "2026-11-29" }, observed: 10000,
+      baseline: { amount: 5000, percent: 50 }, unexplained: { amount: -500, percent: -5 },
+      unallocated: { amount: 4500, percent: 45 },
+      expenses: [{ metric_id: "2:spend", reference_spend: 100, lag: 1, amount: 5500, percent: 55 }] } }
+  const forecast = { metric, status: "ready", grain: "weekly", history_end: "2026-11-23", history: [],
+    points: [{ period: "2026-11-30", value: 2500 }], forecast_average: 2500, recent_average: 2400, regression }
+  const html = renderToStaticMarkup(React.createElement(OutcomeForecast, { forecast }))
+  assert.match(html, /Modeled revenue breakdown/)
+  assert.match(html, /Revenue not allocated to modeled expense changes/)
+  assert.match(html, /CA\$4,500\.00.*45\.0%/)
+  assert.match(html, /4\/5 complete weeks matched/)
+  assert.match(html, /A zero-spending baseline could not be established/)
+  assert.match(html, /Unexplained difference/)
+  assert.doesNotMatch(html, /100\.0% of modeled input contribution/)
+  const summary = forecastCopy.forecastTakeaways(forecast, 1)
+  assert.match(summary.contributions, /CA\$4,500\.00 \(45\.0%\).*not allocated.*low-spend reference/)
+  assert.doesNotMatch(summary.contributions, /100\.0%/)
+})
 test("a screened plan cannot be overridden by a model-generated action or a legacy forecast scenario", () => {
   const report = { action_plan: {}, recommendations: ["Verify the incomplete import."], ai_analysis: { recommendations: ["Double spending."] } }
   assert.deepEqual(reportNextSteps(report, "Cut by 5%."), report.recommendations)

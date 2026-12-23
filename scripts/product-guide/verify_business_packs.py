@@ -79,7 +79,7 @@ class ConnectedBusinessPacksTest(unittest.TestCase):
             self.assertIn(SAMPLES_URL, subprocess.check_output(["pdfinfo", "-url", str(path)], text=True))
             document = pdf_text(subprocess.check_output(["pdftotext", str(path), "-"], text=True))
             cases = [case for case in CASES if case.pack == entry["id"]]
-            self.assertEqual(entry["pageCount"], 5 + 2 * len(cases) + sum(case.id in SETUP_SCREENS for case in cases) + int(entry["id"] == "online-retail"))
+            self.assertEqual(entry["pageCount"], 5 + 2 * len(cases) + sum(case.id in SETUP_SCREENS for case in cases) + 2 * int(entry["id"] == "online-retail"))
             for case in cases:
                 with self.subTest(case=case.id):
                     rows = {name: frame.to_dict("records") for name, frame in self.frames[entry["id"]].items()}
@@ -95,6 +95,9 @@ class ConnectedBusinessPacksTest(unittest.TestCase):
                         self.assertEqual(model["status"], "ready")
                         self.assertEqual(model["spending_shift"]["status"], "ready")
                         self.assertAlmostEqual(sum(m["share"] for m in model["inputs"]), 100)
+                        breakdown = model["revenue_breakdown"]
+                        self.assertEqual(breakdown["status"], "ready")
+                        self.assertAlmostEqual(sum(row["percent"] for row in breakdown["expenses"]) + breakdown["unallocated"]["percent"], 100)
                     if case.id == "cedar-forecast":
                         finding, = result["findings"]
                         self.assertEqual((finding["lag"], finding["timing_validation"]["status"]), (1, "supported"))

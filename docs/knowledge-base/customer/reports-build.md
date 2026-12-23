@@ -121,13 +121,17 @@ selected, the forecast is included even with no inputs or only one dataset.
    Orders forecast. The solid line is observed data. The dashed line is the
    baseline projection without changes to your inputs. Open Forecast values to
    see the dates and figures. A historical report forecasts from its own end date.
-4. To test potential inputs, choose at least two Input / expense metrics from
+4. To test potential inputs, choose one or more Input / expense metrics from
    other datasets and set Maximum delay under Relationship analysis. Preview
-   again and read Modeled input contributions below the forecast. Percentages
-   describe relative predictive value on later dates, not the share of sales
-   caused by each input. When supported, Candidate test compares a small input
+   again. With multiple inputs, read Modeled input contributions below the
+   forecast when available. Percentages describe relative predictive value on
+   later dates, not the share of sales caused by each input. When supported, Candidate test compares a small input
    change with the model's estimated outcome holding the other inputs steady.
    Treat this as a test idea, not as a budget instruction or profit estimate.
+   A recorded revenue total and at least one recognized spending total can also
+   produce a Modeled revenue breakdown. It shows revenue associated with
+   modeled changes above the supported reference spend and the remaining
+   unallocated revenue. This is separate from relative predictive shares.
 
 The forecast uses up to three years of selected, filtered outcome history and
 needs at least 28 consecutive daily or 16 consecutive weekly measurements.

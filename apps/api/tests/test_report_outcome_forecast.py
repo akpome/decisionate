@@ -5,10 +5,67 @@ import numpy as np
 import pandas as pd
 
 from app.modules.reports.outcome_forecast import assess_inputs, build_outcome_forecast, forecast_window
+from app.modules.reports.revenue_breakdown import is_revenue_total
 from app.modules.reports.spending_shift import is_expense_total, spending_shift
 
 
 class OutcomeForecastTests(TestCase):
+    def test_revenue_breakdown_reconciles_recorded_revenue_and_recovers_known_baseline(self):
+        rng = np.random.default_rng(71)
+        dates = pd.date_range("2025-01-01", periods=300)
+        frame = pd.DataFrame({"a": rng.integers(10, 100, len(dates)), "b": rng.integers(10, 80, len(dates))}, index=dates)
+        frame.iloc[::11, :] = 0
+        frame["y"] = 600 + 2 * frame.a.shift(1) - 3 * frame.b.shift(1)
+        meta = {key: {"expense_total": True, "dataset_id": i, "metric_key": "spend"} for i, key in enumerate(("a", "b"), 1)}
+        window = {"start": str(dates[-28].date()), "end": str(dates[-1].date())}
+        result = assess_inputs(frame, "y", ["a", "b"], meta, "daily", 7, 3, 30, revenue_window=window)
+        self.assertEqual(result["status"], "ready", result)
+        breakdown = result["revenue_breakdown"]
+        self.assertEqual(breakdown["status"], "ready", breakdown)
+        self.assertEqual(breakdown["basis"], "zero_spend")
+        self.assertEqual(breakdown["matched_periods"], 28)
+        self.assertAlmostEqual(breakdown["observed"], frame.y.iloc[-28:].sum())
+        self.assertAlmostEqual(breakdown["baseline"]["amount"], 600 * 28)
+        self.assertAlmostEqual(breakdown["unexplained"]["amount"], 0)
+        rows = {row["metric_id"]: row for row in breakdown["expenses"]}
+        self.assertAlmostEqual(rows["a"]["amount"], 2 * frame.a.shift(1).iloc[-28:].sum())
+        self.assertAlmostEqual(rows["b"]["amount"], -3 * frame.b.shift(1).iloc[-28:].sum())
+        self.assertAlmostEqual(sum(row["amount"] for row in breakdown["expenses"]) + breakdown["unallocated"]["amount"], breakdown["observed"])
+        self.assertAlmostEqual(sum(row["percent"] for row in breakdown["expenses"]) + breakdown["unallocated"]["percent"], 100)
+
+    def test_positive_spend_uses_observed_reference_and_single_expense_model(self):
+        rng = np.random.default_rng(81)
+        dates = pd.date_range("2022-01-03", periods=150, freq="W-MON")
+        frame = pd.DataFrame({"a": rng.integers(50, 500, len(dates))}, index=dates)
+        frame["y"] = 2000 + 3 * frame.a.shift(1)
+        meta = {"a": {"expense_total": True, "dataset_id": 1, "metric_key": "spend"}}
+        window = {"start": str(dates[-8].date()), "end": str((dates[-1] + pd.Timedelta(days=6)).date())}
+        result = assess_inputs(frame, "y", ["a"], meta, "weekly", 4, 3, 30, revenue_window=window)
+        self.assertEqual(result["status"], "ready", result)
+        breakdown = result["revenue_breakdown"]
+        self.assertEqual(breakdown["basis"], "observed_low_spend")
+        self.assertEqual((breakdown["matched_periods"], breakdown["expected_periods"]), (8, 8))
+        reference = breakdown["expenses"][0]["reference_spend"]
+        self.assertGreater(reference, 0)
+        self.assertIn(reference, frame.a.values)
+        self.assertAlmostEqual(breakdown["baseline"]["amount"], 8 * (2000 + 3 * reference))
+        self.assertAlmostEqual(breakdown["unallocated"]["amount"], breakdown["baseline"]["amount"])
+        # An incomplete earlier week must not be silently counted as zero.
+        frame.loc[dates[-8], "a"] = np.nan
+        result = assess_inputs(frame, "y", ["a"], meta, "weekly", 4, 3, 30, revenue_window=window)
+        self.assertEqual(result["revenue_breakdown"]["matched_periods"], 7)
+        # A solitary zero-spending observation does not support a zero-spend baseline.
+        frame.loc[dates[20], "a"] = 0
+        frame["y"] = 2000 + 3 * frame.a.shift(1)
+        result = assess_inputs(frame, "y", ["a"], meta, "weekly", 4, 3, 30, revenue_window=window)
+        self.assertEqual(result["revenue_breakdown"]["basis"], "observed_low_spend")
+
+    def test_revenue_breakdown_only_for_recorded_additive_revenue(self):
+        metric = {"metric_key": "net_sales", "aggregation": "sum", "unit": "currency"}
+        self.assertTrue(is_revenue_total(metric))
+        for updates in ({"metric_key": "profit"}, {"metric_key": "forecast_revenue"}, {"aggregation": "avg"}, {"currency_unresolved": True}):
+            self.assertFalse(is_revenue_total({**metric, **updates}))
+
     def test_only_additive_spending_in_major_currency_units_is_eligible(self):
         def metric(key, agg="sum"):
             return {"metric_key": key, "aggregation": agg, "unit": "currency"}

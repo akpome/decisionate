@@ -6,7 +6,7 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "pdf": "decisionate-start-here-r67.pdf",
+      "pdf": "decisionate-start-here-r68.pdf",
       "pageCount": 182
     },
     {
@@ -30,7 +30,7 @@
       "id": "commerce",
       "title": "Online and mixed sales",
       "summary": "Single- and multi-dataset reporting, timing, alerts for unusual changes and return on spend.",
-      "pdf": "decisionate-commerce-r31.pdf",
+      "pdf": "decisionate-commerce-r32.pdf",
       "pageCount": 25,
       "samples": "decisionate-commerce-samples.zip",
       "files": [
@@ -83,7 +83,7 @@
       "id": "planning",
       "title": "Planning and weekly review",
       "summary": "Test spending separately. Build a weekly report from seven analyses covering performance, costs, customers and cash.",
-      "pdf": "decisionate-planning-r34.pdf",
+      "pdf": "decisionate-planning-r35.pdf",
       "pageCount": 59,
       "rolling": [
         "service-budget-allocation-weekly.csv",
@@ -230,7 +230,7 @@
   "ownerWorkbook": {
     "title": "Everyday business questions",
     "summary": "Eight decisions for a shop or service business. Work through the numbers, then choose a practical next step.",
-    "pdf": "decisionate-owner-questions-r10.pdf",
+    "pdf": "decisionate-owner-questions-r11.pdf",
     "pageCount": 18
   },
   "businessPacks": [
@@ -246,8 +246,8 @@
         "maple-google-shopping.csv"
       ],
       "samples": "decisionate-online-retail-samples-r1.zip",
-      "pdf": "decisionate-online-retail-r5.pdf",
-      "pageCount": 17
+      "pdf": "decisionate-online-retail-r6.pdf",
+      "pageCount": 18
     },
     {
       "id": "local-retail",
@@ -260,7 +260,7 @@
         "cedar-google-ads.csv"
       ],
       "samples": "decisionate-local-retail-samples-r1.zip",
-      "pdf": "decisionate-local-retail-r5.pdf",
+      "pdf": "decisionate-local-retail-r6.pdf",
       "pageCount": 14
     },
     {
@@ -275,7 +275,7 @@
         "harbour-xero-cash-schedule.csv"
       ],
       "samples": "decisionate-service-retail-samples-r1.zip",
-      "pdf": "decisionate-service-retail-r5.pdf",
+      "pdf": "decisionate-service-retail-r6.pdf",
       "pageCount": 16
     }
   ]

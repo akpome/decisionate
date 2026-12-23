@@ -127,6 +127,8 @@ def generate(db, payload, user, workspace, progress=None):
             context += (". The report displays its calculated forecast evidence and any limitations separately. "
                         "Use them as context without repeating the figures. Input shares measure predictive value, "
                         "not attributed sales, causal lift or profit. Never multiply shares by revenue. "
+                        "A revenue_breakdown describes modeled differences versus its recorded expense reference and an unallocated balance. "
+                        "Never describe this as organic sales, causal attribution or the revenue guaranteed without expenses. "
                         "Only suggest supplied candidate tests. For moving money between expenses, use only a ready "
                         "spending_shift and its two percentages, never infer a transfer from single-input tests. Keep it separate from the baseline. "
                         "If results are unavailable, respect the stated limitation.")

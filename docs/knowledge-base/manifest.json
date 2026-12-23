@@ -127,6 +127,7 @@
         "apps/api/app/modules/performance/service.py",
         "apps/api/app/modules/performance/growth_service.py",
         "apps/api/app/modules/reports/outcome_forecast.py",
+        "apps/api/app/modules/reports/revenue_breakdown.py",
         "apps/api/app/modules/datasets/services/connectors.py"
       ],
       "related": [
@@ -1541,6 +1542,7 @@
         "apps/web/features/reports/report-outcome-forecast.tsx",
         "apps/api/app/modules/reports/catalog.py",
         "apps/api/app/modules/reports/outcome_forecast.py",
+        "apps/api/app/modules/reports/revenue_breakdown.py",
         "apps/api/tests/test_joined_report_sources.py",
         "apps/web/features/reports/types.ts",
         "apps/web/features/reports/report-pair-directions.tsx",
@@ -1725,6 +1727,7 @@
         "apps/api/app/modules/reports/next_steps.py",
         "apps/api/app/modules/reports/recommendation_evidence.py",
         "apps/api/app/modules/reports/spending_shift.py",
+        "apps/api/app/modules/reports/revenue_breakdown.py",
         "apps/web/features/reports/analysis-jobs.ts",
         "apps/api/app/modules/reports/router.py",
         "apps/api/app/modules/reports/jobs.py",
@@ -1736,6 +1739,12 @@
         "relationship-evidence"
       ],
       "direct_questions": {
+        "How much revenue is not attributed to the selected expenses?": [
+          "How much revenue is not attributed to the selected expenses?",
+          "How do I estimate unallocated revenue?",
+          "Can Decisionate estimate organic revenue from ad spending?",
+          "What is the difference between the revenue breakdown and predictive contributions?"
+        ],
         "Should I reduce spending when the correlation is weak?": [
           "Should I reduce spending when the correlation is weak?",
           "What should I do about a weak correlation?",
@@ -2188,6 +2197,7 @@
         "apps/web/features/reports/report-relationship-roles.tsx",
         "apps/web/features/reports/report-outcome-forecast.tsx",
         "apps/api/app/modules/reports/outcome_forecast.py",
+        "apps/api/app/modules/reports/revenue_breakdown.py",
         "apps/web/features/reports/report-workflow.ts",
         "apps/web/features/reports/weekly-decision-update.tsx",
         "apps/web/features/reports/weekly-settings.ts",

@@ -172,7 +172,7 @@ GUIDES = {
                 ("Use a separate practice business", "Open the Shopify + QuickBooks + Stripe + Google Ads guide. Find Which Google Ads spend could we test to improve Shopify revenue?"),
                 ("Import the required files", "Follow that question's import step in Datasets. Use maple-shopify-sales.csv, maple-google-search.csv and maple-google-shopping.csv. Do not use the clicks and sessions report for a spending test."),
                 ("Build and run the new comparison", "Follow the linked guide's date, metric and timing settings. Select Shopify net_sales as outcome and both Google cost metrics as inputs before clicking Preview analysis."),
-                ("Read the supported evidence", "In the resulting report, review the forecast, Modeled input contributions and Next steps. A Same-budget spending test appears only when supported. Predictive shares are not credited sales."),
+                ("Read the supported evidence", "Open View forecast details. Review Modeled revenue breakdown for expense amounts and unallocated revenue above the observed reference. Predictive shares are separate, and unallocated revenue is not measured organic sales."),
             ], "The connected-business guide contains the worked answer for these exact files and settings."),
             ("Change the outcome or start a fresh report", "Business Analysis > Performance Insights", [
                 ("Open the comparison", "Under Saved reports, choose the saved search and web traffic report, or repeat Compare search interest and web traffic first."),
@@ -479,7 +479,7 @@ GUIDES = {
                 ("Select one outcome", "Under Outcome / revenue metric to forecast, choose orders from the dated file. Leave Input / expense metrics empty. No relationship analysis will run."),
                 ("Read the forecast", "Click Preview report. Read Four-week outlook, then click View forecast details and open Forecast values for the four week-start dates and values."),
                 ("Optionally test a related input", "In Report setup click Add dataset and choose the matching weekly-shop-operations file. Select date and check staffing_cost. Add it under Input / expense metrics, set Maximum delay (weeks) and preview again."),
-            ], "Use only relevant inputs. Multiple inputs may show modeled contributions and a spending test when supported. Neither is sales attribution."),
+            ], "Select net_sales and relevant expense totals for a modeled revenue breakdown when supported. The unallocated balance includes reference revenue and unexplained differences."),
             ("Did higher sales leave more money?", "Business Analysis > Profitability", [
                 ("Add one file for both comparisons", "Use weekly-shop-economics-history.csv from Planning and weekly review. For both tools choose Both in the same dataset, the newest file, date, Daily totals and CAD. Use the report week's Monday to Sunday."),
                 ("Save the first comparison", "In Profitability choose net_sales as Revenue column and inventory_cost as Cost column. Click Add another cost and choose ad_spend. Leave grouping off. Confirm, click Compare results and Save report."),

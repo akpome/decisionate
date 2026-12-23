@@ -31,6 +31,35 @@ save a completed decision automatically. Existing decisions and unfinished
 drafts remain accessible. Preview only / Not saved distinguishes an unsaved
 calculation from a saved report. Saving, deciding and emailing remain separate actions.
 
+## How much revenue is not attributed to the selected expenses?
+
+Choose a recorded revenue total as the Outcome / revenue metric to forecast,
+and one or more separate, directly relevant spending totals as Input / expense
+metrics. Preview the report and open View forecast details. When validated
+regression evidence is sufficient, Modeled revenue breakdown shows recorded
+revenue for the complete matched reporting periods, each expense's modeled
+revenue contribution, and revenue not allocated to modeled expense changes.
+Amounts and percentages reconcile to that recorded revenue, not to the separate
+forecast. Missing periods are excluded and coverage is shown.
+
+The model uses each expense's observed historical delay. It compares the recorded
+spending with a reference. A zero-spending reference requires repeated joint zero
+spending in earlier and later history. Otherwise it uses an observed low-spending
+mix, so the amount at the reference still includes spending. The reference for
+each expense is visible. Other predictors, including previous revenue, stay at
+their recorded values. Revenue at reference spend plus the unexplained difference
+between recorded and fitted revenue is the unallocated balance. Negative
+contributions and unexplained differences remain signed.
+
+For example, if matched revenue is 10,000, modeled differences above the
+reference are 3,500 and 1,500, and reference revenue is 4,000 with a 1,000
+unexplained difference, the unallocated balance is 5,000 (50%). This is not
+verified organic revenue or a claim about sales that would continue if spending
+stopped. Predictive contribution percentages are a separate model diagnostic;
+do not multiply them by actual revenue. A poorly supported model or overlapping
+expense totals cannot provide a dependable breakdown. Use actual credited sales
+records or a measured experiment to establish attribution.
+
 ## Should I reduce spending when the correlation is weak?
 
 No, not on that evidence alone. A weak relationship (a coefficient between

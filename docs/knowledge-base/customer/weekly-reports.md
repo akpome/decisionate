@@ -146,6 +146,13 @@ Preview and save the independent weekly setup before use.
    same-budget spending test names the expense to cut, the expense to raise
    and the weekly amount to move. These are predictions, not sales attribution
    or proof of cause and effect. Nothing is spent automatically.
+   For a recorded revenue outcome and one or more recognized spending totals,
+   Modeled revenue breakdown shows the amounts and percentages allocated to
+   modeled expense changes and the remaining unallocated revenue in the report
+   week. Zero spending is used as the reference only with sufficient observed
+   support; otherwise the reference is an observed low-spending mix. The
+   unallocated amount includes reference revenue and unexplained differences,
+   not proven organic revenue. The weekly email includes this calculation.
 5. Choose Save report (or Save changes) to keep the outlook settings for subsequent weekly
    reports. The email includes the outlook when configured. It includes spending
    suggestions only when recommendations are enabled and the evidence supports

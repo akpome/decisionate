@@ -9,6 +9,7 @@ from statsmodels.regression.linear_model import OLS
 from app.modules.forecasting.services import build_calendar_forecast
 from app.modules.datasets.services.seasonal_baseline import historical_start
 from .spending_shift import spending_shift
+from .revenue_breakdown import revenue_breakdown
 
 
 HORIZONS = {"daily": 7, "weekly": 4}
@@ -71,9 +72,12 @@ def build_outcome_forecast(series, outcome_id, input_ids, metadata, definition, 
                   history=[{"period": str(period.date()), "value": float(value)} for period, value in history.iloc[-horizon * 4:].items()],
                   points=[{"period": period, "value": value} for period, value in zip(periods, forecasts)],
                   recent_average=float(np.mean(history.iloc[-horizon:])), forecast_average=float(np.mean(forecasts)))
-    if len(input_ids) >= 2:
+    expenses = [key for key in input_ids if metadata.get(key, {}).get("expense_total")]
+    revenue_window = definition.get("date_range") if metadata.get(outcome_id, {}).get("revenue_total") and expenses else None
+    if len(input_ids) >= 2 or revenue_window:
         result["regression"] = assess_inputs(aligned, outcome_id, input_ids, metadata, grain, horizon,
-                                             definition["lag"]["maximum"], definition["filters"]["minimum_observations"])
+                                             definition["lag"]["maximum"], definition["filters"]["minimum_observations"],
+                                             revenue_window=revenue_window)
     return result
 
 
@@ -130,9 +134,10 @@ def _screen_lags(aligned, controls, outcome, inputs, before, maximum, minimum):
     return lags
 
 
-def assess_inputs(aligned, outcome, inputs, metadata, grain, horizon, maximum, configured_minimum):
+def assess_inputs(aligned, outcome, inputs, metadata, grain, horizon, maximum, configured_minimum, *, revenue_window=None):
     def limited(reason):
-        return {"status": "insufficient", "reason": reason}
+        return {"status": "insufficient", "reason": reason,
+                **({"revenue_breakdown": {"status": "unavailable", "reason": reason}} if revenue_window else {})}
 
     if len(inputs) > MAX_INPUTS:
         return limited(f"Choose no more than {MAX_INPUTS} inputs to compare them together.")
@@ -178,7 +183,7 @@ def assess_inputs(aligned, outcome, inputs, metadata, grain, horizon, maximum, c
         improvement = (baseline_loss - model_loss) / baseline_loss
         if improvement < .05 or not np.isfinite(gains).all() or not gains.sum():
             return limited("The inputs did not add enough independently measurable predictive value to report shares.")
-        model, _, spread = _fit(joint, outcome, features + inputs)
+        model, center, spread = _fit(joint, outcome, features + inputs)
         coefficients = model.params[-len(inputs):] / spread[inputs].to_numpy()
     except (ValueError, np.linalg.LinAlgError, FloatingPointError, OverflowError):
         return limited("Some inputs have too little variation or move too closely together to separate their contributions reliably.")
@@ -204,5 +209,12 @@ def assess_inputs(aligned, outcome, inputs, metadata, grain, horizon, maximum, c
         cov = model.get_robustcov_results(cov_type="HAC", maxlags=max(lags.values())).cov_params()
         cov = cov[-len(inputs):, -len(inputs):] / np.outer(scale, scale)
         shift = spending_shift(inputs, metadata, aligned, joint, horizon, gains, [*fold_slopes, coefficients], lags, cov)
-    return {"status": "ready", **({"spending_shift": shift} if shift else {}), "observations": len(joint), "validation_periods": len(later),
+    breakdown = None
+    if revenue_window:
+        expenses = [key for key in inputs if metadata.get(key, {}).get("expense_total")]
+        if expenses:
+            breakdown = revenue_breakdown(joint, outcome, inputs, expenses, model, center, spread, features + inputs,
+                                          gains, [*fold_slopes, coefficients], lags, metadata, grain, revenue_window, first)
+    return {"status": "ready", **({"spending_shift": shift} if shift else {}),
+            **({"revenue_breakdown": breakdown} if breakdown else {}), "observations": len(joint), "validation_periods": len(later),
             "error_reduction_percent": float(100 * improvement), "inputs": sorted(shares, key=lambda item: -item["share"])}

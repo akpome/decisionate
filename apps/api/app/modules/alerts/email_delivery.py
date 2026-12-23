@@ -551,12 +551,31 @@ def weekly_forecast_lines(report):
     model = forecast.get("regression") or {}
     if model.get("status") == "insufficient":
         lines.append(f"No reliable input contributions: {model['reason']}")
+        if model.get("revenue_breakdown"):
+            lines.append("No reliable revenue breakdown was calculated.")
     if model.get("status") != "ready":
         return lines
     peers = {item["metric"]["id"]: item["metric"] for item in model["inputs"]}
     shares = "; ".join(f"{item['metric']['label']} ({item['metric']['dataset_label']}): {item['share']:.1f}%"
                        for item in model["inputs"])
-    lines.append(f"Predictive contributions: {shares}. These are not shares of actual sales or evidence of cause and effect.")
+    if len(model["inputs"]) > 1:
+        lines.append(f"Predictive contributions: {shares}. These are not shares of actual sales or evidence of cause and effect.")
+    if breakdown := model.get("revenue_breakdown"):
+        if breakdown["status"] != "ready":
+            lines.append(f"Revenue breakdown unavailable: {breakdown['reason']}")
+        else:
+            reference = "observed zero spending" if breakdown["basis"] == "zero_spend" else "an observed low-spending mix (not zero spending)"
+            lines.append(f"Modeled revenue breakdown for {breakdown['matched_periods']} of {breakdown['expected_periods']} matched weeks, "
+                         f"{breakdown['window']['start']} to {breakdown['window']['end']}: "
+                         f"{amount(breakdown['unallocated']['amount'], metric)} ({breakdown['unallocated']['percent']:.1f}%) "
+                         f"of {amount(breakdown['observed'], metric)} recorded revenue is not allocated to modeled expense changes "
+                         f"relative to {reference}. This is not proven organic revenue or causal attribution.")
+            for item in breakdown["expenses"]:
+                peer = peers[item["metric_id"]]
+                lines.append(f"{peer['label']} ({peer['dataset_label']}): {amount(item['amount'], metric)} "
+                             f"({item['percent']:.1f}% of recorded revenue), reference spend {amount(item['reference_spend'], peer)} per week.")
+            lines.append(f"Modeled revenue at reference: {amount(breakdown['baseline']['amount'], metric)}; "
+                         f"unexplained difference: {amount(breakdown['unexplained']['amount'], metric)}.")
     shift = model.get("spending_shift") or {}
     if "action_plan" in report or not report["intelligence"].get("include_forecast_actions", True):
         return lines

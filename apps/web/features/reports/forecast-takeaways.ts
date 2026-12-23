@@ -37,10 +37,18 @@ export function forecastTakeaways(forecast: ReportOutcomeForecast, inputCount: n
   const monitor = `Compare actual ${metric.label} with the forecast as each ${period} closes.`
   const model = forecast.regression
   if (!model) return { outlook, contributions: inputCount === 1 ? "One input can be compared with the outcome, but no contribution percentages were calculated." : null, nextStep: monitor }
-  if (model.status === "insufficient") return { outlook, contributions: `No reliable input shares: ${model.reason}`, nextStep: monitor }
+  if (model.status === "insufficient") return { outlook, contributions: `No reliable input shares: ${model.reason}${model.revenue_breakdown ? " No reliable revenue breakdown was calculated." : ""}`, nextStep: monitor }
 
   const shares = model.inputs.map(({ metric: input, share }) => `${inputName(input)}: ${contributionPercent(share)}`).join("; ")
-  const contributions = `Share of the inputs' predictive value for ${metric.label}: ${shares}. These percentages are not shares of actual revenue or proof of cause.`
+  let contributions = model.inputs.length > 1
+    ? `Share of the inputs' predictive value for ${metric.label}: ${shares}. These percentages are not shares of actual revenue or proof of cause.`
+    : `The selected input improved predictions of ${metric.label} over the outcome-only benchmark.`
+  const breakdown = model.revenue_breakdown
+  if (breakdown?.status === "ready") {
+    contributions += ` Revenue breakdown: ${value(breakdown.unallocated.amount)} (${contributionPercent(breakdown.unallocated.percent)}) of the ${value(breakdown.observed)} recorded in ${breakdown.matched_periods} of ${breakdown.expected_periods} periods is not allocated to modeled expense changes versus ${breakdown.basis === "zero_spend" ? "the observed zero-spend reference" : "a low-spend reference"}. This includes reference revenue and unexplained differences, not proven organic revenue.`
+  } else if (breakdown?.status === "unavailable") {
+    contributions += ` Revenue breakdown unavailable: ${breakdown.reason}`
+  }
   const shift = spendingShiftAdvice(model, metric, period)
   if (shift) return { outlook, contributions, nextStep: model.spending_shift?.status === "ready" ? shift : `${shift} ${monitor}` }
   // Inputs are ranked by validated predictive contribution. A high share on its

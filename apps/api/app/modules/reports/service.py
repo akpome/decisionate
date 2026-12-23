@@ -21,6 +21,7 @@ from .next_steps import action_plan, metric_step
 from .relationships import compute_report_pair, direction_lookup, normalize_pair_directions, report_pairs, report_test_count
 from .outcome_forecast import HORIZONS, MAX_INPUTS, build_outcome_forecast, forecast_window
 from .spending_shift import is_expense_total
+from .revenue_breakdown import is_revenue_total
 from .schemas import MINIMUM_REPORT_OBSERVATIONS
 from .impact import evaluate_impact, impact_facts, is_impact_report
 from app.modules.decisions.duplicates import canonical_decisions
@@ -338,8 +339,11 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
             if key in metadata:
                 metric = metadata[key]
                 forecast_metadata[key] = {**metric, "expense_total": is_expense_total(metric, frame_policy(frames[metric["dataset_id"]][1]))}
+        if outcome_id in metadata:
+            metric = metadata[outcome_id]
+            forecast_metadata[outcome_id] = {**metric, "revenue_total": is_revenue_total(metric, frame_policy(frames[metric["dataset_id"]][1]))}
         outcome_forecast = build_outcome_forecast(forecast_series, outcome_id, input_ids, forecast_metadata,
-                                                 {**actual_definition, "grain": analysis_grain}, forecast_history,
+                                                 {**actual_definition, "grain": analysis_grain, "date_range": window}, forecast_history,
                                                  require_complete_weeks=weekly_intelligence)
     # Older impact snapshots may still contain correlation finding selections.
     requested = definition.get("included_findings") if relationships else None
@@ -455,7 +459,7 @@ def report_analysis_facts(report):
             outlook.update(periods=len(points), first_period=points[0]["period"], last_period=points[-1]["period"])
         if model := forecast.get("regression"):
             outlook["input_model"] = {key: model[key] for key in ("status", "reason", "error_reduction_percent",
-                                      "validation_periods") if key in model}
+                                      "validation_periods", "revenue_breakdown") if key in model}
             if model["status"] == "ready":
                 if shift := model.get("spending_shift"):
                     outlook["input_model"]["spending_shift"] = shift

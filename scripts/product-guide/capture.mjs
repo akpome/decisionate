@@ -541,6 +541,13 @@ try {
       await shot(fixture.id, anchor, report ? "start" : "center", report && !forecast ? -200 : 0)
       if (fixture.id === "maple-forecast") {
         await shot("maple-forecast-inputs", page.getByText("Modeled input contributions", { exact: true }), "start")
+        await shot("maple-forecast-revenue-breakdown", page.getByRole("heading", { name: "Modeled revenue breakdown", exact: true }), "start")
+        const desktop = page.viewportSize()
+        await page.setViewportSize({ width: 390, height: 844 })
+        const breakdown = page.getByRole("region", { name: "Modeled revenue breakdown" })
+        await breakdown.scrollIntoViewIfNeeded()
+        assert.ok(await breakdown.evaluate(node => node.scrollWidth <= node.clientWidth + 1), "Revenue breakdown overflowed its mobile section")
+        await page.setViewportSize(desktop)
       }
       if (["maple-profit", "harbour-cash"].includes(fixture.id)) {
         await role("button", "Edit report").click()

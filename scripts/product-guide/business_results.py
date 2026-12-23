@@ -95,7 +95,12 @@ def answer(case, result):
                 raise ValueError(f"Regression not ready: {model}")
             names = {"maple-google-search.csv": "Search", "maple-google-shopping.csv": "Shopping"}
             shares = [f"{names[i['metric']['dataset_label']]} {i['share']:.1f}%" for i in model["inputs"]]
-            return summary + f"Predictive shares: {', '.join(shares)}. Both modeled delays are one week. Search correlation r = {findings[0]['coefficient']:.2f}."
+            breakdown = model.get("revenue_breakdown", {})
+            if breakdown.get("status") != "ready":
+                raise ValueError(f"Revenue breakdown not ready: {breakdown}")
+            return (summary + f"Predictive shares: {', '.join(shares)}. Both delays: one week. "
+                    f"Unallocated revenue: {currency(breakdown['unallocated']['amount'])} "
+                    f"({breakdown['unallocated']['percent']:.1f}% in {breakdown['matched_periods']} matched weeks), relative to low spending.")
         finding, = findings
         return summary + (f"LIA spend and later orders have r = {finding['coefficient']:.2f}, lag {finding['lag']} week(s). "
                           f"Timing validation: {finding['timing_validation']['status']}.")

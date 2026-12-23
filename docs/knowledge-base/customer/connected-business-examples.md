@@ -85,9 +85,9 @@ Use Shopify + QuickBooks + Stripe + Google Ads in Sample datasets. Add: maple-sh
 1. Business Analysis > Performance Insights > Build analysis. Add maple-shopify-sales.csv / net_sales, maple-google-search.csv / cost and maple-google-shopping.csv / cost. For each use date and All rows.
 2. Under Outcome / revenue metric to forecast choose Shopify net_sales. Under Input / expense metrics select both cost metrics. Include only spending that could directly affect the outcome.
 3. Set Start to 2024-12-16, End to 2026-12-13 and Group results by to weekly. Choose Spearman (rank-based), minimum 30 observations and maximum delay 4 weeks. Leave seasonal adjustment off. Click Preview analysis.
-4. Read the outcome forecast, relationships, input model and Next steps. A weekly analysis projects four future weeks. Create a decision only for a test you can afford.
+4. Open View forecast details. Check Modeled revenue breakdown for amounts above the observed reference and unallocated revenue. Review Next steps before creating a decision.
 
-Sample answer: Four-week forecast averages CAD 10,651.32 per week. Predictive shares: Search 65.3%, Shopping 34.7%. Both modeled delays are one week. Search correlation r = 0.88.
+Sample answer: Four-week forecast averages CAD 10,651.32 per week. Predictive shares: Search 65.3%, Shopping 34.7%. Both delays: one week. Unallocated revenue: CAD 866,286.13 (79.2% in 103 matched weeks), relative to low spending.
 
 Next step: Test moving CAD 18.00 per week from Shopping (down 4.8%) to Search (up 3.8%). The model estimates CAD 115.85 more weekly sales after the delay; check actual contribution before continuing.
 

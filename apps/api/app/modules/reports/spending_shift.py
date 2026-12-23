@@ -26,6 +26,12 @@ def is_expense_total(metric, policy=None):
                     "percent", "budget", "planned", "expected", "target", "forecast", "cumulative",
                 }))
 
+def overlapping_expenses(left, right):
+    return (left.get("dataset_id") == right.get("dataset_id") and left.get("dataset_id") is not None
+            and any(item["metric_key"].lower() in {"cost", "spend", "expense", "expenses", "amount_spent"}
+                    or "total" in normalize_metric_column_name(item["metric_key"]).split("_")
+                    for item in (left, right)))
+
 
 def spending_shift(inputs, metadata, aligned, joint, horizon, gains, slopes, lags, covariance):
     expenses = [i for i, key in enumerate(inputs) if metadata.get(key, {}).get("expense_total")]
@@ -50,9 +56,7 @@ def spending_shift(inputs, metadata, aligned, joint, horizon, gains, slopes, lag
         if currency != other_currency or not gains[receiver] > gains[donor] > 0:
             continue
         pair = [metadata[inputs[index]] for index in (donor, receiver)]
-        if pair[0]["dataset_id"] == pair[1]["dataset_id"] and any(
-                item["metric_key"].lower() in {"cost", "spend", "expense", "expenses", "amount_spent"}
-                or "total" in normalize_metric_column_name(item["metric_key"]).split("_") for item in pair):
+        if overlapping_expenses(*pair):
             continue  # Do not fund a component by cutting its own source total.
         # Compare outcome per currency unit, not standardized coefficients. The
         # ordering must hold in both earlier fits as well as the final model.

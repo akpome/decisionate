@@ -134,6 +134,11 @@ class WeeklyReportSettingsTests(unittest.TestCase):
         self.assertEqual(forecast["points"][0]["period"], str(date.fromisoformat(end) + timedelta(days=1)))
         self.assertEqual(forecast["regression"]["status"], "ready")
         self.assertEqual(len(forecast["regression"]["inputs"]), 2)
+        breakdown = forecast["regression"]["revenue_breakdown"]
+        self.assertEqual(breakdown["status"], "ready", breakdown)
+        self.assertEqual(breakdown["basis"], "observed_low_spend")
+        self.assertEqual((breakdown["matched_periods"], breakdown["expected_periods"]), (1, 1))
+        self.assertAlmostEqual(breakdown["observed"], sales[-1])
         pairs = {(item["lead_metric"], item["metric_b"]["id"]) for item in preview["findings"]}
         self.assertEqual(pairs, {("1:spend", "2:net_sales"), ("4:expense", "2:net_sales")})
         self.assertTrue(all(item["lag"] > 0 for item in preview["findings"]))
@@ -158,6 +163,8 @@ class WeeklyReportSettingsTests(unittest.TestCase):
             text = render(digest)
             self.assertIn("Four-week outlook", text)
             self.assertIn("Predictive contributions", text)
+            self.assertIn("Modeled revenue breakdown", text)
+            self.assertIn("not proven organic revenue", text)
         self.assertIn("Same-budget spending test", build_weekly_report_email_text(digest))
         digest.cross_dataset_report["intelligence"]["include_forecast_actions"] = False
         self.assertNotIn("Same-budget spending test", build_weekly_report_email_text(digest))
