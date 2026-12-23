@@ -23,9 +23,9 @@ from app.modules.decisions.metric_scope import selected_report_metrics
 from app.modules.decisions.schemas import MetricPlan
 from .decision_drafts import is_report_decision_draft
 from .models import BusinessReport, CurrentWeeklyReport
-from .payloads import payload_metadata, read_payload, store_payload
+from .payloads import payload_metadata, read_payload, read_named_report, store_payload, with_report_name
 from .catalog import prepare_report_source, report_metric_catalog, require_report_sources
-from .schemas import ReportDecision, ReportDefinition, WeeklyReportSettings
+from .schemas import ReportDecision, ReportDefinition, ReportName, WeeklyReportSettings
 from .service import attach_report_decisions, build_report, report_analysis_facts, report_anomalies, report_dates, report_summary
 from .relationships import report_test_count
 from .jobs import (allowed_job, cancel_job, enqueue, enqueue_report, enqueue_weekly, enqueue_weekly_preview, job_response,
@@ -312,14 +312,14 @@ def require_report_writer(request):
 
 
 @router.post("/jobs/{job_id}/save", status_code=201)
-def save_job(job_id: str, request: Request, db=Depends(database)):
+def save_job(job_id: str, request: Request, payload: ReportName | None = None, db=Depends(database)):
     user, workspace = identity(request)
     require_report_writer(request)
     from .decision_reviews import review_study
     study = review_study(json.loads(allowed_job(db, job_id, user, workspace).definition))
     if study and study.get("decision_id"):
         require_review_writer(request)
-    return save_completed_job(db, job_id, user, workspace)
+    return save_completed_job(db, job_id, user, workspace, name=payload.name if payload else None)
 
 
 @router.post("/weekly-jobs", status_code=202)
@@ -345,7 +345,7 @@ def preview_weekly_settings(request: Request, payload: WeeklyReportSettings, db=
 
 
 @router.post("/jobs/{job_id}/save-weekly", status_code=201)
-def save_weekly_preview(job_id: str, request: Request, db=Depends(database)):
+def save_weekly_preview(job_id: str, request: Request, name_edit: ReportName | None = None, db=Depends(database)):
     from app.infrastructure.ingestion_jobs import lock_workspace_queue
     from app.modules.correlation.service import snapshot
     from .jobs import validate_definition, weekly_configuration
@@ -386,8 +386,13 @@ def save_weekly_preview(job_id: str, request: Request, db=Depends(database)):
     if (weekly_configuration(db, preference, workspace, user) != frozen["base_configuration"]
             or (current.job_id if current else None) != frozen.get("base_current_job_id")):
         raise HTTPException(409, "Weekly report settings changed. Reload and preview them before saving.")
+    if name_edit:
+        from .names import weekly_report_name
+        definition["name"] = weekly_report_name(name_edit.name)
+        report = with_report_name(report, definition["name"])
     saved = ({**report, "weekly_report": True, "analysis_job_id": job.id}
-             if not definition.get("impact") and not job.saved_report_id else save_completed_job(db, job_id, user, workspace, commit=False))
+             if not definition.get("impact") and not job.saved_report_id else save_completed_job(
+                 db, job_id, user, workspace, commit=False, name=definition["name"] if name_edit else None))
     preference = apply_weekly_settings(db, definition, workspace)
     saved_definition = weekly_configuration(db, preference, workspace, user)["template"]
     if current is None:
@@ -526,6 +531,33 @@ def save_current_weekly_evidence(request: Request, preview_job_id: str = Query(.
     return {**report, "report_id": archive.id}
 
 
+@router.patch("/weekly-current/name")
+def rename_current_weekly_report(request: Request, payload: ReportName, preview_job_id: str = Query(..., min_length=1, max_length=120), db=Depends(database)):
+    from app.infrastructure.ingestion_jobs import lock_workspace_queue
+    from .names import weekly_report_name
+    user, workspace = identity(request)
+    require_workspace_data_manager(request)
+    require_report_writer(request)
+    lock_workspace_queue(db, "weekly-settings:" + workspace)
+    report = weekly_settings(request, db)["current_report"]
+    if not report or report["analysis_job_id"] != preview_job_id:
+        raise HTTPException(409, "The current weekly report changed. Reopen it before editing its name.")
+    if report["definition"].get("impact"):
+        require_review_writer(request)
+    preference = db.query(WeeklyReportPreference).filter_by(workspace_id=workspace).with_for_update().one()
+    current = db.query(CurrentWeeklyReport).filter_by(workspace_id=workspace).with_for_update().one()
+    if not preference.weekly_report_definition:
+        raise HTTPException(409, "Preview and save this older weekly setup before renaming it.")
+    name = weekly_report_name(payload.name)
+    # Change only the active title. Keep already-sent reports, linked evidence,
+    # delivery preferences and the calculated current snapshot untouched.
+    preference.weekly_report_definition = encode({**json.loads(preference.weekly_report_definition), "name": name})
+    current.definition = encode({**json.loads(current.definition), "name": name})
+    db.commit()
+    settings = weekly_settings(request, db)
+    return {"report": settings["current_report"], "settings": settings}
+
+
 @router.put("/weekly-settings")
 def update_weekly_settings(request: Request, payload: WeeklyReportSettings, db=Depends(database)):
     from .jobs import validate_definition
@@ -613,7 +645,7 @@ def impact_decision_history(decision_id: int, request: Request, db=Depends(datab
 def detail(report_id: str, request: Request, db=Depends(database)):
     user, workspace = identity(request)
     report = allowed_report(db, report_id, user, workspace)
-    snapshot = read_payload(report.snapshot)
+    snapshot = read_named_report(report)
     if not snapshot.get("weekly_report") and db.query(ReportAnalysisJob.id).filter_by(
             workspace_id=workspace, saved_report_id=report.id, kind="weekly_preview").first():
         snapshot["weekly_report"] = True
@@ -621,6 +653,18 @@ def detail(report_id: str, request: Request, db=Depends(database)):
     snapshot["report_id"] = report.id
     attach_review_target(snapshot, db, user, workspace)
     return snapshot
+
+
+@router.patch("/{report_id}/name")
+def rename_report(report_id: str, request: Request, payload: ReportName, db=Depends(database)):
+    user, workspace = identity(request)
+    require_report_writer(request)
+    report = allowed_report(db, report_id, user, workspace, for_update=True)
+    if (json.loads(report.definition).get("impact") or {}).get("decision_id"):
+        require_review_writer(request)
+    report.name = payload.name
+    db.commit()
+    return detail(report_id, request, db)
 
 
 @router.delete("/{report_id}")
@@ -651,7 +695,7 @@ def delete_report(report_id: str, request: Request, db=Depends(database)):
 
 
 def report_decision_evidence(report):
-    snapshot = read_payload(report.snapshot)
+    snapshot = read_named_report(report)
     try:
         metrics = selected_report_metrics(snapshot)
     except ValueError as error:

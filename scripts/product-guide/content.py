@@ -14,7 +14,7 @@ GUIDES = {
                 ("Pick what to practise", "Customers and sales covers merging sales rows, matching shoppers and products, and sales conversion. Money and cash covers margins and payments."),
                 ("Plan or monitor", "Use Planning and weekly review for spending tests, weekly targets and saved analyses. Search this PDF for Choose your weekly analyses. Use Connections and source formats for connection practice."),
                 ("Find the files", "Start with the chapter's Add the sample datasets page. Follow a multi-page exercise in order. Check the example for additional files."),
-            ], "For a new question, start a new report, comparison or plan. Save earlier work before replacing its setup."),
+            ], "To rename a saved report, forecast, plan or relationship, open it, click Edit name, then Save name. Results and linked decisions stay intact."),
             ("Add practice files to your workspace", "Datasets > Sample datasets", [
                 ("Open the chapter's topic", "Click the topic from the chapter's setup slide, such as Physical shops. Use a test workspace if available."),
                 ("Import each file", "Click Add to workspace beside each required filename. Wait for Added, then find the file in the dataset list below."),
@@ -443,7 +443,7 @@ GUIDES = {
             ("Save and reopen a forecast with its spending test", "Forecasts > Saved forecasts", [
                 ("Keep the completed overtime test", "Continue from Read the overtime result and record a test. If closed, repeat the repair-shop forecast and overtime preview. Scroll to Recommended Action at the bottom to verify the test recommendation."),
                 ("Save both together", "Below Recommended Action, click Save forecast with spending test. Enter a Forecast name and click Save forecast and spending test. Check the confirmation beside the save action."),
-                ("Reopen the saved results", "Open Forecasts in the same workspace. Select the name under Saved forecasts. Review the original chart, Saved spending test and Recommended Action at the bottom."),
+                ("Reopen the saved results", "Open Forecasts in the same workspace. Select the name under Saved forecasts. Review the original chart, Saved spending test and Recommended Action. Rename it with Edit name and Save name."),
             ], "Saved results do not change when new data arrives. Choose Back to forecast setup to start a new analysis."),
             ("Record a change without a spending test", "Forecasts > Plan your next move", [
                 ("Return to a live forecast", "This is an alternative workflow. Click Back to forecast setup if viewing a saved forecast, then repeat Forecast repair orders before testing overtime. Leave the test closed."),
@@ -533,7 +533,7 @@ GUIDES = {
                 ("Recalculate", "For totals only, remove the selections under Input / expense metrics and clear the outcome selection. Click Preview report and confirm the selected sources have usable data."),
                 ("Save only in a test workspace", "In Report preview, click Save report for a new weekly setup or Save changes to update it. Automatic owner delivery is enabled by default unless explicitly paused."),
                 ("Check delivery separately", "Email workspace owner sends the current saved report when coverage and delivery checks pass. Scheduled email manages additional recipients and tests. Do not send practice results to customers."),
-            ], "Saving changes does not immediately send the report. A preview does not change your saved schedule."),
+            ], "Use Edit name and Save name on the current report to rename future weekly deliveries without recalculating or changing the schedule."),
             ("Set the email schedule and check a test", "Weekly Reports > Scheduled email", [
                 ("Check the setup", "As the workspace owner or an approved agency owner, click Scheduled email. Under Report content, check the saved report name and reporting timezone."),
                 ("Choose delivery preferences", "Under Additional recipients and delivery preferences, check Send automatically each week to schedule, or clear it to pause. Select Delivery day. Leave Additional email addresses empty for owner only."),

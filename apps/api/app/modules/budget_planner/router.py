@@ -8,7 +8,8 @@ from app.modules.correlation.catalog import reporting_timezone
 from app.modules.correlation.service import authorize_datasets, encode, snapshot
 from app.modules.reports.history import saved_history_page
 from app.modules.reports.jobs import allowed_job, cancel_job, enqueue, job_response
-from app.modules.reports.payloads import read_payload, store_payload
+from app.modules.reports.payloads import read_payload, read_named_report, store_payload, with_report_name
+from app.modules.reports.schemas import ReportName
 from app.modules.reports.router import database, identity, require_report_writer
 from .extra_spending import recommended_scenario
 from .models import BudgetPlan
@@ -33,8 +34,9 @@ def check_plan_sources(db, plan, user, workspace):
     sources(db, BudgetDefinition.model_validate_json(plan.definition), user, workspace)
 
 
-def allowed_plan(db, plan_id, user, workspace):
-    plan = db.query(BudgetPlan).filter_by(id=plan_id, workspace_id=workspace).first()
+def allowed_plan(db, plan_id, user, workspace, *, for_update=False):
+    query = db.query(BudgetPlan).filter_by(id=plan_id, workspace_id=workspace)
+    plan = (query.with_for_update() if for_update else query).first()
     if not plan:
         raise HTTPException(404, "Budget plan not found")
     check_plan_sources(db, plan, user, workspace)
@@ -42,7 +44,7 @@ def allowed_plan(db, plan_id, user, workspace):
 
 
 def plan_response(plan):
-    return {**read_payload(plan.snapshot), "plan_id": plan.id, "decision_id": plan.decision_id}
+    return {**read_named_report(plan), "plan_id": plan.id, "decision_id": plan.decision_id}
 
 
 @router.post("/jobs", status_code=202)
@@ -65,7 +67,7 @@ def cancel(job_id: str, request: Request, db=Depends(database)):
 
 
 @router.post("/jobs/{job_id}/save", status_code=201)
-def save(job_id: str, request: Request, db=Depends(database)):
+def save(job_id: str, request: Request, payload: ReportName | None = None, db=Depends(database)):
     require_report_writer(request)
     user, workspace = identity(request)
     lock_workspace_queue(db, "budget-plan:" + workspace)
@@ -82,6 +84,9 @@ def save(job_id: str, request: Request, db=Depends(database)):
     validate_dates(definition)
     if snapshot(sources(db, definition, user, workspace)) != json.loads(job.sources):
         raise HTTPException(409, "The data changed. Generate a new preview before saving.")
+    if payload:
+        definition = definition.model_copy(update={"name": payload.name})
+        result = with_report_name(result, payload.name)
     plan = BudgetPlan(workspace_id=workspace, user_id=user, job_id=job.id, name=definition.name,
                       definition=encode(definition.model_dump(mode="json")), snapshot=store_payload(db, result))
     db.add(plan)
@@ -109,6 +114,15 @@ def date_window(request: Request):
 @router.get("/{plan_id}")
 def detail(plan_id: str, request: Request, db=Depends(database)):
     return plan_response(allowed_plan(db, plan_id, *identity(request)))
+
+
+@router.patch("/{plan_id}/name")
+def rename(plan_id: str, request: Request, payload: ReportName, db=Depends(database)):
+    require_report_writer(request)
+    plan = allowed_plan(db, plan_id, *identity(request), for_update=True)
+    plan.name = payload.name
+    db.commit()
+    return plan_response(plan)
 
 
 @router.delete("/{plan_id}")
@@ -142,7 +156,7 @@ async def create_plan_decision(plan_id: str, payload: BudgetDecision, request: R
     evidence = {(item.dataset_id, item.metric_key): {"dataset_id": item.dataset_id,
                 "file_name": datasets[item.dataset_id].file_name, "metric_column": item.metric_key, "label": item.metric_key}
                 for item in selections(definition)}
-    result = read_payload(plan.snapshot)
+    result = read_named_report(plan)
     if definition.mode == "extra_spending":
         chosen = recommended_scenario(result)
         if chosen is None:

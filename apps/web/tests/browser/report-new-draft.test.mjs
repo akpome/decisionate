@@ -118,6 +118,10 @@ test("New report starts a separate draft for either dataset count in the same bu
         } })
         if (url.pathname === api) return route.fulfill({ json: [{ report_id: "old", name: old.name, created_at: "2026-12-04" }] })
         if (url.pathname === `${api}/old`) return route.fulfill({ json: report(old, { report_id: "old" }) })
+        if (url.pathname === `${api}/old/name` && request.method() === "PATCH") {
+          old.name = request.postDataJSON().name
+          return route.fulfill({ json: report(old, { report_id: "old" }) })
+        }
         if (url.pathname === `${api}/old/share`) return route.fulfill({ json: { share_enabled: true } })
         if (url.pathname.startsWith("/api/public/reports/")) return route.fulfill({ json: { report: report(submitted, {}), branding: { name: "Practice" } } })
         if (url.pathname === `${api}/catalog`) return route.fulfill({ json: {
@@ -141,6 +145,12 @@ test("New report starts a separate draft for either dataset count in the same bu
       const preview = page.getByRole("button", { name: "Preview analysis", exact: true })
       await page.getByRole("heading", { name: old.name, exact: true }).waitFor()
       await page.getByRole("figure", { name: "Indexed metric comparison" }).locator("path.recharts-line-curve").first().waitFor()
+      await page.getByRole("button", { name: "Edit name", exact: true }).click()
+      await page.getByRole("textbox", { name: "Report name", exact: true }).fill("Saved autumn analysis - reviewed")
+      await page.getByRole("button", { name: "Save name", exact: true }).click()
+      await page.getByRole("heading", { name: "Saved autumn analysis - reviewed", exact: true }).waitFor()
+      assert.equal(new URL(page.url()).searchParams.get("report"), "old")
+      assert.deepEqual(mutations, [{ method: "PATCH", path: `${api}/old/name` }])
       await newReport.click()
       await name.waitFor()
       const firstName = await name.inputValue()
@@ -331,7 +341,7 @@ test("New report starts a separate draft for either dataset count in the same bu
         assert.match(await takeaways.getByRole("listitem").first().innerText(), /reduce Email spend by 2.5%.*increase Ad spend by 5.0%/)
         assert.ok(await sharedTrend.getByRole("button", { name: "Actual", exact: true }).isVisible())
       }
-      assert.deepEqual(mutations, Array.from({ length: scope === "multi" ? 2 : 1 }, () => ({ method: "POST", path: `${api}/jobs` })))
+      assert.deepEqual(mutations, [{ method: "PATCH", path: `${api}/old/name` }, ...Array.from({ length: scope === "multi" ? 2 : 1 }, () => ({ method: "POST", path: `${api}/jobs` }))])
       assert.deepEqual(errors, [])
       await page.close()
     }

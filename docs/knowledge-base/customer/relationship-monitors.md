@@ -20,6 +20,8 @@ multiple metrics, period movements, anomalies and cross-source findings.
    relationships. Changing a dataset, metric, date column, filter or setting
    clears the old preview; preview again before saving. An opened saved
    relationship does not need to be saved again unless its setup changes.
+   For a name-only change, choose Edit name in the result and then Save name.
+   The existing saved relationship and its evidence are unchanged except for its title.
 Missing selections appear beside the preview action. Refresh reloads available
 datasets and saved relationships without resetting valid selections. If columns
 fail to load, use Retry dataset columns.

@@ -483,6 +483,10 @@ from Saved reports. Search by name if needed; Load more shows additional records
 Each tool has its own list. Saving Return on spend does not replace a cash plan
 or the workspace's current weekly report.
 
+A name-only change does not require a new preview. Open the saved report,
+choose Edit name, enter the replacement name and choose Save name. The saved
+report and its linked decision keep the same identity and calculated results.
+
 A saved comparison is a snapshot. Choose Edit report to change the inputs,
 confirm the records again, and run another preview. The original comparison stays
 selected. Enter a Report name below the preview or keep the suggested name.

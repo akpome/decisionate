@@ -11,15 +11,6 @@ MAX_SIDE_SOURCES = 4
 MAX_COMPARISON_SOURCES = 30
 
 
-class ReportSave(StrictModel):
-    name: str = Field(min_length=1, max_length=120)
-
-    @field_validator("name", mode="before")
-    @classmethod
-    def trim_name(cls, value):
-        return value.strip() if isinstance(value, str) else value
-
-
 class AmountSelection(StrictModel):
     dataset_id: int = Field(ge=1)
     metric_key: str = Field(min_length=1, max_length=200)

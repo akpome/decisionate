@@ -300,7 +300,7 @@ function saveHarness(overrides = {}) {
   visit(ast)
   const calls = [], state = { dirty: true }, definition = weeklyDefinition({ metrics }), managementAction = { current: false }
   const handler = vm.runInNewContext(ts.transpileModule(`${declaration}\nsaveWeeklyReport`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, {
-    weeklyPreviewReady: true, report: { analysis_job_id: "preview-id" }, canManage: true, canSave: true, busy: false,
+    weeklyPreviewReady: true, report: { analysis_job_id: "preview-id", name: "Weekly report" }, canManage: true, canSave: true, busy: false,
     analysisJob: { weekly_settings_saved: false }, managementAction, weeklySendRequest: { current: "old-send" },
     weeklyDefinition, routeController: { current: null }, encodeURIComponent, pagePath: "/weekly-reports",
     execute: async action => action(),
@@ -320,7 +320,7 @@ test("one post-preview save stores the report and weekly setup together, once", 
   assert.equal(calls.length, 1)
   assert.equal(calls[0][0], "/jobs/preview-id/save-weekly")
   assert.equal(calls[0][1].method, "POST")
-  assert.equal(calls[0][1].body, undefined, "Save uses the server's preview, not a new client definition")
+  assert.deepEqual(JSON.parse(calls[0][1].body), { name: "Weekly report" }, "Save uses the server's preview, with only an optional edited title")
   assert.equal(state.dirty, false)
   assert.equal(state.job.weekly_settings_saved, true)
   assert.equal(state.saved, undefined, "Updating the current report must not add a historical snapshot")

@@ -79,6 +79,9 @@ different baseline from the chart forecast. Do not add the test's gain to the ch
    chart and, if included, **Saved spending test**. **Recommended Action** stays
    at the bottom of the page.
    Opening it does not recalculate the forecast or the test from newer data.
+   To rename it, choose **Edit name** beside the Saved forecasts selector,
+   enter the new title and choose **Save name**. The forecast and its
+   spending test are preserved together.
 4. Choose **Back to forecast setup** to run a new forecast. Your saved
    forecast is unchanged. A plan saved separately in **Spending Tests** is
    not an earlier forecast and does not appear in this list.

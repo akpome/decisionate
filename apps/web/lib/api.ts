@@ -4040,6 +4040,18 @@ export async function getDatasetRelationships(
   return response.json()
 }
 
+export async function renameDatasetRelationship(
+  relationshipId: number, name: string, userId: string, workspaceId?: string
+): Promise<{ id: number; name: string }> {
+  const response = await apiFetch(`${API_URL}/datasets/relationships/${relationshipId}/name`, {
+    method: "PATCH",
+    headers: await workspaceJsonHeaders(userId, workspaceId),
+    body: JSON.stringify({ name }),
+  })
+  if (!response.ok) await throwApiError(response, "Failed to rename dataset relationship")
+  return response.json()
+}
+
 export async function deleteDatasetRelationship(
   relationshipId: number,
   userId: string,

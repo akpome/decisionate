@@ -12,6 +12,7 @@ import {
   getDatasetRelationships,
   getDatasets,
   previewDatasetRelationship,
+  renameDatasetRelationship,
   type DatasetJoinMetadata,
   type DatasetRelationship,
   type DatasetRelationshipPayload,
@@ -26,6 +27,7 @@ import { DashboardPageHeader } from "@/features/dashboard/components/dashboard-p
 import { useDecisionateText } from "@/app/use-decisionate-language"
 import { DatasetDimensionFilter, dimensionFilterLabel } from "@/features/datasets/components/dimension-filter"
 import { MAXIMUM_RELATIONSHIP_OBSERVATIONS, MINIMUM_RELATIONSHIP_OBSERVATIONS, RELATIONSHIP_DEFAULTS } from "@/features/relationships/defaults"
+import { EditResultName } from "@/features/reports/edit-result-name"
 
 type DatasetSide = "left" | "right"
 type TimingDirection = NonNullable<DatasetRelationshipPayload["lag_direction"]>
@@ -607,6 +609,19 @@ function RelationshipsWorkspace() {
       {result && (
         <>
           <RelationshipResult relationship={result} />
+          {canSaveRelationships && <div className="pb-3"><EditResultName key={result.id || "preview"} name={result.name} label="Relationship name" disabled={busy}
+            onSave={async name => {
+              if (!user?.id || pending.current) return
+              pending.current = true; setBusy(true)
+              const scope = setupScope
+              try {
+                const renamed = result.id ? await renameDatasetRelationship(result.id, name, user.id, activeWorkspaceId) : { name }
+                if (currentSetup.current !== scope) return
+                setName(renamed.name)
+                setResult(current => current ? { ...current, name: renamed.name } : current)
+                if (result.id) setRelationships(current => current.map(item => item.id === result.id ? { ...item, name: renamed.name } : item))
+              } finally { pending.current = false; setBusy(false) }
+            }} /></div>}
           {canSaveRelationships && !result.id && <button type="button" onClick={() => void handleSave()} disabled={busy || Boolean(issue)}
             className="inline-flex items-center gap-2 rounded-lg bg-[var(--decisionate-brand-primary)] px-4 py-2.5 text-sm font-medium text-[var(--decisionate-brand-primary-surface-text)] disabled:opacity-60">
             <Save size={16} />{t(busy && !updatingDirection ? "Saving..." : "Save relationship")}

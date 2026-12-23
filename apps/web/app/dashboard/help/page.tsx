@@ -629,6 +629,7 @@ const referenceChapters: ReferenceChapter[] = [
           "Open Business Analysis in the sidebar and configure the selected datasets and metrics in Build analysis.",
           "Choose your metrics and dates first. Report details contains the editable name and optional business question; leaving the question blank uses a question suited to this report. Preview explains any missing inputs. Review What matters and Next steps, then Save report to keep the completed analysis.",
           "Business Analysis report names are unique starting labels, not descriptions of the business question. Weekly reports default to Weekly Business Report. Custom names are kept; edit a report name to describe its purpose.",
+          "To rename a saved result, open it and choose Edit name, then Save name. This works for Business Analysis reports, weekly reports, forecasts, spending tests and saved relationships. The report's calculations and linked decisions are preserved. Renaming the current weekly report also updates its title for future deliveries.",
           "Changing metric, date, dimension, seasonal, or timing settings requires a fresh preview before saving the changed analysis.",
           "Create decision opens a decision form with the report's evidence; it does not implement an action or promise an outcome. Record the action, expected result and review date. Existing linked decisions remain available instead of creating duplicates.",
         ],

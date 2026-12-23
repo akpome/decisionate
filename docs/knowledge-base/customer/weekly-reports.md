@@ -69,6 +69,9 @@ analysis. With Performance Insights, its data coverage requirements still apply.
    and what needs attention next.
 3. Select Preview report. In Report preview, check coverage and findings, then
    choose Save report or Save changes at the bottom to make this the workspace's current weekly report.
+   To rename the current saved report later, choose Edit name beside its
+   title and Save name. The new title carries through to future weekly
+   reports; its calculation and scheduled email settings stay the same.
 4. After saving, use Email workspace owner for a one-time send, or open
    Scheduled email to manage the automatic send or add recipients.
 

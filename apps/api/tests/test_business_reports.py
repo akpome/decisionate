@@ -618,6 +618,32 @@ class BusinessReportWorkflowTests(unittest.TestCase):
         self.assertEqual(response.status_code, 201, response.text)
         return response.json()
 
+    def test_rename_report_preserves_saved_evidence_and_scope(self):
+        preview = self.client.post("/api/v2/business-reports/preview", json=definition()).json()
+        saved = self.client.post(f"/api/v2/business-reports/jobs/{preview['analysis_job_id']}/save",
+                                 json={"name": "Preview title"})
+        self.assertEqual(saved.status_code, 201, saved.text)
+        before = saved.json()
+        self.assertEqual(before["name"], "Preview title")
+        identity = before["report_id"]
+        path = f"/api/v2/business-reports/{identity}"
+        with self.Session() as db:
+            snapshot = db.get(BusinessReport, identity).snapshot
+        renamed = self.client.patch(f"{path}/name", json={"name": "  Sales review  "})
+        self.assertEqual(renamed.status_code, 200, renamed.text)
+        result = self.client.get(path).json()
+        self.assertEqual(result["name"], "Sales review")
+        self.assertEqual(result["definition"]["name"], "Sales review")
+        self.assertEqual(result["metrics"], before["metrics"])
+        self.assertEqual(result["report_id"], identity)
+        with self.Session() as db:
+            self.assertEqual(db.get(BusinessReport, identity).snapshot, snapshot)
+            self.assertEqual(db.query(BusinessReport).count(), 1)
+        self.assertEqual(self.client.patch(f"{path}/name", json={"name": "  "}).status_code, 422)
+        self.assertEqual(self.client.patch(f"{path}/name", json={"name": "Other"}, headers={"X-Workspace-Id": "someone-else"}).status_code, 404)
+        with patch.object(router, "get_workspace_role", return_value="viewer"):
+            self.assertEqual(self.client.patch(f"{path}/name", json={"name": "Viewer"}).status_code, 403)
+
     def test_report_target_snapshot_is_preserved_on_save_and_share_but_not_weekly_copy(self):
         from app.modules.reports.public import public_report
         target = {"dataset_id": 1, "metric_key": "spend", "direction": "at_most", "value": 600}

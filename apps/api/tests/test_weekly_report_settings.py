@@ -309,6 +309,31 @@ class WeeklyReportSettingsTests(unittest.TestCase):
         self.assertEqual(response.status_code, 201, response.text)
         return identity, response.json()["report"]
 
+    def test_rename_current_report_preserves_preview_and_delivery_preferences(self):
+        identity, _ = self.draft_preview(name="Original")
+        saved = self.client.post(f"/api/v2/business-reports/jobs/{identity}/save-weekly", json={"name": "First title"})
+        self.assertEqual(saved.status_code, 201, saved.text)
+        self.assertEqual(saved.json()["report"]["name"], "First title")
+        with self.Session() as db:
+            current = db.query(CurrentWeeklyReport).one()
+            snapshot = current.snapshot
+            preference = db.query(WeeklyReportPreference).one()
+            delivery = (preference.enabled, preference.delivery_day, preference.recipient_emails)
+        path = f"/api/v2/business-reports/weekly-current/name?preview_job_id={identity}"
+        renamed = self.client.patch(path, json={"name": "Monday review"})
+        self.assertEqual(renamed.status_code, 200, renamed.text)
+        self.assertEqual(renamed.json()["report"]["name"], "Monday review")
+        settings = self.client.get("/api/v2/business-reports/weekly-settings").json()
+        self.assertEqual(settings["definition"]["name"], "Monday review")
+        self.assertEqual(settings["current_report"]["analysis_job_id"], identity)
+        self.assertEqual(settings["current_report"]["metrics"], saved.json()["report"]["metrics"])
+        self.assertEqual(self.client.patch("/api/v2/business-reports/weekly-current/name?preview_job_id=old",
+                                           json={"name": "Stale"}).status_code, 409)
+        with self.Session() as db:
+            self.assertEqual(db.query(CurrentWeeklyReport).one().snapshot, snapshot)
+            preference = db.query(WeeklyReportPreference).one()
+            self.assertEqual((preference.enabled, preference.delivery_day, preference.recipient_emails), delivery)
+
     def test_new_preview_replaces_one_current_report_even_when_the_name_changes(self):
         first, _ = self.save_preview(name="First report")
         second, report = self.save_preview(name="Replacement")

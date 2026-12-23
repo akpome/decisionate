@@ -86,6 +86,7 @@ from app.modules.datasets.schemas import DatasetJoinRequest, FilteredJoinCopyReq
 from app.modules.datasets.schemas import DatasetMergeRequest
 from app.modules.datasets.services.merges import build_merged_dataset
 from app.modules.datasets.schemas import DatasetRelationshipRequest
+from app.modules.reports.schemas import ReportName
 from app.modules.datasets.schemas import DatasetMultiMetricAnalysisRequest
 from app.modules.datasets.schemas import EntityMatchingPreviewResponse
 from app.modules.datasets.schemas import EntityMatchingMetadataResponse
@@ -5349,6 +5350,25 @@ async def create_dataset_relationship(
         ) from error
     finally:
         db.close()
+
+
+@router.patch("/relationships/{relationship_id}/name")
+async def rename_dataset_relationship(request: Request, relationship_id: int, payload: ReportName):
+    from app.modules.correlation.service import authorize_datasets
+    require_workspace_analysis_writer(request)
+    user_id = get_user_id(request)
+    workspace_id = get_workspace_id(request, user_id)
+    with SessionLocal() as db:
+        relationship = db.query(DatasetRelationship).filter(
+            DatasetRelationship.id == relationship_id,
+            *_relationship_workspace_filter(user_id, workspace_id),
+        ).with_for_update().first()
+        if relationship is None:
+            raise HTTPException(404, "Relationship not found")
+        authorize_datasets(db, user_id, workspace_id, [relationship.left_dataset_id, relationship.right_dataset_id])
+        relationship.name = payload.name
+        db.commit()
+        return {"id": relationship.id, "name": relationship.name}
 
 
 @router.delete("/relationships/{relationship_id}")

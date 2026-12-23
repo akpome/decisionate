@@ -352,6 +352,11 @@ Set the dates and grouping in **Analysis settings**, then click **Preview analys
 Review the findings and their limits before choosing **Save report**. To begin
 another analysis without clearing fields individually, choose **New report**.
 
+Open a saved report and select **Edit name**, then **Save name** to change its
+title without rerunning the analysis. This is also available for weekly reports,
+forecasts, spending tests and relationships. The saved evidence and linked
+decisions remain intact.
+
 ### 7.1 AI provenance
 
 AI analysis has explicit provenance:

@@ -84,6 +84,21 @@ def read_payload(value):
     return content
 
 
+def with_report_name(snapshot, name):
+    """Overlay a display name without modifying the calculated evidence."""
+    value = dict(snapshot)
+    if "name" in value:
+        value["name"] = name
+    if "name" in (value.get("definition") or {}):
+        value["definition"] = {**value["definition"], "name": name}
+    return value
+
+
+def read_named_report(record):
+    # Saved reports use the database title; archived payload objects stay immutable.
+    return with_report_name(read_payload(record.snapshot), record.name)
+
+
 def update_payload_metadata(value, **updates):
     from app.modules.correlation.service import encode
 

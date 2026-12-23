@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowLeft, Save, Trash2 } from "lucide-react"
 import { SearchableSelect } from "@/components/searchable-select"
+import { EditResultName } from "@/features/reports/edit-result-name"
 import type { BudgetResult } from "@/features/budget-planner/types"
 import { correlationRequest, type DashboardAggregation, type DashboardValueAggregation, type ForecastPeriodFilter, type ForecastResponse } from "@/lib/api"
 
@@ -52,11 +53,12 @@ export function SavedForecasts({ userId, workspaceId, canSave, preview, saved, o
     return () => active.current?.abort()
   }, [userId, workspaceId])
 
-  async function run(action: (signal: AbortSignal) => Promise<void>, area: "history" | "save" = "history") {
+  async function run(action: (signal: AbortSignal) => Promise<void>, area: "history" | "save" = "history", inlineError = false) {
     const controller = start()
     setBusy(true); setError(""); setMessage(""); setStatusArea(area)
     try { await action(controller.signal) }
     catch (failure) {
+      if (inlineError) throw failure
       if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not complete the forecast request.")
     } finally { if (!controller.signal.aborted) setBusy(false) }
   }
@@ -79,6 +81,16 @@ export function SavedForecasts({ userId, workspaceId, canSave, preview, saved, o
             onClick={() => void run(signal => loadMore(history.next_offset!, signal))}>Load more forecasts</button>} />
       </div>
       {saved ? <>
+        {canSave && <EditResultName key={saved.forecast_id} name={saved.name} label="Forecast name" disabled={busy}
+          onSave={name => run(async signal => {
+            const entry = await correlationRequest<ForecastEntry>(userId, `${path}/${encodeURIComponent(saved.forecast_id)}/name`, {
+              method: "PATCH", signal, body: JSON.stringify({ name }),
+            }, workspaceId)
+            if (!signal.aborted) {
+              setHistory(previous => ({ ...previous, forecasts: previous.forecasts.map(item => item.forecast_id === entry.forecast_id ? entry : item) }))
+              onOpen({ ...saved, ...entry })
+            }
+          }, "history", true)} />}
         <button className={command} type="button" disabled={busy} onClick={() => onOpen(null)}><ArrowLeft size={16} />Back to forecast setup</button>
         {canSave && <button className={command} type="button" disabled={busy} aria-label="Delete saved forecast" title="Delete saved forecast" onClick={() => {
           if (window.confirm(`Delete the saved forecast "${saved.name}"?`)) void run(async signal => {

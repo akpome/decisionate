@@ -43,6 +43,7 @@ import { WeeklyTimezone } from "./weekly-timezone"
 import { WeeklyTools } from "./weekly-tools"
 import { defaultReportQuestion, reportSetupIssue } from "./report-workflow"
 import { ReportTakeaways } from "./report-takeaways"
+import { EditResultName } from "./edit-result-name"
 
 const input = "mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950"
 const command = "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
@@ -589,11 +590,39 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
     if (report?.report_id) return report
     if (weekly && report?.weekly_current) return request<BusinessReport>(`/weekly-current/evidence?preview_job_id=${encodeURIComponent(report.analysis_job_id!)}`, { method: "POST" })
     if (!report?.analysis_job_id) throw new Error("Generate a report preview before saving.")
-    const result = await request<BusinessReport>(`/jobs/${encodeURIComponent(report.analysis_job_id)}/save`, { method: "POST" })
+    const result = await request<BusinessReport>(`/jobs/${encodeURIComponent(report.analysis_job_id)}/save`, { method: "POST", body: JSON.stringify({ name: report.name }) })
     setReport(result)
     setSaved(current => [{ report_id: result.report_id!, name: result.name, created_at: result.generated_at }, ...current.filter(item => item.report_id !== result.report_id)])
     window.history.replaceState(null, "", `${pagePath}?report=${result.report_id}`)
     return result
+  }
+
+  async function renameReport(name: string) {
+    if (!report || !canSave || busy || managementAction.current) return
+    if (!report.report_id && !report.weekly_current) {
+      setReport({ ...report, name, definition: { ...report.definition, name } })
+      setDefinition(current => ({ ...current, name }))
+      return
+    }
+    managementAction.current = true
+    setBusy(true)
+    const signal = routeController.current?.signal
+    try {
+      const init = { method: "PATCH", signal, body: JSON.stringify({ name }) }
+      if (report.weekly_current) {
+        const result = await request<{ report: BusinessReport; settings: WeeklySettings }>(
+          `/weekly-current/name?preview_job_id=${encodeURIComponent(report.analysis_job_id!)}`, init)
+        signal?.throwIfAborted()
+        setReport(result.report); setWeeklySettings(result.settings)
+        setDefinition(weeklyDefinition(result.settings.definition || {}, result.settings.history_window))
+      } else {
+        const result = await request<BusinessReport>(`/${encodeURIComponent(report.report_id!)}/name`, init)
+        signal?.throwIfAborted()
+        setReport(result)
+        setSaved(items => items.map(item => item.report_id === result.report_id ? { ...item, name: result.name } : item))
+        if (!weekly) setDefinition(current => ({ ...current, name: result.name }))
+      }
+    } finally { managementAction.current = false; setBusy(false) }
   }
 
   async function openDecisionDraft(decisionId?: number, findingId?: string) {
@@ -625,7 +654,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
     try {
       await execute(async () => {
         const result = await request<{ report: BusinessReport; settings: WeeklySettings }>(`/jobs/${encodeURIComponent(report.analysis_job_id!)}/save-weekly`, {
-          method: "POST", signal: routeController.current?.signal,
+          method: "POST", signal: routeController.current?.signal, body: JSON.stringify({ name: report.name }),
         })
         setReport(result.report); setWeeklySettings(result.settings); setWeeklyDirty(false)
         setDefinition(weeklyDefinition(result.settings.definition || {}, result.settings.history_window))
@@ -913,7 +942,12 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
       {view !== "report" ? null : !report ? <div className="border-y border-gray-200 py-12 text-center"><FileText className="mx-auto text-gray-400" size={32} /><h2 className="mt-3 text-lg font-medium">{t(weekly ? "No report generated" : "No analysis generated")}</h2><button type="button" className={`${button} mt-4`} onClick={() => setView("explore")}><ChartNoAxesCombined size={16} />{t(setupLabel)}</button></div> : <>
         <header className="border-b border-gray-200 pb-5">
           <div className="flex items-center gap-3"><WorkspaceBrandMark name={brand.name} logoUrl={brand.logoUrl} primaryColor={brand.primaryColor} className="h-10 w-10 rounded-md text-sm" /><span className="text-sm font-medium">{brand.name}</span></div>
-          <h2 className="mt-4 break-words text-2xl font-semibold">{report.name}</h2>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <h2 className="min-w-0 break-words text-2xl font-semibold">{report.name}</h2>
+            {canSave && (!weekly || canManage || Boolean(report.report_id && !report.weekly_current)) &&
+              (!report.definition.impact?.decision_id || canEditDecisions) && <EditResultName
+                key={report.report_id || report.analysis_job_id} name={report.name} disabled={busy} onSave={renameReport} />}
+          </div>
           <p className="mt-2 break-words text-base text-gray-700">{report.business_question}</p>
           <p className="mt-2 text-xs text-gray-500">{report.window.start} to {report.window.end} / {report.weekly_results?.length
             ? weeklyAnalysisCount(report.weekly_results.length, !report.tools_only)

@@ -11,7 +11,8 @@ from sqlalchemy.orm import sessionmaker
 from app.db.database import Base
 from app.db.models import DatasetRelationship
 from app.db.models import WeeklyReportPreference
-from app.modules.datasets.router import delete_dataset_relationship
+from app.modules.datasets.router import delete_dataset_relationship, rename_dataset_relationship
+from app.modules.reports.schemas import ReportName
 
 
 class DatasetRelationshipDeletionTests(unittest.TestCase):
@@ -129,6 +130,23 @@ class DatasetRelationshipDeletionTests(unittest.TestCase):
             )
         finally:
             db.close()
+
+    def test_rename_retains_relationship_identity_and_settings(self):
+        relationship_id = self.add_relationship()
+        with patch("app.modules.datasets.router.SessionLocal", self.session_factory), \
+             patch("app.modules.datasets.router.get_user_id", return_value="user-1"), \
+             patch("app.modules.datasets.router.get_workspace_id", return_value="workspace-1"), \
+             patch("app.modules.datasets.router.require_workspace_analysis_writer"), \
+             patch("app.modules.correlation.service.authorize_datasets") as authorize:
+            renamed = asyncio.run(rename_dataset_relationship(
+                SimpleNamespace(), relationship_id, ReportName(name="Sales response")))
+            self.assertEqual(renamed, {"id": relationship_id, "name": "Sales response"})
+            self.assertEqual(authorize.call_args.args[1:], ("user-1", "workspace-1", [1, 2]))
+        with self.session_factory() as db:
+            relationship = db.get(DatasetRelationship, relationship_id)
+            self.assertEqual(relationship.name, "Sales response")
+            self.assertEqual((relationship.left_metric, relationship.right_metric), ("revenue", "spend"))
+            self.assertEqual(db.query(DatasetRelationship).count(), 1)
 
 
 if __name__ == "__main__":

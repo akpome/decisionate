@@ -147,6 +147,8 @@ Only a completed, supported preview can be saved. Repeated saves of the same
 preview return the same plan; a new preview can be saved as a separate plan.
 Changing selections invalidates the unsaved preview. Saved plans are historical
 snapshots, not live recommendations; preview again after data or dates change.
+Choose Edit name in the results to change the title. Save name updates an
+existing saved plan without recalculating its results or replacing its decision.
 Delete a saved plan from its delete button. Its linked decision is preserved.
 
 New plan starts with empty selections, an empty budget and unconfirmed business

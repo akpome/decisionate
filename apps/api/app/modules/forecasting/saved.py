@@ -13,6 +13,7 @@ from app.modules.correlation.service import authorize_datasets, encode
 from app.modules.reports.history import saved_history_page
 from app.modules.reports.payloads import read_payload, store_payload
 from app.modules.reports.router import database, identity, require_report_writer
+from app.modules.reports.schemas import ReportName
 
 from .models import SavedForecast
 from .preview_token import MAX_PREVIEW_TOKEN, read_preview_token
@@ -57,8 +58,9 @@ def _check_sources(db, row, user, workspace):
     authorize_datasets(db, user, workspace, json.loads(row.source_ids))
 
 
-def _find(db, forecast_id, workspace):
-    row = db.query(SavedForecast).filter_by(id=forecast_id, workspace_id=workspace).first()
+def _find(db, forecast_id, workspace, *, for_update=False):
+    query = db.query(SavedForecast).filter_by(id=forecast_id, workspace_id=workspace)
+    row = (query.with_for_update() if for_update else query).first()
     if row is None:
         raise HTTPException(404, "Saved forecast not found")
     return row
@@ -104,6 +106,17 @@ def detail(forecast_id: str, request: Request, db=Depends(database)):
     row = _find(db, forecast_id, workspace)
     _check_sources(db, row, user, workspace)
     return {**_metadata(row), **read_payload(row.snapshot)}
+
+
+@router.patch("/{forecast_id}/name")
+def rename(forecast_id: str, request: Request, payload: ReportName, db=Depends(database)):
+    require_report_writer(request)
+    user, workspace = identity(request)
+    row = _find(db, forecast_id, workspace, for_update=True)
+    _check_sources(db, row, user, workspace)
+    row.name = payload.name
+    db.commit()
+    return _metadata(row)
 
 
 @router.delete("/{forecast_id}")

@@ -213,6 +213,12 @@ or update its narrative. Editing the settings starts an unsaved analysis.
 Preview again and save a new snapshot to keep a different period or setup;
 the name is not an overwrite key.
 
+To change just the name, open the report and choose Edit name beside its
+title. Enter a new name and choose Save name. On a preview, the new title
+is kept when you save the report. On a saved report, this updates its
+existing entry immediately without recalculating or creating another report.
+Linked decisions and calculated evidence are unchanged.
+
 On Weekly Reports, preview first, then choose Save changes. This replaces the
 workspace's one current weekly report and its setup for future weeks. It does
 not add another active report, even when the name changes. Previewing alone does not
@@ -220,6 +226,8 @@ save the setup. There is no separate snapshot or settings save on the weekly
 page. Saving does not send email or change delivery preferences.
 Sent reports and decision evidence remain unchanged. Weekly history lists sent
 reports and older saved reports; opening one does not change the active setup.
+Edit name on the current weekly report also updates its title for future
+weekly deliveries without changing the delivery settings.
 
 ## Delete versus remove weekly settings
 

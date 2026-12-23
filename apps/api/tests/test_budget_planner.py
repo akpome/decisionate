@@ -340,6 +340,23 @@ class BudgetRoutesTests(unittest.TestCase):
         job = self.preview(); self.complete(job, "needs_evidence")
         self.assertEqual(self.client.post(f"/api/v2/budget-plans/jobs/{job}/save").status_code, 409)
 
+    def test_rename_plan_preserves_calculated_snapshot(self):
+        job = self.preview()
+        self.complete(job)
+        saved = self.client.post(f"/api/v2/budget-plans/jobs/{job}/save", json={"name": "Preview title"})
+        self.assertEqual(saved.status_code, 201, saved.text)
+        self.assertEqual(saved.json()["definition"]["name"], "Preview title")
+        identity = saved.json()["plan_id"]
+        path = f"/api/v2/budget-plans/{identity}"
+        with self.sessions() as db:
+            snapshot = db.get(BudgetPlan, identity).snapshot
+        renamed = self.client.patch(f"{path}/name", json={"name": "December spending test"})
+        self.assertEqual(renamed.status_code, 200, renamed.text)
+        self.assertEqual(self.client.get(path).json()["definition"]["name"], "December spending test")
+        with self.sessions() as db:
+            self.assertEqual(db.get(BudgetPlan, identity).snapshot, snapshot)
+            self.assertEqual(db.query(BudgetPlan).count(), 1)
+
     def test_changed_sources_cannot_save_old_preview(self):
         job = self.preview(); self.complete(job)
         with self.sessions() as db:

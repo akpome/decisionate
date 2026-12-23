@@ -202,8 +202,8 @@ test("creating from a preview saves its evidence once and reuses that snapshot o
   const save = component.body.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === "saveComparison")
   const saved = { analysis_id: "snapshot", rows: [{ ready: true }] }, calls = []
   const state = { canSave: true, mounted: { current: true }, jobId: "preview", kind: "profit", savedComparison: null,
-    result: { rows: [{ ready: false }] }, updateLocation() {}, loadHistory() {},
-    request: async (path, { method }) => { calls.push([method, path]); return saved },
+    reportName: "Named comparison", result: { name: "Original", rows: [{ ready: false }] }, updateLocation() {}, loadHistory() {},
+    request: async (path, { method, body }) => { assert.equal(JSON.parse(body).name, "Named comparison"); calls.push([method, path]); return saved },
     showSaved: value => { state.result = value },
   }
   const run = vm.runInNewContext(ts.transpileModule(save.getText(source) + "\nsaveComparison", { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, state)
@@ -230,7 +230,7 @@ test("optional grouping edits keep a confirmed comparison ready but changing dat
   }).outputText, {
     active: { current: null }, requestKey: { current: "previous-key" }, kind: "return", savedComparison: { id: "saved-return" },
     setDefinition: value => { definition = value }, setResult: value => { result = value }, setJobId: value => { jobId = value },
-    setDecision() {}, setError() {}, updateLocation: id => paths.push(id),
+    setDecision() {}, setError() {}, setReportName() {}, updateLocation: id => paths.push(id),
   })
   const ready = newPerformance("return")
   ready.date_range = { start: "2025-01-01", end: "2025-01-03" }

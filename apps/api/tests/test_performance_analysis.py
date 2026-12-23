@@ -355,6 +355,21 @@ class PerformanceRoutesTests(unittest.TestCase):
         self.assertEqual(self.client.delete(f"/api/v2/performance-analyses/{identity}").status_code, 200)
         self.assertEqual(self.client.post(path).status_code, 410)
 
+    def test_rename_saved_comparison_without_recalculating(self):
+        job = self.preview()
+        self.complete(job)
+        before = self.client.post(f"/api/v2/performance-analyses/jobs/{job}/save").json()
+        identity = before["analysis_id"]
+        path = f"/api/v2/performance-analyses/{identity}"
+        with self.sessions() as db:
+            snapshot = db.get(PerformanceAnalysis, identity).snapshot
+        renamed = self.client.patch(f"{path}/name", json={"name": "Advertising results"})
+        self.assertEqual(renamed.status_code, 200, renamed.text)
+        self.assertEqual(self.client.get(path).json()["name"], "Advertising results")
+        with self.sessions() as db:
+            self.assertEqual(db.get(PerformanceAnalysis, identity).snapshot, snapshot)
+            self.assertEqual(db.query(PerformanceAnalysis).count(), 1)
+
     def test_return_by_channel_rejects_pooled_spend_on_new_previews_but_opens_saved_reports(self):
         base = "/api/v2/performance-analyses"
         item = dict(name="Paid social", revenue=selection(1), costs=[selection(1, "ad_spend"), selection(2, "ad_spend")])

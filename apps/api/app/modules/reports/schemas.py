@@ -11,6 +11,15 @@ from app.modules.datasets.services.dimension_filters import DatasetDimensionFilt
 MINIMUM_REPORT_OBSERVATIONS = MINIMUM_OBSERVATIONS
 
 
+class ReportName(StrictModel):
+    name: str = Field(min_length=1, max_length=120)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def trim_name(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
 class ReportFilters(ResultFilters):
     minimum_observations: int = Field(default=DEFAULT_MINIMUM_OBSERVATIONS, ge=MINIMUM_REPORT_OBSERVATIONS, le=MAXIMUM_OBSERVATIONS)
 

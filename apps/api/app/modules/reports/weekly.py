@@ -10,7 +10,7 @@ from app.modules.correlation.defaults import MAXIMUM_LAG
 from app.modules.correlation.schemas import LagPolicy
 from .anomalies import historical_start
 from .names import weekly_report_name
-from .payloads import read_payload, store_payload, update_payload_metadata
+from .payloads import read_payload, store_payload, update_payload_metadata, with_report_name
 from .service import complete_week, previous_window
 
 
@@ -137,8 +137,7 @@ def current_weekly_report(db, user, workspace, definition):
         return None
     report = read_payload(current.snapshot)
     # Normalize the current display only; sent reports and decision evidence stay immutable.
-    report["name"] = weekly_report_name(report.get("name"))
-    report["definition"]["name"] = weekly_report_name(report["definition"].get("name"))
+    report = with_report_name(report, weekly_report_name(stored.get("name")))
     dataset_ids = {item["dataset_id"] for item in report["definition"]["metrics"]}
     authorize_datasets(db, user, workspace, report_source_ids(report["definition"]))
     if report.get("report_id") and db.get(BusinessReport, report["report_id"]) is None:

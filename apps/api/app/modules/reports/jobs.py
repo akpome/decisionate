@@ -221,15 +221,16 @@ def cancel_job(db, job):
     return job_response(job)
 
 
-def save_completed_job(db, identity, user, workspace, *, commit=True):
+def save_completed_job(db, identity, user, workspace, *, commit=True, name=None):
     from .decision_reviews import attach_review_target, save_decision_review
+    from .payloads import read_named_report, with_report_name
     job = allowed_job(db, identity, user, workspace, for_update=True)
     if job.status != "succeeded" or job.kind not in {"report", "weekly_preview"}:
         raise HTTPException(409, "Wait for report analysis to finish before saving.")
     if job.saved_report_id:
         existing = db.get(BusinessReport, job.saved_report_id)
         if existing:
-            result = {**read_payload(existing.snapshot), "report_id": existing.id, "analysis_job_id": job.id}
+            result = {**read_named_report(existing), "report_id": existing.id, "analysis_job_id": job.id}
             attach_review_target(result, db, user, workspace)
             return result
         raise HTTPException(410, "This saved report was deleted. Generate a new preview to save it again.")
@@ -241,6 +242,8 @@ def save_completed_job(db, identity, user, workspace, *, commit=True):
         minimum = 1 if result["definition"].get("scope") == "single" else 2
         if not result.get("tools_only") and len({item["dataset_id"] for item in result["definition"]["metrics"]}) < minimum:
             raise HTTPException(400, "This weekly report does not have enough available metrics to save a snapshot.")
+    if name:
+        result = with_report_name(result, name)
     report = BusinessReport(workspace_id=workspace, user_id=user, name=result["name"],
                             definition=encode(result["definition"]), snapshot="{}")
     db.add(report)

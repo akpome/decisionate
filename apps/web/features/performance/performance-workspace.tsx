@@ -7,6 +7,7 @@ import { SearchableSelect } from "@/components/searchable-select"
 import { ApiError, correlationRequest } from "@/lib/api"
 import { AnalysisActionForm } from "@/features/decisions/components/analysis-action-form"
 import { AnalysisTools } from "@/features/reports/analysis-tools"
+import { EditResultName } from "@/features/reports/edit-result-name"
 import { AnalysisFailedError, AnalysisUnavailableError, analysisPhaseLabel, isTemporaryAnalysisError, startAnalysis, waitForAnalysis } from "@/features/reports/analysis-jobs"
 import { command, field, primary, WrappingSelect } from "./amount-source"
 import { SeparateDatasetSetup, SingleDatasetSetup } from "./performance-setup"
@@ -251,7 +252,20 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     <AnalysisTools active={kind} /></>}
     <div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0">
       {embedded ? <h3 className="font-semibold">{toolLabels[kind]}</h3> : <h2 className="text-lg font-semibold">{toolLabels[kind]}</h2>}
-      {savedComparison && <p className="break-words text-sm text-gray-600">{savedComparison.name}</p>}
+      {savedComparison && <div className="flex flex-wrap items-center gap-2">
+        <p className="break-words text-sm text-gray-600">{savedComparison.name}</p>
+        {canSave && result?.analysis_id && <EditResultName key={result.analysis_id} name={result.name} disabled={busy}
+          onSave={name => action(async () => {
+            const renamed = await request<PerformanceResult>(`/${encodeURIComponent(result.analysis_id!)}/name`, {
+              method: "PATCH", body: JSON.stringify({ name }),
+            })
+            if (mounted.current) {
+              showSaved(renamed, false)
+              setHistory(current => ({ ...current, analyses: current.analyses.map(item =>
+                item.analysis_id === renamed.analysis_id ? { ...item, name: renamed.name } : item) }))
+            }
+          }, true)} />}
+      </div>}
     </div>
       {(result || savedComparison) && <button className={command} disabled={busy} onClick={reset}><Plus size={16} />New report</button>}
     </div>

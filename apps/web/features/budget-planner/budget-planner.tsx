@@ -7,6 +7,7 @@ import { correlationRequest } from "@/lib/api"
 import { SearchableSelect } from "@/components/searchable-select"
 import { MetricBar } from "@/components/charts/metric-bar"
 import { AnalysisUnavailableError, analysisPhaseLabel, waitForAnalysis, type AnalysisJob } from "@/features/reports/analysis-jobs"
+import { EditResultName } from "@/features/reports/edit-result-name"
 import { SourcePicker } from "./source-picker"
 import { ExtraSpendingResults } from "./extra-spending-results"
 import type { ForecastGoal } from "./forecast-goal"
@@ -112,17 +113,20 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
     } }
     finally { if (!controller.signal.aborted) { setBusy(false); pending.current = false } }
   }
-  async function action(work: () => Promise<void>) {
+  async function action(work: () => Promise<void>, inlineError = false) {
     if (pending.current) return
     pending.current = true
     setBusy(true); setError("")
-    try { await work() } catch (failure) { if (mounted.current) setError(failure instanceof Error ? failure.message : "The request could not be completed.") }
+    try { await work() } catch (failure) {
+      if (inlineError) throw failure
+      if (mounted.current) setError(failure instanceof Error ? failure.message : "The request could not be completed.")
+    }
     finally { pending.current = false; if (mounted.current) setBusy(false) }
   }
   async function savePlan() {
     if (result?.plan_id) return result
     if (!canSave || !jobId || result?.status !== "ready") throw new Error("Preview a supported spending test first.")
-    const savedPlan = await request<BudgetResult>(`/jobs/${jobId}/save`, { method: "POST" })
+    const savedPlan = await request<BudgetResult>(`/jobs/${jobId}/save`, { method: "POST", body: JSON.stringify({ name: result.definition.name }) })
     if (mounted.current) {
       setResult(savedPlan)
       if (!forecastGoal) void loadPlans()
@@ -225,7 +229,19 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
       {!archivedResult && <button onClick={() => setStep(0)}><ArrowLeft size={16} />Edit setup</button>}
     </section>}
     {step === 1 && result?.status === "ready" && <section className="space-y-6 py-6">
-      <div><h2>{result.definition.name}</h2><p>{result.definition.weeks} {result.definition.weeks === 1 ? "week" : "weeks"} from {result.definition.start_date} / {result.definition.budget != null
+      <div><div className="flex flex-wrap items-center gap-3"><h2 className="min-w-0 break-words">{result.definition.name}</h2>
+        {canSave && !archivedResult && !forecastGoal && <EditResultName key={result.plan_id || jobId} label="Plan name" name={result.definition.name} disabled={busy}
+          onSave={name => action(async () => {
+            const renamed = result.plan_id
+              ? await request<BudgetResult>(`/${encodeURIComponent(result.plan_id)}/name`, { method: "PATCH", body: JSON.stringify({ name }) })
+              : { ...result, definition: { ...result.definition, name } }
+            if (mounted.current) {
+              setResult(renamed); setDefinition(current => ({ ...current, name: renamed.definition.name }))
+              setSaved(current => ({ ...current, plans: current.plans.map(item => item.plan_id === renamed.plan_id
+                ? { ...item, name: renamed.definition.name } : item) }))
+            }
+          }, true)} />}
+      </div><p>{result.definition.weeks} {result.definition.weeks === 1 ? "week" : "weeks"} from {result.definition.start_date} / {result.definition.budget != null
         ? `${amount(result.definition.budget, result.definition.currency)} ${extra ? "extra spending limit" : "total"}` : "5%, 10%, and 20% increases"}</p>
         <p className="mt-2 text-sm text-gray-600">{result.plan_id ? "Saved estimate" : "Preview calculated"}: {result.generated_at?.slice(0, 10)}{result.outcome?.dataset_label ? ` / Result: ${result.outcome.dataset_label} / ${result.outcome.label}` : ""}</p></div>
       {extra ? <ExtraSpendingResults result={result} /> : <><div className="grid gap-6 border-y py-5 lg:grid-cols-2"><div><h3>Estimated additional {result.outcome?.label || "result"}</h3><p className="text-2xl font-semibold text-emerald-700">{amount(result.estimate!.additional_result, result.outcome?.currency)}</p><p>Model range: {amount(result.estimate!.lower, result.outcome?.currency)} to {amount(result.estimate!.upper, result.outcome?.currency)}</p></div><p>Compared with keeping the recent spending mix at the same total budget. This is a candidate for a measured test, not a guaranteed improvement.</p></div>

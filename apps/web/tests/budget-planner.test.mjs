@@ -104,6 +104,7 @@ function render(result, step = 0, canSave = true, canDecide = true, forecastGoal
     "@/components/charts/metric-bar": { MetricBar: ({ value, max }) => React.createElement("span", { "data-budget-bar": value, "data-budget-max": max }) },
     "@/components/searchable-select": { SearchableSelect: () => null },
     "@/features/reports/analysis-jobs": { waitForAnalysis: async () => {}, analysisPhaseLabel: value => value },
+    "@/features/reports/edit-result-name": module("../reports/edit-result-name.tsx"),
   })
   return renderToStaticMarkup(React.createElement(BudgetPlanner, { userId: "owner", canSave, canDecide, forecastGoal }))
 }

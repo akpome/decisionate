@@ -9,10 +9,11 @@ from app.modules.correlation.catalog import reporting_timezone
 from app.modules.correlation.service import authorize_datasets, encode, snapshot
 from app.modules.reports.history import saved_history_page
 from app.modules.reports.jobs import allowed_job, cancel_job, enqueue, job_response
-from app.modules.reports.payloads import read_payload, store_payload
+from app.modules.reports.payloads import read_payload, read_named_report, store_payload
+from app.modules.reports.schemas import ReportName
 from app.modules.reports.router import database, identity, require_report_writer
 from .models import PerformanceAnalysis
-from .schemas import PerformanceDecision, PerformanceDefinition, ReportSave
+from .schemas import PerformanceDecision, PerformanceDefinition
 from .growth_schemas import ToolDefinition, definition_adapter, references
 
 router = APIRouter(prefix="/api/v2/performance-analyses", tags=["performance-analyses"])
@@ -43,7 +44,7 @@ def allowed_analysis(db, analysis_id, user, workspace, *, for_update=False):
 
 
 def response(analysis):
-    return {**read_payload(analysis.snapshot), "analysis_id": analysis.id, "decision_id": analysis.decision_id}
+    return {**read_named_report(analysis), "analysis_id": analysis.id, "decision_id": analysis.decision_id}
 
 
 @router.post("/jobs", status_code=202)
@@ -70,12 +71,12 @@ def cancel(job_id: str, request: Request, db=Depends(database)):
 
 
 @router.post("/jobs/{job_id}/save", status_code=201)
-def save(job_id: str, request: Request, payload: ReportSave | None = None, db=Depends(database)):
+def save(job_id: str, request: Request, payload: ReportName | None = None, db=Depends(database)):
     return save_preview(job_id, request, db, name=payload.name if payload else None)
 
 
 @router.put("/jobs/{job_id}/save/{analysis_id}")
-def update(job_id: str, analysis_id: str, request: Request, payload: ReportSave | None = None, db=Depends(database)):
+def update(job_id: str, analysis_id: str, request: Request, payload: ReportName | None = None, db=Depends(database)):
     return save_preview(job_id, request, db, analysis_id, name=payload.name if payload else None)
 
 
@@ -130,6 +131,15 @@ def detail(analysis_id: str, request: Request, db=Depends(database)):
     return response(allowed_analysis(db, analysis_id, *identity(request)))
 
 
+@router.patch("/{analysis_id}/name")
+def rename(analysis_id: str, request: Request, payload: ReportName, db=Depends(database)):
+    require_report_writer(request)
+    analysis = allowed_analysis(db, analysis_id, *identity(request), for_update=True)
+    analysis.name = payload.name
+    db.commit()
+    return response(analysis)
+
+
 @router.get("/linked-products/{dataset_id}/coverage")
 def linked_product_coverage(dataset_id: int, request: Request, db=Depends(database)):
     from app.modules.datasets.services.dataset_loader import load_dataframe_from_dataset
@@ -171,7 +181,7 @@ async def create_performance_decision(analysis_id: str, payload: PerformanceDeci
     evidence = {(item.dataset_id, item.metric_key): {"dataset_id": item.dataset_id,
         "file_name": datasets[item.dataset_id].file_name, "metric_column": item.metric_key, "label": item.metric_key}
         for item in references(definition) if getattr(item, "metric_key", None)}
-    result = read_payload(analysis.snapshot)
+    result = read_named_report(analysis)
     if definition.kind == "product_sales":
         # The source rows and trends stay in the saved comparison payload, not on the decision record.
         result.pop("product_sales", None)

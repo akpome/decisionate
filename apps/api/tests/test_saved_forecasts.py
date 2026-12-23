@@ -86,6 +86,20 @@ class SavedForecastTests(unittest.TestCase):
         self.assertEqual(self.client.delete(path).status_code, 200)
         self.assertEqual(self.client.get(path).status_code, 404)
 
+    def test_rename_forecast_keeps_calculations_and_spending_test(self):
+        created = self.save(spending_job_id="preview").json()
+        identity = created["forecast_id"]
+        path = f"{BASE}/{identity}"
+        renamed = self.client.patch(f"{path}/name", json={"name": "  January outlook  "})
+        self.assertEqual(renamed.status_code, 200, renamed.text)
+        after = self.client.get(path).json()
+        self.assertEqual(after["name"], "January outlook")
+        self.assertEqual(after["forecast"], FORECAST)
+        self.assertEqual(after["spending_test"], SPENDING)
+        self.assertEqual(after["setup"], SETUP)
+        self.assertEqual(self.client.patch(f"{path}/name", json={"name": "Viewer"}, headers={"role": "viewer"}).status_code, 403)
+        self.assertEqual(self.client.patch(f"{path}/name", json={"name": "Other"}, headers={"workspace": "other"}).status_code, 404)
+
     def test_reject_invalid_previews_and_unrelated_spending(self):
         token = issue_preview_token(FORECAST, SETUP, "owner", "shop")
         for payload_token, headers, expected in [
