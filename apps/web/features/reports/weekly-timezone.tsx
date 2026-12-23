@@ -1,6 +1,9 @@
 "use client"
 
-const zones = ["UTC", ...Intl.supportedValuesOf("timeZone")]
+// Use the regional zone, not a fixed UTC-4 offset: Halifax observes AST and ADT.
+const atlanticZone = "America/Halifax"
+const zones = [...new Set(["UTC", atlanticZone, ...Intl.supportedValuesOf("timeZone")])]
+const zoneLabel = (value: string) => value === atlanticZone ? "Atlantic Time (Halifax, AST/ADT)" : value.replaceAll("_", " ")
 
 export function completedWeek(zone: string, now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now)
@@ -17,7 +20,7 @@ export function WeeklyTimezone({ zone, onChange }: { zone: string; onChange: (zo
   return <div className="shrink-0 space-y-2 text-sm">
     <p className="font-medium">Last completed week</p><p>{window.start} to {window.end} / Monday-Sunday</p>
     <label className="block text-xs text-gray-600">Reporting timezone<select className="mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950" value={zone} onChange={event => onChange(event.target.value)}>
-      {!zones.includes(zone) && <option value={zone}>{zone}</option>}{zones.map(value => <option key={value} value={value}>{value.replaceAll("_", " ")}</option>)}
+      {!zones.includes(zone) && <option value={zone}>{zone}</option>}{zones.map(value => <option key={value} value={value}>{zoneLabel(value)}</option>)}
     </select></label>
   </div>
 }

@@ -21,7 +21,7 @@ const { WeeklyIntelligenceReport } = load("../features/reports/weekly-intelligen
     ReportAnomalies: ({ title }) => React.createElement("h4", null, title) },
 })
 const { intelligenceDraft } = load("../features/decisions/lib/intelligence-draft.ts")
-const { completedWeek } = load("../features/reports/weekly-timezone.tsx")
+const { completedWeek, WeeklyTimezone } = load("../features/reports/weekly-timezone.tsx")
 const window = { start: "2026-11-02", end: "2026-11-08" }
 function report() {
   return { status: "ready", definition: { dimension_filters: [] }, decisions: [], limitations: ["No causation claim."], metrics: [{ id: "1:sales", dataset_id: 1, label: "Sales", dataset_label: "Store", aggregation: "sum" }],
@@ -128,6 +128,14 @@ test("timezone selection respects local Monday boundaries and DST", () => {
   assert.equal(completedWeek("America/Halifax", instant).end, "2026-11-01")
   assert.equal(completedWeek("America/Halifax", new Date("2026-11-09T05:00:00Z")).start, "2026-11-02")
   assert.equal(completedWeek("America/Halifax", new Date("2026-03-09T05:00:00Z")).end, "2026-03-08")
+  assert.equal(completedWeek("America/Halifax", new Date("2026-07-06T03:30:00Z")).end, "2026-07-05")
+  assert.equal(completedWeek("America/Halifax", new Date("2026-12-21T03:30:00Z")).end, "2026-12-13")
+})
+
+test("Atlantic Time is discoverable and retains the canonical Halifax timezone", () => {
+  const html = renderToStaticMarkup(React.createElement(WeeklyTimezone, { zone: "America/Halifax", onChange() {} }))
+  assert.match(html, /<option value="UTC">UTC<\/option><option value="America\/Halifax" selected="">Atlantic Time \(Halifax, AST\/ADT\)<\/option>/)
+  assert.equal(html.match(/value="America\/Halifax"/g).length, 1)
 })
 
 test("filtered scope stays visible and unsupported timing is not presented as a delay", () => {

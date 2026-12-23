@@ -1,10 +1,8 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-23",
-  "base_git_revision": "4510f575519c44205409729f7c935b7dd0255634",
-  "referenced_sources_modified_in_worktree": [
-    "apps/web/features/support/practice-library.generated.json"
-  ],
+  "base_git_revision": "7fa9c01d7baeab959ec691f2feb776c71131e2a6",
+  "referenced_sources_modified_in_worktree": [],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
   "source_sha256": {
     "apps/api/app/application_context.py": "3b54a42418474109490f9c302a95e0b26065449e8117cf519ca9b4b3970cfe03",
@@ -352,7 +350,7 @@
     "customer/relationship-monitors.md": "29ed4dc81c70439038b96c7b96fe16c460fc4aaf3a29722b19d7a6965ffa6c6f",
     "customer/anomalies-seasonality.md": "ac5ea17e6942052ad7f8ed71f7324dc062c53e2082530317ba67b49eeacad442",
     "customer/forecasts.md": "af812ca13be8f4cf1a38ab4f286fda644064a01314d9f2ae3fc99d8e053ea257",
-    "customer/weekly-reports.md": "399f76fd3992a3cf184d7ba550763a9a0231f1695782cd9e1a614c2473bd9928",
+    "customer/weekly-reports.md": "73e8bcb7de8cbd78707ab7ace8e072b6f4e5eb2cd5462bf2bb468f614e266f35",
     "customer/email-branding.md": "b9d50b88154eb6cf223a312197b0b30dd47482cde51de0daa559e1c19d73aead",
     "customer/decisions-outcomes.md": "7a9910c01235c1e95dc37761e34fc3bf082192924302e4470d2553fbb24b37bd",
     "customer/ai-interpretation.md": "ec4d7ff6983dd87256b5ef72c26f7105da195f0ba27a92c75d14805dea886682",
