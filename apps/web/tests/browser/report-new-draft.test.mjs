@@ -359,7 +359,8 @@ test("Weekly Reports can run saved analyses independently of Performance Insight
       if (url.pathname === "/api/organizations/workspaces" || url.pathname === api) return route.fulfill({ json: [] })
       if (url.pathname === api + "/weekly-settings") return route.fulfill({ json: { definition: submitted || null, enabled: true,
         reporting_timezone: submitted?.reporting_timezone || "UTC", window, history_window: window,
-        available_timezones: ["UTC", "America/Halifax", "America/Toronto", "America/St_Johns", "Asia/Kolkata", "Etc/GMT+4"] } })
+        available_timezones: ["UTC", "America/Halifax", "America/Toronto", "America/Moncton", "America/St_Johns", "Asia/Kolkata", "Etc/GMT+4"],
+        timezone_week_ends: { "America/Toronto": "2026-11-22" } } })
       if (url.pathname === "/api/api/v2/performance-analyses") return route.fulfill({ json: {
         analyses: [{ analysis_id: "saved-1", name: "Shop", created_at: "2026-11-15T12:00:00Z" }], next_offset: null,
       } })
@@ -400,11 +401,16 @@ test("Weekly Reports can run saved analyses independently of Performance Insight
     await timezone.selectOption({ label: "India Standard Time (Kolkata)" })
     assert.equal(await timezone.inputValue(), "Asia/Kolkata")
     assert.equal(await timezone.locator("option[value='Asia/Calcutta']").count(), 0)
+    await timezone.selectOption({ label: "Fredericton, NB - Atlantic Time" })
+    assert.equal(await timezone.locator("option:checked").textContent(), "Fredericton, NB - Atlantic Time")
+    await timezone.selectOption({ label: "Ottawa, ON - Eastern Time" })
+    assert.equal(await timezone.locator("option:checked").textContent(), "Ottawa, ON - Eastern Time")
+    await page.getByText("2026-11-16 to 2026-11-22 / Monday-Sunday", { exact: true }).waitFor()
     await preview.click()
     await page.getByText("CAD 105 left", { exact: true }).waitFor()
     assert.deepEqual(submitted.weekly_tools, [{ kind: "profit", setup_id: "saved-1" }])
     assert.deepEqual(submitted.metrics, [])
-    assert.equal(submitted.reporting_timezone, "Asia/Kolkata")
+    assert.equal(submitted.reporting_timezone, "America/Toronto")
     assert.equal("compareMetrics" in submitted, false)
     assert.equal(await page.getByText("What deserves attention").count(), 0)
     await page.setViewportSize({ width: 1350, height: 800 })
@@ -414,7 +420,7 @@ test("Weekly Reports can run saved analyses independently of Performance Insight
     assert.equal(await check("Performance Insights").isChecked(), false)
     await check("Performance Insights").check()
     await page.getByRole("button", { name: "Add dataset" }).waitFor()
-    assert.equal(await timezone.inputValue(), "Asia/Kolkata")
+    assert.equal(await timezone.inputValue(), "America/Toronto")
     assert.equal(await preview.isEnabled(), false)
     assert.deepEqual(errors, [])
   } finally { await browser.close() }

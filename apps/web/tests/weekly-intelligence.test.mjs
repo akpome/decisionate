@@ -21,7 +21,9 @@ const { WeeklyIntelligenceReport } = load("../features/reports/weekly-intelligen
     ReportAnomalies: ({ title }) => React.createElement("h4", null, title) },
 })
 const { intelligenceDraft } = load("../features/decisions/lib/intelligence-draft.ts")
-const { completedWeek, WeeklyTimezone, timezoneGroups } = load("../features/reports/weekly-timezone.tsx")
+const { completedWeek, reportingWeek, WeeklyTimezone, timezoneGroups } = load("../features/reports/weekly-timezone.tsx", {
+  "./canadian-timezones": load("../features/reports/canadian-timezones.ts"),
+})
 const window = { start: "2026-11-02", end: "2026-11-08" }
 function report() {
   return { status: "ready", definition: { dimension_filters: [] }, decisions: [], limitations: ["No causation claim."], metrics: [{ id: "1:sales", dataset_id: 1, label: "Sales", dataset_label: "Store", aggregation: "sum" }],
@@ -134,7 +136,7 @@ test("timezone selection respects local Monday boundaries and DST", () => {
 
 test("Atlantic Time is discoverable and retains the canonical Halifax timezone", () => {
   const html = renderToStaticMarkup(React.createElement(WeeklyTimezone, { zone: "America/Halifax", onChange() {} }))
-  assert.match(html, /<option value="UTC">UTC<\/option><option value="America\/Halifax" selected="">Atlantic Time \(Halifax, AST\/ADT\)<\/option>/)
+  assert.match(html, /<option value="America\/Halifax" selected="">Halifax, NS - Atlantic Time \(AST\/ADT\)<\/option>/)
   assert.equal(html.match(/value="America\/Halifax"/g).length, 1)
 })
 
@@ -146,14 +148,14 @@ test("timezones use recognizable names, modern server IDs, and separate fixed of
     "Etc/GMT+4", "Etc/GMT-5", "Unknown/Timezone"]
   const groups = timezoneGroups(available)
   const options = groups.flatMap(group => group.options)
-  const labels = new Map(options.map(option => [option.value, option.label]))
+  const labels = new Map(options.filter(option => !option.cityChoice).map(option => [option.value, option.label]))
   for (const [zone, expected] of [
-    ["America/Toronto", "Eastern Time (Toronto)"],
-    ["America/Winnipeg", "Central Time (Winnipeg)"],
-    ["America/Edmonton", "Mountain Time (Edmonton)"],
-    ["America/Vancouver", "Pacific Time (Vancouver)"],
-    ["America/St_Johns", "Newfoundland Time (St. John's)"],
-    ["America/Regina", "Central Standard Time (Regina)"],
+    ["America/Toronto", "Toronto, ON - Eastern Time"],
+    ["America/Winnipeg", "Winnipeg, MB - Manitoba Standard Time"],
+    ["America/Edmonton", "Edmonton, AB - Alberta Time"],
+    ["America/Vancouver", "Vancouver, BC - Pacific Time"],
+    ["America/St_Johns", "St. John's, NL - Newfoundland Time"],
+    ["America/Regina", "Regina, SK - Central Standard Time"],
     ["Asia/Kolkata", "India Standard Time (Kolkata)"],
     ["Australia/Adelaide", "Australian Central Time (Adelaide)"],
     ["Etc/GMT+4", "UTC-04:00 (fixed)"],
@@ -162,13 +164,52 @@ test("timezones use recognizable names, modern server IDs, and separate fixed of
   assert.equal(labels.has("Asia/Calcutta"), false)
   assert.equal(labels.has("Unknown/Timezone"), false)
   assert.ok(options.every(option => available.includes(option.value)))
-  assert.equal(options.length, new Set(options.map(option => option.value)).size)
+  assert.equal(options.length, new Set(options.map(option => option.cityChoice ?? option.value)).size)
   assert.equal(groups.at(-1).label, "Fixed UTC offsets (no daylight saving)")
   assert.equal(groups.at(-1).options.length, 2)
   assert.equal(completedWeek("Etc/GMT+4", new Date("2026-07-06T03:30:00Z")).end, "2026-06-28")
   const fallback = timezoneGroups().flatMap(group => group.options)
   assert.ok(fallback.some(option => option.value === "Asia/Kolkata"))
   assert.ok(fallback.some(option => option.value === "Etc/GMT-14"))
+})
+
+test("Canada lists every official timezone location and major cities, with accurate regional exceptions", () => {
+  // Canadian rows of IANA zone.tab, plus backward aliases where available.
+  const official = ["St_Johns", "Halifax", "Glace_Bay", "Moncton", "Goose_Bay", "Blanc-Sablon", "Toronto",
+    "Iqaluit", "Atikokan", "Winnipeg", "Resolute", "Rankin_Inlet", "Regina", "Swift_Current", "Edmonton",
+    "Cambridge_Bay", "Inuvik", "Vancouver", "Creston", "Dawson_Creek", "Fort_Nelson", "Whitehorse", "Dawson"]
+    .map(city => "America/" + city)
+  const legacy = ["America/Montreal", "America/Thunder_Bay", "America/Yellowknife", "America/Rainy_River", "America/Coral_Harbour"]
+  const group = timezoneGroups(["UTC", ...official, ...legacy]).find(item => item.label === "Canada - cities")
+  assert.ok(group)
+  const choices = group.options
+  for (const value of official) assert.ok(choices.some(option => option.value === value && !option.cityChoice), value)
+  const city = name => choices.find(option => option.label.startsWith(name + ","))
+  for (const [name, zone] of [
+    ["Charlottetown", "Halifax"], ["Fredericton", "Moncton"], ["Saint John", "Moncton"], ["St. John's", "St_Johns"],
+    ["Ottawa", "Toronto"], ["Quebec City", "Toronto"], ["Gatineau", "Toronto"], ["Montreal", "Montreal"],
+    ["Calgary", "Edmonton"], ["Saskatoon", "Regina"], ["Victoria", "Vancouver"], ["Whitehorse", "Whitehorse"],
+    ["Yellowknife", "Yellowknife"], ["Iqaluit", "Iqaluit"], ["Creston", "Creston"], ["Fort St. John", "Dawson_Creek"],
+    ["Kenora", "Winnipeg"], ["Coral Harbour", "Coral_Harbour"], ["Happy Valley-Goose Bay", "Goose_Bay"],
+  ]) assert.equal(city(name)?.value, "America/" + zone, name)
+  for (const name of ["Saguenay", "Sherbrooke", "Trois-Rivieres", "Drummondville", "Kingston", "Belleville",
+    "Quinte West", "Peterborough", "Oshawa", "Hamilton", "St. Catharines", "Niagara Falls", "Kitchener",
+    "Cambridge", "Waterloo", "Brantford", "Guelph", "London", "Windsor", "Barrie", "Greater Sudbury",
+    "Thunder Bay", "Lethbridge", "Red Deer", "Kelowna", "Kamloops", "Chilliwack", "Abbotsford", "Mission", "Nanaimo"]) {
+    assert.ok(city(name), name)
+  }
+  assert.equal(choices.length, new Set(choices.map(option => option.cityChoice ?? option.value)).size)
+  assert.ok(choices.every(option => official.includes(option.value) || legacy.includes(option.value)))
+})
+
+test("reporting week uses server timezone rules even when browser dates differ", () => {
+  const settings = { reporting_timezone: "UTC", window: { start: "2026-12-14", end: "2026-12-20" },
+    available_timezones: ["UTC", "America/Winnipeg", "America/Edmonton"],
+    timezone_week_ends: { "America/Edmonton": "2026-12-13" } }
+  assert.deepEqual(JSON.parse(JSON.stringify(reportingWeek("America/Winnipeg", settings))), settings.window)
+  assert.deepEqual(JSON.parse(JSON.stringify(reportingWeek("America/Edmonton", settings))), {
+    start: "2026-12-07", end: "2026-12-13",
+  })
 })
 
 test("previously saved timezones remain visible and use server dates when the browser cannot resolve them", () => {

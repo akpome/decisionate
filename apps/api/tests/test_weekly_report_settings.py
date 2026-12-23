@@ -1,7 +1,7 @@
 import json
 import random
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
@@ -17,7 +17,7 @@ from app.modules.alerts.email_delivery import build_weekly_report_email_html, bu
 from app.modules.reports import jobs
 from app.modules.reports.cleanup import cleanup_source, cleanup_workspace
 from app.modules.reports.models import BusinessReport, CurrentWeeklyReport, ReportAnalysisJob
-from app.modules.reports.weekly import weekly_context
+from app.modules.reports.weekly import weekly_context, weekly_settings_context
 from tests import test_business_reports as fixtures
 
 
@@ -503,6 +503,16 @@ class WeeklyReportSettingsTests(unittest.TestCase):
             updated = response.json()
             self.assertEqual(updated["reporting_timezone"], zone)
             self.assertEqual(updated["definition"]["reporting_timezone"], zone)
+
+    def test_weekly_timezone_dates_use_the_servers_rules_at_one_instant(self):
+        now = datetime(2026, 12, 21, 5, 30, tzinfo=timezone.utc)
+        context = weekly_settings_context("UTC", now=now)
+        self.assertEqual(context["window"]["end"], "2026-12-20")
+        for zone in context["available_timezones"]:
+            expected = weekly_context(anchor=now.astimezone(ZoneInfo(zone)).date(), zone=zone)["window"]["end"]
+            self.assertEqual(context["timezone_week_ends"].get(zone, context["window"]["end"]), expected)
+        self.assertNotIn("America/Halifax", context["timezone_week_ends"])
+        self.assertEqual(context["timezone_week_ends"]["America/Regina"], "2026-12-13")
 
     def test_saved_settings_ignore_manual_dates_and_preserve_recipients(self):
         with self.Session() as db:

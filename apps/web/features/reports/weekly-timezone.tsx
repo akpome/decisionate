@@ -1,7 +1,8 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import type { WeeklySettings } from "./weekly-settings"
+import { canadianLocations } from "./canadian-timezones"
 
 // Older browser registries can return aliases unavailable in the server's tzdata.
 const modernZones: Record<string, string> = {
@@ -44,12 +45,13 @@ const regionNames: Record<string, string> = {
   Europe: "Europe", Indian: "Indian Ocean", Pacific: "Pacific",
 }
 
-type ZoneOption = { value: string; label: string }
+type ZoneOption = { value: string; label: string; cityChoice?: string }
 type ZoneGroup = { label: string; options: ZoneOption[] }
+const choiceKey = (option: ZoneOption) => option.cityChoice ?? option.value
 
 function zoneLabel(value: string): string | undefined {
   try {
-    // Validate the ID in the browser too; its timezone rules calculate the preview dates.
+    // Intl provides a recognizable display name when it knows this zone.
     const formatter = new Intl.DateTimeFormat("en-CA", { timeZone: value, timeZoneName: "longGeneric" })
     if (value === "UTC") return "UTC"
     if (value === "America/Halifax") return "Atlantic Time (Halifax, AST/ADT)"
@@ -67,17 +69,34 @@ function zoneLabel(value: string): string | undefined {
 
 export function timezoneGroups(available?: string[]): ZoneGroup[] {
   // Fall back to the browser registry during rolling deployments of the API.
-  const fallback = [...(Intl.supportedValuesOf?.("timeZone") || []), ...commonZones, ...fixedZones, "UTC"]
+  const fallback = [...(Intl.supportedValuesOf?.("timeZone") || []), ...commonZones, ...fixedZones, "UTC",
+    ...canadianLocations.map(location => location.fallback ?? location.zone)]
   const allowed = new Set(available ?? fallback.map(zone => modernZones[zone] && zoneLabel(modernZones[zone]) ? modernZones[zone] : zone))
   const options = new Map<string, ZoneOption>()
   for (const zone of allowed) {
     const modern = modernZones[zone]
-    const value = modern && allowed.has(modern) && zoneLabel(modern) ? modern : zone
-    const label = zoneLabel(value)
+    const value = modern && allowed.has(modern) ? modern : zone
+    const label = zoneLabel(value) ?? (available ? value.replaceAll("_", " ") : undefined)
     if (label && (value === "UTC" || value.startsWith("Etc/GMT") || regionNames[value.split("/")[0]])) {
       options.set(value, { value, label })
     }
   }
+  // Distinct city choices can share a zone. Their UI-only keys let the selected
+  // city remain visible without sending non-IANA values to the API.
+  const canada: ZoneOption[] = []
+  const canadianZones = new Set<string>()
+  for (const location of canadianLocations) {
+    const value = options.has(location.zone) ? location.zone : location.fallback
+    if (!value || !options.has(value)) continue
+    for (const [province, cities] of location.cities) {
+      for (const city of cities) {
+        canada.push({ value, label: `${city}, ${province} - ${location.name}`,
+          ...(canadianZones.has(value) ? { cityChoice: `canada:${province}:${city}` } : {}) })
+        canadianZones.add(value)
+      }
+    }
+  }
+  for (const zone of canadianZones) options.delete(zone)
   const group = (label: string, values: string[]) => ({
     label, options: values.flatMap(value => {
       const option = options.get(value)
@@ -86,7 +105,9 @@ export function timezoneGroups(available?: string[]): ZoneGroup[] {
       return [option]
     }),
   })
-  const groups = [group("Common time zones", ["UTC", ...commonZones])]
+  const groups = [group("UTC", ["UTC"]),
+    { label: "Canada - cities", options: canada.sort((a, b) => a.label.localeCompare(b.label)) },
+    group("Common time zones", commonZones)]
   for (const [region, label] of Object.entries(regionNames)) {
     groups.push(group(label, [...options.values()].filter(option => option.value.startsWith(region + "/"))
       .sort((a, b) => a.label.localeCompare(b.label)).map(option => option.value)))
@@ -105,20 +126,39 @@ export function completedWeek(zone: string, now = new Date()) {
   return { start: day.toISOString().slice(0, 10), end }
 }
 
+export function reportingWeek(zone: string, settings?: WeeklySettings | null) {
+  if (settings?.reporting_timezone === zone) return settings.window
+  // The API can have newer timezone rules than Intl, notably after provincial
+  // time changes. Its week-end overrides are for the instant settings were loaded.
+  if (settings?.timezone_week_ends && settings.available_timezones?.includes(zone)) {
+    const end = settings.timezone_week_ends[zone] ?? settings.window.end
+    const start = new Date(`${end}T00:00:00Z`)
+    start.setUTCDate(start.getUTCDate() - 6)
+    return { start: start.toISOString().slice(0, 10), end }
+  }
+  try { return completedWeek(zone) } catch { return undefined }
+}
+
 export function WeeklyTimezone({ zone, onChange, settings }: {
   zone: string; onChange: (zone: string) => void; settings?: WeeklySettings | null
 }) {
   const groups = useMemo(() => timezoneGroups(settings?.available_timezones), [settings?.available_timezones])
+  const [city, setCity] = useState<{ zone: string; choice: string } | null>(null)
   const offered = groups.some(group => group.options.some(option => option.value === zone))
-  // Retain existing settings even if an older browser cannot resolve a newer ID.
-  let window = settings?.reporting_timezone === zone ? settings.window : undefined
-  try { window = completedWeek(zone) } catch { /* Use the server's dates for the saved timezone. */ }
+  const selected = city?.zone === zone && groups.some(group => group.options.some(option => choiceKey(option) === city.choice))
+    ? city.choice : zone
+  const window = reportingWeek(zone, settings)
   return <div className="shrink-0 space-y-2 text-sm">
     <p className="font-medium">Last completed week</p><p>{window ? `${window.start} to ${window.end} / Monday-Sunday` : "Choose a supported reporting timezone."}</p>
-    <label className="block text-xs text-gray-600">Reporting timezone<select className="mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950" value={zone} onChange={event => onChange(event.target.value)}>
+    <label className="block text-xs text-gray-600">Reporting timezone<select className="mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950" value={selected} onChange={event => {
+      const option = groups.flatMap(group => group.options).find(item => choiceKey(item) === event.target.value)
+      if (!option) return
+      setCity(option.cityChoice ? { zone: option.value, choice: option.cityChoice } : null)
+      if (option.value !== zone) onChange(option.value)
+    }}>
       {!offered && <option value={zone}>{zoneLabel(zone) ?? zone}</option>}
       {groups.map(group => <optgroup key={group.label} label={group.label}>{group.options.map(option =>
-        <option key={option.value} value={option.value}>{option.label}</option>)}</optgroup>)}
+        <option key={choiceKey(option)} value={choiceKey(option)}>{option.label}</option>)}</optgroup>)}
     </select></label>
   </div>
 }

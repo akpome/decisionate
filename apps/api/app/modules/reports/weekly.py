@@ -1,6 +1,6 @@
 """Independent weekly settings; instant-analysis time units never become weeks."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from functools import lru_cache
 import json
 from zoneinfo import ZoneInfo, available_timezones
@@ -56,6 +56,27 @@ def weekly_timezones():
     fixed = {f"Etc/GMT{-hours:+d}" for hours in range(-12, 15) if hours}
     return tuple(sorted({"UTC"} | {zone for zone in available_timezones()
                                    if zone.split("/")[0] in regions or zone in fixed}))
+
+
+@lru_cache(maxsize=1)
+def _weekly_zone_rules():
+    return {zone: ZoneInfo(zone) for zone in weekly_timezones()}
+
+
+def weekly_settings_context(zone=None, *, now=None):
+    """Use one server instant for every reporting timezone in the selector."""
+    zone = zone or reporting_timezone()
+    now = now or datetime.now(timezone.utc)
+    context = weekly_context(anchor=now.astimezone(ZoneInfo(zone)).date(), zone=zone)
+    default_end = context["window"]["end"]
+    # Most zones have the same completed week. Send only the exceptions near
+    # Monday boundaries rather than duplicating every date in the response.
+    overrides = {}
+    for candidate, rules in _weekly_zone_rules().items():
+        end = complete_week(now.astimezone(rules).date())["end"]
+        if end != default_end:
+            overrides[candidate] = end
+    return {**context, "available_timezones": weekly_timezones(), "timezone_week_ends": overrides}
 
 
 def preference_timezone(preference):
