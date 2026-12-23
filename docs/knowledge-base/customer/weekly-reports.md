@@ -14,8 +14,8 @@ setup and Report preview; Business Analysis uses Build analysis and Analysis pre
 2. Select the analyses you need. Under **Saved reports**, choose a saved
    Performance Insights report and one saved report for each other selected
    analysis. Use **Open tool** to create and save a report in the same workspace,
-   then reload its list. For Performance Insights, **Custom metric selection**
-   also lets you choose metrics directly.
+   then reload its list. For Performance Insights, you can also leave the
+   saved report unselected and choose metrics directly under Datasets and metrics.
 3. Check the reporting timezone. Choose **Preview report**, review the results
    and select **Save report** (or **Save changes** for an existing weekly setup)
    below the results. For example, to receive only Profitability,
@@ -28,7 +28,7 @@ from the date you saved the comparison.
   date columns, filters, outcome and inputs into the weekly setup. The latest
   completed week replaces the original report dates. Weekly targets are set
   independently. Changes to the original saved report do not change the
-  imported configuration; select Custom metric selection and import it again
+  imported configuration; select Choose saved report and import it again
   to refresh it. Other saved analysis selections remain unchanged.
 - **Return on spend**, **Profitability**, **Product sales** and **Sales
   conversion** compare the last completed Monday-Sunday week with the week
@@ -54,7 +54,7 @@ analysis. With Performance Insights, its data coverage requirements still apply.
 
 1. Open Weekly Reports from the sidebar and select Report setup. For
    metric monitoring, leave Performance Insights selected. Choose its saved
-   report under Saved reports, or use Custom metric selection. Under
+   report under Saved reports, or leave the selector unselected. Under
    Datasets and metrics, choose Add dataset, search for a source and select
    it. Repeat for each new source. Datasets with saved metrics appear
    automatically when you reopen your setup. Choose the metrics to monitor,

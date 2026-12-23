@@ -57,7 +57,7 @@ function SavedSetup({ userId, workspaceId, kind, setup_id, onChange }: Workspace
     <select id={"weekly-" + kind} aria-label={labels[kind] + " saved report"} required={!metrics} value={setup_id}
       disabled={!items?.length && (!metrics || !setup_id)} onChange={event => onChange(event.target.value)}
       className="h-10 w-full min-w-0 truncate rounded-md border border-gray-300 bg-white px-3 disabled:text-gray-600">
-      <option value="">{metrics ? "Custom metric selection" : placeholder}</option>
+      <option value="">{placeholder}</option>
       {setup_id && (!items || missing) && <option value={setup_id}>{items ? "Saved report unavailable" : failed ? "Could not load report" : "Loading saved report..."}</option>}
       {items?.map(item => <option key={item.id} value={item.id}>{item.name} / Saved {new Date(item.created_at).toLocaleString()}</option>)}
     </select>
@@ -68,7 +68,6 @@ function SavedSetup({ userId, workspaceId, kind, setup_id, onChange }: Workspace
         title={"Reload " + labels[kind] + " reports"} aria-label={"Reload " + labels[kind] + " reports"}
         onClick={() => { setItems(null); setFailed(false); setReload(value => value + 1) }}><RefreshCw size={15} /></button>
     </div>
-    {metrics && (failed || items?.length === 0) && <p className="text-xs text-gray-500 sm:col-start-2 sm:col-span-2">{placeholder}</p>}
   </div>
 }
 

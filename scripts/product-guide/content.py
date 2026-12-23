@@ -452,7 +452,7 @@ GUIDES = {
             ], "Use Spending Tests for a fixed split. For expected payments and bills, open Business Analysis > Cash flow planning."),
             ("Choose your weekly analyses", "Weekly Reports > Report setup", [
                 ("Start with a business question", "Under Analyses to include, keep Performance Insights for targets, unusual changes, forecasts or relationships. Clear it if you only want the other analyses. Choose at least one analysis."),
-                ("Choose saved reports", "Under Saved reports select a saved Performance Insights report or use Custom metric selection. Each of the six other analyses needs its own saved report in this workspace."),
+                ("Choose saved reports", "Under Saved reports choose a Performance Insights report, or leave it unselected and use Add dataset. Each of the six other analyses needs its own saved report in this workspace."),
                 ("Select a practice path", "For Performance Insights begin with Prepare the practice week and Preview a weekly target report. For a report without Performance Insights, follow Did higher sales leave more money?"),
                 ("Keep practice private", "Use Preview report after completing a setup. Preview does not send an email. Click Save report or Save changes only if you want to activate the workspace's weekly report."),
             ], "Relationships are part of Performance Insights. Use Spending Tests and Business impact separately."),
@@ -517,7 +517,7 @@ GUIDES = {
                 ("Review the low point", "Select Cash flow planning and the saved plan in Weekly Reports and preview. Closing cash is CAD 4,500, but week two ends at 1,000, which is 500 below the minimum. Check due dates before committing to a payment."),
             ], "The plan retains its original dates and opening cash. Replace an expired plan; the report does not read your bank balance."),
             ("When an analysis is missing", "Weekly Reports > Report setup", [
-                ("Check the selection", "Choose at least one analysis and its saved report. Performance Insights also allows Custom metric selection with at least one metric. If you saved a report in another tab, reload its list."),
+                ("Check the selection", "Choose at least one analysis and its saved report. With no saved Performance Insights report selected, choose at least one metric under Datasets and metrics. Reload the list after saving a new report."),
                 ("Check the week", "Use UTC and the newest sample copies. For production, choose the workspace's reporting timezone. Missing days are not zeros. An unavailable prior week is not a decline to zero."),
                 ("Check the saved sources", "If a setup changed, preview and save again. Spending Tests and Business impact are no longer available as weekly sections. Other selections remain; if none remain, select an analysis before resuming email."),
                 ("Check delivery eligibility", "Without Performance Insights at least one analysis must return usable results. With it, a single selected dataset needs usable metrics, and a multi-dataset selection needs usable metrics in at least two datasets."),

@@ -123,7 +123,7 @@ test("indexed comparisons and seasonality include their interpretation limits", 
 test("weekly delivery documents independent settings, fixed weekly grouping and safe removal", () => {
   const text = chapter("analysis")
   assert.match(text, /Under Saved reports, choose the saved Performance Insights report/)
-  assert.match(text, /Custom metric selection and Add dataset for each new source/i)
+  assert.match(text, /leave its saved report unselected and choose Add dataset for each new source/i)
   assert.match(text, /datasets and metrics already saved in the weekly setup load automatically/i)
   assert.match(text, /review metrics, date columns, dimension filters/i)
   assert.match(text, /Previewing does not save or change the existing weekly setup/)
