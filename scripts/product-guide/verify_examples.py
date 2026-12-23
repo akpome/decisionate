@@ -313,7 +313,7 @@ class PracticeExamplesTest(unittest.TestCase):
             "Check the assessment and goal separately",
             "Read the test recommendation at the bottom",
             "Save and reopen a forecast with its spending test",
-            "Save the forecast and test together",
+            "Save the forecast and test below the recommendation",
             "Reopen the saved forecast from the same page",
         )
         for guide in ("planning", "start-here"):

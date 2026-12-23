@@ -69,9 +69,11 @@ different baseline from the chart forecast. Do not add the test's gain to the ch
    assumptions, then run **Preview budget**. A
    completed test for the same outcome can be saved even if it found no
    supported spending change.
-2. At the top of **Forecasts**, click **Save forecast with spending test**
+2. Below **Recommended Action**, click **Save forecast with spending test**
    (or **Save forecast** if you did not run a test). Enter a **Forecast name**,
    then choose **Save forecast and spending test** (or **Save forecast only**).
+   The confirmation appears beside the save action. The Saved forecasts
+   selector at the top is updated after saving.
 3. To reopen it, return to **Forecasts** in the same workspace. Under
    **Saved forecasts**, select its name. Review the saved forecast setup,
    chart and, if included, **Saved spending test**. **Recommended Action** stays

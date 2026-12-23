@@ -443,7 +443,7 @@ GUIDES = {
             ], "When a scenario goes beyond the highest observed weekly spend, the tool does not show an estimate."),
             ("Save and reopen a forecast with its spending test", "Forecasts > Saved forecasts", [
                 ("Keep the completed overtime test", "Continue from Read the overtime result and record a test. If closed, repeat the repair-shop forecast and overtime preview. Scroll to Recommended Action at the bottom to verify the test recommendation."),
-                ("Save both together", "At the top of Forecasts, click Save forecast with spending test. Enter a Forecast name and click Save forecast and spending test."),
+                ("Save both together", "Below Recommended Action, click Save forecast with spending test. Enter a Forecast name and click Save forecast and spending test. Check the confirmation beside the save action."),
                 ("Reopen the saved results", "Open Forecasts in the same workspace. Select the name under Saved forecasts. Review the original chart, Saved spending test and Recommended Action at the bottom."),
             ], "Saved results do not change when new data arrives. Choose Back to forecast setup to start a new analysis."),
             ("Record a change without a spending test", "Forecasts > Plan your next move", [
@@ -659,7 +659,7 @@ WORKFLOW_SCREENS = {
     "Enter the overtime test": [("forecast-test-setup", "Keep the forecast outcome and week"), ("forecast-expense", "Map the overtime expense")],
     "Read the overtime result and record a test": [("overtime-results", "Check the assessment and goal separately"),
                                                     ("forecast-spending-recommendation", "Read the test recommendation at the bottom")],
-    "Save and reopen a forecast with its spending test": [("forecast-save", "Save the forecast and test together"),
+    "Save and reopen a forecast with its spending test": [("forecast-save", "Save the forecast and test below the recommendation"),
                                                           ("forecast-reopen", "Reopen the saved forecast from the same page")],
     "Preview a weekly target report": [("weekly", "Set weekly targets below each selected metric"),
                                        ("weekly-preview", "Read the targets against the actual week")],

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowLeft, Save, Trash2 } from "lucide-react"
 import { SearchableSelect } from "@/components/searchable-select"
 import type { BudgetResult } from "@/features/budget-planner/types"
@@ -21,15 +21,19 @@ export function formatSavedForecastDate(value: string) {
   return new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
 }
 
-export function SavedForecasts({ userId, workspaceId, canSave, preview, saved, onOpen }: {
+// The history selector and save footer share one workspace-scoped request state.
+// Render them at their respective positions in the forecast workflow.
+export function SavedForecasts({ userId, workspaceId, canSave, preview, saved, onOpen, children }: {
   userId: string; workspaceId?: string; canSave: boolean
   preview?: { name: string; token: string; spendingJob?: string }
   saved: SavedForecast | null; onOpen: (result: SavedForecast | null) => void
+  children: (historyPanel: ReactNode, savePanel: ReactNode) => ReactNode
 }) {
   const [history, setHistory] = useState<History>({ forecasts: [], next_offset: null })
   const [name, setName] = useState<string | null>(null)
   const [error, setError] = useState("")
   const [message, setMessage] = useState("")
+  const [statusArea, setStatusArea] = useState<"history" | "save">("history")
   const [busy, setBusy] = useState(false)
   const active = useRef<AbortController | null>(null)
   const start = () => {
@@ -39,6 +43,7 @@ export function SavedForecasts({ userId, workspaceId, canSave, preview, saved, o
     return controller
   }
   useEffect(() => {
+    if (!userId) return
     const controller = new AbortController()
     active.current = controller
     void correlationRequest<History>(userId, path, { signal: controller.signal }, workspaceId).then(data => {
@@ -47,9 +52,9 @@ export function SavedForecasts({ userId, workspaceId, canSave, preview, saved, o
     return () => active.current?.abort()
   }, [userId, workspaceId])
 
-  async function run(action: (signal: AbortSignal) => Promise<void>) {
+  async function run(action: (signal: AbortSignal) => Promise<void>, area: "history" | "save" = "history") {
     const controller = start()
-    setBusy(true); setError(""); setMessage("")
+    setBusy(true); setError(""); setMessage(""); setStatusArea(area)
     try { await action(controller.signal) }
     catch (failure) {
       if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not complete the forecast request.")
@@ -60,7 +65,9 @@ export function SavedForecasts({ userId, workspaceId, canSave, preview, saved, o
     if (!signal.aborted) setHistory(previous => ({ ...data, forecasts: offset ? [...previous.forecasts, ...data.forecasts] : data.forecasts }))
   }
 
-  return <section className="mt-5 space-y-3 border-b pb-5" aria-label="Forecast history">
+  if (!userId) return children(null, null)
+
+  const historyPanel = <section className="mt-5 space-y-3 border-b pb-5" aria-label="Forecast history">
     <div className="flex flex-wrap items-end gap-3">
       <div className="min-w-0 flex-1 sm:max-w-lg">
         <SearchableSelect label="Saved forecasts" placeholder="Choose a saved forecast" emptyLabel="No saved forecasts found."
@@ -82,11 +89,16 @@ export function SavedForecasts({ userId, workspaceId, canSave, preview, saved, o
             await loadMore(0, signal)
           })
         }}><Trash2 size={16} /></button>}
-      </> : canSave && preview && <button className={command} type="button" disabled={busy || name !== null} onClick={() => setName(preview.name.slice(0, 120))}>
-        <Save size={16} />{preview.spendingJob ? "Save forecast with spending test" : "Save forecast"}
-      </button>}
+      </> : null}
     </div>
-    {name !== null && preview && !saved && <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
+    {statusArea === "history" && error && <p role="alert" className="text-sm text-red-800">{error} <button type="button" className="underline" disabled={busy} onClick={() => void run(signal => loadMore(0, signal))}>Reload saved forecasts</button></p>}
+    {statusArea === "history" && message && <p role="status" className="text-sm text-emerald-800">{message}</p>}
+  </section>
+
+  const savePanel = canSave && preview && !saved ? <section className="space-y-3 border-t py-5" aria-label="Save forecast">
+    {name === null ? <button className={command} type="button" disabled={busy} onClick={() => setName(preview.name.slice(0, 120))}>
+      <Save size={16} />{preview.spendingJob ? "Save forecast with spending test" : "Save forecast"}
+    </button> : <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
       event.preventDefault()
       const body = JSON.stringify({ name: name.trim(), preview_token: preview.token, spending_job_id: preview.spendingJob })
       void run(async signal => {
@@ -96,13 +108,15 @@ export function SavedForecasts({ userId, workspaceId, canSave, preview, saved, o
         setHistory(previous => ({ ...previous, forecasts: [entry, ...previous.forecasts],
           next_offset: previous.next_offset == null ? null : previous.next_offset + 1 }))
         setMessage(preview.spendingJob ? "Forecast and spending test saved." : "Forecast saved.")
-      })
+      }, "save")
     }}>
       <label className="grid min-w-0 gap-1 text-sm">Forecast name<input className="min-h-10 rounded-md border px-3" maxLength={120} required value={name} disabled={busy} onChange={event => setName(event.target.value)} /></label>
       <button className={command} type="submit" disabled={busy || !name.trim()}><Save size={16} />{preview.spendingJob ? "Save forecast and spending test" : "Save forecast only"}</button>
       <button className={command} type="button" disabled={busy} onClick={() => setName(null)}>Cancel</button>
     </form>}
-    {error && <p role="alert" className="text-sm text-red-800">{error} <button type="button" className="underline" disabled={busy} onClick={() => void run(signal => loadMore(0, signal))}>Reload saved forecasts</button></p>}
-    {message && <p role="status" className="text-sm text-emerald-800">{message}</p>}
-  </section>
+    {statusArea === "save" && error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+    {statusArea === "save" && message && <p role="status" className="text-sm text-emerald-800">{message}</p>}
+  </section> : null
+
+  return children(historyPanel, savePanel)
 }

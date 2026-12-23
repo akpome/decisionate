@@ -2,7 +2,7 @@
 
 import { ForecastChart } from "@/features/dashboard/components/forecast-chart"
 import { makeForecastChartRows, toFiniteForecastNumber } from "@/features/dashboard/lib/forecast-chart-data"
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
 import { useDecisionateText } from "@/app/use-decisionate-language"
@@ -911,7 +911,7 @@ export default function ForecastsPage() {
         : "Loading..."
       : "Refresh"
 
-  return (
+  const renderForecast = (historyPanel: ReactNode, savePanel: ReactNode) => (
     <div className="space-y-8">
       {/* Forecast controls section: every control drives the forecast request. */}
       <div>
@@ -937,11 +937,7 @@ export default function ForecastsPage() {
             </button>}
           </>}
         />
-        {user?.id && <SavedForecasts key={forecastScope} userId={user.id} workspaceId={activeWorkspaceId}
-          saved={saved} onOpen={record => setOpenedForecast(record ? { scope: forecastScope, record } : null)}
-          canSave={!loadingWorkspaceAccess && (canManageWorkspaceData || canCreateDecisions)}
-          preview={forecastView && liveForecast?.save_token ? { name: `${formatMetricLabel(liveForecast.forecast.value_column)} forecast`,
-            token: liveForecast.save_token, spendingJob: activeSpendingPreview?.jobId } : undefined} />}
+        {historyPanel}
         {saved && <section className="space-y-2 pt-5" aria-label="Saved forecast setup">
           <h2 className="break-words text-lg font-semibold">{saved.name}</h2>
           <p className="text-sm text-gray-600">Saved on {formatSavedForecastDate(saved.created_at)}. Results are shown as saved.</p>
@@ -1441,6 +1437,17 @@ export default function ForecastsPage() {
           )}
         </section>
       )}
+      {savePanel}
     </div>
+  )
+
+  return (
+    <SavedForecasts key={forecastScope} userId={user?.id ?? ""} workspaceId={activeWorkspaceId}
+      saved={saved} onOpen={record => setOpenedForecast(record ? { scope: forecastScope, record } : null)}
+      canSave={!loadingWorkspaceAccess && (canManageWorkspaceData || canCreateDecisions)}
+      preview={forecastView && liveForecast?.save_token ? { name: `${formatMetricLabel(liveForecast.forecast.value_column)} forecast`,
+        token: liveForecast.save_token, spendingJob: activeSpendingPreview?.jobId } : undefined}>
+      {renderForecast}
+    </SavedForecasts>
   )
 }
