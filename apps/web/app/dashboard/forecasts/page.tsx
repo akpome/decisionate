@@ -1420,6 +1420,7 @@ export default function ForecastsPage() {
           key={forecastView}
           data={liveForecast} userId={user.id} workspaceId={activeWorkspaceId} grouping={aggregation} aggregation={aggregationType}
           canManage={canManageWorkspaceData} canDecide={canCreateDecisions}
+          completedSpendingTest={activeSpendingPreview?.result}
           onSpendingTestResult={(result, jobId) => setSpendingPreview(result ? { view: forecastView, result, jobId } : null)}
           useWeeklyTotals={() => { setAggregation("weekly"); setAggregationType("sum") }} /></div>}
       {(testRecommendation || forecastRecommendation) && (

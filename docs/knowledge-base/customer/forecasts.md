@@ -155,14 +155,29 @@ That test is separate from **Test extra spending** in Forecasts.
    observed, the row has no estimate; it is not silently lowered. If you
    entered a goal, **Compared with goal** shows which estimates meet it.
    The model range is for the gain, not a promise about next week's sales.
+   When reference-spending evidence is available, **Unallocated result** and
+   **Modeled expense contribution** split each estimated scenario's expected
+   result into amounts and percentages. In **Modeled result breakdown**, choose
+   **Compare expense breakdown for** to inspect the 5%, 10% or 20% test for a
+   particular expense alongside usual spending. Each column reconciles to its
+   own modeled total. Unsupported rows have no invented breakdown. The
+   unallocated result is reference revenue or orders, not verified organic
+   revenue. It can still include earlier spending effects.
 6. Read **Recommended Action** at the bottom of the page. It updates after the preview
-   with the expense, extra amount, modeled result and what to review, or the
+   with the expense, extra amount, modeled result, supported unallocated
+   amounts and what to review, or the
    reason no increase is supported. If a test is suggested, choose **Create
    Decision** in its results, review the extra amount, expected result and
    review date, then confirm. No spending changes automatically.
    If history is weak or no increase passes the checks, keep spending unchanged
    based on this model. Use **Create a decision from this forecast** for a
    manual test instead. Never add the gain to the separate forecast.
+
+Close spending test collapses its setup. Open **Review completed spending test**
+to inspect the same results without rerunning. Saving the forecast with its
+spending test also preserves each estimated scenario's breakdown; reopening
+it does not recalculate the figures. For an older saved test that has only a
+usual and suggested breakdown, run a new test to compare all scenarios.
 
 ## What do Suggested test and Supported increase mean?
 

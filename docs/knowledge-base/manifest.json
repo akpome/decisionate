@@ -2037,7 +2037,9 @@
         "How can I tell which expense to increase and by how much?": [
           "How can I tell which expense to increase and by how much?",
           "How do I test extra spending on Forecasts?",
-          "Can I test increasing just one expense?"
+          "Can I test increasing just one expense?",
+          "How much revenue is unallocated in a forecast extra spending test?",
+          "How do I compare the revenue breakdown for each spending increase?"
         ],
         "What do Suggested test and Supported increase mean?": [
           "What do Suggested test and Supported increase mean?",
@@ -2100,10 +2102,12 @@
         "apps/web/features/dashboard/components/saved-forecasts.tsx",
         "apps/api/app/modules/forecasting/saved.py",
         "apps/web/features/budget-planner/extra-spending-results.tsx",
+        "apps/web/features/budget-planner/result-breakdown.tsx",
         "apps/web/features/budget-planner/spending-test-recommendation.ts",
         "apps/web/features/decisions/lib/forecast-decision.ts",
         "apps/web/features/budget-planner/forecast-goal.ts",
         "apps/api/app/modules/budget_planner/extra_spending.py",
+        "apps/api/app/modules/budget_planner/result_breakdown.py",
         "apps/api/app/modules/datasets/services/seasonal_baseline.py",
         "docs/railway-scheduling.md",
         "apps/web/app/dashboard/help/page.tsx"

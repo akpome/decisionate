@@ -61,7 +61,7 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
         return <><section aria-label="Recommendation">
           {result ? <RecommendationCard {...spendingTestRecommendation(result)} source="Spending test estimate" /> : <p>Forecast only</p>}
           </section><ForecastNextStep data={forecast} grouping="weekly" aggregation="sum" userId="owner" workspaceId="owner"
-            canDecide={!readOnly} canManage={!readOnly} useWeeklyTotals={()=>{}} onSpendingTestResult={setResult} /></>;
+            canDecide={!readOnly} canManage={!readOnly} useWeeklyTotals={()=>{}} completedSpendingTest={result} onSpendingTestResult={setResult} /></>;
       }
       createRoot(document.querySelector("#root")).render(location.pathname === "/forecasts" ? <ForecastFixture /> : location.pathname === "/forecast-app" ? <ForecastsPage /> : <BudgetPlannerPage />);
     ` },
@@ -129,6 +129,16 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
               { name: "Workshops", increase_pct: 10, current: 160, extra: 16, suggested: 176, suggested_result: 1280, additional_result: 175.3, lower: 174, upper: 177, reason: null, contribution_after_cost: null },
               { name: "Workshops", increase_pct: 20, current: 160, extra: 32, suggested: 192, suggested_result: null, additional_result: null, lower: null, upper: null, reason: "Not supported: above the highest observed weekly spend.", contribution_after_cost: null },
             ] })
+          if (definition.mode === "extra_spending") {
+            const projection = (total, spend) => ({ total, unallocated: { amount: 800, percent: 800 / total * 100 },
+              expenses: [{ name: "Workshops", spend, reference_spend: 100, amount: total - 800, percent: (total - 800) / total * 100 }] })
+            spendingPreview.result_breakdown = { status: "ready", basis: "observed_low_spend", weeks: 1,
+              usual: projection(1104.7, 160), suggested: projection(1200, 168), additional_result: 95.3,
+              scenario_projections: [
+                { name: "Workshops", increase_pct: 5, projection: projection(1200, 168) },
+                { name: "Workshops", increase_pct: 10, projection: projection(1280, 176) },
+              ] }
+          }
           return route.fulfill({ json: { job_id: "budget-job" } })
         }
         case "/fixture/budget-plans/jobs/budget-job":
@@ -190,7 +200,7 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     await budget.getByRole("button", { name: "Preview budget" }).click()
     await budget.getByText(/Test an extra .*8.00 on Workshops/).waitFor()
     for (const pct of [5, 10, 20]) await budget.getByRole("cell", { name: `${pct}%`, exact: true }).waitFor()
-    assert.equal(await budget.getByRole("row").filter({ hasText: "20%" }).getByText("Not estimated", { exact: true }).count(), 3)
+    assert.equal(await budget.getByRole("row").filter({ has: page.getByRole("cell", { name: "20%", exact: true }) }).getByText("Not estimated", { exact: true }).count(), 5)
     await recommendation.getByRole("heading", { name: /Test an extra .*8.00 on Workshops/ }).waitFor()
     assert.match(await recommendation.innerText(), /1,200 revenue.*1,104\.7 revenue/)
     assert.ok(await latestGap.isVisible())
@@ -260,6 +270,14 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     assert.equal(spendingPreview.definition.outcome_goal, undefined)
     await assertBelow(testRecommendation, budget)
     assert.equal(await forecastOnly.count(), 0)
+    const breakdown = budget.getByRole("region", { name: "Modeled spending result breakdown" })
+    await breakdown.getByText("800 (66.7%)", { exact: true }).waitFor()
+    await breakdown.getByLabel("Compare expense breakdown for").selectOption({ label: "Workshops +10%" })
+    await breakdown.getByText("800 (62.5%)", { exact: true }).waitFor()
+    assert.match(await testRecommendation.innerText(), /800 revenue \(66.7% of its expected total\)/)
+    await budget.getByRole("button", { name: "Close spending test" }).click()
+    await page.getByText("Review completed spending test", { exact: true }).click()
+    await page.getByRole("region", { name: "Modeled spending result breakdown" }).getByText("800 (66.7%)", { exact: true }).waitFor()
     await assertBelow(save, testRecommendation)
     await save.getByRole("button", { name: "Save forecast with spending test" }).click()
     await save.getByLabel("Forecast name").fill("December revenue outlook")
@@ -277,6 +295,9 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     assert.equal(new URL(page.url()).hash, "#forecast-trend")
     const savedTest = page.getByRole("region", { name: "Saved spending test" })
     await savedTest.getByText("Spending test to consider").waitFor()
+    const savedBreakdown = savedTest.getByRole("region", { name: "Modeled spending result breakdown" })
+    await savedBreakdown.getByLabel("Compare expense breakdown for").selectOption({ label: "Workshops +10%" })
+    await savedBreakdown.getByText("800 (62.5%)", { exact: true }).waitFor()
     await assertBelow(testRecommendation, savedTest)
     assert.equal(await save.count(), 0)
     assert.equal(forecastRuns, runsBeforeOpen, "opening saved history must not rerun a forecast")

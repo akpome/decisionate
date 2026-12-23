@@ -131,7 +131,8 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
         if chosen:
             proposed = usual.copy()
             proposed[next(i for i, option in enumerate(definition.options) if option.name == chosen["name"])] = chosen["suggested"]
-        calculated["result_breakdown"] = spending_result_breakdown(definition, spend, prediction, usual, proposed)
+        calculated["result_breakdown"] = spending_result_breakdown(
+            definition, spend, prediction, usual, proposed, scenarios=calculated.get("scenarios", []))
         return calculated
     current = total * recent / recent.sum()
     lower = np.maximum(.8 * recent, [item.minimum or 0 for item in definition.options])

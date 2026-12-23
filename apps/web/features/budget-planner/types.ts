@@ -6,11 +6,12 @@ export type SpendingOption = Selection & { name: string; minimum?: number | null
 export type BudgetDateWindow = { first_monday: string; last_monday: string; timezone: string }
 export type BudgetDefinition = { name: string; mode?: "fixed_split" | "extra_spending"; contribution_margin_pct?: number | null; outcome: Selection; outcome_goal?: number | null; options: SpendingOption[]; controls: Selection[]; budget?: number | null; currency: string; start_date: string; weeks: number; comparable_spend_confirmed: boolean; business_context_confirmed: boolean }
 export type SpendingTest = { name: string; increase_pct?: number; current: number; extra: number; suggested: number; suggested_result: number | null; additional_result: number | null; lower: number | null; upper: number | null; contribution_after_cost: number | null; reason: string | null }
-type SpendingProjection = { total: number; unallocated: { amount: number; percent: number };
+export type SpendingProjection = { total: number; unallocated: { amount: number; percent: number };
   expenses: { name: string; spend: number; reference_spend: number; amount: number; percent: number }[] }
 export type SpendingResultBreakdown = { status: "unavailable"; reason: string } | {
   status: "ready"; basis: "zero_spend" | "observed_low_spend"; weeks: number; usual: SpendingProjection
   suggested?: SpendingProjection; additional_result?: number
+  scenario_projections?: { name: string; increase_pct?: number | null; projection: SpendingProjection }[]
 }
 export type BudgetResult = { status: "ready" | "needs_evidence"; checks: string[]; limitations: string[]; definition: BudgetDefinition; generated_at: string; engine_version: string;
   plan_id?: string; decision_id?: number; scenarios?: SpendingTest[]; recommended_option?: string; recommended_increase_pct?: number; usual_result?: number; history: { start: string; end: string; weeks: number } | null;
@@ -31,6 +32,13 @@ export function recommendedScenario(result: BudgetResult) {
   if (result.status !== "ready") return undefined
   return result.scenarios?.filter(isModeledScenario).find(row => !row.reason && row.name === result.recommended_option
     && row.increase_pct === result.recommended_increase_pct)
+}
+
+export function scenarioProjection(result: BudgetResult, scenario: Pick<SpendingTest, "name" | "increase_pct">) {
+  const breakdown = result.result_breakdown
+  if (breakdown?.status !== "ready") return undefined
+  return breakdown.scenario_projections?.find(row => row.name === scenario.name
+    && (row.increase_pct ?? null) === (scenario.increase_pct ?? null))?.projection
 }
 
 export const blankSelection = (data_grain: RecordGrain = "daily"): Selection => ({ dataset_id: 0, metric_key: "", date_column: "", data_grain })

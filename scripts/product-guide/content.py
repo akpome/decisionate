@@ -437,11 +437,11 @@ GUIDES = {
             ("Read the overtime result and record a test", "Forecasts > Extra spending test > Results", [
                 ("Read the overtime preview", "After clicking Preview budget in the previous exercise, usual overtime is CAD 401.25. The model estimates about 100 orders (99.59) at that spend, a separate baseline from the chart."),
                 ("Read the three estimates", "Adding CAD 20.06 (5%), 40.13 (10%), or 80.25 (20%) gives estimates of about 102, 104, or 109 orders, respectively. Only the 20% estimate meets 108."),
-                ("Read the assessment", "Suggested test marks the lowest-cost supported increase (5%). Supported increase marks other rows that passed (10% and 20%). Check Compared with goal separately."),
+                ("Compare the breakdown", "Suggested test marks the lowest-cost supported increase. Read the unallocated result and modeled expense contribution in each row. Under Modeled result breakdown, choose Compare expense breakdown for to inspect 5%, 10%, or 20%."),
                 ("Record the plan", "Click Create Decision in the spending results. Review Decision name, Action to take, Expected result and Review date. Click Create Decision again; use Open decision to follow up."),
             ], "When a scenario goes beyond the highest observed weekly spend, the tool does not show an estimate."),
             ("Save and reopen a forecast with its spending test", "Forecasts > Saved forecasts", [
-                ("Keep the completed overtime test", "Continue from Read the overtime result and record a test. If closed, repeat the repair-shop forecast and overtime preview. Scroll to Recommended Action at the bottom to verify the test recommendation."),
+                ("Keep the completed overtime test", "Continue from Read the overtime result and record a test. If closed, expand Review completed spending test without rerunning it. Recommended Action shows the suggested test and its unallocated result."),
                 ("Save both together", "Below Recommended Action, click Save forecast with spending test. Enter a Forecast name and click Save forecast and spending test. Check the confirmation beside the save action."),
                 ("Reopen the saved results", "Open Forecasts in the same workspace. Select the name under Saved forecasts. Review the original chart, Saved spending test and Recommended Action. Rename it with Edit name and Save name."),
             ], "Saved results do not change when new data arrives. Choose Back to forecast setup to start a new analysis."),
@@ -647,6 +647,7 @@ WORKFLOW_SCREENS = {
     "Could extra overtime help us reach 108 orders?": [("forecast-actions", "Choose a test week and an optional goal")],
     "Enter the overtime test": [("forecast-test-setup", "Keep the forecast outcome and week"), ("forecast-expense", "Map the overtime expense")],
     "Read the overtime result and record a test": [("overtime-results", "Check the assessment and goal separately"),
+                                                    ("overtime-revenue-breakdown", "Compare the reference and each modeled expense increase"),
                                                     ("forecast-spending-recommendation", "Read the test recommendation at the bottom")],
     "Save and reopen a forecast with its spending test": [("forecast-save", "Save the forecast and test below the recommendation"),
                                                           ("forecast-reopen", "Reopen the saved forecast from the same page")],

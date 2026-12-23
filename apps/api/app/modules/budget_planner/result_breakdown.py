@@ -6,7 +6,7 @@ import pandas as pd
 from app.modules.reports.revenue_breakdown import observed_spend_reference
 
 
-def spending_result_breakdown(definition, spend, predict, current, proposed=None):
+def spending_result_breakdown(definition, spend, predict, current, proposed=None, *, scenarios=()):
     def unavailable(reason):
         return {"status": "unavailable", "reason": reason}
 
@@ -45,5 +45,19 @@ def spending_result_breakdown(definition, spend, predict, current, proposed=None
     if not usual:
         return unavailable("Usual spending or the reference projection is outside the supported range for this breakdown.")
     suggested = components(proposed) if proposed is not None else None
+    # Every extra-spending row is a separate full-plan prediction. Retain its
+    # actual model decomposition, rather than inferring it from rounded gains.
+    projections = []
+    option_indices = {option.name: i for i, option in enumerate(definition.options)}
+    for scenario in scenarios:
+        if scenario["suggested_result"] is None:
+            continue
+        allocation = current.copy()
+        allocation[option_indices[scenario["name"]]] = scenario["suggested"]
+        projection = components(allocation)
+        if projection:
+            projections.append({"name": scenario["name"], "increase_pct": scenario.get("increase_pct"),
+                                "projection": projection})
     return {"status": "ready", "basis": basis, "weeks": weeks, "usual": usual,
-            **({"suggested": suggested, "additional_result": suggested["total"] - usual["total"]} if suggested else {})}
+            **({"suggested": suggested, "additional_result": suggested["total"] - usual["total"]} if suggested else {}),
+            **({"scenario_projections": projections} if scenarios else {})}

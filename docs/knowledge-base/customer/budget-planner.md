@@ -39,7 +39,11 @@ modeled difference for each expense, and the resulting total at usual spending
 its own decomposition and estimated additional result. Each column reconciles
 to its own projected total. For 5%, 10% and 20% tests, each row in the extra
 spending test results still compares one expense change with usual spending;
-do not add their estimated gains.
+do not add their estimated gains. The Unallocated result and Modeled expense
+contribution columns show the split for each estimated row. Use Compare expense
+breakdown for to inspect the full per-expense decomposition of a selected
+scenario alongside usual spending. The forecast recommendation includes the
+unallocated result for usual spending and the suggested test when supported.
 
 The reference uses sustained, repeatedly observed zero spending when supported,
 otherwise a low observed spending mix. It retains earlier spending effects,

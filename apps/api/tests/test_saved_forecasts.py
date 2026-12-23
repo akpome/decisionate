@@ -78,6 +78,23 @@ class SavedForecastTests(unittest.TestCase):
         self.assertEqual(snapshot["setup"], SETUP)
         self.assertEqual(snapshot["spending_test"], SPENDING)
 
+    def test_save_and_reopen_preserves_every_spending_scenario_breakdown(self):
+        usual = {"total": 100, "unallocated": {"amount": 80, "percent": 80},
+                 "expenses": [{"name": "Overtime", "spend": 100, "reference_spend": 50, "amount": 20, "percent": 20}]}
+        projection = {"total": 120, "unallocated": {"amount": 80, "percent": 100 * 80 / 120},
+                      "expenses": [{"name": "Overtime", "spend": 120, "reference_spend": 50, "amount": 40, "percent": 100 * 40 / 120}]}
+        breakdown = {"status": "ready", "basis": "observed_low_spend", "weeks": 1, "usual": usual,
+                     "scenario_projections": [{"name": "Overtime", "increase_pct": 20, "projection": projection}]}
+        spending = {**SPENDING, "result_breakdown": breakdown}
+        with self.sessions.begin() as db:
+            db.get(ReportAnalysisJob, "preview").result = json.dumps(spending)
+        saved = self.save(spending_job_id="preview")
+        self.assertEqual(saved.status_code, 201, saved.text)
+        identity = saved.json()["forecast_id"]
+        with self.sessions.begin() as db:
+            db.delete(db.get(ReportAnalysisJob, "preview"))
+        self.assertEqual(self.client.get(f"{BASE}/{identity}").json()["spending_test"]["result_breakdown"], breakdown)
+
     def test_save_without_spending_and_delete(self):
         created = self.save().json()
         path = f"{BASE}/{created['forecast_id']}"

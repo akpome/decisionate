@@ -153,6 +153,20 @@ class BudgetEngineTests(unittest.TestCase):
         self.assertEqual(breakdown["status"], "ready", breakdown)
         self.assertAlmostEqual(breakdown["usual"]["total"], result["usual_result"], delta=.0051)
         self.assertAlmostEqual(breakdown["suggested"]["total"], result["estimate"]["suggested_result"], delta=.0051)
+        projections = {(item["name"], item["increase_pct"]): item["projection"] for item in breakdown["scenario_projections"]}
+        for row in result["scenarios"]:
+            key = row["name"], row["increase_pct"]
+            if row["suggested_result"] is None:
+                self.assertNotIn(key, projections)
+                continue
+            projection = projections[key]
+            self.assertAlmostEqual(projection["total"], row["suggested_result"], delta=.0051)
+            self.assertEqual(projection["unallocated"]["amount"], breakdown["usual"]["unallocated"]["amount"])
+            self.assertAlmostEqual(projection["unallocated"]["amount"] + sum(item["amount"] for item in projection["expenses"]), projection["total"])
+            self.assertAlmostEqual(projection["unallocated"]["percent"] + sum(item["percent"] for item in projection["expenses"]), 100)
+            for usual, proposed in zip(breakdown["usual"]["expenses"], projection["expenses"]):
+                if usual["name"] != row["name"]:
+                    self.assertEqual(usual["amount"], proposed["amount"])
         self.assertEqual(result, self.calculate(mode="extra_spending", budget=None, outcome_goal=1e6))
 
     def test_percentage_test_does_not_clamp_or_estimate_spending_above_observed_history(self):
@@ -167,6 +181,9 @@ class BudgetEngineTests(unittest.TestCase):
             self.assertIsNone(row["suggested_result"])
             self.assertIsNone(row["lower"])
             self.assertIn("highest observed", row["reason"])
+        projections = {(item["name"], item["increase_pct"]) for item in result["result_breakdown"]["scenario_projections"]}
+        self.assertNotIn((ten["name"], ten["increase_pct"]), projections)
+        self.assertNotIn((twenty["name"], twenty["increase_pct"]), projections)
 
     def test_percentage_tests_do_not_recommend_negative_responses_or_uncovered_costs(self):
         spend, _ = observations()

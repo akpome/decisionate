@@ -1245,6 +1245,7 @@ try {
   await page.getByRole("checkbox", { name: /^I have considered/ }).check()
   await role("button", "Preview budget").click({ timeout: 30_000 })
   await shot("overtime-results", page.getByText("Usual spend", { exact: true }))
+  await shot("overtime-revenue-breakdown", role("region", "Modeled spending result breakdown"), "start")
   await shot("forecast-spending-recommendation", role("region", "Spending test recommendation"))
   const saveForecast = role("region", "Save forecast")
   await saveForecast.getByRole("button", { name: "Save forecast with spending test" }).click()

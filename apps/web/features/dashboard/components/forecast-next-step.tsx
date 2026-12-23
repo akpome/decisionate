@@ -5,6 +5,8 @@ import { useState } from "react"
 import { Target, Wallet } from "lucide-react"
 import type { DashboardAggregation, DashboardValueAggregation, ForecastResponse } from "@/lib/api"
 import { BudgetPlanner } from "@/features/budget-planner/budget-planner"
+import { ExtraSpendingResults } from "@/features/budget-planner/extra-spending-results"
+import { SpendingBreakdown } from "@/features/budget-planner/result-breakdown"
 import { canPlanWeek, type ForecastGoal } from "@/features/budget-planner/forecast-goal"
 import { amount, type BudgetDefinition, type BudgetResult } from "@/features/budget-planner/types"
 import { AnalysisActionForm } from "@/features/decisions/components/analysis-action-form"
@@ -16,6 +18,7 @@ type Props = {
   data: ForecastResponse; grouping: DashboardAggregation; aggregation: DashboardValueAggregation
   userId: string; workspaceId?: string; canManage: boolean; canDecide: boolean; useWeeklyTotals: () => void
   onSpendingTestResult?: (result: BudgetResult | null, jobId?: string) => void
+  completedSpendingTest?: BudgetResult | null
 }
 const command = "inline-flex min-h-10 items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium disabled:opacity-50"
 type SpendingTest = {
@@ -23,7 +26,7 @@ type SpendingTest = {
   draft: Pick<BudgetDefinition, "outcome" | "outcome_goal" | "start_date" | "weeks">
 }
 
-export function ForecastNextStep({ data, grouping, aggregation, userId, workspaceId, canManage, canDecide, useWeeklyTotals, onSpendingTestResult }: Props) {
+export function ForecastNextStep({ data, grouping, aggregation, userId, workspaceId, canManage, canDecide, useWeeklyTotals, onSpendingTestResult, completedSpendingTest }: Props) {
   const [goalText, setGoalText] = useState("")
   const [selected, setSelected] = useState("")
   const [spendingTest, setSpendingTest] = useState<SpendingTest>()
@@ -107,5 +110,10 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
         setSpendingTest(undefined)
       }}>Close spending test</button>
     </section>}
+    {!spendingTest && completedSpendingTest && matchesOutcome(completedSpendingTest.definition.outcome) && <details className="border-t pt-4">
+      <summary className="cursor-pointer text-sm font-medium">Review completed spending test</summary>
+      <ExtraSpendingResults result={completedSpendingTest} />
+      <SpendingBreakdown result={completedSpendingTest} />
+    </details>}
   </section>
 }
