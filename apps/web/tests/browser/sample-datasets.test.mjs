@@ -119,7 +119,7 @@ test("samples only offer direct imports and stay in the workspace that added the
     await weekly.getByText("Added", { exact: true }).waitFor()
 
     for (const file of [
-      "weekly-shop-economics", "weekly-shop-counter", "weekly-shop-web", "weekly-shop-members",
+      "weekly-shop-economics-history", "weekly-shop-counter", "weekly-shop-web", "weekly-shop-members",
       "weekly-shop-cash",
     ]) {
       await samples.getByRole("button", { name: `Add to workspace ${file}.csv` }).click()

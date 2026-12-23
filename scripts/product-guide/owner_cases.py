@@ -106,8 +106,8 @@ CASES = (
         "Did we hit both our order target and our sales target last week?", "planning",
         ("weekly-shop-targets.csv",), "Weekly Reports",
         (
-            ("Start a weekly preview", "Open Weekly Reports > Report setup. Under Analyses to include keep only Performance Insights. Click Add dataset, search weekly-shop-targets and select its newest dated copy."),
-            ("Set two targets", "Choose date under Date column and keep All rows. Check orders and net_sales. Under Weekly target enter 300 for orders and 9300 for net sales. Choose At least for both."),
+            ("Save Performance Insights", "In Business Analysis > Performance Insights, add the newest weekly-shop-targets copy. Select date, orders and net_sales. Set the four completed weeks ending on the report Sunday. Name it Weekly shop performance, preview and Save report."),
+            ("Import and set two weekly targets", "Open Weekly Reports > Report setup. Keep only Performance Insights selected and choose Weekly shop performance under Saved reports. Under Weekly target enter 300 for orders and 9300 for net sales. Choose At least for both."),
             ("Check which week you are reviewing", "In Weekly settings choose UTC. Verify the last completed Monday through Sunday. The sample dates move when imported; if a week has passed, add a fresh copy."),
             ("Read the result without sending it", "Click Preview report. In Report preview find Weekly targets and compare each actual with its target. You do not have to save the report or email anyone to do this exercise."),
         ),
@@ -118,7 +118,7 @@ CASES = (
     ),
     Case(
         "We sold more last week. Why did we keep less money?", "planning",
-        ("weekly-shop-economics.csv",), "Weekly Reports",
+        ("weekly-shop-economics-history.csv",), "Weekly Reports",
         (
             ("Set the dates for both comparisons", "Use the latest dated copy. Set From and To to the last complete Monday-Sunday in UTC. Use Both in the same dataset, date, Daily totals, CAD and no grouping."),
             ("Save Profitability", "In Business Analysis > Profitability, choose net_sales as revenue. Choose inventory_cost as cost, then Add another cost and choose ad_spend. Confirm, click Compare results, then Save report."),

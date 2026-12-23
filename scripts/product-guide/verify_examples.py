@@ -28,11 +28,12 @@ from app.modules.performance.growth_service import calculate_growth
 from app.modules.performance.service import calculate
 from app.modules.reports.impact import evaluate_impact
 from app.modules.reports.impact_timing import decision_timing
+from app.modules.reports.intelligence import build_intelligence
 from app.modules.reports.schemas import ReportDefinition
 from app.modules.reports.service import build_report, previous_window
 from app.modules.reports.metric_targets import assess_weekly_targets
 from app.modules.reports.weekly_tools import _comparison, attach_weekly_tools
-from app.modules.reports.weekly import weekly_context
+from app.modules.reports.weekly import weekly_context, weekly_settings_copy
 
 from build import ASSETS, MANIFEST, ROOT, SAMPLES_URL, SCREENS, guide_logo, make_deck, make_owner_deck
 from content import GUIDES, WORKFLOW_SCREENS
@@ -82,7 +83,7 @@ def shop_setups(anchor):
 
 def shop_files():
     return {i: uploaded(None, f"weekly-shop-{name}.csv", i)
-            for i, name in enumerate(("economics", "members", "cash"), 1)}
+            for i, name in enumerate(("economics-history", "members", "cash"), 1)}
 
 
 def add_shop_comparisons(report, frames, anchor=MONDAY_ANCHOR):
@@ -625,11 +626,12 @@ class PracticeExamplesTest(unittest.TestCase):
             window = weekly_context(anchor, "UTC")["window"]
             frames = shop_files()
             daily = frames[1][1]
-            targets = uploaded(None, "weekly-shop-targets.csv")[1].tail(14)
+            targets = uploaded(None, "weekly-shop-targets.csv")[1]
+            self.assertEqual(len(daily), 148 * 7)
             for column in ("date", "net_sales", "orders"):
                 self.assertEqual(daily[column].tolist(), targets[column].tolist())
-            self.assertEqual(daily.inventory_cost.iloc[:7].sum(), 4914)
-            self.assertEqual(daily.inventory_cost.iloc[7:].sum(), 6080)
+            self.assertEqual(daily.inventory_cost.iloc[-14:-7].sum(), 4914)
+            self.assertEqual(daily.inventory_cost.iloc[-7:].sum(), 6080)
             for _, data in frames.values():
                 data["date"] = (pd.to_datetime(data.date) + shift).dt.strftime("%Y-%m-%d")
             tools = [dict(kind=kind, setup_id="practice-" + kind) for kind in shop_setups(anchor)]
@@ -646,6 +648,32 @@ class PracticeExamplesTest(unittest.TestCase):
             self.assertEqual([results["retention"][0][week] for week in ("current", "previous")],
                              ["28 of 70 (40.0%)", "21 of 70 (30.0%)"])
             self.assertEqual([row["current"] for row in results["cashflow"]], ["CAD 4,500.00", "CAD 1,000.00", "CAD 500.00"])
+
+    def test_four_week_saved_performance_can_be_used_with_two_weekly_analyses(self):
+        for shift in (timedelta(), timedelta(weeks=3)):
+            anchor = MONDAY_ANCHOR + shift
+            frames = shop_files()
+            for _, data in frames.values():
+                data["date"] = (pd.to_datetime(data.date) + shift).dt.strftime("%Y-%m-%d")
+            original = ReportDefinition(
+                name="Shop performance - last 4 weeks", business_question="How did sales change?",
+                scope="single", metrics=[dict(SOURCE, metric_key=key, aggregation="sum") for key in ("orders", "net_sales")],
+                grain="weekly", date_range={"start": str(anchor - 4 * timedelta(weeks=1)), "end": str(anchor - timedelta(days=1))},
+                include_relationships=False, include_anomalies=False,
+            ).model_dump(mode="json")
+            saved = build_report({1: frames[1]}, original)
+            self.assertEqual([metric["value"] for metric in saved["metrics"]], [1410, 43710])
+            window = weekly_context(anchor, "UTC")["window"]
+            weekly = dict(weekly_settings_copy(original), date_range=window, reporting_timezone="UTC",
+                          weekly_tools=[dict(kind=kind, setup_id="practice-" + kind) for kind in ("profit", "return")])
+            report = build_report({1: frames[1]}, weekly, history_anchor=anchor, summary_grain="daily")
+            self.assertEqual([metric["value"] for metric in report["metrics"]], [380, 11780])
+            report["intelligence"] = build_intelligence(report)
+            add_shop_comparisons(report, frames, anchor)
+            results = {row["kind"]: row["values"] for row in report["weekly_results"]}
+            self.assertIn("CAD 3,450.00 left", results["profit"][0]["current"])
+            self.assertIn("5.24 per dollar", results["return"][0]["current"])
+            self.assertEqual(saved["window"], original["date_range"])
 
     def test_weekly_and_local_metrics_are_available(self):
         for pack, name, expected in [

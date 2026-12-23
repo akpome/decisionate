@@ -1,10 +1,8 @@
 {
   "schema_version": 1,
   "reviewed_on": "2026-12-23",
-  "base_git_revision": "fc9526dda30eada7d036512f9742ad001c005d90",
+  "base_git_revision": "4510f575519c44205409729f7c935b7dd0255634",
   "referenced_sources_modified_in_worktree": [
-    "apps/web/app/dashboard/help/page.tsx",
-    "apps/web/features/reports/weekly-tools.tsx",
     "apps/web/features/support/practice-library.generated.json"
   ],
   "deployment_verification": "Not performed; snapshot describes source, including listed local modifications",
@@ -303,7 +301,7 @@
     "apps/web/features/sharing/shared-link-location.ts": "b2ea740dd5030d85e127e685ab346a72d35a3d247fb70990813c979c5e060d3c",
     "apps/web/features/sharing/shared-links.tsx": "6092c574a880d051e179b38a45580b7d16a9967f681bb3c8fb344a8d0965e114",
     "apps/web/features/support/guidance-copy.tsx": "380879f990845718a2a3feadf35a972f2ce8b8cbb6327c59332bf36d736a30ac",
-    "apps/web/features/support/practice-library.generated.json": "410c5544c01fe6f475cd920068555e80640106c8a7faeb059bf2ed1dff331b00",
+    "apps/web/features/support/practice-library.generated.json": "491fc884290088b2ab527ac315efe2a8d083b0e60167bb6e29d3f2e6d56dd3bb",
     "apps/web/features/support/practice-library.tsx": "901f4be4bc02af8108713322af88014f85f6bc47d2a87804e1bf16c45fbbb63e",
     "apps/web/features/support/product-guidance.tsx": "4a276c036d283b9ca29ff8cb536ab8fe8c200f76f41341ca671108d6f9c124df",
     "apps/web/features/support/workflow-guides.tsx": "20b7ec026a54b52c01a51df5301eddd5f28b60bcf29eb0da20814e462d4dd7f4",
@@ -331,7 +329,7 @@
   },
   "article_sha256": {
     "customer/connected-business-examples.md": "5727beb245dcf9225ca87f458bde81f11061dab5497e0c35bea8534c2c732d4e",
-    "customer/owner-questions.md": "8760b179fac48ec326c7663fb30f26e8f7426df8250de896678ce0b795c27228",
+    "customer/owner-questions.md": "60dfd2ecc1173645d44dd4ada015cc633de85bb2b6b3a21b632b4b81a578380d",
     "customer/hosted-portals.md": "e0e4cac1282c53e3bd1105be017da6233f44b587660340f0279dfca5ad1e14d8",
     "customer/performance-analysis.md": "079d7c3255d5724855739785a290e7d47d8cef45ff105d6f13e91fce170f3cb8",
     "customer/budget-planner.md": "59b151bbe2b5bb8c196b42f21220581fd056ec0f5c3e6c330e5bb52148005980",
@@ -354,7 +352,7 @@
     "customer/relationship-monitors.md": "29ed4dc81c70439038b96c7b96fe16c460fc4aaf3a29722b19d7a6965ffa6c6f",
     "customer/anomalies-seasonality.md": "ac5ea17e6942052ad7f8ed71f7324dc062c53e2082530317ba67b49eeacad442",
     "customer/forecasts.md": "af812ca13be8f4cf1a38ab4f286fda644064a01314d9f2ae3fc99d8e053ea257",
-    "customer/weekly-reports.md": "3df026a06fe79b470a17178f7cec96a06bd13b9f8d3d69706fc87cfbdc874bcc",
+    "customer/weekly-reports.md": "399f76fd3992a3cf184d7ba550763a9a0231f1695782cd9e1a614c2473bd9928",
     "customer/email-branding.md": "b9d50b88154eb6cf223a312197b0b30dd47482cde51de0daa559e1c19d73aead",
     "customer/decisions-outcomes.md": "7a9910c01235c1e95dc37761e34fc3bf082192924302e4470d2553fbb24b37bd",
     "customer/ai-interpretation.md": "ec4d7ff6983dd87256b5ef72c26f7105da195f0ba27a92c75d14805dea886682",

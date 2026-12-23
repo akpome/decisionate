@@ -49,6 +49,7 @@ const files = [
   ["paid-search-sales.csv", "date", ["net_sales"], []],
   ["meta-ads-daily.csv", "date_start", ["spend"], []],
   ["google-ads-daily.csv", "date", ["cost"], []],
+  ["weekly-shop-economics-history-2026-11-29.csv", "date", ["orders", "net_sales", "inventory_cost", "ad_spend", "enquiry_leads"], []],
 ]
 const packs = new Map(library.guides.flatMap(guide => (guide.files ?? []).map(file => [file, guide.id])))
 const sampleFilename = filename => filename.replace(/-2026-11-29(?=\.csv$)/, "")
@@ -777,7 +778,7 @@ try {
   await page.getByRole("checkbox", { name: /^orders/ }).check()
   await page.getByRole("checkbox", { name: /^net sales/ }).check()
   await fill("Report name", "Weekly shop performance")
-  await fill("Start", windowDates.start)
+  await fill("Start", "2026-11-02")
   await fill("End", windowDates.end)
   await role("button", "Preview analysis").click()
   await role("button", "Save report").click()
@@ -799,6 +800,43 @@ try {
   await goto("/alerts")
   await shot("weekly-email", field("Delivery day"))
   savedPerformanceReports.clear()
+  })
+  await capture("weekly-combined", async () => {
+    await goto("/business-analysis")
+    await addDataset("weekly-shop-economics-history-2026-11-29.csv")
+    await page.getByRole("checkbox", { name: /^orders/ }).check()
+    await page.getByRole("checkbox", { name: /^net sales/ }).check()
+    await fill("Report name", "Shop performance - last 4 weeks")
+    await fill("Start", "2026-11-02")
+    await fill("End", windowDates.end)
+    await select("Group results by", "weekly")
+    await role("button", "Preview analysis").click()
+    await page.getByText("1,410", { exact: true }).first().waitFor()
+    await page.getByText("CA$43,710.00", { exact: true }).first().waitFor()
+    await page.setViewportSize({ width: 1200, height: 440 })
+    await shot("weekly-combined-source", role("heading", "Decisions and outcomes"), "start", -16)
+    await page.setViewportSize({ width: 1200, height: 680 })
+    await role("button", "Save report").click()
+    await role("button", "Saved report").waitFor()
+    await goto("/weekly-reports")
+    const savedMetrics = role("combobox", "Performance Insights saved report")
+    await savedMetrics.selectOption({ label: await savedMetrics.locator("option").filter({ hasText: "Shop performance - last 4 weeks" }).textContent() })
+    await page.getByText(/Performance Insights imported/).waitFor()
+    for (const [tool, kind] of [["Profitability", "profit"], ["Return on spend", "return"]]) {
+      await role("checkbox", tool).check()
+      await role("combobox", tool + " saved report").selectOption("practice-" + kind)
+    }
+    await shot("weekly-combined-selection", role("heading", "Analyses to include"), "start", -12)
+    await field(/weekly target.*orders/i).fill("300")
+    await field(/weekly target.*net sales/i).fill("9300")
+    await role("button", "Preview report").click()
+    const week = page.getByText(/2026-11-23 to 2026-11-29 \/ 3 selected analyses/)
+    await week.waitFor()
+    await role("region", "Weekly targets").getByText("Actual: 380", { exact: true }).waitFor()
+    await shot("weekly-combined-results", week, "start", -155)
+    await page.getByText(/CAD 3,450.00 left/, { exact: false }).last().waitFor()
+    await shot("weekly-combined-money", role("heading", "Profitability"), "start")
+    savedPerformanceReports.clear()
   })
   await capture("weekly-outlook", async () => {
     await goto("/weekly-reports")

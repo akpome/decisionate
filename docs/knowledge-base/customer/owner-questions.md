@@ -91,8 +91,8 @@ The counts locate the drop. They do not identify its cause or prove that every m
 ## Did we hit both our order target and our sales target last week?
 
 1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside weekly-shop-targets.csv. Wait for Added.
-2. Open Weekly Reports > Report setup. Under Analyses to include keep only Performance Insights. Click Add dataset, search weekly-shop-targets and select its newest dated copy.
-3. Choose date under Date column and keep All rows. Check orders and net_sales. Under Weekly target enter 300 for orders and 9300 for net sales. Choose At least for both.
+2. In Business Analysis > Performance Insights, add the newest weekly-shop-targets copy. Select date, orders and net_sales. Set the four completed weeks ending on the report Sunday. Name it Weekly shop performance, preview and Save report.
+3. Open Weekly Reports > Report setup. Keep only Performance Insights selected and choose Weekly shop performance under Saved reports. Under Weekly target enter 300 for orders and 9300 for net sales. Choose At least for both.
 4. In Weekly settings choose UTC. Verify the last completed Monday through Sunday. The sample dates move when imported; if a week has passed, add a fresh copy.
 5. Click Preview report. In Report preview find Weekly targets and compare each actual with its target. You do not have to save the report or email anyone to do this exercise.
 
@@ -104,7 +104,7 @@ Previewing does not change delivery settings. Missing days in your own data are 
 
 ## We sold more last week. Why did we keep less money?
 
-1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside weekly-shop-economics.csv. Wait for Added.
+1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside weekly-shop-economics-history.csv. Wait for Added.
 2. Use the latest dated copy. Set From and To to the last complete Monday-Sunday in UTC. Use Both in the same dataset, date, Daily totals, CAD and no grouping.
 3. In Business Analysis > Profitability, choose net_sales as revenue. Choose inventory_cost as cost, then Add another cost and choose ad_spend. Confirm, click Compare results, then Save report.
 4. In Business Analysis > Return on spend, select Combined return. Use net_sales for revenue and ad_spend for spending. Confirm, click Compare results, then Save report.

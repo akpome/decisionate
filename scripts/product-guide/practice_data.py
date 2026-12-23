@@ -152,8 +152,18 @@ def rolling():
 
 
 def weekly_shop(weekly):
-    """Different views of the same two weeks. A gift box order contains one unit."""
+    """Daily sales economics and detailed records of the latest two weeks."""
     daily, store_lines, web_lines = [], [], []
+    # Retain the full sales history for saved multi-week Performance Insights
+    # reports. Keep the worked two-week costs and conversion counts unchanged.
+    # The earlier synthetic costs are illustrative, not a causal ad-response model.
+    for i, row in enumerate(weekly[:-14]):
+        day, orders = row["date"], row["orders"]
+        spend = round(165 + 50 * (day.weekday() >= 5) + 60 * (1 + sin(2 * pi * i / 53)) + 5 * (i % 7))
+        unit_cost = 13 + (i // 112) % 3
+        daily.append(dict(date=day, enquiry_leads=orders * 3 + 35 + i % 21,
+                          orders=orders, net_sales=row["net_sales"], inventory_cost=orders * unit_cost,
+                          ad_spend=spend, currency="CAD"))
     for i, row in enumerate(weekly[-14:]):
         day, orders = row["date"], row["orders"]
         spend = (200, 180, 210, 220, 240, 310, 240, 280, 290, 295, 320, 330, 390, 345)[i]
@@ -184,7 +194,7 @@ def weekly_shop(weekly):
     cash = [dict(date=MONDAY_ANCHOR + n * WEEK, expected_revenue=incoming, expected_expenses=outgoing, currency="CAD")
             for n, (incoming, outgoing) in enumerate(((7800, 8500), (9200, 10500), (9600, 7700), (10200, 8600)), 1)]
     return {
-        "weekly-shop-economics.csv": daily,
+        "weekly-shop-economics-history.csv": daily,
         "weekly-shop-members.csv": sorted(purchases, key=lambda row: row["date"]),
         "weekly-shop-counter.csv": store_lines,
         "weekly-shop-web.csv": web_lines,

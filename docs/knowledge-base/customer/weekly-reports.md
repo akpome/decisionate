@@ -362,13 +362,32 @@ filename and choose UTC for the exercises. The dates shift together each week.
 
 - **Performance Insights:** weekly-shop-targets.csv for orders and sales, plus
   weekly-shop-operations.csv for staffing costs.
-- **Profitability, Return on spend and Sales conversion:** weekly-shop-economics.csv.
-  This is another view of the same shop's orders. Do not add its sales to the
-  targets file. The example shows why higher sales left CAD 917 less after costs.
+- **Profitability, Return on spend and Sales conversion:** weekly-shop-economics-history.csv.
+  This is 148 weeks of daily sales, inventory costs, advertising spend and
+  enquiries. It is another view of the same shop's orders; do not add its sales
+  to the targets file. The example shows why higher sales left CAD 917 less after costs.
 - **Customer retention:** weekly-shop-members.csv.
 - **Product sales:** match weekly-shop-counter.csv and weekly-shop-web.csv by
   SKU in Entity Matching first.
 - **Cash flow planning:** weekly-shop-cash.csv contains upcoming payments.
+
+To practice importing multiple saved reports, use weekly-shop-economics-history.csv:
+
+1. In Business Analysis > Performance Insights choose its newest dated copy,
+   the date column, orders and net_sales. Choose four completed weeks ending
+   on the report Sunday, group by weekly, name the report Shop performance -
+   last 4 weeks, preview and Save report. The sample totals are 1,410 orders
+   and CAD 43,710 in sales.
+2. Save Profitability (net_sales minus inventory_cost and ad_spend) and Return
+   on spend (Combined return, net_sales and ad_spend) using the same file and
+   the latest completed week. Use Daily totals and CAD.
+3. In Weekly Reports > Report setup select Performance Insights, Profitability
+   and Return on spend. Under Saved reports choose all three reports. Choose
+   UTC, then Preview report.
+4. The weekly review shows 380 orders, CAD 11,780 in sales, CAD 3,450 left
+   after the selected costs, and CAD 5.24 in sales per dollar spent. The
+   four-week report remains unchanged. Save report or Save changes only
+   when you want to activate that weekly configuration.
 
 The Planning and weekly review guide also contains separate Spending Tests
 and Forecasts exercises. For Business impact, use the staffing exercise in
