@@ -6,14 +6,14 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "pdf": "decisionate-start-here-r63.pdf",
-      "pageCount": 176
+      "pdf": "decisionate-start-here-r64.pdf",
+      "pageCount": 177
     },
     {
       "id": "storefront",
       "title": "Physical shops",
       "summary": "Dashboards, local visibility, unusual changes, forecasts and the impact of a staffing change.",
-      "pdf": "decisionate-storefront-r26.pdf",
+      "pdf": "decisionate-storefront-r27.pdf",
       "pageCount": 32,
       "samples": "decisionate-storefront-samples.zip",
       "files": [
@@ -30,7 +30,7 @@
       "id": "commerce",
       "title": "Online and mixed sales",
       "summary": "Single- and multi-dataset reporting, timing, alerts for unusual changes and return on spend.",
-      "pdf": "decisionate-commerce-r30.pdf",
+      "pdf": "decisionate-commerce-r31.pdf",
       "pageCount": 25,
       "samples": "decisionate-commerce-samples.zip",
       "files": [
@@ -49,7 +49,7 @@
       "id": "customers",
       "title": "Customers and sales",
       "summary": "Repeat purchases, sales conversion, dataset merges, monthly joins and identity matching.",
-      "pdf": "decisionate-customers-r38.pdf",
+      "pdf": "decisionate-customers-r39.pdf",
       "pageCount": 42,
       "samples": "decisionate-customers-samples.zip",
       "files": [
@@ -67,7 +67,7 @@
       "id": "finance",
       "title": "Money and cash",
       "summary": "Product or service profitability, costs, payments and cash scenarios.",
-      "pdf": "decisionate-finance-r18.pdf",
+      "pdf": "decisionate-finance-r19.pdf",
       "pageCount": 12,
       "samples": "decisionate-finance-samples.zip",
       "files": [
@@ -83,8 +83,8 @@
       "id": "planning",
       "title": "Planning and weekly review",
       "summary": "Test spending separately. Build a weekly report from seven analyses covering performance, costs, customers and cash.",
-      "pdf": "decisionate-planning-r30.pdf",
-      "pageCount": 53,
+      "pdf": "decisionate-planning-r31.pdf",
+      "pageCount": 54,
       "rolling": [
         "service-budget-allocation-weekly.csv",
         "repair-shop-overtime-weekly.csv",
@@ -101,7 +101,7 @@
       "id": "source-formats",
       "title": "Connections and source formats",
       "summary": "Every catalog source, file import formats and a safe database practice query.",
-      "pdf": "decisionate-source-formats-r18.pdf",
+      "pdf": "decisionate-source-formats-r19.pdf",
       "pageCount": 15,
       "samples": "decisionate-source-formats-samples.zip",
       "files": [
@@ -230,7 +230,7 @@
   "ownerWorkbook": {
     "title": "Everyday business questions",
     "summary": "Eight decisions for a shop or service business. Work through the numbers, then choose a practical next step.",
-    "pdf": "decisionate-owner-questions-r6.pdf",
+    "pdf": "decisionate-owner-questions-r7.pdf",
     "pageCount": 18
   },
   "businessPacks": [
@@ -246,7 +246,7 @@
         "maple-google-shopping.csv"
       ],
       "samples": "decisionate-online-retail-samples-r1.zip",
-      "pdf": "decisionate-online-retail-r3.pdf",
+      "pdf": "decisionate-online-retail-r4.pdf",
       "pageCount": 17
     },
     {
@@ -260,7 +260,7 @@
         "cedar-google-ads.csv"
       ],
       "samples": "decisionate-local-retail-samples-r1.zip",
-      "pdf": "decisionate-local-retail-r3.pdf",
+      "pdf": "decisionate-local-retail-r4.pdf",
       "pageCount": 14
     },
     {
@@ -275,7 +275,7 @@
         "harbour-xero-cash-schedule.csv"
       ],
       "samples": "decisionate-service-retail-samples-r1.zip",
-      "pdf": "decisionate-service-retail-r3.pdf",
+      "pdf": "decisionate-service-retail-r4.pdf",
       "pageCount": 16
     }
   ]

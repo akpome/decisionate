@@ -388,7 +388,7 @@ test("Weekly Reports can run saved analyses independently of Performance Insight
     assert.equal(await preview.isEnabled(), false)
     await check("Profitability").check()
     assert.equal(await preview.isEnabled(), false)
-    const setup = page.getByRole("combobox", { name: "Profitability saved setup" })
+    const setup = page.getByRole("combobox", { name: "Profitability saved report" })
     await setup.selectOption("saved-1")
     await preview.click()
     await page.getByText("CAD 105 left", { exact: true }).waitFor()
@@ -423,6 +423,13 @@ test("Weekly Reports restores metrics and targets, and previews a four-week fore
       metrics: [{ dataset_id: index + 1, metric_key: "value", label, unit: "count", aggregation: "sum" }],
     }))
     let savedDefinition = null, submitted = null
+    const importedMetrics = datasets.slice(0, 2).map(item => ({ dataset_id: item.dataset_id, metric_key: "value", date_column: "alternate_date", aggregation: "sum" }))
+    const savedPerformance = { report_id: "saved-performance", name: "November performance", created_at: "2026-11-20T12:00:00Z",
+      definition: { name: "November performance", grain: "daily", scope: "multi", metrics: importedMetrics,
+        date_range: { start: "2026-11-01", end: "2026-11-20" }, include_relationships: true,
+        metric_targets: [{ dataset_id: 1, metric_key: "value", value: 1000, direction: "at_least" }],
+        relationship_roles: { outcome: { dataset_id: 1, metric_key: "value" }, inputs: [{ dataset_id: 2, metric_key: "value" }] },
+      } }
     const catalogReads = [], mutations = [], errors = []
     page.on("pageerror", error => errors.push(error.message))
     await page.route(`${base}/**`, route => {
@@ -431,6 +438,8 @@ test("Weekly Reports restores metrics and targets, and previews a four-week fore
       if (url.pathname === "/weekly-reports") return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
       if (url.pathname === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
       if (url.pathname === "/api/organizations/me") return route.fulfill({ json: null })
+      if (url.pathname === api && url.searchParams.get("analysis_type") === "metrics") return route.fulfill({ json: [savedPerformance] })
+      if (url.pathname === api + "/saved-performance") return route.fulfill({ json: savedPerformance })
       if (url.pathname === "/api/organizations/workspaces" || url.pathname === api) return route.fulfill({ json: [] })
       if (url.pathname === `${api}/weekly-settings`) return route.fulfill({ json: { definition: savedDefinition, enabled: true, reporting_timezone: "UTC", window, history_window: history } })
       if (url.pathname === `${api}/weekly-preview-jobs` && request.method() === "POST") {
@@ -496,14 +505,16 @@ test("Weekly Reports restores metrics and targets, and previews a four-week fore
     await picker.getByRole("button", { name: "Close", exact: true }).click()
     const relationshipSettings = page.getByRole("region", { name: "Relationship analysis" })
     assert.equal(await relationshipSettings.count(), 0)
+    const savedSelector = page.getByRole("combobox", { name: "Performance Insights saved report" })
+    await savedSelector.selectOption("saved-performance")
+    await page.getByText(/Performance Insights imported/).waitFor()
+    assert.equal(await savedSelector.inputValue(), "saved-performance")
+    assert.equal(await target.inputValue(), "250")
+    assert.equal(await page.locator("#report-date-column-1").inputValue(), "alternate_date")
+    assert.equal(await page.getByRole("heading", { name: "Saved reports", exact: true }).count(), 1)
     const roles = page.getByRole("region", { name: "Forecast and correlation metrics" })
-    await roles.getByLabel("Outcome / revenue metric to forecast").selectOption("1:value")
+    assert.equal(await roles.getByLabel("Outcome / revenue metric to forecast").inputValue(), "1:value")
     assert.ok(await roles.getByText("Forecast: next 4 weeks.", { exact: false }).isVisible())
-    assert.equal(await relationshipSettings.count(), 0)
-    const inputs = roles.getByRole("combobox", { name: "Input / expense metrics" })
-    await inputs.click()
-    await roles.getByRole("listbox", { name: "Input / expense metrics" }).getByRole("option", { name: "Ad spend (Ad spend.csv)" }).click()
-    await inputs.press("Escape")
     await relationshipSettings.waitFor()
     assert.equal(await page.getByLabel("Enable correlation analysis").count(), 0)
     await relationshipSettings.getByLabel("Maximum delay (weeks)").fill("4")
@@ -512,13 +523,19 @@ test("Weekly Reports restores metrics and targets, and previews a four-week fore
     await outlook.getByText(/forecast for Orders is 270 per week/).waitFor()
     assert.ok(await page.getByRole("region", { name: "Weekly targets" }).getByText("Target met").isVisible())
     assert.deepEqual(submitted.forecast_outcome, { dataset_id: 1, metric_key: "value" })
+    assert.equal(submitted.weekly_performance_report_id, "saved-performance")
+    assert.deepEqual(submitted.date_range, history)
+    assert.equal("metric_targets" in submitted, false)
     assert.deepEqual(submitted.relationship_roles, { outcome: submitted.forecast_outcome, inputs: [{ dataset_id: 2, metric_key: "value" }] })
     assert.deepEqual(submitted.lag, { enabled: true, minimum: 1, maximum: 4, direction: "a_leads_b" })
     const details = page.getByRole("region", { name: "Orders forecast" })
     await details.waitFor()
     await outlook.getByRole("button", { name: "View forecast details" }).click()
     assert.ok(await details.evaluate(node => document.activeElement === node))
-    await page.getByRole("tab", { name: "Report setup" }).click()
+    savedDefinition = submitted
+    await page.goto(`${base}/weekly-reports`)
+    await page.waitForFunction(() => document.getElementById("weekly-metrics")?.value === "saved-performance")
+    await page.getByRole("button", { name: "Remove dataset: Ad spend.csv" }).waitFor()
     await page.getByRole("button", { name: "Remove dataset: Ad spend.csv" }).click()
     assert.equal(await relationshipSettings.count(), 0)
     assert.equal(await target.inputValue(), "250")

@@ -109,7 +109,7 @@ don't schedule client emails from a test report.
    Units sold. Check Recorded dates by source. Click Use available dates if
    needed: From should be 2025-01-02 and To 2025-02-01. Confirm the records,
    then click Show results. Open a product to see the source contributions.
-   Click Edit comparison to repeat with Net sales instead of Units sold.
+   Click Edit report to repeat with Net sales instead of Units sold.
 
 ## Practise repeat buying across two sources
 

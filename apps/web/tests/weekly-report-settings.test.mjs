@@ -18,9 +18,40 @@ const defaults = load("../features/relationships/defaults.ts")
 const pairs = load("../features/reports/pair-directions.ts")
 const types = load("../features/reports/types.ts", { "./pair-directions": pairs, "@/features/relationships/defaults": defaults })
 const names = load("../features/reports/default-report-name.ts")
-const { weeklyDefinition, weeklyPreviewDefinition } = load("../features/reports/weekly-settings.ts", { "./types": types, "./default-report-name": names, "./pair-directions": pairs })
+const { weeklyDefinition, weeklyPreviewDefinition, importWeeklyPerformanceReport } = load("../features/reports/weekly-settings.ts", { "./types": types, "./default-report-name": names, "./pair-directions": pairs })
 const metrics = [{ dataset_id: 1, metric_key: "spend", date_column: "date", aggregation: "sum" }, { dataset_id: 2, metric_key: "orders", date_column: "created", aggregation: "sum" }]
 const direction = { metric_a: metrics[0], metric_b: metrics[1], direction: "a_leads_b" }
+
+test("importing Performance Insights copies the metric setup but retains independent weekly settings", () => {
+  const target = { dataset_id: 2, metric_key: "orders", value: 100, direction: "at_least" }
+  const history = { start: "2023-12-01", end: "2026-11-29" }
+  const current = weeklyDefinition({ name: "Our weekly review", business_question: "What changed?",
+    metrics, weekly_targets: [target], reporting_timezone: "America/Halifax",
+    weekly_tools: [{ kind: "profit", setup_id: "profit-report" }] }, history)
+  const source = { report_id: "performance-report", definition: { name: "November performance", metrics,
+    grain: "daily", scope: "multi", date_range: { start: "2026-11-01", end: "2026-11-30" },
+    include_relationships: true, seasonal_business: true, relationship_roles: { outcome: metrics[1], inputs: [metrics[0]] },
+    lag: { enabled: true, minimum: 1, maximum: 3, direction: "a_leads_b" },
+    metric_targets: [{ ...target, value: 800 }], dimension_filters: [{ dataset_id: 1, column: "shop", values: ["A"] }],
+  } }
+  const imported = JSON.parse(JSON.stringify(importWeeklyPerformanceReport(current, source, history)))
+  assert.equal(imported.name, current.name)
+  assert.equal(imported.business_question, current.business_question)
+  assert.deepEqual(imported.metrics, metrics)
+  assert.deepEqual(imported.date_range, history)
+  assert.equal(imported.grain, "weekly")
+  assert.equal(imported.reporting_timezone, "America/Halifax")
+  assert.deepEqual(imported.weekly_tools, [{ kind: "profit", setup_id: "profit-report" }])
+  assert.deepEqual(imported.weekly_targets, [target])
+  assert.equal(imported.metric_targets, undefined)
+  assert.equal(imported.lag.maximum, 12)
+  assert.equal(imported.seasonal_business, true)
+  assert.deepEqual(imported.dimension_filters, source.definition.dimension_filters)
+  assert.equal(weeklyPreviewDefinition(imported).weekly_performance_report_id, "performance-report")
+  assert.equal(weeklyDefinition(weeklyPreviewDefinition(imported)).weekly_performance_report_id, "performance-report")
+  assert.equal(weeklyPreviewDefinition({ ...imported, compareMetrics: false }).weekly_performance_report_id, undefined)
+  assert.throws(() => importWeeklyPerformanceReport(current, { ...source, weekly_report: true }), /Choose a saved Performance Insights report/)
+})
 
 test("turning off Performance Insights hides its sources and roles from preview but retains the draft", () => {
   const tools = [{ kind: "profit", setup_id: "saved" }]
@@ -207,13 +238,13 @@ test("copying an assessment to weekly monitoring omits the study without changin
   const ast = ts.createSourceFile("workspace.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   let expression
   function visit(node) {
-    if (ts.isVariableDeclaration(node) && node.name.getText(ast) === "copied") expression = node.initializer.getText(ast)
+    if (ts.isVariableDeclaration(node) && node.name.getText(ast) === "copied" && node.initializer.getText(ast).includes("source.definition.impact")) expression = node.initializer.getText(ast)
     ts.forEachChild(node, visit)
   }
   visit(ast)
   const original = { name: "Assess staffing", definition: { metrics, grain: "daily", impact: { decision_id: 7 }, dimension_filters: [{ dataset_id: 1, column: "region", values: ["East"] }] } }
   const before = structuredClone(original)
-  const value = vm.runInNewContext(`(${expression})`, { source: original, weeklyDefinition, weeklyContext: { history_window: { start: "2023-01-01", end: "2025-12-31" } } })
+  const value = vm.runInNewContext(`(${expression})`, { source: original, currentWeekly: weeklyDefinition({}), weeklyDefinition, weeklyContext: { history_window: { start: "2023-01-01", end: "2025-12-31" } } })
   assert.equal(value.impact, null)
   assert.equal(value.metrics, original.definition.metrics)
   assert.equal(value.dimension_filters, original.definition.dimension_filters)
@@ -331,9 +362,9 @@ test("weekly saving appears only after preview, with no competing save controls"
   const source = read("../features/reports/report-workspace.tsx")
   assert.doesNotMatch(source, /Save and preview|Save weekly settings|persistWeeklySettings/)
   assert.match(source, /report && view === "report" && <>/)
-  assert.match(source, /weekly && weeklyPreviewReady && canManage && !report.weekly_current && !analysisJob\?\.weekly_settings_saved/)
+  assert.match(source, /!weekly \|\| weeklyPreviewReady && canManage && !report.weekly_current && !analysisJob\?\.weekly_settings_saved/)
   assert.doesNotMatch(source, /Current report saved|Changes saved/)
-  assert.match(source, /onClick=\{\(\) => void saveWeeklyReport\(\)\}><Save size=\{16\} \/>Save changes/)
+  assert.match(source, /onClick=\{\(\) => void saveWeeklyReport\(\)\}><Save size=\{16\} \/>\{weeklySettings\?\.definition \? "Save changes" : "Save report"\}/)
   assert.match(source, /weekly \? "Weekly history" : impactPage \? "Saved assessments" : "Saved reports"/)
   assert.match(source, /weekly \? "Current weekly report" : impactPage \? "Unsaved assessment" : "Unsaved analysis"/)
   assert.match(source, /setReport\(weeklyContext.current_report \|\| null\)/)

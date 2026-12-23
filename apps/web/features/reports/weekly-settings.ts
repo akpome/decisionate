@@ -26,21 +26,35 @@ export function weeklyDefinition(value: Partial<ReportDefinition>, history?: Wee
   return { ...editableDefinition({ ...copied, name: weeklyReportName(value.name), grain: "weekly", scope: "multi", date_range: history || value.date_range,
     include_relationships: copied.include_relationships ?? false, source_run_id: null, included_findings: null }),
     ...(value.reporting_timezone ? { reporting_timezone: value.reporting_timezone } : {}),
+    ...(value.weekly_performance_report_id ? { weekly_performance_report_id: value.weekly_performance_report_id } : {}),
     ...(tools.length ? { weekly_tools: tools.map(({ kind, setup_id }) => ({ kind, setup_id })) } : {}),
     ...(value.compareMetrics === false || (value.compareMetrics === undefined && tools.length && !value.metrics?.length)
       ? { compareMetrics: false } : {}) }
 }
 
+// Import the analysis configuration, not its historical results or one-off targets.
+// The current weekly template remains independent of the saved report and its dates.
+export function importWeeklyPerformanceReport(current: ReportDefinition, source: BusinessReport, history?: WeeklySettings["history_window"]): ReportDefinition {
+  if (!source.report_id || source.weekly_report || source.definition.impact) throw new Error("Choose a saved Performance Insights report.")
+  return weeklyDefinition({
+    ...source.definition, name: current.name, business_question: current.business_question,
+    weekly_targets: current.weekly_targets, weekly_tools: current.weekly_tools,
+    reporting_timezone: current.reporting_timezone, compareMetrics: true,
+    weekly_performance_report_id: source.report_id,
+  }, history || current.date_range)
+}
+
 export function weeklyPreviewDefinition(value: ReportDefinition, history?: WeeklySettings["history_window"]): ReportDefinition {
-  const { relationship_roles, compareMetrics, ...base } = reportPreviewDefinition(weeklyDefinition(value, history))
+  const { relationship_roles, compareMetrics, weekly_performance_report_id, ...base } = reportPreviewDefinition(weeklyDefinition(value, history))
   // Keep hidden selections in the draft only. A tool-only report must not query their sources.
   if (compareMetrics === false) return { ...base, scope: "multi", metrics: [], weekly_targets: [], dimension_filters: [],
     include_relationships: false, include_anomalies: false, pair_directions: [], excluded_pairs: [],
     lag: { enabled: false, minimum: 0, maximum: 0, direction: "a_leads_b" } }
   const { outcome, inputs } = retainRelationshipRoles(relationship_roles, base.metrics)
-  if (!outcome || base.impact) return base
+  const provenance = weekly_performance_report_id && base.metrics.length ? { weekly_performance_report_id } : {}
+  if (!outcome || base.impact) return { ...base, ...provenance }
   const correlate = base.scope === "multi" && inputs.length > 0
-  return { ...base, forecast_outcome: outcome, include_relationships: correlate, pair_directions: [], excluded_pairs: [],
+  return { ...base, ...provenance, forecast_outcome: outcome, include_relationships: correlate, pair_directions: [], excluded_pairs: [],
     lag: correlate ? { ...base.lag, enabled: true, minimum: 1, direction: "a_leads_b" }
       : { enabled: false, minimum: 0, maximum: 0, direction: "a_leads_b" },
     ...(correlate ? { relationship_roles: { outcome, inputs } } : {}) }

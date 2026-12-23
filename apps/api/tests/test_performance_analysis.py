@@ -345,8 +345,9 @@ class PerformanceRoutesTests(unittest.TestCase):
         path = f"/api/v2/performance-analyses/jobs/{job}/save"
         self.assertEqual(self.client.post(path).status_code, 409)
         self.complete(job)
-        saved = self.client.post(path)
+        saved = self.client.post(path, json={"name": "  November advertising report  "})
         self.assertEqual(saved.status_code, 201, saved.text)
+        self.assertEqual(saved.json()["name"], "November advertising report")
         identity = saved.json()["analysis_id"]
         self.assertEqual(self.client.post(path).json()["analysis_id"], identity)
         self.assertEqual(len(self.client.get("/api/v2/performance-analyses?kind=return").json()["analyses"]), 1)
@@ -409,6 +410,16 @@ class PerformanceRoutesTests(unittest.TestCase):
                 self.assertEqual(self.client.put(path).json(), updated.json())
                 self.assertEqual(self.client.get(detail).json(), updated.json())
                 self.assertEqual(len(self.client.get(f"{base}?kind={kind}").json()["analyses"]), 1)
+
+                # A renamed, re-previewed report remains at the original saved ID.
+                rename_job = self.preview(edited, f"rename-{kind}")
+                self.complete(rename_job, calculate(frames(), edited))
+                renamed = self.client.put(f"{base}/jobs/{rename_job}/save/{saved['analysis_id']}", json={"name": "Revised report"})
+                self.assertEqual(renamed.status_code, 200, renamed.text)
+                self.assertEqual(renamed.json()["name"], "Revised report")
+                self.assertEqual(renamed.json()["analysis_id"], saved["analysis_id"])
+                self.assertEqual(renamed.json()["decision_id"], 7)
+                self.assertEqual(self.client.get(f"{base}?kind={kind}").json()["analyses"][0]["name"], "Revised report")
 
     def test_update_cannot_change_tool_or_recreate_a_missing_comparison(self):
         base = "/api/v2/performance-analyses"

@@ -157,7 +157,7 @@ regularly:
 - In [Business Analysis](/business-analysis), use Build analysis and Analysis
   preview for Performance Insights. Choose Saved reports to reopen evidence. In
   Business impact, use Assessment setup, Assessment preview or Saved assessments.
-  The five other Business Analysis tools use Saved comparisons for their own results.
+  The six focused Business Analysis tools use Saved reports for their own results.
 - In the [Dashboard](/dashboard), select a saved join under Dataset to chart
   it. Merge datasets, Join datasets and Entity Matching are in Datasets. Use Share link to enter
   recipients, or Manage shared links to stop a single link. Save PDF exports

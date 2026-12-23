@@ -322,6 +322,15 @@ class WeeklyReportSettingsTests(unittest.TestCase):
         self.assertEqual(self.client.post(f"/api/v2/business-reports/jobs/{first}/save-weekly").status_code, 409)
         self.assertFalse(self.client.get(f"/api/v2/business-reports/jobs/{first}").json()["weekly_settings_saved"])
 
+    def test_imported_performance_reference_is_retained_in_weekly_setup(self):
+        identity, _ = self.draft_preview(payload={**self.settings(), "weekly_performance_report_id": "copied-performance"})
+        response = self.client.post(f"/api/v2/business-reports/jobs/{identity}/save-weekly")
+        self.assertEqual(response.status_code, 201, response.text)
+        report = response.json()["report"]
+        settings = self.client.get("/api/v2/business-reports/weekly-settings").json()
+        self.assertEqual(settings["definition"]["weekly_performance_report_id"], "copied-performance")
+        self.assertEqual(report["definition"]["metrics"], settings["definition"]["metrics"])
+
     def test_saving_first_preview_enables_default_owner_schedule_without_sending(self):
         identity, _ = self.save_preview()
         self.assertTrue(self.client.get("/api/v2/business-reports/weekly-settings").json()["enabled"])

@@ -190,7 +190,7 @@ GUIDES = {
                 ("Choose the result and source", "Select Return by channel, choose Both in the same dataset and select sales-by-channel.csv. Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD."),
                 ("Choose the columns", "Select net_sales as Revenue column, spend as Spending column and channel under Show separate results for. Set Date column to date and Records contain to Daily totals."),
                 ("Check the evidence", "Check Each sale is credited to one channel using the same tracking method. Check I have checked the following only after reviewing the dates, currency, sales and spend."),
-                ("Run and compare", "Click Compare results. Each bar compares recorded revenue per CAD 1 spent. Read the exact amount beside it and find total revenue and spending in the table. Click Save comparison to keep it."),
+                ("Run and compare", "Click Compare results. Each bar compares recorded revenue per CAD 1 spent. Read the exact amount beside it and find total revenue and spending in the table. Click Save report to keep it."),
             ], "Revenue per dollar is not profit or the amount of sales an ad caused."),
             ("Read the advertising platform's own return", "Business Analysis > Return on spend", [
                 ("Choose the source and dates", "Select Return by channel and Both in the same dataset. Select google-ads-daily.csv. Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD."),
@@ -199,13 +199,13 @@ GUIDES = {
                 ("Read the result carefully", "The platform gives its own estimate of revenue. Don't add its return to recorded sales or treat estimates from different platforms as separate sales."),
             ], "The Meta Ads file has spending and traffic, but not assigned sales for this exercise."),
             ("Pair Meta and Google sales with their spend", "Business Analysis > Return on spend", [
-                ("Choose the result and dates", "Click New comparison if needed. Select Return by channel and Revenue and spending in different datasets. Set From to 2026-01-01, To to 2026-11-29, and Currency to CAD."),
+                ("Choose the result and dates", "Click New report if needed. Select Return by channel and Revenue and spending in different datasets. Set From to 2026-01-01, To to 2026-11-29, and Currency to CAD."),
                 ("Name the first pair", "In Channel 1, set Channel name to Meta Ads. Choose meta-ads-daily.csv and spend under Spending. Choose paid-social-sales.csv and net sales under Revenue."),
                 ("Add the second pair", "Click Add channel. Set Channel name to Google Ads. Choose google-ads-daily.csv and cost under Spending. Choose paid-search-sales.csv and net sales under Revenue."),
                 ("Check the inputs and run", "Open Dates and filters for each source. Choose date_start for Meta spend and date for the rest. Use Daily totals with no filters. Check both confirmations, then click Compare results."),
             ], "Channel 1 is a default label. A name does not credit orders. Each channel pairs its recorded sales with one spending source."),
             ("Use two sales files and two spending files", "Business Analysis > Return on spend", [
-                ("Choose the layout", "Click New comparison if a result is open. Select Combined return and Revenue and spending in different datasets. Set From to 2026-01-01, To to 2026-11-29, and Currency to CAD."),
+                ("Choose the layout", "Click New report if a result is open. Select Combined return and Revenue and spending in different datasets. Set From to 2026-01-01, To to 2026-11-29, and Currency to CAD."),
                 ("Add recorded revenue", "Under Revenue dataset choose paid-social-sales.csv; under Revenue column choose net_sales. Click Add revenue source and select paid-search-sales.csv and net_sales."),
                 ("Add the matching costs", "Under Spending dataset choose meta-ads-daily.csv and spend. Click Add spending source and select google-ads-daily.csv and cost. Do not use either platform's sales estimate."),
                 ("Check dates and run", "Open Dates and filters for each source. Choose date_start for Meta, date for the other three, and Daily totals for each. Confirm the records are not counted twice and click Compare results."),
@@ -299,7 +299,7 @@ GUIDES = {
                 ("Choose the saved match", "Under Linked products, select the history you saved for Square and Shopify. Under Rank products by, choose Units sold."),
                 ("Choose shared dates", "Check Recorded dates by source. Use available dates restores the suggested From 2025-01-02 and To 2025-02-01. Confirm the same measure, coverage and no double counting. Click Show results."),
                 ("Inspect the totals and a product", "The Total row shows 186 units: 110 from Square and 76 from Shopify. Select a product, select a Trend source and inspect Recent source rows to check its contribution."),
-                ("Rank by dollars instead", "Click Edit comparison. Under Rank products by choose Net sales. Confirm the records and click Show results again. Use Save comparison to keep a result."),
+                ("Rank by dollars instead", "Click Edit report. Under Rank products by choose Net sales. Confirm the records and click Show results again. Use Save report to keep a result."),
             ], "Square covers Jan 1 to Feb 1, 2025; Shopify covers Jan 2 to Feb 2. This exercise uses only their shared dates."),
             ("Match customers who bought in store and online", "Datasets > Entity Matching", [
                 ("Select the purchase extracts", "Set Entity type to Customers. Under Datasets remove unrelated files, then search for and select store-member-purchases.csv and web-member-purchases.csv."),
@@ -358,10 +358,10 @@ GUIDES = {
                 ("Open the preview", "Complete Build a cash plan from one schedule, including Preview cash plan. Keep that result open. Under Closing cash by week find 2026-11-30. Both scenarios begin with CAD 2,000."),
                 ("Read Original schedule", "Expected receipts are 2,600 and bills are 2,500. Closing cash is 2,000 + 2,600 - 2,500 = 2,100."),
                 ("Read With adjustments", "Receipts arrive seven days later, so none arrive this week. Bills increase to 2,500 x 1.20 = 3,000. Closing cash is -1,000: 2,000 below your 1,000 buffer."),
-                ("Change just one assumption", "Click Edit comparison. Set Receipts arrive later (days) to 0, leave bills at +20%, confirm and click Preview cash plan again. The first adjusted closing cash becomes 1,600."),
+                ("Change just one assumption", "Click Edit report. Set Receipts arrive later (days) to 0, leave bills at +20%, confirm and click Preview cash plan again. The first adjusted closing cash becomes 1,600."),
             ], "A minus sign means the plan needs cash, not that your bank account has already been charged."),
             ("Build a cash plan from two schedules", "Business Analysis > Cash flow planning", [
-                ("Choose the layout", "This is a new comparison. Click New comparison if a result is open. Select Incoming and outgoing payments in different datasets. Choose CAD."),
+                ("Choose the layout", "This is a new comparison. Click New report if a result is open. Select Incoming and outgoing payments in different datasets. Choose CAD."),
                 ("Choose Money in", "Select freshbooks-expected-receipts.csv and use expected_payment_date and expected_revenue. Zoho Books can replace FreshBooks, not be added to it."),
                 ("Choose Money out", "Select sage-expected-bills.csv and expected_expenses. In each source open Dates and filters and choose expected_payment_date. Add money in/out source only for other, distinct payments."),
                 ("Set the starting values", "Set Plan starts to 2026-11-30, Plan length to 8 weeks and Cash available at the start to 2,000. Under Cash buffer and what-if changes, set Minimum cash to keep to 1,000. Keep adjustments at zero."),
@@ -451,10 +451,10 @@ GUIDES = {
                 ("Save and follow up", "Click Create decision. You stay on Forecasts. Use Open decision to review the recorded action later."),
             ], "Use Spending Tests for a fixed split. For expected payments and bills, open Business Analysis > Cash flow planning."),
             ("Choose your weekly analyses", "Weekly Reports > Report setup", [
-                ("Start with a business question", "Under Analyses to include, keep Performance Insights for targets, unusual changes, forecasts or relationships. Clear it if you only want saved analyses. Choose at least one analysis."),
-                ("Understand the other sections", "Each of the six other analyses needs a saved comparison in this workspace. The exercises that follow show how to create each setup before selecting it."),
+                ("Start with a business question", "Under Analyses to include, keep Performance Insights for targets, unusual changes, forecasts or relationships. Clear it if you only want the other analyses. Choose at least one analysis."),
+                ("Choose saved reports", "Under Saved reports select a saved Performance Insights report or use Custom metric selection. Each of the six other analyses needs its own saved report in this workspace."),
                 ("Select a practice path", "For Performance Insights begin with Prepare the practice week and Preview a weekly target report. For a report without Performance Insights, follow Did higher sales leave more money?"),
-                ("Keep practice private", "Use Preview report after completing a setup. Preview does not send an email. Do not click Save changes unless you want to replace the workspace's current weekly report."),
+                ("Keep practice private", "Use Preview report after completing a setup. Preview does not send an email. Click Save report or Save changes only if you want to activate the workspace's weekly report."),
             ], "Relationships are part of Performance Insights. Use Spending Tests and Business impact separately."),
             ("Prepare the practice week", "Datasets > Sample datasets > Planning and weekly review", [
                 ("Add only what you need", "For each file named in the exercise, click Add to workspace. Wait for Added. Use copies with the same Sunday in their names. The examples use fictional data and CAD."),
@@ -462,9 +462,9 @@ GUIDES = {
                 ("Use complete records", "If a field is absent, open the file in Datasets, check the numeric fields named in the exercise and select Save column selection. Weekly comparisons need more detail than monthly totals."),
                 ("Refresh old examples", "Imported files do not update themselves. After a new week begins, add fresh copies, rebuild any product match, save comparisons using the new files and select those setups in Weekly Reports."),
             ], "Do not sum the different shop files together. Some describe the same sales from different perspectives."),
-            ("Preview a weekly target report", "Weekly Reports > Report setup", [
-                ("Add one dataset", "Import weekly-shop-targets.csv as described in Prepare the practice week. Keep only Performance Insights selected. Click Add dataset, choose the latest dated copy, set date and check orders and net_sales."),
-                ("Enter both targets", "Under Weekly target (optional), set orders to At least 300 and net_sales to At least 9,300 CAD."),
+            ("Preview a weekly target report", "Business Analysis > Performance Insights", [
+                ("Save Performance Insights", "Import weekly-shop-targets.csv. In Business Analysis > Performance Insights add the dated copy, select date, orders and net_sales, and use the report week's dates. Name it Weekly shop performance, preview and click Save report."),
+                ("Import the metric setup", "Open Weekly Reports > Report setup. Keep only Performance Insights checked. Under Saved reports choose Weekly shop performance. Set weekly targets: orders At least 300 and net_sales At least CAD 9,300."),
                 ("Run the preview", "In Weekly settings choose UTC under Reporting timezone. Check the last completed Monday-Sunday dates. Click Preview report. In Report preview, read Weekly targets."),
                 ("Check your result", "With All rows, the sample week has 380 orders and CAD 11,780 in net sales. Both targets should show as met. Review daily coverage before drawing conclusions."),
             ], "One dataset is enough. Cross-dataset relationships need a second source; targets and coverage do not."),
@@ -482,10 +482,10 @@ GUIDES = {
             ], "Use only relevant inputs. Multiple inputs may show modeled contributions and a spending test when supported. Neither is sales attribution."),
             ("Did higher sales leave more money?", "Business Analysis > Profitability", [
                 ("Add one file for both comparisons", "Use weekly-shop-economics.csv from Planning and weekly review. For both tools choose Both in the same dataset, the newest file, date, Daily totals and CAD. Use the report week's Monday to Sunday."),
-                ("Save the first comparison", "In Profitability choose net_sales as Revenue column and inventory_cost as Cost column. Click Add another cost and choose ad_spend. Leave grouping off. Confirm, click Compare results and Save comparison."),
-                ("Save the second comparison", "Open Business Analysis > Return on spend. Select Combined return. Choose net_sales as revenue and ad_spend as spending. Confirm the sample, click Compare results and Save comparison."),
+                ("Save the first comparison", "In Profitability choose net_sales as Revenue column and inventory_cost as Cost column. Click Add another cost and choose ad_spend. Leave grouping off. Confirm, click Compare results and Save report."),
+                ("Save the second comparison", "Open Business Analysis > Return on spend. Select Combined return. Choose net_sales as revenue and ad_spend as spending. Confirm the sample, click Compare results and Save report."),
                 ("Review both in one report", "Open Weekly Reports > Report setup. Clear Performance Insights. Select Profitability and Return on spend. Choose the two saved setups, set UTC and click Preview report."),
-            ], "If another result is already open in Business Analysis, use New comparison to start the exercise."),
+            ], "If another result is already open in Business Analysis, use New report to start the exercise."),
             ("Why did the shop keep CAD 917 less?", "Weekly Reports > Report preview", [
                 ("Check Return on spend", "Sales rose from CAD 10,881 to 11,780. Ad spending rose from 1,600 to 2,250. Each ad dollar corresponds to 5.24 in total recorded sales, down from 6.80."),
                 ("Check Profitability", "Money left fell from CAD 4,367 to 3,450. In the source data, inventory cost rose from 4,914 to 6,080. The extra 899 in sales did not cover the additional 1,166 in inventory and 650 in ads."),
@@ -494,30 +494,30 @@ GUIDES = {
             ], "Money left here means sales minus inventory and ad spend. It is not the shop's final net profit."),
             ("Did more enquiries turn into orders?", "Business Analysis > Sales conversion", [
                 ("Set the sample and week", "Add weekly-shop-economics.csv if needed. In Sales process dataset choose its newest copy. Select date and Daily counts, and the report week's Monday and Sunday. Do not group or filter records."),
-                ("Map two steps", "Name Step 1 Enquiries and choose enquiry_leads. Name Step 2 Orders and choose orders. These sample orders come from the same day's enquiries. Confirm the steps, click Show results and Save comparison."),
+                ("Map two steps", "Name Step 1 Enquiries and choose enquiry_leads. Name Step 2 Orders and choose orders. These sample orders come from the same day's enquiries. Confirm the steps, click Show results and Save report."),
                 ("Show the weekly result", "In Weekly Reports > Report setup, select Sales conversion, choose its saved setup, set UTC and click Preview report. You can run this alone by clearing the other analyses."),
                 ("Read counts and percentages", "380 of 1,400 enquiries became orders, compared with 351 of 1,260. Volume rose but conversion slipped from 27.86% to 27.14%. Check where the 1,020 remaining enquiries stopped."),
             ], "Use the same group of opportunities for every step. Unrelated visits and orders are not a conversion funnel."),
             ("Are more members coming back?", "Business Analysis > Customer retention", [
                 ("Add the member file", "Add weekly-shop-members.csv from Planning and weekly review. Select One purchase dataset and choose its newest dated copy. Choose date, customer_id and order_id for the purchase date, customer and purchase."),
-                ("Allow enough follow-up", "Use the file's first date (55 days before the Sunday in its name) for First recorded purchases from. Set History through to that Sunday. Select 30 days, confirm, click Show results and Save comparison."),
+                ("Allow enough follow-up", "Use the file's first date (55 days before the Sunday in its name) for First recorded purchases from. Set History through to that Sunday. Select 30 days, confirm, click Show results and Save report."),
                 ("Choose Customer retention", "In Weekly Reports > Report setup, select Customer retention and its saved setup. Choose UTC and click Preview report. To reproduce the screenshot, also select the saved Sales conversion setup from the previous exercise."),
                 ("Compare eligible groups", "For buyers whose 30-day window ended that week, 28 of 70 returned (40%), versus 21 of 70 (30%). Seven more returned. The original comparison covers a broader group, so its rate can differ."),
             ], "The member file is a subset of purchases. Do not count new members as lost before they have had 30 days to return."),
             ("Which gift boxes sold most across both shops?", "Datasets > Entity Matching", [
                 ("Add and match two sources", "In Planning and weekly review add weekly-shop-counter.csv and weekly-shop-web.csv. Open Entity Matching. Choose Products and those files, then sku as Identity column and date as Record date column for both."),
                 ("Combine only the quantities", "Use All dates. Name the dataset Weekly boxes. In Combine totals enter Units sold and select quantity from each file. Confirm the units and distinct records. Click Create matched dataset."),
-                ("Save a ranking", "In Business Analysis > Product sales select Weekly boxes and rank by Units sold. Set From and To to the report week's Monday and Sunday. Confirm coverage, click Show results and Save comparison."),
+                ("Save a ranking", "In Business Analysis > Product sales select Weekly boxes and rank by Units sold. Set From and To to the report week's Monday and Sunday. Confirm coverage, click Show results and Save report."),
                 ("Check the weekly table", "Select Product sales and that setup in Weekly Reports. Preview in UTC. The 380 units include 172 Classic, 122 Seasonal and 86 Mini. Check margin and available stock before reordering."),
             ], "These two files contain distinct orders. In this exercise one order equals one box. The weekly table shows up to five products."),
             ("Will cash fall below our minimum?", "Business Analysis > Cash flow planning", [
                 ("Add the scheduled payments", "Add weekly-shop-cash.csv from Planning and weekly review. Choose Both in the same dataset and its newest copy. Set Expected payment date column to date, money in to expected_revenue and money out to expected_expenses."),
                 ("Start on the first payment date", "Plan starts on the first Monday in the file, eight days after the Sunday in its filename. Set Plan length to 4 weeks, opening cash to 3000 and Currency to CAD."),
-                ("Set the safety buffer", "Under Cash buffer and what-if changes set Minimum cash to keep to 1500. Leave adjustments and delay at zero. Confirm, click Preview cash plan and Save comparison."),
+                ("Set the safety buffer", "Under Cash buffer and what-if changes set Minimum cash to keep to 1500. Leave adjustments and delay at zero. Confirm, click Preview cash plan and Save report."),
                 ("Review the low point", "Select Cash flow planning and the saved plan in Weekly Reports and preview. Closing cash is CAD 4,500, but week two ends at 1,000, which is 500 below the minimum. Check due dates before committing to a payment."),
             ], "The plan retains its original dates and opening cash. Replace an expired plan; the report does not read your bank balance."),
             ("When an analysis is missing", "Weekly Reports > Report setup", [
-                ("Check the selection", "Choose at least one analysis and a saved setup for each additional section. For Performance Insights, choose at least one metric. If you saved a setup in another tab, reload its list."),
+                ("Check the selection", "Choose at least one analysis and its saved report. Performance Insights also allows Custom metric selection with at least one metric. If you saved a report in another tab, reload its list."),
                 ("Check the week", "Use UTC and the newest sample copies. For production, choose the workspace's reporting timezone. Missing days are not zeros. An unavailable prior week is not a decline to zero."),
                 ("Check the saved sources", "If a setup changed, preview and save again. Spending Tests and Business impact are no longer available as weekly sections. Other selections remain; if none remain, select an analysis before resuming email."),
                 ("Check delivery eligibility", "Without Performance Insights at least one analysis must return usable results. With it, a single selected dataset needs usable metrics, and a multi-dataset selection needs usable metrics in at least two datasets."),
@@ -525,7 +525,7 @@ GUIDES = {
             ("Test weekly report delivery", "Weekly Reports > Report setup", [
                 ("Choose what to deliver", "Keep only the analyses you want. For the target example, select Performance Insights and the weekly-shop-targets measures. Optionally add weekly-shop-operations with date and staffing_cost."),
                 ("Recalculate", "For totals only, remove the selections under Input / expense metrics and clear the outcome selection. Click Preview report and confirm the selected sources have usable data."),
-                ("Save only in a test workspace", "In Report preview, click Save changes to replace the current weekly setup. Automatic owner delivery is enabled by default unless explicitly paused."),
+                ("Save only in a test workspace", "In Report preview, click Save report for a new weekly setup or Save changes to update it. Automatic owner delivery is enabled by default unless explicitly paused."),
                 ("Check delivery separately", "Email workspace owner sends the current saved report when coverage and delivery checks pass. Scheduled email manages additional recipients and tests. Do not send practice results to customers."),
             ], "Saving changes does not immediately send the report. A preview does not change your saved schedule."),
             ("Set the email schedule and check a test", "Weekly Reports > Scheduled email", [
@@ -642,7 +642,7 @@ WORKFLOW_SCREENS = {
                                                     ("forecast-spending-recommendation", "Read the test recommendation at the bottom")],
     "Save and reopen a forecast with its spending test": [("forecast-save", "Save the forecast and test below the recommendation"),
                                                           ("forecast-reopen", "Reopen the saved forecast from the same page")],
-    "Preview a weekly target report": [("weekly", "Set weekly targets below each selected metric"),
+    "Preview a weekly target report": [("weekly-import", "Import the saved Performance Insights report"), ("weekly", "Set weekly targets below each selected metric"),
                                        ("weekly-preview", "Read the targets against the actual week")],
     "Did higher sales leave more money?": [("weekly-tools", "Choose the two comparisons saved in this exercise"), ("weekly-tool-results", "Compare money left and sales per dollar spent")],
     "Are more members coming back?": [("weekly-customers", "Read conversion and repeat purchases separately")],

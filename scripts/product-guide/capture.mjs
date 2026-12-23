@@ -174,6 +174,7 @@ await mkdir(output, { recursive: true })
 const page = await chrome.newPage({ viewport: { width: 1200, height: 680 }, colorScheme: "light" })
 const pageErrors = []
 const jobResults = new Map()
+const savedPerformanceReports = new Map()
 const forecastPreviews = new Map()
 let savedForecast
 const mergedDatasets = new Map()
@@ -334,6 +335,21 @@ await page.route("**/*", async route => {
   if (api.endsWith("/business-reports/weekly-settings")) return json({
     enabled: false, reporting_timezone: "UTC", window: windowDates, history_window: dates,
   })
+  if (api.endsWith("/business-reports") && url.searchParams.get("analysis_type") === "metrics") {
+    return json([...savedPerformanceReports.values()].map(report => ({
+      report_id: report.report_id, name: report.name, created_at: report.generated_at,
+    })))
+  }
+  const reportSave = api.match(/\/business-reports\/jobs\/([^/]+)\/save$/)
+  if (reportSave && route.request().method() === "POST") {
+    const result = jobResults.get(reportSave[1])?.result
+    assert.ok(result, "Save must refer to a calculated practice report.")
+    const report = { ...result, report_id: "practice-metrics-" + reportSave[1] }
+    savedPerformanceReports.set(report.report_id, report)
+    return json(report)
+  }
+  const reportId = api.match(/\/business-reports\/(practice-metrics-[^/]+)$/)?.[1]
+  if (reportId && savedPerformanceReports.has(reportId)) return json(savedPerformanceReports.get(reportId))
   if (api.endsWith("/business-reports/review-decisions")) return json({ decisions: [{ ...reviewDecision, readiness }], next_offset: null })
   if (api.endsWith("/business-reports/review-decisions/7")) {
     return json({
@@ -526,7 +542,7 @@ try {
         await shot("maple-forecast-inputs", page.getByText("Modeled input contributions", { exact: true }), "start")
       }
       if (["maple-profit", "harbour-cash"].includes(fixture.id)) {
-        await role("button", "Edit comparison").click()
+        await role("button", "Edit report").click()
         if (fixture.id === "harbour-cash") {
           await page.getByText("Cash buffer and what-if changes", { exact: true }).click()
           await shot(fixture.id + "-setup", page.getByText("Cash buffer and what-if changes", { exact: true }))
@@ -734,7 +750,7 @@ try {
     await role("checkbox", "Performance Insights").uncheck()
     for (const [tool, kind] of [["Profitability", "profit"], ["Return on spend", "return"]]) {
       await role("checkbox", tool).check()
-      await role("combobox", tool + " saved setup").selectOption("practice-" + kind)
+      await role("combobox", tool + " saved report").selectOption("practice-" + kind)
     }
     await shot("weekly-tools", role("heading", "Analyses to include"), "start", -12)
     await role("button", "Preview report").click()
@@ -745,7 +761,7 @@ try {
     await role("checkbox", "Performance Insights").uncheck()
     for (const [tool, kind] of [["Sales conversion", "conversion"], ["Customer retention", "retention"], ["Cash flow planning", "cashflow"]]) {
       await role("checkbox", tool).check()
-      await role("combobox", tool + " saved setup").selectOption("practice-" + kind)
+      await role("combobox", tool + " saved report").selectOption("practice-" + kind)
     }
     await role("button", "Preview report").click()
     await page.getByText("28 of 70 (40.0%)", { exact: true }).waitFor()
@@ -756,10 +772,21 @@ try {
     await page.setViewportSize({ width: 1200, height: 680 })
   })
   await capture("weekly", async () => {
-  await goto("/weekly-reports")
+  await goto("/business-analysis")
   await addDataset("weekly-shop-targets-2026-11-29.csv")
   await page.getByRole("checkbox", { name: /^orders/ }).check()
   await page.getByRole("checkbox", { name: /^net sales/ }).check()
+  await fill("Report name", "Weekly shop performance")
+  await fill("Start", windowDates.start)
+  await fill("End", windowDates.end)
+  await role("button", "Preview analysis").click()
+  await role("button", "Save report").click()
+  await role("button", "Saved report").waitFor()
+  await goto("/weekly-reports")
+  const savedMetrics = role("combobox", "Performance Insights saved report")
+  await savedMetrics.selectOption({ label: await savedMetrics.locator("option").filter({ hasText: "Weekly shop performance" }).textContent() })
+  await page.getByText(/Performance Insights imported/).waitFor()
+  await shot("weekly-import", role("heading", "Analyses to include"), "start", -12)
   await field(/weekly target.*orders/i).fill("300")
   await field(/weekly target.*net sales/i).fill("9300")
   await shot("weekly", page.getByText("Weekly target (optional)", { exact: true }).first())
@@ -771,6 +798,7 @@ try {
   await shot("weekly-anomaly", orderFinding)
   await goto("/alerts")
   await shot("weekly-email", field("Delivery day"))
+  savedPerformanceReports.clear()
   })
   await capture("weekly-outlook", async () => {
     await goto("/weekly-reports")
@@ -878,7 +906,7 @@ try {
         await role("button", name === "cash" ? "Preview cash plan" : (name === "returns" || name === "profit") ? "Compare results" : "Show results").click({ timeout: 30_000 })
         const figure = page.getByRole("figure").first()
         if (name !== "cash") await figure.locator(".recharts-bar-rectangle path").first().waitFor({ state: "attached", timeout: 30_000 })
-        await shot(name + "-results", name === "cash" ? role("button", "Edit comparison") : figure.locator("figcaption"))
+        await shot(name + "-results", name === "cash" ? role("button", "Edit report") : figure.locator("figcaption"))
       }
     })
   }

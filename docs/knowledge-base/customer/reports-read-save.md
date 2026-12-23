@@ -234,9 +234,10 @@ template, deleting that report also removes the template and pauses delivery.
 The deletion confirmation identifies that case; current independent weekly
 settings are not removed by deleting a historical snapshot.
 
-Performance Insights in Business Analysis uses Saved reports; its Business impact
-tool uses Saved assessments. The return, profitability, customer, conversion
-and cash tools use Saved comparisons, separately for each tool. Weekly Reports
+Performance Insights in Business Analysis and the six focused analysis tools use
+Saved reports, separately for each tool. Preview the result and choose Save report
+below the results, or Save changes when editing a focused report. Business impact
+uses Saved assessments for evidence attached to existing decisions. Weekly Reports
 uses Weekly history. These lists do not combine unrelated types. Deleting a historical report also
 removes its associated temporary preview. An old link to a deleted or expired
 analysis cannot restore it. Choose a saved report or generate a new preview;

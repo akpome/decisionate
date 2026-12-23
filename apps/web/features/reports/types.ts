@@ -25,7 +25,7 @@ export type WeeklyResult = {
   action?: string; decision_id?: number
 }
 export type ReportDefinition = CorrelationDefinition & {
-  weekly_tools?: WeeklyTool[]; compareMetrics?: boolean
+  weekly_tools?: WeeklyTool[]; compareMetrics?: boolean; weekly_performance_report_id?: string
   reporting_timezone?: string; scope: ReportScope; include_relationships?: boolean; include_anomalies?: boolean
   dimension_filters?: DatasetDimensionFilter[]; business_question: string; seasonal_business: boolean; include_ai_analysis: boolean
   included_findings: string[] | null; source_run_id?: string | null; pair_directions: ReportPairDirection[]; excluded_pairs: ReportMetricPair[]

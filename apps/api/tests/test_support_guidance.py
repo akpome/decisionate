@@ -98,7 +98,7 @@ class GuidanceTests(unittest.TestCase):
         answer = " ".join(result.answer.split())
         for step in ("1. Under How do you want to compare revenue and spend?", "Combined return", "Return by channel",
                      "2. Set From, To and Currency", "Show separate results for", "Click Add channel",
-                     "5. Review Date column", "6. Choose Compare results", "Save comparison"):
+                     "5. Review Date column", "6. Choose Compare results", "Save report"):
             self.assertIn(step, answer)
         self.assertFalse(result.contact_support)
         self.assertIn("not profit", result.answer)
@@ -270,7 +270,7 @@ class GuidanceTests(unittest.TestCase):
             ("Will editing a merge overwrite the original dataset?", "/datasets", ("Dataset Preview", "Edit merge", "Save changes", "same dataset link", "No new dataset is added")),
             ("How do I map dimension values when merging datasets?", "/datasets/merge", ("Keep original values is the default", "Choose Map values only for a pair", "not offered for mapping", "separated by an underscore")),
             ("How do I total units sold across matched products?", "/datasets/entity-matching", ("Add another total", "quantity", "units_sold", "Combined totals by match", "Missing source data")),
-            ("Which products sell best across my locations and website?", "/business-analysis/product-sales", ("Linked products", "Rank products by", "Trend source", "Save comparison")),
+            ("Which products sell best across my locations and website?", "/business-analysis/product-sales", ("Linked products", "Rank products by", "Trend source", "Save report")),
             ("How many first-time online buyers bought again in-store?", "/business-analysis/retention", ("Customers matched across sources", "Purchase ID", "Where customers bought again")),
             ("Does this mean that after the 2 datasets are stacked, more columns would be created?", "/datasets/merge", ("one for each pair", "180 rows and four columns", "source_dataset")),
             ("How do I delete a dataset?", "/datasets", ("Delete dataset", "this dataset's own connection")),

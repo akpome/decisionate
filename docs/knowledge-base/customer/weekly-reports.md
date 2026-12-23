@@ -8,20 +8,28 @@ setup and Report preview; Business Analysis uses Build analysis and Analysis pre
 
 ## Which analyses can I include in Weekly Reports?
 
-1. Open **Weekly Reports > Report setup > Analyses to include**. Compare
-   metrics is selected by default. Keep it for targets, unusual changes,
+1. Open **Weekly Reports > Report setup > Analyses to include**. Performance
+   Insights is selected by default. Keep it for targets, unusual changes,
    forecasts and relationships, or clear it to run other analyses on their own.
-2. Select the analyses you need. Under **Saved setups**, choose one saved
-   setup for each additional analysis. If the list is empty, use **Open tool**
-   to create and save a setup in the same workspace. Return to Weekly Reports
-   and use the reload button beside that list.
+2. Select the analyses you need. Under **Saved reports**, choose a saved
+   Performance Insights report and one saved report for each other selected
+   analysis. Use **Open tool** to create and save a report in the same workspace,
+   then reload its list. For Performance Insights, **Custom metric selection**
+   also lets you choose metrics directly.
 3. Check the reporting timezone. Choose **Preview report**, review the results
-   and select **Save changes**. For example, to receive only Profitability,
+   and select **Save report** (or **Save changes** for an existing weekly setup)
+   below the results. For example, to receive only Profitability,
    clear Performance Insights, select Profitability and choose a saved comparison.
 
 The report recalculates from the source records. It does not reuse the figures
 from the date you saved the comparison.
 
+- **Performance Insights** imports the selected report's metric configuration,
+  date columns, filters, outcome and inputs into the weekly setup. The latest
+  completed week replaces the original report dates. Weekly targets are set
+  independently. Changes to the original saved report do not change the
+  imported configuration; select Custom metric selection and import it again
+  to refresh it. Other saved analysis selections remain unchanged.
 - **Return on spend**, **Profitability**, **Product sales** and **Sales
   conversion** compare the last completed Monday-Sunday week with the week
   before. Use records detailed enough for weekly reporting, not monthly totals.
@@ -45,7 +53,8 @@ analysis. With Performance Insights, its data coverage requirements still apply.
 ## Configure weekly analysis and sending separately
 
 1. Open Weekly Reports from the sidebar and select Report setup. For
-   metric monitoring, leave Performance Insights selected. Under
+   metric monitoring, leave Performance Insights selected. Choose its saved
+   report under Saved reports, or use Custom metric selection. Under
    Datasets and metrics, choose Add dataset, search for a source and select
    it. Repeat for each new source. Datasets with saved metrics appear
    automatically when you reopen your setup. Choose the metrics to monitor,
@@ -59,12 +68,13 @@ analysis. With Performance Insights, its data coverage requirements still apply.
    Business question. If it is blank, the report asks what changed last week
    and what needs attention next.
 3. Select Preview report. In Report preview, check coverage and findings, then
-   choose Save changes to make this the workspace's current weekly report.
+   choose Save report or Save changes at the bottom to make this the workspace's current weekly report.
 4. After saving, use Email workspace owner for a one-time send, or open
    Scheduled email to manage the automatic send or add recipients.
 
 Previewing calculates the draft without changing the saved weekly setup or sending email.
-After a successful preview, choose Save changes. Each workspace has one current
+After a successful preview, choose Save report for the first setup or Save changes
+to update an existing setup. Each workspace has one current
 weekly report. Saving replaces that report and its setup for future weeks,
 even if you change its name; it does not create another active report.
 The default name is Weekly Business Report, not a random identifier. You can
@@ -133,7 +143,7 @@ Preview and save the independent weekly setup before use.
    same-budget spending test names the expense to cut, the expense to raise
    and the weekly amount to move. These are predictions, not sales attribution
    or proof of cause and effect. Nothing is spent automatically.
-5. Choose Save changes to keep the outlook settings for subsequent weekly
+5. Choose Save report (or Save changes) to keep the outlook settings for subsequent weekly
    reports. The email includes the outlook when configured. It includes spending
    suggestions only when recommendations are enabled and the evidence supports
    them. This does not change weekly targets or delivery settings.
@@ -234,7 +244,7 @@ selected metric, enter a Weekly target (optional) and choose At least (for
 example, at least 100 orders) or At most (for example, at most $2,000 in
 advertising spend). Leave the target blank for metrics you only want to
 monitor. Preview the report,
-then choose Save changes to keep the targets for future weeks. Weekly targets
+then choose Save report (or Save changes) to keep the targets for future weeks. Weekly targets
 are separate from dashboard targets and legacy email settings in Alerts.
 
 The report and scheduled or one-time weekly email show the actual result and
@@ -337,7 +347,7 @@ still receive weekly values, previous-week comparisons and daily and whole-week
 unusual-change checks where history supports them. A one-dataset weekly report
 can be emailed when that dataset has usable metrics in the latest completed week.
 
-Preview report, review the results, then Save changes to update the workspace's
+Preview report, review the results, then Save report or Save changes to update the workspace's
 single current weekly report. Owner delivery is enabled by default, but saving
 does not send an immediate email and preserves an explicitly paused schedule.
 For an on-demand report or older dates, use Business Analysis.

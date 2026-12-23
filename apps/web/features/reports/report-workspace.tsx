@@ -31,7 +31,7 @@ import { impactReady, newImpactStudy, retainedImpactStudy, type ImpactStudy } fr
 import { ImpactBuilder } from "./impact-builder"
 import { impactSetupIssue } from "./impact-builder-state"
 import { ImpactResult } from "./impact-result"
-import { weeklyAnalysisCount, weeklyDefinition, weeklyDeliveryIssue, weeklyPreviewDefinition, type WeeklySettings } from "./weekly-settings"
+import { importWeeklyPerformanceReport, weeklyAnalysisCount, weeklyDefinition, weeklyDeliveryIssue, weeklyPreviewDefinition, type WeeklySettings } from "./weekly-settings"
 import { automaticImpactDefinition, decisionReviewDefinition, decisionReviewDetails, type DecisionReviewContext } from "./decision-review"
 import { ImpactDecisionPicker } from "./impact-decision-picker"
 import { WeeklyAssessmentSetup, WeeklyDecisionUpdate } from "./weekly-decision-update"
@@ -310,10 +310,17 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
         } else if (weekly && canManage && params.get("copy")) {
           const source = await correlationRequest<BusinessReport>(userId, `/business-reports/${encodeURIComponent(params.get("copy")!)}`, { signal: controller.signal }, workspaceId)
           if (!current) return
-          const copied = weeklyDefinition({ ...source.definition, impact: null, name: `Weekly ${source.name}`.slice(0, 120) }, weeklyContext?.history_window)
+          const currentWeekly = weeklyDefinition(weeklyContext?.definition || {}, weeklyContext?.history_window)
+          // Older assessment links may still copy metric selections, but must not
+          // import the decision assessment or present it as Performance Insights.
+          const copied = source.definition.impact
+            ? weeklyDefinition({ ...source.definition, impact: null, name: currentWeekly.name,
+              weekly_tools: currentWeekly.weekly_tools, weekly_targets: currentWeekly.weekly_targets,
+              reporting_timezone: currentWeekly.reporting_timezone }, weeklyContext?.history_window)
+            : importWeeklyPerformanceReport(currentWeekly, source, weeklyContext?.history_window)
           setDefinition(copied); setWeeklyDirty(true)
           void addSelectedDatasets(copied)
-          setMessage("Metric selection copied. Weekly dates and lag settings apply. Set weekly targets separately, then preview before saving.")
+          setMessage("Metric selection imported. Weekly dates and lag settings apply. Review weekly targets, then preview before saving.")
         } else if (params.get("weekly")) {
           const request = <T,>(path: string, init: RequestInit = {}) => correlationRequest<T>(userId, `/business-reports${path}`, { ...init, signal: controller.signal }, workspaceId)
           const selected = weeklyContext?.definition
@@ -504,6 +511,26 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
       if (errorMessage(value) === "Analysis cancelled") setMessage("Analysis cancelled.")
       else if (!routeController.current?.signal.aborted) setError(errorMessage(value))
     } finally { setBusy(false) }
+  }
+
+  async function importPerformance(id: string) {
+    if (!canManage || busy || managementAction.current) return
+    if (!id) { edit({ weekly_performance_report_id: undefined }); return }
+    const signal = routeController.current?.signal
+    if (!signal || signal.aborted) return
+    managementAction.current = true
+    try {
+      await execute(async () => {
+        const source = await request<BusinessReport>(`/${encodeURIComponent(id)}`, { signal })
+        const copied = importWeeklyPerformanceReport(definition, source, weeklySettings?.history_window)
+        const hydrated = await hydrateCatalog(userId, workspaceId, datasets, copied, signal)
+        signal.throwIfAborted()
+        edit({ ...copied, relationship_roles: copied.relationship_roles, weekly_targets: copied.weekly_targets, forecast_outcome: undefined })
+        setDatasets(existing => mergeCatalog(existing, hydrated))
+        setAddedDatasetIds([]); setDateColumns({})
+        setMessage("Performance Insights imported. Weekly dates and lag settings apply. Review weekly targets, then preview before saving.")
+      })
+    } finally { managementAction.current = false }
   }
 
   async function calculate(override?: ReportDefinition) {
@@ -781,8 +808,6 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
         {!weekly && !addDatasetsManually && view === "explore" && <button type="button" className={button} disabled={busy || catalogBusy || retryingDataset !== null} title="Refresh available datasets" aria-label="Refresh available datasets" onClick={refreshCatalog}>{catalogBusy ? <LoaderCircle size={16} className="animate-spin" /> : <RefreshCw size={16} />}</button>}
         {report && view === "report" && <>
           <p role="status" className="self-center text-xs text-gray-600">{report.weekly_current ? "Current weekly report" : report.report_id ? "Saved report" : "Preview only / Not saved"}</p>
-          {!weekly && <button type="button" className={button} disabled={busy || !canSave || Boolean(report.report_id) || Boolean(report.definition.impact?.decision_id && !canEditDecisions)} onClick={() => void execute(async () => { const saved = await saveSnapshot(); setMessage(saved.decision_review_id ? "Assessment saved to the existing decision. Its recorded outcome and lessons are unchanged." : "Report saved.") })}><Save size={16} />{report.definition.impact?.decision_id ? "Save assessment to decision" : "Save report"}</button>}
-          {weekly && weeklyPreviewReady && canManage && !report.weekly_current && !analysisJob?.weekly_settings_saved && <button type="button" className={primaryButton} disabled={busy || !canSave || Boolean(report.definition.impact?.decision_id && !canEditDecisions)} onClick={() => void saveWeeklyReport()}><Save size={16} />Save changes</button>}
           {report.definition.impact?.decision_id && <Link className={button} href={`/decisions/${report.definition.impact.decision_id}#business-impact-review`}>Return to decision</Link>}
           {!weekly && !impactPage && canManage && report.report_id && <Link href={`/weekly-reports?copy=${encodeURIComponent(report.report_id)}`} className={button}><CalendarDays size={16} />{t("Copy selection to Weekly Reports")}</Link>}
           {!weekly && !impactPage && canManage && canSave && <button type="button" className={button} disabled={busy || sharing} title="Email a read-only report link" onClick={() => setSharingContext(shareContext)}><Share2 size={16} />Share link</button>}
@@ -820,7 +845,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
             actions={previewButton} loading={catalogBusy} catalogError={catalogError} retryingDataset={retryingDataset} footer={catalogFooter}
             onChange={edit} onStudyChange={editImpact} onRetry={refreshCatalog} onRetryDataset={dataset => void retryDataset(dataset)} /> : <>
           {!weekly && reportDetails}
-          {weekly && <WeeklyTools userId={userId} workspaceId={workspaceId} definition={definition} edit={edit} />}
+          {weekly && <WeeklyTools userId={userId} workspaceId={workspaceId} definition={definition} edit={edit} onImportPerformance={id => void importPerformance(id)} />}
           {!compareMetrics ? <div className="max-w-md border-t border-gray-200 pt-4">
             <WeeklyTimezone zone={definition.reporting_timezone || weeklySettings?.reporting_timezone || "UTC"} onChange={reporting_timezone => edit({ reporting_timezone })} />
           </div> : <>
@@ -925,6 +950,10 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
         </SupportingEvidence>
         {report.impact_analysis && <ReportDecisions report={report} businessAnalysis={!weekly} composer={composer} onOpenDraft={canEditDecisions && canSave ? openDecisionDraft : undefined} busy={busy} />}
         </>}
+        {(!weekly || weeklyPreviewReady && canManage && !report.weekly_current && !analysisJob?.weekly_settings_saved) && <div className="flex flex-wrap items-center gap-3 border-t border-gray-200 pt-5 print:hidden">
+          {!weekly && <button type="button" className={button} disabled={busy || !canSave || Boolean(report.report_id) || Boolean(report.definition.impact?.decision_id && !canEditDecisions)} onClick={() => void execute(async () => { const saved = await saveSnapshot(); setMessage(saved.decision_review_id ? "Assessment saved to the existing decision. Its recorded outcome and lessons are unchanged." : "Report saved.") })}><Save size={16} />{report.definition.impact?.decision_id ? "Save assessment to decision" : report.report_id ? "Saved report" : "Save report"}</button>}
+          {weekly && <button type="button" className={primaryButton} disabled={busy || !canSave || Boolean(report.definition.impact?.decision_id && !canEditDecisions)} onClick={() => void saveWeeklyReport()}><Save size={16} />{weeklySettings?.definition ? "Save changes" : "Save report"}</button>}
+        </div>}
       </>}
     </section>
     {relationships && !weekly && <div className="print:hidden"><CorrelationInsights key={`${userId}:${workspaceId}`} userId={userId} workspaceId={workspaceId} /></div>}

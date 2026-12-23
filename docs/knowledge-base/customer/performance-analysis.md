@@ -73,7 +73,7 @@ Use it to compare revenue recorded for each dollar already spent.
    dollar chart. Bar lengths compare completed results on the same scale; they
    do not show total revenue or spending. Use the table below for those amounts
    and any missing-data warnings. Choose Create decision to record an action right there, or
-   Save comparison to keep the evidence without making a decision.
+   Save report to keep the evidence without making a decision.
 
 For example, 300 dollars of revenue divided by 100 dollars of spending gives
 3 dollars of revenue per dollar spent. This is revenue return, not profit.
@@ -145,8 +145,8 @@ across your locations or website.
    was not saved; rerun to calculate it. Select a product name to see its
    trend and recent source rows. Under Trend source, switch between the combined
    view and an individual source. No record is not the same as zero sales.
-4. Choose Save comparison. Reopen it under Saved comparisons and use Edit
-   comparison to change dates or rerun it without mapping the columns again.
+4. Choose Save report. Reopen it under Saved reports and use Edit report
+   to change dates or rerun it without mapping the columns again.
    If the original sources changed, rebuild the linked history first.
 
 The ranking checks all eligible products and displays the top 50. Products
@@ -206,7 +206,7 @@ and return in-store, or visit different locations.
    the dates and each completed purchase appears only once across sources.
 3. Choose Show results. Check repeat purchases by first purchase source. Where
    customers bought again shows the source of the first repeat purchase within
-   the window. Use Save comparison to reopen the setup or results later.
+   the window. Use Save report to reopen the setup or results later.
 
 The report counts purchase lines with the same purchase ID within a source
 once. When different sources have the same purchase reference, date, and
@@ -273,7 +273,7 @@ cash against upcoming payments.
    cash is its starting cash plus money in minus money out. Older saved plans
    keep their closing balances; preview them again to show the original amounts.
 6. Choose Create decision on the cash plan to record an action and review date,
-   or Save comparison to keep the scenario without taking action.
+   or Save report to keep the scenario without taking action.
 
 Separate sources are totaled into the same planning weeks. Their payment dates
 do not have to match, and the records are not joined together. Use the chosen
@@ -430,8 +430,8 @@ not automatically the highest margin or highest sales.
 
 ## Preview, evidence and decisions
 
-Compare results generates a preview using the analytics worker. Save comparison
-is available only after at least one complete result. Saved comparisons remain
+Compare results generates a preview using the analytics worker. Save report
+is available only after at least one complete result. Saved reports remain
 historical snapshots; changing a selection requires another preview and
 confirmation. Repeated saves of one preview do not create duplicate records.
 If the connection drops, the page first tries to reconnect. If it offers
@@ -478,16 +478,17 @@ Analysis. On smaller screens, use the Analysis tool selector.
 
 ## How do I reopen, change or delete a saved comparison?
 
-Open the same tool in Business Analysis. Once there is history, expand Saved comparisons and choose a
-Saved comparison. Search by name if needed; Load more shows additional records.
+Open the same tool in Business Analysis. Once there is history, choose a report
+from Saved reports. Search by name if needed; Load more shows additional records.
 Each tool has its own list. Saving Return on spend does not replace a cash plan
 or the workspace's current weekly report.
 
-A saved comparison is a snapshot. Choose Edit comparison to change the inputs,
+A saved comparison is a snapshot. Choose Edit report to change the inputs,
 confirm the records again, and run another preview. The original comparison stays
-selected. Choose Save changes to replace its results without changing its name
-or linked decision. Choose New comparison to start a separate analysis, then
-Save comparison to keep it. When a comparison already has a linked decision,
+selected. Enter a Report name below the preview or keep the suggested name.
+Choose Save changes to replace its results while keeping its linked decision.
+Choose New report to start a separate analysis, then Save report below the
+results to keep it. When a comparison already has a linked decision,
 use Open decision. Otherwise a supported preview can offer Create decision.
 The delete button removes the saved comparison after confirmation when your role
 allows it. Linked decisions are kept. Saving never changes the original dataset.

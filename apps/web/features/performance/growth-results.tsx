@@ -85,7 +85,7 @@ export function GrowthResults({ result }: { result: GrowthResult }) {
     </section>}
     <details className="border-b border-gray-200 pb-4 text-sm"><summary className="cursor-pointer py-2 font-medium">What is included</summary>
       <ul className="list-disc space-y-2 py-3 pl-5 text-gray-600">{result.limitations.map(text => <li key={text}>{text}</li>)}</ul>
-      <p className="text-xs text-gray-500">Calculated {result.generated_at.slice(0, 10)}. {result.analysis_id ? "Saved comparison; source updates do not change it." : "Unsaved preview."}</p>
+      <p className="text-xs text-gray-500">Calculated {result.generated_at.slice(0, 10)}. {result.analysis_id ? "Saved report; source updates do not change it." : "Unsaved preview."}</p>
     </details>
   </div>
 }

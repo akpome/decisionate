@@ -56,7 +56,7 @@ The sample does not measure profit per technician hour or subtract unselected ov
 
 Sample answer: As scheduled, CAD 2,000 + 2,600 in - 2,500 out leaves CAD 2,100. With late receipts and higher bills, CAD 2,000 + 0 in - 3,000 out leaves minus CAD 1,000: CAD 2,000 below the buffer.
 
-Next step: Call about the earliest receipts before bills fall due. To isolate late payment alone, click Edit comparison, set Money out adjustment to 0%, confirm and preview again. The first week closes at minus CAD 500.
+Next step: Call about the earliest receipts before bills fall due. To isolate late payment alone, click Edit report, set Money out adjustment to 0%, confirm and preview again. The first week closes at minus CAD 500.
 
 Delaying a receipt moves it to a later date; it is not a lost sale. This scenario makes no bank transfer.
 
@@ -106,8 +106,8 @@ Previewing does not change delivery settings. Missing days in your own data are 
 
 1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside weekly-shop-economics.csv. Wait for Added.
 2. Use the latest dated copy. Set From and To to the last complete Monday-Sunday in UTC. Use Both in the same dataset, date, Daily totals, CAD and no grouping.
-3. In Business Analysis > Profitability, choose net_sales as revenue. Choose inventory_cost as cost, then Add another cost and choose ad_spend. Confirm, click Compare results, then Save comparison.
-4. In Business Analysis > Return on spend, select Combined return. Use net_sales for revenue and ad_spend for spending. Confirm, click Compare results, then Save comparison.
+3. In Business Analysis > Profitability, choose net_sales as revenue. Choose inventory_cost as cost, then Add another cost and choose ad_spend. Confirm, click Compare results, then Save report.
+4. In Business Analysis > Return on spend, select Combined return. Use net_sales for revenue and ad_spend for spending. Confirm, click Compare results, then Save report.
 5. In Weekly Reports > Report setup, clear Performance Insights. Select Profitability and Return on spend. Choose the two saved setups, use UTC and click Preview report.
 
 Sample answer: Sales rose CAD 899. Inventory cost rose CAD 1,166 and ads cost CAD 650 more. That left CAD 3,450 after these costs, down CAD 917. Sales per ad dollar fell from 6.80 to 5.24.

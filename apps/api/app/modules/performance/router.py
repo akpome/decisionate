@@ -12,7 +12,7 @@ from app.modules.reports.jobs import allowed_job, cancel_job, enqueue, job_respo
 from app.modules.reports.payloads import read_payload, store_payload
 from app.modules.reports.router import database, identity, require_report_writer
 from .models import PerformanceAnalysis
-from .schemas import PerformanceDecision, PerformanceDefinition
+from .schemas import PerformanceDecision, PerformanceDefinition, ReportSave
 from .growth_schemas import ToolDefinition, definition_adapter, references
 
 router = APIRouter(prefix="/api/v2/performance-analyses", tags=["performance-analyses"])
@@ -70,16 +70,16 @@ def cancel(job_id: str, request: Request, db=Depends(database)):
 
 
 @router.post("/jobs/{job_id}/save", status_code=201)
-def save(job_id: str, request: Request, db=Depends(database)):
-    return save_preview(job_id, request, db)
+def save(job_id: str, request: Request, payload: ReportSave | None = None, db=Depends(database)):
+    return save_preview(job_id, request, db, name=payload.name if payload else None)
 
 
 @router.put("/jobs/{job_id}/save/{analysis_id}")
-def update(job_id: str, analysis_id: str, request: Request, db=Depends(database)):
-    return save_preview(job_id, request, db, analysis_id)
+def update(job_id: str, analysis_id: str, request: Request, payload: ReportSave | None = None, db=Depends(database)):
+    return save_preview(job_id, request, db, analysis_id, name=payload.name if payload else None)
 
 
-def save_preview(job_id, request, db, analysis_id=None):
+def save_preview(job_id, request, db, analysis_id=None, *, name=None):
     require_report_writer(request)
     user, workspace = identity(request)
     lock_workspace_queue(db, "performance:" + workspace)
@@ -102,8 +102,9 @@ def save_preview(job_id, request, db, analysis_id=None):
         analysis = allowed_analysis(db, analysis_id, user, workspace, for_update=True)
         if analysis.kind != definition.kind:
             raise HTTPException(409, "This preview belongs to a different analysis tool.")
-        result["name"] = analysis.name
+        analysis.name = result["name"] = name or analysis.name
     else:
+        result["name"] = name or result["name"]
         analysis = PerformanceAnalysis(workspace_id=workspace, user_id=user, kind=definition.kind, name=result["name"])
         db.add(analysis)
     analysis.job_id = job.id

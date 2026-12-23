@@ -231,6 +231,9 @@ class WeeklyTool(StrictModel):
 class WeeklyReportSettings(ReportDefinition):
     metrics: list[MetricRef] = Field(default_factory=list, max_length=25)
     weekly_tools: list[WeeklyTool] = Field(default_factory=list, max_length=6, exclude_if=lambda value: not value)
+    # Provenance only: the imported metrics are copied into this independent weekly
+    # definition. Source access is checked against the actual metric references.
+    weekly_performance_report_id: str | None = Field(default=None, min_length=1, max_length=120, exclude_if=lambda value: value is None)
     grain: Literal["weekly"] = "weekly"
     date_range: DateRange = Field(default_factory=weekly_history_range)
     reporting_timezone: str | None = Field(default=None, max_length=100)
@@ -243,6 +246,7 @@ class WeeklyReportSettings(ReportDefinition):
         if self.impact and self.weekly_tools:
             raise ValueError("Switch the legacy assessment to a weekly report before adding analyses")
         if not self.metrics:
+            self.weekly_performance_report_id = None
             if not self.name.strip():
                 raise ValueError("An analysis name is required")
             if not self.weekly_tools or self.impact:

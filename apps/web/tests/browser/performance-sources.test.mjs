@@ -259,11 +259,10 @@ test("editing and resuming a saved preview updates the original comparison", { t
       await page.getByRole("link", { name: "Open decision" }).waitFor()
       assert.equal(decisionRequests.at(-1).outcome_metric_key, "__decisionate_financial_outcome_0")
       assert.equal(decisionRequests.at(-1).cash_actual_confirmed, isCash)
-      await page.getByRole("button", { name: "Edit comparison" }).click().catch(async cause => {
+      await page.getByRole("button", { name: "Edit report" }).click().catch(async cause => {
         throw new Error(`${kind} did not open: ${errors.join("; ")} ${await page.locator("body").innerText()}`, { cause })
       })
-      await page.getByText("Saved comparisons", { exact: true }).click()
-      const selection = page.getByRole("combobox", { name: "Saved comparison" })
+      const selection = page.getByRole("combobox", { name: "Saved reports" })
       const assertSelected = async () => assert.match(await selection.inputValue(), new RegExp(name))
       await assertSelected()
       await page.getByLabel(isCash ? "Cash available at the start" : "To", { exact: true }).fill(isCash ? "2000" : "2026-02-02")
@@ -292,7 +291,7 @@ test("editing and resuming a saved preview updates the original comparison", { t
           ["CA$2,600.00", "CA$2,500.00", "CA$2,100.00", "CA$3,120.00", "CA$3,000.00", "CA$2,120.00"])
         assert.equal(await page.getByText("Starting cash for both:", { exact: false }).innerText(), "Starting cash for both: CA$2,000.00")
       }
-      await page.getByRole("button", { name: "New comparison" }).click()
+      await page.getByRole("button", { name: "New report" }).click()
       assert.equal(new URL(page.url()).search, "")
     }
     assert.equal(cashSubmissions, 2)
@@ -345,7 +344,7 @@ test("linked product ranking and repeat-purchase paths reuse a saved match on mo
       }
       if (path === `${api}/jobs/linked-preview`) return route.fulfill({ json: { job_id: "linked-preview", status: "succeeded", result: preview } })
       if (path === `${api}/jobs/linked-preview/save`) {
-        saved = { ...preview, analysis_id: "linked-saved" }
+        saved = { ...preview, name: route.request().postDataJSON().name, analysis_id: "linked-saved" }
         return route.fulfill({ json: saved })
       }
       if (path === `${api}/linked-saved`) return route.fulfill({ json: saved })
@@ -377,10 +376,12 @@ test("linked product ranking and repeat-purchase paths reuse a saved match on mo
     assert.ok(width > 0 && width <= 390)
     await drilldown.getByLabel("Trend source").selectOption("2")
     await drilldown.getByText("2025-01-04: 3", { exact: true }).waitFor()
-    await page.getByRole("button", { name: "Save comparison" }).click()
+    await page.getByLabel("Report name", { exact: true }).fill("Store and website product sales")
+    await page.getByRole("button", { name: "Save report" }).click()
     await page.getByText("Saved", { exact: true }).waitFor()
     await page.reload()
     await page.getByRole("button", { name: "Desk lamp" }).waitFor()
+    assert.equal(saved.name, "Store and website product sales")
     assert.equal(saved.definition.source.dataset_id, 3)
     assert.deepEqual(saved.definition.date_range, { start: "2025-01-02", end: "2025-01-31" })
     // Even a truncated saved ranking has the full totals when the API
@@ -394,7 +395,7 @@ test("linked product ranking and repeat-purchase paths reuse a saved match on mo
     await page.reload()
     await ranking.getByRole("row", { name: /^Subtotal \(shown products\) 8 5 3$/ }).waitFor()
     assert.equal(await ranking.getByRole("row", { name: /Total \(all ranked products\)/ }).count(), 0)
-    await page.getByRole("button", { name: "Edit comparison" }).click()
+    await page.getByRole("button", { name: "Edit report" }).click()
     await page.waitForFunction(() => document.querySelector('select:has(option[value="Units sold"])')?.value === "Units sold")
     assert.equal(await page.getByLabel("Rank products by").inputValue(), "Units sold")
     await page.getByRole("button", { name: "Use available dates" }).waitFor()

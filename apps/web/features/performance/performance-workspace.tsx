@@ -47,6 +47,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
   const [view, setView] = useState<"setup" | "results">("setup")
   const [result, setResult] = useState<PerformanceResult | null>(null)
   const [savedComparison, setSavedComparison] = useState<SavedComparison | null>(null)
+  const [reportName, setReportName] = useState<string | null>(null)
   const [history, setHistory] = useState<History>({ analyses: [], next_offset: null })
   const [historyError, setHistoryError] = useState("")
   const [error, setError] = useState("")
@@ -88,9 +89,10 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     try {
       const data = await request<History>(`?kind=${kind}&offset=${offset}`)
       if (mounted.current) { setHistory(previous => ({ ...data, analyses: offset ? [...previous.analyses, ...data.analyses] : data.analyses })); setHistoryError("") }
-    } catch { if (mounted.current) setHistoryError("Saved comparisons could not be loaded.") }
+    } catch { if (mounted.current) setHistoryError("Saved reports could not be loaded.") }
   }, [kind, request])
   const showSaved = useCallback((data: PerformanceResult, closeDecision = true) => {
+    setReportName(null)
     if (data.analysis_id) setSavedComparison({ id: data.analysis_id, name: data.name, decisionId: data.decision_id })
     setResult(data); setDefinition(data.definition); setLayout(sameDatasetLayout(data.definition) ? "one" : "separate")
     setJobId(null); if (closeDecision) setDecision(false)
@@ -157,7 +159,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
   function change(value: ToolDefinition, { preserveConfirmation = false, startNew = false } = {}) {
     active.current?.abort(); requestKey.current = null
     setDefinition(preserveConfirmation ? value : { ...value, amounts_confirmed: false })
-    setResult(null); setJobId(null); setDecision(false); setError("")
+    setResult(null); setJobId(null); setDecision(false); setError(""); setReportName(null)
     if (startNew) setSavedComparison(null)
     updateLocation(startNew ? undefined : savedComparison?.id)
   }
@@ -219,9 +221,10 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     if (result?.analysis_id) return result
     if (!canSave || !jobId || !result?.rows.some(row => row.ready)) throw new Error("Preview a complete result first.")
     const savePath = `/jobs/${encodeURIComponent(jobId)}/save`
+    const body = JSON.stringify({ name: (reportName?.trim() || result.name).slice(0, 120) })
     const data = savedComparison
-      ? await request<PerformanceResult>(`${savePath}/${encodeURIComponent(savedComparison.id)}`, { method: "PUT" })
-      : await request<PerformanceResult>(savePath, { method: "POST" })
+      ? await request<PerformanceResult>(`${savePath}/${encodeURIComponent(savedComparison.id)}`, { method: "PUT", body })
+      : await request<PerformanceResult>(savePath, { method: "POST", body })
     if (!mounted.current) throw new Error("Comparison closed.")
     showSaved(data, false)
     updateLocation(data.analysis_id)
@@ -250,22 +253,22 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
       {embedded ? <h3 className="font-semibold">{toolLabels[kind]}</h3> : <h2 className="text-lg font-semibold">{toolLabels[kind]}</h2>}
       {savedComparison && <p className="break-words text-sm text-gray-600">{savedComparison.name}</p>}
     </div>
-      {(result || savedComparison) && <button className={command} disabled={busy} onClick={reset}><Plus size={16} />New comparison</button>}
+      {(result || savedComparison) && <button className={command} disabled={busy} onClick={reset}><Plus size={16} />New report</button>}
     </div>
-    {(historyOptions.length > 0 || historyError) && <details className="text-sm"><summary className="w-fit cursor-pointer py-2 text-gray-600">Saved comparisons</summary><div className="flex max-w-3xl items-end gap-3 pt-2">
-      <div className="min-w-0 flex-1"><SearchableSelect label="Saved comparison" value={savedComparison?.id || null} options={historyOptions} placeholder="Choose a saved comparison" disabled={busy}
+    {(historyOptions.length > 0 || historyError) && <div className="text-sm"><div className="flex max-w-3xl items-end gap-3">
+      <div className="min-w-0 flex-1"><SearchableSelect label="Saved reports" value={savedComparison?.id || null} options={historyOptions} placeholder="Choose a saved report" disabled={busy}
         onChange={id => void action(async () => {
           const data = await request<PerformanceResult>(`/${encodeURIComponent(id)}`)
           if (!mounted.current) return
           showSaved(data)
           updateLocation(data.analysis_id)
         })} footer={history.next_offset !== null && <button type="button" disabled={busy} className={command} onClick={() => void loadHistory(history.next_offset!)}>Load more</button>} /></div>
-      {result?.analysis_id && canManage && <button className={command} disabled={busy} title="Delete saved comparison" aria-label="Delete saved comparison" onClick={() => {
-        if (window.confirm("Delete this saved comparison? Linked decisions will be kept.")) void action(async () => {
+      {result?.analysis_id && canManage && <button className={command} disabled={busy} title="Delete saved report" aria-label="Delete saved report" onClick={() => {
+        if (window.confirm("Delete this saved report? Linked decisions will be kept.")) void action(async () => {
           await request(`/${result.analysis_id}`, { method: "DELETE" }); if (mounted.current) reset(); await loadHistory()
         })
       }}><Trash2 size={16} /></button>}
-    </div>{historyError && <p role="alert" className="mt-3 text-amber-900">{historyError} <button className={command} disabled={busy} onClick={() => void loadHistory()}>Retry</button></p>}</details>}
+    </div>{historyError && <p role="alert" className="mt-3 text-amber-900">{historyError} <button className={command} disabled={busy} onClick={() => void loadHistory()}>Retry</button></p>}</div>}
     {error && <p role="alert" className="break-words rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {busy && phase && <div role="status" className="flex flex-wrap items-center gap-3 text-sm"><LoaderCircle size={16} className="animate-spin" />{analysisPhaseLabel(phase)}
       {jobId && <button className={command} onClick={() => {
@@ -345,12 +348,15 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
       {"highlights" in result ? result.product_sales
         ? <ProductSalesResults key={`${result.generated_at}:${result.analysis_id ?? "preview"}`} result={result} sales={result.product_sales} />
         : <GrowthResults result={result} /> : <PerformanceResults result={result} />}
+      {canSave && !result.analysis_id && result.rows.some(row => row.ready) && <label className="block max-w-md text-xs text-gray-600 print:hidden">Report name
+        <input className={field} value={reportName ?? result.name} maxLength={120} disabled={busy} onChange={event => setReportName(event.target.value)} />
+      </label>}
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <button className={command} disabled={busy} onClick={() => {
           const next = definition.kind === "return" && !definition.return_view ? { ...definition, return_view: returnView(definition) } : definition
           change(next, { preserveConfirmation: next === definition }); setView("setup")
-        }}><ArrowLeft size={16} />Edit comparison</button>
-        {canSave && !result.analysis_id && result.rows.some(row => row.ready) && <button className={command} disabled={busy || !jobId} onClick={() => void action(async () => { await saveComparison() })}><Save size={16} />{savedComparison ? "Save changes" : "Save comparison"}</button>}
+        }}><ArrowLeft size={16} />Edit report</button>
+        {canSave && !result.analysis_id && result.rows.some(row => row.ready) && <button className={command} disabled={busy || !jobId} onClick={() => void action(async () => { await saveComparison() })}><Save size={16} />{savedComparison ? "Save changes" : "Save report"}</button>}
         {result.analysis_id && <span className="inline-flex items-center gap-2 text-sm text-emerald-800"><Check size={16} />Saved</span>}
         {decisionId ? <Link className={command} href={`/decisions/${decisionId}`}>Open decision</Link> : canSave && canDecide && (result.analysis_id || jobId) && result.rows.some(row => row.ready) && !decision && <button className={primary} disabled={busy} onClick={() => {
           const combined = outcomeOptions.filter(option => option.value.startsWith("0:"))

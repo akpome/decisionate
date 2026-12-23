@@ -5,6 +5,7 @@ import { ExternalLink, RefreshCw } from "lucide-react"
 import { correlationRequest } from "@/lib/api"
 import { performancePath, toolLabels } from "@/features/performance/types"
 import type { ReportDefinition, WeeklyTool } from "./types"
+import { reportHistoryQuery } from "./report-navigation"
 
 type Saved = { name: string; created_at: string }
 type History = {
@@ -13,10 +14,16 @@ type History = {
 }
 type Choice = Saved & { id: string }
 type Workspace = { userId: string; workspaceId?: string }
-const labels = toolLabels
-const kinds = Object.keys(labels) as WeeklyTool["kind"][]
+type Kind = WeeklyTool["kind"] | "metrics"
+const labels = { ...toolLabels, metrics: "Performance Insights" }
+const kinds = Object.keys(toolLabels) as WeeklyTool["kind"][]
 
-async function choices({ userId, workspaceId }: Workspace, kind: WeeklyTool["kind"], signal: AbortSignal) {
+async function choices({ userId, workspaceId }: Workspace, kind: Kind, signal: AbortSignal) {
+  if (kind === "metrics") {
+    const reports = await correlationRequest<(Saved & { report_id: string })[]>(
+      userId, "/business-reports?" + reportHistoryQuery(), { signal }, workspaceId)
+    return reports.map(item => ({ ...item, id: item.report_id }))
+  }
   const results: Choice[] = []
   let offset: number | null = 0
   while (offset !== null) {
@@ -28,12 +35,14 @@ async function choices({ userId, workspaceId }: Workspace, kind: WeeklyTool["kin
   return results
 }
 
-function SavedSetup({ userId, workspaceId, tool, onChange }: Workspace & { tool: WeeklyTool; onChange: (id: string) => void }) {
-  const { kind, setup_id } = tool
+function SavedSetup({ userId, workspaceId, kind, setup_id, onChange }: Workspace & {
+  kind: Kind; setup_id: string; onChange: (id: string) => void
+}) {
   const [items, setItems] = useState<Choice[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [reload, setReload] = useState(0)
-  const path = performancePath(kind)
+  const metrics = kind === "metrics"
+  const path = metrics ? "/business-analysis" : performancePath(kind)
   useEffect(() => {
     const controller = new AbortController()
     choices({ userId, workspaceId }, kind, controller.signal)
@@ -42,28 +51,29 @@ function SavedSetup({ userId, workspaceId, tool, onChange }: Workspace & { tool:
     return () => controller.abort()
   }, [kind, userId, workspaceId, reload])
   const missing = setup_id && items && !items.some(item => item.id === setup_id)
-  const placeholder = failed ? "Could not load setups" : !items ? "Loading..." : items.length ? "Choose saved setup" : "No saved setup"
+  const placeholder = failed ? "Could not load reports" : !items ? "Loading..." : items.length ? "Choose saved report" : "No saved reports"
   return <div className="grid min-w-0 items-center gap-2 text-sm sm:grid-cols-[11rem_minmax(0,1fr)_auto]">
     <label htmlFor={"weekly-" + kind} className="font-medium">{labels[kind]}</label>
-    <select id={"weekly-" + kind} aria-label={labels[kind] + " saved setup"} required value={setup_id}
-      disabled={!items?.length} onChange={event => onChange(event.target.value)}
+    <select id={"weekly-" + kind} aria-label={labels[kind] + " saved report"} required={!metrics} value={setup_id}
+      disabled={!items?.length && (!metrics || !setup_id)} onChange={event => onChange(event.target.value)}
       className="h-10 w-full min-w-0 truncate rounded-md border border-gray-300 bg-white px-3 disabled:text-gray-600">
-      <option value="">{placeholder}</option>
-      {missing && <option value={setup_id}>Saved setup unavailable</option>}
+      <option value="">{metrics ? "Custom metric selection" : placeholder}</option>
+      {setup_id && (!items || missing) && <option value={setup_id}>{items ? "Saved report unavailable" : failed ? "Could not load report" : "Loading saved report..."}</option>}
       {items?.map(item => <option key={item.id} value={item.id}>{item.name} / Saved {new Date(item.created_at).toLocaleString()}</option>)}
     </select>
     <div className="flex items-center gap-3">
       <a className="inline-flex items-center gap-1 text-blue-700 underline" href={path} target="_blank" rel="noopener noreferrer">
         Open tool <ExternalLink size={14} aria-hidden="true" /></a>
       <button type="button" className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-200 hover:bg-gray-50"
-        title={"Reload " + labels[kind] + " setups"} aria-label={"Reload " + labels[kind] + " setups"}
+        title={"Reload " + labels[kind] + " reports"} aria-label={"Reload " + labels[kind] + " reports"}
         onClick={() => { setItems(null); setFailed(false); setReload(value => value + 1) }}><RefreshCw size={15} /></button>
     </div>
+    {metrics && (failed || items?.length === 0) && <p className="text-xs text-gray-500 sm:col-start-2 sm:col-span-2">{placeholder}</p>}
   </div>
 }
 
-export function WeeklyTools({ userId, workspaceId, definition, edit }: Workspace & {
-  definition: ReportDefinition; edit: (patch: Partial<ReportDefinition>) => void
+export function WeeklyTools({ userId, workspaceId, definition, edit, onImportPerformance }: Workspace & {
+  definition: ReportDefinition; edit: (patch: Partial<ReportDefinition>) => void; onImportPerformance: (id: string) => void
 }) {
   const tools = definition.weekly_tools || []
   return <section aria-label="Weekly analyses" className="min-w-0 space-y-4">
@@ -79,9 +89,12 @@ export function WeeklyTools({ userId, workspaceId, definition, edit }: Workspace
             ? [...tools, { kind, setup_id: "" }] : tools.filter(item => item.kind !== kind) })} />{labels[kind]}
       </label>)}
     </div>
-    {tools.length > 0 && <div className="min-w-0 space-y-3 border-t border-gray-200 pt-4">
-      <h3 className="text-sm font-semibold">Saved setups</h3>
-      {tools.map(tool => <SavedSetup key={tool.kind} userId={userId} workspaceId={workspaceId} tool={tool}
+    {(tools.length > 0 || definition.compareMetrics !== false) && <div className="min-w-0 space-y-3 border-t border-gray-200 pt-4">
+      <h3 className="text-sm font-semibold">Saved reports</h3>
+      {definition.compareMetrics !== false && <SavedSetup key="metrics" userId={userId} workspaceId={workspaceId}
+        kind="metrics" setup_id={definition.weekly_performance_report_id || ""}
+        onChange={onImportPerformance} />}
+      {tools.map(tool => <SavedSetup key={tool.kind} userId={userId} workspaceId={workspaceId} {...tool}
         onChange={setup_id => edit({ weekly_tools: tools.map(item => item.kind === tool.kind ? { ...item, setup_id } : item) })} />)}
     </div>}
   </section>
