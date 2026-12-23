@@ -6,6 +6,7 @@ export type WeeklySettings = {
   definition: ReportDefinition | null; enabled: boolean; reporting_timezone: string
   window: { start: string; end: string }; history_window: { start: string; end: string }
   current_report?: BusinessReport | null
+  available_timezones?: string[]
 }
 
 export function weeklyAnalysisCount(tools: number, withMetrics: boolean) {

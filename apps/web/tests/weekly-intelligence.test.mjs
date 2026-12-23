@@ -21,7 +21,7 @@ const { WeeklyIntelligenceReport } = load("../features/reports/weekly-intelligen
     ReportAnomalies: ({ title }) => React.createElement("h4", null, title) },
 })
 const { intelligenceDraft } = load("../features/decisions/lib/intelligence-draft.ts")
-const { completedWeek, WeeklyTimezone } = load("../features/reports/weekly-timezone.tsx")
+const { completedWeek, WeeklyTimezone, timezoneGroups } = load("../features/reports/weekly-timezone.tsx")
 const window = { start: "2026-11-02", end: "2026-11-08" }
 function report() {
   return { status: "ready", definition: { dimension_filters: [] }, decisions: [], limitations: ["No causation claim."], metrics: [{ id: "1:sales", dataset_id: 1, label: "Sales", dataset_label: "Store", aggregation: "sum" }],
@@ -136,6 +136,48 @@ test("Atlantic Time is discoverable and retains the canonical Halifax timezone",
   const html = renderToStaticMarkup(React.createElement(WeeklyTimezone, { zone: "America/Halifax", onChange() {} }))
   assert.match(html, /<option value="UTC">UTC<\/option><option value="America\/Halifax" selected="">Atlantic Time \(Halifax, AST\/ADT\)<\/option>/)
   assert.equal(html.match(/value="America\/Halifax"/g).length, 1)
+})
+
+test("timezones use recognizable names, modern server IDs, and separate fixed offsets", () => {
+  const available = ["UTC", "America/Halifax", "America/St_Johns", "America/Toronto", "America/Winnipeg",
+    "America/Edmonton", "America/Vancouver", "America/Regina", "America/Whitehorse", "America/Anchorage",
+    "Pacific/Honolulu", "Asia/Calcutta", "Asia/Kolkata", "Europe/Kyiv", "Asia/Kathmandu",
+    "Africa/Lagos", "Europe/London", "Australia/Adelaide", "Australia/Darwin", "Pacific/Chatham",
+    "Etc/GMT+4", "Etc/GMT-5", "Unknown/Timezone"]
+  const groups = timezoneGroups(available)
+  const options = groups.flatMap(group => group.options)
+  const labels = new Map(options.map(option => [option.value, option.label]))
+  for (const [zone, expected] of [
+    ["America/Toronto", "Eastern Time (Toronto)"],
+    ["America/Winnipeg", "Central Time (Winnipeg)"],
+    ["America/Edmonton", "Mountain Time (Edmonton)"],
+    ["America/Vancouver", "Pacific Time (Vancouver)"],
+    ["America/St_Johns", "Newfoundland Time (St. John's)"],
+    ["America/Regina", "Central Standard Time (Regina)"],
+    ["Asia/Kolkata", "India Standard Time (Kolkata)"],
+    ["Australia/Adelaide", "Australian Central Time (Adelaide)"],
+    ["Etc/GMT+4", "UTC-04:00 (fixed)"],
+    ["Etc/GMT-5", "UTC+05:00 (fixed)"],
+  ]) assert.equal(labels.get(zone), expected)
+  assert.equal(labels.has("Asia/Calcutta"), false)
+  assert.equal(labels.has("Unknown/Timezone"), false)
+  assert.ok(options.every(option => available.includes(option.value)))
+  assert.equal(options.length, new Set(options.map(option => option.value)).size)
+  assert.equal(groups.at(-1).label, "Fixed UTC offsets (no daylight saving)")
+  assert.equal(groups.at(-1).options.length, 2)
+  assert.equal(completedWeek("Etc/GMT+4", new Date("2026-07-06T03:30:00Z")).end, "2026-06-28")
+  const fallback = timezoneGroups().flatMap(group => group.options)
+  assert.ok(fallback.some(option => option.value === "Asia/Kolkata"))
+  assert.ok(fallback.some(option => option.value === "Etc/GMT-14"))
+})
+
+test("previously saved timezones remain visible and use server dates when the browser cannot resolve them", () => {
+  const html = renderToStaticMarkup(React.createElement(WeeklyTimezone, {
+    zone: "Unknown/Timezone", onChange() {},
+    settings: { available_timezones: ["UTC"], reporting_timezone: "Unknown/Timezone", window },
+  }))
+  assert.match(html, /<option value="Unknown\/Timezone" selected="">Unknown\/Timezone<\/option>/)
+  assert.ok(html.includes("2026-11-02 to 2026-11-08 / Monday-Sunday"))
 })
 
 test("filtered scope stays visible and unsupported timing is not presented as a delay", () => {

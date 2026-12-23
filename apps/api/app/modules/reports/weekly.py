@@ -1,8 +1,9 @@
 """Independent weekly settings; instant-analysis time units never become weeks."""
 
 from datetime import datetime
+from functools import lru_cache
 import json
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, available_timezones
 
 from app.modules.correlation.catalog import reporting_timezone
 from app.modules.correlation.defaults import MAXIMUM_LAG
@@ -45,6 +46,16 @@ def weekly_context(anchor=None, zone=None):
     window = complete_week(anchor)
     return {"window": window, "history_window": {"start": historical_start(anchor), "end": previous_window(window)["end"]},
             "reporting_timezone": zone}
+
+
+@lru_cache(maxsize=1)
+def weekly_timezones():
+    """Offer the same IANA zones that the reporting API actually accepts."""
+    regions = {"Africa", "America", "Antarctica", "Arctic", "Asia", "Atlantic",
+               "Australia", "Europe", "Indian", "Pacific"}
+    fixed = {f"Etc/GMT{-hours:+d}" for hours in range(-12, 15) if hours}
+    return tuple(sorted({"UTC"} | {zone for zone in available_timezones()
+                                   if zone.split("/")[0] in regions or zone in fixed}))
 
 
 def preference_timezone(preference):

@@ -200,9 +200,15 @@ not justify raising or cutting spending. To see both checks, expand
 In Weekly Reports, use Scheduled email to add optional additional addresses,
 change the delivery day, and check email readiness and delivery history. Change
 the reporting timezone in Report setup, where it defines the report week.
+Common time zones appear first by their regional names and cities, followed
+by geographic groups. Examples include Eastern Time (Toronto), Newfoundland
+Time (St. John's), India Standard Time (Kolkata) and Australian Central Time
+(Adelaide). Choose the location that follows your business's local time rules.
 For Halifax and other locations observing both Atlantic standard and daylight time, select
 **Atlantic Time (Halifax, AST/ADT)**. This uses America/Halifax and follows
-the local change between standard and daylight time.
+the local change between standard and daylight time. The separate Fixed UTC
+offsets (no daylight saving) group is for reporting that must stay at a fixed
+offset all year.
 Save email settings updates only
 delivery preferences, not report selections. The status reflects the saved
 schedule; unsaved changes are labeled separately. The workspace owner is always

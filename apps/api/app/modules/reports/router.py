@@ -485,7 +485,7 @@ async def weekly_preview(request: Request, db=Depends(database)):
 @router.get("/weekly-settings")
 def weekly_settings(request: Request, db=Depends(database)):
     from app.modules.alerts.router import weekly_business_template
-    from .weekly import current_weekly_report, weekly_context
+    from .weekly import current_weekly_report, weekly_context, weekly_timezones
 
     user, workspace = identity(request)
     preference = db.query(WeeklyReportPreference).filter_by(workspace_id=workspace).first()
@@ -495,7 +495,8 @@ def weekly_settings(request: Request, db=Depends(database)):
     if definition:
         check_report_sources(db, definition, user, workspace)
         definition = {**definition, "date_range": context["history_window"]}
-    return {"definition": definition, "current_report": current, "enabled": bool(preference and preference.enabled), **context}
+    return {"definition": definition, "current_report": current, "enabled": bool(preference and preference.enabled),
+            "available_timezones": weekly_timezones(), **context}
 
 
 @router.post("/weekly-current/evidence", status_code=201)

@@ -543,7 +543,7 @@ Weekly reports can contain:
 An owner should:
 
 1. Open **Report setup > Analyses to include**, select Performance Insights and any other needed analysis. Choose the corresponding saved reports under **Saved reports**. Performance Insights imports the selected metrics and settings; alternatively leave its saved report unselected and use Add dataset.
-2. Check the date column and reporting timezone. Add any filters and optional weekly targets. One dataset is enough.
+2. Check the date column and reporting timezone. Select a regional zone by its timezone name and city, or a fixed UTC offset if the reporting clock never changes for daylight saving. Add any filters and optional weekly targets. One dataset is enough.
 3. Click **Preview report**, check coverage and findings, then choose **Save report** or **Save changes** below the results. Weekly Reports uses the last completed week, not the source report's dates.
 4. No additional recipient setup is needed for normal owner delivery when the data is sufficient. Saving is not an immediate send and does not resume an explicitly paused schedule.
 5. Open **Scheduled email** to manage the schedule, add recipients or test email delivery.

@@ -3,6 +3,7 @@ import random
 import unittest
 from datetime import date, timedelta
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
@@ -481,6 +482,27 @@ class WeeklyReportSettingsTests(unittest.TestCase):
             self.assertIsNone(preference.business_report_id)
             self.assertIsNone(preference.recipient_emails)
             self.assertEqual(db.query(BusinessReport).count(), 0)
+
+    def test_weekly_timezone_catalog_offers_valid_regional_and_fixed_zones(self):
+        settings = self.client.get("/api/v2/business-reports/weekly-settings").json()
+        zones = settings["available_timezones"]
+        self.assertEqual(len(zones), len(set(zones)))
+        for zone in zones:
+            ZoneInfo(zone)
+        for zone in ("UTC", "America/St_Johns", "America/Halifax", "America/Toronto", "America/Winnipeg",
+                     "America/Edmonton", "America/Vancouver", "Asia/Kolkata", "Asia/Kathmandu", "Europe/Kyiv",
+                     "Africa/Lagos", "Australia/Adelaide", "Pacific/Chatham", "Etc/GMT+4", "Etc/GMT-14"):
+            self.assertIn(zone, zones)
+        self.assertNotIn("Factory", zones)
+        self.assertNotIn("localtime", zones)
+        self.assertEqual(len([zone for zone in zones if zone.startswith("Etc/GMT")]), 26)
+        for zone in ("Asia/Kolkata", "Etc/GMT+4"):
+            response = self.client.put("/api/v2/business-reports/weekly-settings",
+                                       json={**self.settings(), "reporting_timezone": zone})
+            self.assertEqual(response.status_code, 200, response.text)
+            updated = response.json()
+            self.assertEqual(updated["reporting_timezone"], zone)
+            self.assertEqual(updated["definition"]["reporting_timezone"], zone)
 
     def test_saved_settings_ignore_manual_dates_and_preserve_recipients(self):
         with self.Session() as db:
