@@ -7,6 +7,7 @@ import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
 import { useDecisionateText } from "@/app/use-decisionate-language"
 import {
+  LineChart,
   RefreshCw,
 } from "lucide-react"
 import { RecommendationCard }
@@ -917,22 +918,24 @@ export default function ForecastsPage() {
         <DashboardPageHeader
           title="Forecasts"
           description="Forecast future trends from your datasets so decision reviews can include a clear outlook and confidence signal."
-          actions={!saved &&
-            <button
-            type="button"
-            onClick={refreshForecast}
-            disabled={
-              !selectedDatasetId ||
-              datasetsLoading ||
-              loading ||
-              metricsLoading
-            }
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:text-gray-400 sm:w-auto"
-          >
-            <RefreshCw size={16} />
-            {refreshButtonLabel}
-            </button>
-          }
+          actions={<>
+            {forecast && <a
+              href="#forecast-trend"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 sm:w-auto"
+            >
+              <LineChart size={16} aria-hidden="true" />
+              {t("View forecast chart")}
+            </a>}
+            {!saved && <button
+              type="button"
+              onClick={refreshForecast}
+              disabled={!selectedDatasetId || datasetsLoading || loading || metricsLoading}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:text-gray-400 sm:w-auto"
+            >
+              <RefreshCw size={16} />
+              {refreshButtonLabel}
+            </button>}
+          </>}
         />
         {user?.id && <SavedForecasts key={forecastScope} userId={user.id} workspaceId={activeWorkspaceId}
           saved={saved} onOpen={record => setOpenedForecast(record ? { scope: forecastScope, record } : null)}
@@ -1366,11 +1369,11 @@ export default function ForecastsPage() {
 
       {/* Forecast chart section: visualizes historical values against projected periods. */}
       {forecast && (
-        <div className="min-w-0 rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
+        <section id="forecast-trend" tabIndex={-1} aria-labelledby="forecast-trend-heading" className="min-w-0 scroll-mt-4 rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
           <div className="mb-6 flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0">
-              <h2 className="text-xl font-semibold">
-                Forecast Trend
+              <h2 id="forecast-trend-heading" className="text-xl font-semibold">
+                {t("Forecast Trend")}
               </h2>
 
               <p className="text-sm text-gray-500">
@@ -1411,7 +1414,7 @@ export default function ForecastsPage() {
           </div>
 
           <ForecastChart data={chartData} weekly={(saved?.setup.aggregation ?? aggregation) === "weekly"} />
-        </div>
+        </section>
       )}
       {saved?.spending_test && user && <section aria-label="Saved spending test" className="border-t py-5">
         <BudgetPlanner key={saved.forecast_id} archivedResult={saved.spending_test} archivedSourceNames={saved.source_names}

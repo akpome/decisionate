@@ -416,11 +416,12 @@ GUIDES = {
                 ("Start a separate exercise", "Our repair shop wants to finish 108 orders next week. Add repair-shop-overtime-weekly.csv if not already added. Wait for Added and use the newest dated copy."),
                 ("Open Forecasts", "Click Forecasts in the sidebar. If a saved result is open, click Back to forecast setup. Under Dataset select the repair shop file, not the workshop spending file."),
                 ("Choose the outcome and history", "Under Metric select Service Orders and under Date column select date. Keep All rows, leave Start date blank and choose Up to 3 years for Period."),
-                ("Generate the forecast", "Set Group by to Weekly and Aggregate to Sum. Leave Business has seasonal activity unchecked. Wait for the automatic forecast and the Forecast Trend chart to appear."),
-            ], "The forecast projects completed orders from history. Do not open the spending test until this result is available."),
-            ("Read the forecast before changing spending", "Forecasts > Forecast Trend", [
-                ("Continue the repair-shop forecast", "Keep the Service Orders forecast produced on the previous page. Check Current Value (96 orders) and the final Forecast Value (about 93 orders). Change compares those two values."),
-                ("Check the projected weeks", "In Forecast Trend, hover over a point for its week. Solid blue is historical data; dashed is projected. The first projected week is about 95 orders, not 108."),
+                ("Generate the forecast", "Set Group by to Weekly and Aggregate to Sum. Leave Business has seasonal activity unchecked. Wait for Forecast Summary to appear below Forecast setup. Results load automatically."),
+            ], "No result yet? Check the message below setup, confirm the selected dataset and settings, then use Retry forecast if offered."),
+            ("Read the forecast before changing spending", "Forecasts", [
+                ("Continue the repair-shop forecast", "Keep the Service Orders forecast produced on the previous page. Scroll below Forecast setup to Forecast Summary. Current Value is 96 orders; the final Forecast Value is about 93."),
+                ("Open the chart on the same page", "At the top, click View forecast chart, or scroll below Forecast Summary and Forecast analysis. Forecast Trend is a chart section, not a separate tab. If loading or unavailable, return to the setup."),
+                ("Check the projected weeks", "Hover over a point to see its week. Solid blue is historical data; dashed is projected. The first forecast week is about 95 orders, not the goal of 108."),
                 ("Check the forecast recommendation", "Review validation and warnings. Scroll to Recommended Action at the bottom. Next step asks you to compare actuals with the first forecast week once it closes."),
             ], "The chart is the baseline projection. It does not estimate what additional overtime would achieve."),
             ("Could extra overtime help us reach 108 orders?", "Forecasts > Plan your next move", [
@@ -653,7 +654,7 @@ WORKFLOW_SCREENS = {
     "Test two ways to spend the same CAD 8,000": [("budget", "Set the budget and outcome")],
     "Read and save a budget proposal": [("budget-results", "Compare the original split with the proposed test")],
     "Forecast repair orders before testing overtime": [("repair-forecast-setup", "Set up the weekly repair shop forecast")],
-    "Read the forecast before changing spending": [("repair-forecast-summary", "Read the latest actual and final forecast"), ("repair-forecast-chart", "Read historical orders and their forecast"), ("forecast-recommendation", "Find the forecast next step at the bottom")],
+    "Read the forecast before changing spending": [("repair-forecast-summary", "Read the latest actual and final forecast"), ("forecast-chart-link", "Jump to the chart from the Forecasts header"), ("repair-forecast-chart", "Read historical orders and their forecast"), ("forecast-recommendation", "Find the forecast next step at the bottom")],
     "Could extra overtime help us reach 108 orders?": [("forecast-actions", "Choose a test week and an optional goal")],
     "Enter the overtime test": [("forecast-test-setup", "Keep the forecast outcome and week"), ("forecast-expense", "Map the overtime expense")],
     "Read the overtime result and record a test": [("overtime-results", "Check the assessment and goal separately"),

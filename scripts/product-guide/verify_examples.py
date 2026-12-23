@@ -4,7 +4,7 @@ import json
 import re
 import subprocess
 import unittest
-from datetime import timedelta
+from datetime import date, timedelta
 from functools import cache
 from io import BytesIO
 from types import SimpleNamespace
@@ -301,6 +301,7 @@ class PracticeExamplesTest(unittest.TestCase):
             "Set up the weekly repair shop forecast",
             "Read the forecast before changing spending",
             "Read the latest actual and final forecast",
+            "Jump to the chart from the Forecasts header",
             "Read historical orders and their forecast",
             "Find the forecast next step at the bottom",
             "Could extra overtime help us reach 108 orders?",
@@ -380,6 +381,14 @@ class PracticeExamplesTest(unittest.TestCase):
         self.assertIn(str(start), forecast["forecast_periods"])
         next_week = forecast["forecast_periods"].index(str(start))
         self.assertAlmostEqual(forecast["forecast"][next_week], 93.9, places=1)
+        # Imports shift the weekly dates. The chart must still have projections
+        # for the newly dated sample, not only for the archived screenshot dates.
+        shifted = frame.assign(date=weeks + timedelta(weeks=3))
+        shifted_forecast = generate_forecast(shifted, metric="service_orders", date_column="date",
+                                             aggregation="weekly", aggregation_type="sum", period_filter="all")
+        self.assertEqual(shifted_forecast["forecast_periods"],
+                         [str(date.fromisoformat(period) + timedelta(weeks=3)) for period in forecast["forecast_periods"]])
+        self.assertEqual(len(shifted_forecast["forecast"]), len(forecast["forecast"]))
         ref = dict(SOURCE, data_grain="weekly")
         for goal in (None, 108, 111):
             with self.subTest(goal=goal):

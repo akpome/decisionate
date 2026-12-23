@@ -16,9 +16,14 @@ A projection is not a commitment that the business will achieve that outcome.
    weekly orders. These change the historical input, not the length of the
    future projection. Reset range restores the default history controls.
 4. Enable Business has seasonal activity when recurring calendar patterns matter.
-5. The results load as you change the setup. Review both the observed history
-   and the forecast. Check the model basis, validation and warnings before
-   using the projection to plan. Use Retry forecast if the request fails.
+5. The results load as you change the setup. When Forecast Summary appears,
+   click **View forecast chart** at the top of the page, or scroll below
+   Forecast Summary and Forecast analysis to **Forecast Trend**. It is a
+   section of the same page, not a separate tab. Check the model basis,
+   validation and warnings before using the projection to plan.
+   If no result appears, check the message below Forecast setup, confirm the
+   dataset, metric, date column, filters and history, and use Retry forecast
+   if offered. The chart link is only available after a forecast succeeds.
 
 With weekly grouping, the chart shows each week's start date, and the
 tooltip shows the full Monday-Sunday range. The solid line extends across
@@ -193,8 +198,9 @@ repair orders next week?" It uses one expense, not a transfer between budgets.
    date column, leave all rows selected, leave Start date blank and set Period
    to Up to 3 years. Use **Weekly** and **Sum**, with seasonal activity off.
    Wait for the forecast to load automatically. Review the summary (96 actual
-   orders and about 93 in the final forecast week), Forecast Trend, validation
-   and Recommended Action.
+   orders and about 93 in the final forecast week) below setup. Click View
+   forecast chart at the top, or scroll below the summary and analysis to
+   Forecast Trend. Review validation and Recommended Action as well.
    Under **Plan your next move**, choose next week's Monday and enter **108**
    as the weekly goal. The sample forecast for that week is about 93.9 orders,
    leaving a gap of 14.1. Only then click **Test extra spending**. All subsequent
