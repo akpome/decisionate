@@ -1,6 +1,6 @@
 # Everyday business questions
 
-Eight decisions for a shop or service business. Work through the numbers, then choose a practical next step.
+Nine decisions for a shop or service business. Work through the numbers, then choose a practical next step.
 
 For the illustrated workbook, open Help & Support > Step-by-step product guides > Everyday business questions. Use a practice workspace. Each example uses fictional data, not your account's results.
 
@@ -115,3 +115,17 @@ Sample answer: Sales rose CAD 899. Inventory cost rose CAD 1,166 and ads cost CA
 Next step: Check invoices: cost per box rose from CAD 14 to 16. Check other costs and campaign-level sales before raising or cutting ad spend.
 
 Total sales per ad dollar do not show which ads caused sales. Preview only in a practice workspace.
+
+## Are sales outside our paid channels all organic?
+
+1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside each file: attribution-sales.csv and attribution-spend.csv. Wait for Added.
+2. Open Business Analysis > Return on spend. Choose Return by channel and Revenue and spending in different datasets. Set CAD and the Monday through Sunday ending on the date in both filenames.
+3. Name the first channel Search. Pair paid_search_revenue from the sales file with search_spend from the spend file. Click Add channel. Name it Social and pair paid_social_revenue with social_spend.
+4. For this sample check Each sale is credited to one channel using the same tracking method. Click Add business-wide revenue total and choose net_sales from the sales file without a filter.
+5. Set date and Daily totals for each source. Confirm the record checks. Click Compare results and read Recorded revenue breakdown.
+
+Sample answer: No. Of CAD 12,759 in sales, CAD 3,947 was not credited to Search or Social. The records identify CAD 3,388 as organic search. The other CAD 559 has no known source.
+
+Next step: Check tracking on the unassigned sales. Keep them separate from organic search until you know where they came from.
+
+Combined return uses a model to estimate differences associated with spending. It cannot identify the source of an untracked sale.

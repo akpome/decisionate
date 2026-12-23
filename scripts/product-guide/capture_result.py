@@ -19,13 +19,16 @@ from app.modules.reports.schemas import ReportDefinition, WeeklyReportSettings
 from app.modules.reports.service import build_report
 from app.modules.reports.metric_targets import assess_weekly_targets
 
-from verify_examples import add_shop_comparisons, shop_files, uploaded
+from verify_examples import MONDAY_ANCHOR, add_shop_comparisons, attribution_reports, shop_files, uploaded
 
 
 def main(fixture):
     inputs = {item["id"]: uploaded(item["pack"], item["file"], item["id"]) for item in fixture["datasets"]}
     definition = fixture["definition"]
     kind = fixture["kind"]
+    if kind == "attribution":
+        _, recorded, modeled = attribution_reports(MONDAY_ANCHOR)
+        return {"Recorded": recorded, "Modeled": modeled}
     if kind == "join":
         from types import SimpleNamespace
         import pandas as pd

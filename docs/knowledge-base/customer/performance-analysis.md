@@ -124,6 +124,36 @@ column without a filter as the business-wide total. The unallocated balance
 contains the Search campaign sales, not necessarily organic revenue. Selecting
 both paid channels accounts for all revenue in this particular sample.
 
+## Is unallocated revenue the same as organic sales?
+
+No. In **Return by channel**, it means recorded sales outside the channels
+you selected. Look for a separately tracked organic source in your sales
+records. Do not relabel unknown sales as organic.
+
+Try this in **Datasets > Sample datasets > Planning and weekly review**:
+
+1. Add attribution-sales.csv and attribution-spend.csv with the same Sunday
+   in their names. Use that Monday to Sunday, CAD, date and Daily totals.
+2. In **Business Analysis > Return on spend**, choose **Return by channel**
+   and **Revenue and spending in different datasets**. Pair paid_search_revenue
+   with search_spend. Click **Add channel** to pair paid_social_revenue with
+   social_spend. Confirm the single-credit rule for this fictional ledger.
+3. Choose **Add business-wide revenue total** and select unfiltered net_sales.
+   Confirm the checks and click **Compare results**. CAD 12,759 minus CAD 4,678
+   for Search and CAD 4,134 for Social leaves CAD 3,947. The sales file records
+   CAD 3,388 as organic search and CAD 559 as untracked.
+4. Click **New report**, then **Combined return**. Use the same dates, separate
+   datasets and daily totals. Select net_sales once and both spending columns
+   using **Add spending source**. Confirm and compare. Recorded sales per
+   dollar are CAD 8.93. The separate model estimates about CAD 6,807 associated
+   with prior spending and CAD 5,952 unallocated.
+
+The model does not read the channel labels. In this example the unallocated
+amount is roughly CAD 5,782 at reference spending plus CAD 170 that the model
+did not explain. It is not what the business would necessarily sell without ads.
+For the illustrated exercise open **Help & Support > Step-by-step product
+guides > Planning and weekly review**.
+
 ## How do I use Profitability?
 
 Open Business Analysis in the sidebar. Select the Profitability tab (or choose
@@ -349,9 +379,10 @@ Check Each sale is credited to one channel using the same tracking method
 only if true. If the figures come from independently reported platform sales,
 leave it unchecked. Returns are displayed separately without a leading
 channel because the same sale may appear in more than one platform's report.
-This release does not infer attribution from total store revenue or estimate
-historical channel contributions from a model. Missing revenue links must be
-resolved in the source records before a fair return comparison is available.
+Total store revenue alone cannot assign a sale to a channel. Combined return
+can separately estimate historical revenue differences associated with changes
+in spending when the dated records support it. These estimates cannot replace
+missing sales records in a channel ranking.
 Choose Compare results and compare the recorded revenue per dollar across
 channels only when the source and coverage checks support a fair comparison.
 
@@ -441,9 +472,11 @@ sales-to-spend ratio without claiming the ads earned those sales. To compare
 the platforms, first provide consistently assigned channel
 revenue, or keep platform-reported returns separate without declaring a winner.
 
-Performance Insights in Business Analysis can show which spending series moves with
-revenue, including observed timing when supported. A higher correlation is not
-more revenue per dollar and does not prove one platform caused more sales.
+Combined return and Performance Insights can also show a Modeled revenue
+breakdown when spending improves predictions on later dates. Check the
+reference spending, delays and 95% model ranges. This is not a ranking of
+sales per dollar. A higher correlation does not prove one platform caused
+more sales.
 Spending Tests is for testing future spending choices; it is not a substitute for
 measuring the return on past spending. Ask Decisionate can explain these choices,
 but cannot determine your winning channel from chat or inspect your account.
@@ -503,10 +536,12 @@ Missing dates or amounts, incompatible currencies, unavailable columns and
 zero spending have explicit notes. Missing costs are not treated as zero.
 Incomplete comparisons do not declare an overall winner. The chosen date
 window applies to both spending and revenue; later sales outside that window
-are not counted. Return on spend does not automatically shift revenue by a lag.
+are not counted. The recorded ratio does not shift sales by a lag. The
+separate modeled breakdown can use spending from before the selected window
+to explain sales inside it.
 
-Business Analysis retains Performance Insights for trends and relationships. Budget
-Planner addresses future spending choices. Business Impact assesses an actual
+Use Performance Insights for trends and relationships and Spending Tests for
+future spending choices. Business impact assesses an actual
 recorded business change within Business Analysis. Weekly Reports is unchanged by saving a comparison.
 Customer retention, Sales conversion and Cash flow planning use the same
 preview, save and decision workflow. These five tools remain within Business

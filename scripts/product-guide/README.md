@@ -52,7 +52,7 @@ For a Weekly Reports release, update the rolling sample definitions in
 planning, start-here and owner workbook revisions. Run the builder with
 `--chapters planning` to refresh the rolling CSVs, these three PDFs and their
 manifest entries. After changing the sample list, recapture the groups
-`sample-planning weekly-tools weekly` against the new manifest, then run
+`sample-planning weekly-tools weekly attribution` against the new manifest, then run
 `--chapters planning` again to embed the reviewed screenshots.
 
 The **Everyday business questions** workbook and the matching customer guidance

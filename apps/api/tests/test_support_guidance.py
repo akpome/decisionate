@@ -110,6 +110,20 @@ class GuidanceTests(unittest.TestCase):
         for detail in ("CA$3 in sales per CA$1 spent", "does not tell you what either platform earned", "Add channel", "Never reuse all Shopify sales"):
             self.assertIn(detail, answer)
 
+    def test_attribution_examples_distinguish_untracked_sales_and_model_estimates(self):
+        for question, route, details in (
+            ("Is unallocated revenue the same as organic sales?", "/business-analysis/returns",
+             ("CAD 3,947", "CAD 3,388 as organic search", "CAD 559 as untracked", "CAD 5,952 unallocated")),
+            ("Which sample files show modeled revenue in Weekly Reports?", "/business-analysis",
+             ("attribution-sales.csv", "attribution-spend.csv", "CAD 51,050", "CAD 12,759")),
+        ):
+            with self.subTest(question=question):
+                result = guidance.answer_guidance(GuidanceRequest(question=question))
+                self.assertEqual(result.sources[0].route, route)
+                answer = " ".join(result.answer.split())
+                for detail in details:
+                    self.assertIn(detail, answer)
+
     def test_return_by_channel_explains_the_label_and_matches_each_spend_to_sales(self):
         for question in ("What does Channel 1 mean in Return on spend?",
                          "If spend is the channel why are you describing the widget as channel?"):

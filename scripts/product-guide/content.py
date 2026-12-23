@@ -376,16 +376,18 @@ GUIDES = {
     },
     "planning": {
         "title": "Planning and weekly review",
-        "summary": "Test spending separately. Build a weekly report from seven analyses covering performance, costs, customers and cash.",
+        "summary": "Compare recorded sales with modeled revenue, test spending and build a weekly report covering performance, costs, customers and cash.",
         "rolling": ["service-budget-allocation-weekly.csv", "repair-shop-overtime-weekly.csv", "weekly-shop-targets.csv", "weekly-shop-operations.csv",
-                    "weekly-shop-economics-history.csv", "weekly-shop-members.csv", "weekly-shop-counter.csv", "weekly-shop-web.csv", "weekly-shop-cash.csv"],
+                    "weekly-shop-economics-history.csv", "weekly-shop-members.csv", "weekly-shop-counter.csv", "weekly-shop-web.csv", "weekly-shop-cash.csv",
+                    "attribution-sales.csv", "attribution-spend.csv"],
         "sample_setup": [
             ("Spending Tests", "service-budget-allocation-weekly.csv"),
             ("Forecast: test extra spending", "repair-shop-overtime-weekly.csv"),
             ("Weekly targets and forecast", "weekly-shop-targets.csv"),
-            ("Daily sales, costs and conversion history", "weekly-shop-economics-history.csv"),
+            ("Sales, costs and conversion", "weekly-shop-economics-history.csv"),
+            ("Revenue attribution", "attribution-sales.csv and attribution-spend.csv"),
         ],
-        "sample_note": "Use the newest dated copies. The weekly exercises list additional files for each analysis.",
+        "sample_note": "Use the newest copies with the same Sunday in their names. Each exercise lists any additional files.",
         "slides": [
             ("Test two ways to spend the same CAD 8,000", "Spending Tests > Set up budget", [
                 ("Start the plan", "Open Spending Tests in the sidebar. Click New plan if another plan is open. Enter Workshop test under Plan name, 8000 under Total budget, CAD under Currency and 4 under Planning weeks."),
@@ -404,7 +406,7 @@ GUIDES = {
                 ("Read the bars and estimate", "Gray is Recent mix at this budget; green is Suggested test. Both use the full budget as their scale. Check the amounts beside each bar, the estimated additional result and the model range."),
                 ("Review limits and the breakdown", "The 20% cap uses the last eight weeks' average. Modeled result breakdown compares both mixes with a four-week spending reference. Check the 90% model ranges for each expense and the subtotal."),
                 ("Save or make a decision", "Click Save plan. To record a test, click Create Decision, complete Decision name, Action to take, Expected result and Review date, then click Create Decision and Open decision."),
-            ], "This is a budget to test, not a guarantee. Decisionate does not change your spending."),
+            ], "The unallocated result is the estimate at reference spending. Compare the two plan totals to see the expected gain. No money moves."),
             ("Why the sample moves CAD 751.33", "Spending Tests > Results", [
                 ("Keep the Workshop test open", "Use the CAD 8,000 result from the preceding pages. Recent spending at a four-week pace is about 3,939.65 for Workshops and 4,250.74 for Partnerships, or 8,190.39 in all."),
                 ("Read the gray bars", "To keep the old proportions within 8,000, the planner assigns 3,848.07 to Workshops and 4,151.93 to Partnerships. These are not actual past payments."),
@@ -439,7 +441,7 @@ GUIDES = {
                 ("Read the three estimates", "Adding CAD 20.06 (5%), 40.13 (10%), or 80.25 (20%) gives estimates of about 102, 104, or 109 orders, respectively. Only the 20% estimate meets 108."),
                 ("Compare the breakdown", "Under Modeled result breakdown, choose Compare expense breakdown for to inspect 5%, 10%, or 20%. Compare each test with usual spending. The 90% ranges reflect variation across model refits, not a guarantee."),
                 ("Record the plan", "Click Create Decision in the spending results. Review Decision name, Action to take, Expected result and Review date. Click Create Decision again; use Open decision to follow up."),
-            ], "When a scenario goes beyond the highest observed weekly spend, the tool does not show an estimate."),
+            ], "At 5%, the gain is about 2.5 orders above usual spending. The full contribution above reference spending is not the gain from that extra 5%."),
             ("Save and reopen a forecast with its spending test", "Forecasts > Saved forecasts", [
                 ("Keep the completed overtime test", "Continue from Read the overtime result and record a test. If closed, expand Review completed spending test without rerunning it. Recommended Action shows the suggested test and its unallocated result."),
                 ("Save both together", "Below Recommended Action, click Save forecast with spending test. Enter a Forecast name and click Save forecast and spending test. Check the confirmation beside the save action."),
@@ -479,7 +481,7 @@ GUIDES = {
                 ("Select one outcome", "Under Outcome / revenue metric to forecast, choose orders from the dated file. Leave Input / expense metrics empty. No relationship analysis will run."),
                 ("Read the forecast", "Click Preview report. Read Four-week outlook, then click View forecast details and open Forecast values for the four week-start dates and values."),
                 ("Optionally test a related input", "In Report setup click Add dataset and choose the matching weekly-shop-operations file. Select date and check staffing_cost. Add it under Input / expense metrics, set Maximum delay (weeks) and preview again."),
-            ], "Select net_sales and relevant expenses. Check the 95% model ranges. Unallocated revenue includes reference revenue and unexplained differences, not just organic sales."),
+            ], "This forecast counts orders. For a breakdown in dollars, try the separate revenue exercise with the two attribution files."),
             ("Did higher sales leave more money?", "Business Analysis > Profitability", [
                 ("Add one file for both comparisons", "Use weekly-shop-economics-history.csv from Planning and weekly review. For both tools choose Both in the same dataset, the newest file, date, Daily totals and CAD. Use the report week's Monday to Sunday."),
                 ("Save the first comparison", "In Profitability choose net_sales as Revenue column and inventory_cost as Cost column. Click Add another cost and choose ad_spend. Leave grouping off. Confirm, click Compare results and Save report."),
@@ -522,6 +524,24 @@ GUIDES = {
                 ("Set the safety buffer", "Under Cash buffer and what-if changes set Minimum cash to keep to 1500. Leave adjustments and delay at zero. Confirm, click Preview cash plan and Save report."),
                 ("Review the low point", "Select Cash flow planning and the saved plan in Weekly Reports and preview. Closing cash is CAD 4,500, but week two ends at 1,000, which is 500 below the minimum. Check due dates before committing to a payment."),
             ], "The plan retains its original dates and opening cash. Replace an expired plan; the report does not read your bank balance."),
+            ("How much revenue is outside the paid channels?", "Business Analysis > Return on spend", [
+                ("Add both files", "In Datasets > Sample datasets > Planning and weekly review, add attribution-sales.csv and attribution-spend.csv. Use copies with the same Sunday. The sales file already includes all sales in net_sales."),
+                ("Choose the last full week", "In Return on spend, choose Return by channel and Revenue and spending in different datasets. Use Monday through the Sunday in the filenames, CAD, date and Daily totals for each source."),
+                ("Pair the two channels", "Name the first Search. Pair paid_search_revenue from sales with search_spend from spend. Click Add channel. Name it Social and pair paid_social_revenue with social_spend."),
+                ("Reconcile with total sales", "Check Each sale is credited to one channel for this sample. Click Add business-wide revenue total. Choose net_sales from sales without a filter. Confirm the record checks and click Compare results."),
+            ], "Recorded revenue breakdown: CAD 12,759 less 4,678 for Search and 4,134 for Social leaves 3,947. Only 3,388 is tagged organic search; 559 is untracked."),
+            ("Why is the modeled balance different?", "Business Analysis > Return on spend", [
+                ("Use the same two files", "From the paid channels exercise, click New report. Choose Combined return and Revenue and spending in different datasets. Use the same Monday to Sunday, CAD, date and Daily totals."),
+                ("Count each amount once", "Use only net_sales from attribution-sales. In attribution-spend select search_spend, then Add spending source and select social_spend. Confirm the checks and click Compare results."),
+                ("Read the recorded ratio first", "CAD 12,759 in sales divided by CAD 1,428 in spending gives CAD 8.93 in sales per dollar. That is an overall return, not profit or a ranking of the two channels."),
+                ("Read Modeled revenue breakdown", "The model compares earlier spending with observed zero spending. About CAD 6,807 is associated with the two expenses. The other 5,952 includes reference sales and the unexplained difference."),
+            ], "Recorded sales use channel labels. The model uses spending history, not those labels. Check the delays and 95% model ranges. Neither balance measures organic sales."),
+            ("Bring a revenue breakdown into Weekly Reports", "Business Analysis > Performance Insights", [
+                ("Use the attribution files", "In Performance Insights, add net_sales from attribution-sales and search_spend and social_spend from attribution-spend. Use date and Sum. Group results by Weekly for four full weeks ending on the file Sunday."),
+                ("Set the roles", "Choose net_sales as Outcome / revenue metric to forecast. Choose both spending columns as Input / expense metrics. Set Maximum delay to 4 weeks. Name the report Shop revenue and click Preview analysis."),
+                ("Review and save", "Check CAD 51,050 in sales. Open View forecast details for Modeled revenue breakdown. Predictive shares describe how inputs help predictions, not shares of sales. Click Save report."),
+                ("Recalculate one week", "In Weekly Reports > Report setup select only Performance Insights. Under Saved reports select Shop revenue. Use UTC, then Preview report. Check CAD 12,759 in sales and open View forecast details."),
+            ], "The report week has about CAD 5,952 unallocated. If the evidence is too weak to separate expenses, a missing estimate does not mean zero revenue."),
             ("When an analysis is missing", "Weekly Reports > Report setup", [
                 ("Check the selection", "Choose at least one analysis and its saved report. With no saved Performance Insights report selected, choose at least one metric under Datasets and metrics. Reload the list after saving a new report."),
                 ("Check the week", "Use UTC and the newest sample copies. For production, choose the workspace's reporting timezone. Missing days are not zeros. An unavailable prior week is not a decline to zero."),
@@ -662,6 +682,8 @@ WORKFLOW_SCREENS = {
     "Will cash fall below our minimum?": [("weekly-cash", "Check the lowest planned balance, not just closing cash")],
     "Read an unusual day and its recommendation": [("weekly-anomaly", "Read the alert, next step and separate weekly totals")],
     "Forecast the next four weeks in Weekly Reports": [("weekly-outlook", "Check the next four weeks of projected orders")],
+    "How much revenue is outside the paid channels?": [("attribution-recorded", "Reconcile the two paid channels with total sales")],
+    "Why is the modeled balance different?": [("attribution-modeled", "Compare the modeled amounts with the reference week")],
     "Set the email schedule and check a test": [("weekly-email", "Review the automatic email schedule")],
     "Connect an account safely": [("connections", "Add an available connection source")],
     "Add and inspect a file-format sample": [("file-format-report", "Choose one file and daily ticket counts"), ("file-format-result", "Read the week's ticket report")],

@@ -58,6 +58,22 @@ DATE_RANGE = {"start": "2026-01-01", "end": str(HISTORY_END)}
 SOURCE = {"dataset_id": 1, "date_column": "date"}
 
 
+def attribution_reports(anchor):
+    frames = {i: uploaded(None, f"attribution-{name}.csv", i) for i, name in enumerate(("sales", "spend"), 1)}
+    for _, data in frames.values():
+        data["date"] = (pd.to_datetime(data.date) + (anchor - MONDAY_ANCHOR)).dt.strftime("%Y-%m-%d")
+    sales = dict(SOURCE, metric_key="net_sales")
+    pairs = [dict(name=name.title(), revenue=dict(SOURCE, metric_key=f"paid_{name}_revenue"),
+                  costs=[dict(dataset_id=2, date_column="date", metric_key=f"{name}_spend")])
+             for name in ("search", "social")]
+    common = dict(kind="return", currency="CAD", amounts_confirmed=True, date_range=weekly_context(anchor, "UTC")["window"])
+    recorded = dict(common, return_view="by_channel", revenue_basis="assigned_sales", business_revenue=sales, items=pairs)
+    combined = dict(common, return_view="combined",
+                    items=[dict(name="Combined return", revenue=sales, costs=[pair["costs"][0] for pair in pairs])])
+    return (frames, calculate(frames, definition_adapter.validate_python(recorded)),
+            calculate(frames, definition_adapter.validate_python(combined)))
+
+
 def shop_setups(anchor):
     """Shared recipes for the workbook, the browser fixture and rolling-date checks."""
     window = weekly_context(anchor, "UTC")["window"]
@@ -674,6 +690,51 @@ class PracticeExamplesTest(unittest.TestCase):
             self.assertIn("CAD 3,450.00 left", results["profit"][0]["current"])
             self.assertIn("5.24 per dollar", results["return"][0]["current"])
             self.assertEqual(saved["window"], original["date_range"])
+
+    def test_recorded_and_modeled_sales_use_the_same_ledger_after_import(self):
+        for anchor in (MONDAY_ANCHOR, MONDAY_ANCHOR - timedelta(weeks=68)):
+            with self.subTest(anchor=anchor):
+                frames, channels, combined = attribution_reports(anchor)
+                sales, spend = frames[1][1], frames[2][1]
+                self.assertEqual(len(sales), 148 * 7)
+                self.assertTrue(sales.date.equals(spend.date))
+                self.assertTrue(sales.net_sales.eq(sales.filter(regex="_revenue$").sum(axis=1)).all())
+                week = sales.tail(7).sum(numeric_only=True)
+                self.assertEqual([week.organic_search_revenue, week.untracked_revenue], [3388, 559])
+                recorded = channels["revenue_breakdown"]
+                self.assertEqual(recorded["kind"], "recorded")
+                self.assertEqual({r["name"]: r["amount"] for r in recorded["channels"]}, {"Search": 4678, "Social": 4134})
+                self.assertEqual(recorded["unallocated"]["amount"], 3947)
+                self.assertEqual(recorded["observed"], 12759)
+                self.assertEqual(combined["rows"][0]["costs"], 1428)
+                self.assertAlmostEqual(combined["rows"][0]["return_per_dollar"], 8.93, places=2)
+
+                outcome = dict(dataset_id=1, metric_key="net_sales")
+                inputs = [dict(dataset_id=2, metric_key=key) for key in ("search_spend", "social_spend")]
+                original = ReportDefinition(
+                    name="Shop revenue", business_question="Which expenses precede sales?",
+                    metrics=[dict(ref, date_column="date", aggregation="sum") for ref in (outcome, *inputs)],
+                    grain="weekly", date_range=dict(start=str(anchor - timedelta(weeks=4)), end=str(anchor - timedelta(days=1))),
+                    forecast_outcome=outcome, relationship_roles=dict(outcome=outcome, inputs=inputs),
+                    lag=dict(enabled=True, maximum=4), include_anomalies=False,
+                ).model_dump(mode="json")
+                window = weekly_context(anchor, "UTC")["window"]
+                weekly = dict(weekly_settings_copy(original), date_range=window, reporting_timezone="UTC")
+                saved = build_report(frames, original)
+                preview = build_report(frames, weekly, history_anchor=anchor, summary_grain="daily",
+                                       relationship_history_end=str(anchor - timedelta(days=8)),
+                                       include_whole_week=True, weekly_intelligence=True)
+                self.assertEqual(saved["outcome_forecast"]["regression"]["revenue_breakdown"]["observed"], 51050)
+                for result in (combined["revenue_breakdown"], preview["outcome_forecast"]["regression"]["revenue_breakdown"]):
+                    self.assertEqual(result["status"], "ready", result)
+                    self.assertEqual(result["window"], window)
+                    self.assertEqual(result["basis"], "zero_spend")
+                    self.assertEqual([row["lag"] for row in result["expenses"]], [1, 1])
+                    self.assertEqual(result["observed"], recorded["observed"])
+                    self.assertAlmostEqual(result["allocated"]["amount"], 6807, delta=1)
+                    self.assertAlmostEqual(result["unallocated"]["amount"], 5952, delta=1)
+                    self.assertAlmostEqual(result["baseline"]["amount"] + result["unexplained"]["amount"],
+                                           result["unallocated"]["amount"])
 
     def test_weekly_and_local_metrics_are_available(self):
         for pack, name, expected in [

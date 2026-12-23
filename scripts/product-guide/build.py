@@ -28,14 +28,14 @@ from practice_data import MONDAY_ANCHOR, samples
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v4"
 GUIDE_REVISION = 15
-GUIDE_REVISIONS = {"start-here": 71, "commerce": 34, "storefront": 29, "source-formats": 19, "customers": 39, "finance": 19, "planning": 38}
+GUIDE_REVISIONS = {"start-here": 72, "commerce": 34, "storefront": 29, "source-formats": 19, "customers": 39, "finance": 19, "planning": 39}
 SCREENS = Path(__file__).with_name("screens")
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
 SAMPLES_URL = "https://app.decisionate.ca/datasets#sample-datasets"
 OWNER_ARTICLE = ROOT / "docs/knowledge-base/customer/owner-questions.md"
 OWNER_TITLE = "Everyday business questions"
-OWNER_SUMMARY = "Eight decisions for a shop or service business. Work through the numbers, then choose a practical next step."
+OWNER_SUMMARY = "Nine decisions for a shop or service business. Work through the numbers, then choose a practical next step."
 INK, MUTED, RULE, WHITE = "111827", "475569", "E5E7EB", "FFFFFF"
 BLUE, BLUE_TEXT, TEAL = "2563EB", "1D4ED8", "0F766E"
 WASH, CHIP = "F9FAFB", "EFF6FF"
@@ -334,9 +334,9 @@ def make_owner_deck(logo, entries):
         page = len(deck.slides) + 1
         start = import_step(case, GUIDES)
         exercise(deck, logo, page, case.tool, case.question, start, case.steps, case.limit, title_size=24)
-        link = label(index, case.question, 1.21, 2.52 + .54*i, 10.95, .44, size=18, tone=BLUE_TEXT)
+        link = label(index, case.question, 1.21, 2.52 + .49*i, 10.95, .44, size=18, tone=BLUE_TEXT)
         link_to_slide(link.paragraphs[0].runs[0], index, deck.slides[-1])
-        label(index, f"{i+1:02}", .68, 2.55 + .54*i, .47, .33, size=15, bold=True)
+        label(index, f"{i+1:02}", .68, 2.55 + .49*i, .47, .33, size=15, bold=True)
 
         slide = slide_base(deck, logo, page + 1, f"Worked example  /  {case.tool}")
         label(slide, case.question, .66, 1.04, 12, .85, size=26, bold=True)
@@ -358,7 +358,7 @@ def make_owner_deck(logo, entries):
 
 def owner_workbook(logo, entries):
     deck, article = make_owner_deck(logo, entries)
-    document = publish_pdf(deck, "decisionate-owner-questions-r14")
+    document = publish_pdf(deck, "decisionate-owner-questions-r15")
     OWNER_ARTICLE.write_text(article, encoding="utf-8")
     return dict(title=OWNER_TITLE, summary=OWNER_SUMMARY, **document)
 

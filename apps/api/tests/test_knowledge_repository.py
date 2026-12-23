@@ -48,7 +48,7 @@ class KnowledgeRepositoryTests(unittest.TestCase):
         self.assertEqual(summary["customer_articles"], 33)
         self.assertEqual(summary["operator_articles"], 6)
         self.assertEqual(summary["connectors"], 27)
-        self.assertEqual(summary["evaluation_cases"], 46)
+        self.assertEqual(summary["evaluation_cases"], 47)
         self.assertEqual(summary["business_questions"], 198)
         self.assertGreater(summary["customer_chunks"], 100)
 

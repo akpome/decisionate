@@ -386,6 +386,10 @@ filename and choose UTC for the exercises. The dates shift together each week.
 
 - **Performance Insights:** weekly-shop-targets.csv for orders and sales, plus
   weekly-shop-operations.csv for staffing costs.
+- **Revenue attribution:** attribution-sales.csv and attribution-spend.csv
+  contain 148 weeks of daily sales and expenses from a separate sample business.
+  Use them together in Performance Insights or Return on spend, not with the
+  weekly-shop sales totals.
 - **Profitability, Return on spend and Sales conversion:** weekly-shop-economics-history.csv.
   This is 148 weeks of daily sales, inventory costs, advertising spend and
   enquiries. It is another view of the same shop's orders; do not add its sales

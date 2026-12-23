@@ -202,6 +202,34 @@ def weekly_shop(weekly):
     }
 
 
+def attribution_shop():
+    """One fictional sales ledger and its separate, daily advertising costs."""
+    rng = Random(168)
+    sales, spending = [], []
+    search_exposure = social_exposure = 0.
+    previous_search = previous_social = 0
+    for week in range(148):
+        search, social = rng.randrange(50, 201), rng.randrange(40, 161)
+        # Real zeroes, not missing reports. Earlier ads can still precede sales.
+        if week % 32 in (1, 2, 3, 4):
+            search = social = 0
+        search_exposure = .4 * search + .6 * search_exposure
+        social_exposure = .4 * social + .6 * social_exposure
+        for day in range(7):
+            stamp = MONDAY_ANCHOR - (148 - week) * WEEK + day * DAY
+            # Most paid sales follow last week's ads, with a smaller ongoing response.
+            paid_search = round(620 * log1p(previous_search / 100) + 224 * log1p(search_exposure / 100) * rng.uniform(.95, 1.05))
+            paid_social = round(510 * log1p(previous_social / 80) + 126 * log1p(social_exposure / 80) * rng.uniform(.95, 1.05))
+            organic = round(530 + 60 * sin(2 * pi * week / 52.18) + 45 * (day >= 5) + rng.gauss(0, 12))
+            unknown = rng.randrange(50, 101)
+            sales.append(dict(date=stamp, net_sales=paid_search + paid_social + organic + unknown,
+                              paid_search_revenue=paid_search, paid_social_revenue=paid_social,
+                              organic_search_revenue=organic, untracked_revenue=unknown, currency="CAD"))
+            spending.append(dict(date=stamp, search_spend=search, social_spend=social, currency="CAD"))
+        previous_search, previous_social = search, social
+    return {"attribution-sales.csv": sales, "attribution-spend.csv": spending}
+
+
 def repair_shop_overtime():
     """One weekly expense, with changing spend and a diminishing return in completed jobs."""
     rng = Random(715)
@@ -287,4 +315,4 @@ def samples():
         },
     }, {"service-budget-allocation-weekly.csv": budget, "repair-shop-overtime-weekly.csv": repair_shop_overtime(),
         "weekly-shop-targets.csv": weekly, "weekly-shop-operations.csv": operations,
-        **weekly_shop(weekly)}
+        **weekly_shop(weekly), **attribution_shop()}

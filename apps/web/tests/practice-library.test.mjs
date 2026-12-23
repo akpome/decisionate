@@ -94,6 +94,8 @@ test("the latest finished week is selectable even after archived exercise dates 
     ["weekly-shop-counter.csv", "2028-03-19"],
     ["weekly-shop-web.csv", "2028-03-19"],
     ["weekly-shop-cash.csv", "2028-04-17"],
+    ["attribution-sales.csv", "2028-03-19"],
+    ["attribution-spend.csv", "2028-03-19"],
   ]) {
     const input = readFileSync(asset(filename), "utf8")
     const now = new Date("2028-03-20T00:00:00Z")

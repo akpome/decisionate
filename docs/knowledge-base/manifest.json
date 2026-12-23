@@ -248,7 +248,8 @@
         "Are enough first-time shoppers coming back within 60 days?": "/business-analysis/retention",
         "Should my team follow up on new enquiries or chase old quotes?": "/business-analysis/conversion",
         "Did we hit both our order target and our sales target last week?": "/weekly-reports",
-        "We sold more last week. Why did we keep less money?": "/weekly-reports"
+        "We sold more last week. Why did we keep less money?": "/weekly-reports",
+        "Are sales outside our paid channels all organic?": "/business-analysis/returns"
       },
       "direct_questions": {
         "Overview": [
@@ -277,6 +278,9 @@
         ],
         "We sold more last week. Why did we keep less money?": [
           "We sold more last week. Why did we keep less money?"
+        ],
+        "Are sales outside our paid channels all organic?": [
+          "Are sales outside our paid channels all organic?"
         ]
       }
     },
@@ -456,6 +460,7 @@
         "How do I find where my money goes further?": "/business-analysis",
         "How do I use Return on spend?": "/business-analysis/returns",
         "How do I see revenue not allocated to spending in Return on spend?": "/business-analysis/returns",
+        "Is unallocated revenue the same as organic sales?": "/business-analysis/returns",
         "How do I use Profitability?": "/business-analysis/profitability",
         "How do I use Product sales?": "/business-analysis/product-sales",
         "How do I use Customer retention?": "/business-analysis/retention",
@@ -543,6 +548,11 @@
           "How do I see revenue not allocated to spending in Return on spend?",
           "How do I compare credited sales to total revenue?",
           "Can Return on spend show unallocated revenue?"
+        ],
+        "Is unallocated revenue the same as organic sales?": [
+          "Is unallocated revenue the same as organic sales?",
+          "Why do the recorded and modeled revenue breakdowns differ?",
+          "Which sample datasets show revenue attribution in Return on spend?"
         ],
         "Should I use Combined return or Return by channel?": [
           "Should I use Combined return or Return by channel?",
@@ -1593,6 +1603,7 @@
       ],
       "section_routes": {
         "Which report should I choose?": "/business-analysis",
+        "How can I practice revenue attribution in Performance Insights and Weekly Reports?": "/business-analysis",
         "Where is Business impact and how do I use it?": "/business-analysis/impact",
         "Did my business change help?": "/business-analysis/impact",
         "How does Business impact allow time for results?": "/business-analysis/impact",
@@ -1699,6 +1710,10 @@
           "What do modeled input contributions mean in Performance Insights?",
           "What do modeled input contributions mean in Compare metrics?",
           "How do I forecast orders and check whether my expenses could improve them?"
+        ],
+        "How can I practice revenue attribution in Performance Insights and Weekly Reports?": [
+          "How can I practice revenue attribution in Performance Insights and Weekly Reports?",
+          "Which sample files show modeled revenue in Weekly Reports?"
         ]
       }
     },

@@ -130,6 +130,20 @@ CASES = (
         "Total sales per ad dollar do not show which ads caused sales. Preview only in a practice workspace.",
         "weekly-tool-results", "Compare money left and sales per dollar for the same two weeks.",
     ),
+    Case(
+        "Are sales outside our paid channels all organic?", "planning",
+        ("attribution-sales.csv", "attribution-spend.csv"), "Return on spend",
+        (
+            ("Choose the last full week", "Open Business Analysis > Return on spend. Choose Return by channel and Revenue and spending in different datasets. Set CAD and the Monday through Sunday ending on the date in both filenames."),
+            ("Pair sales with spend", "Name the first channel Search. Pair paid_search_revenue from the sales file with search_spend from the spend file. Click Add channel. Name it Social and pair paid_social_revenue with social_spend."),
+            ("Include all revenue", "For this sample check Each sale is credited to one channel using the same tracking method. Click Add business-wide revenue total and choose net_sales from the sales file without a filter."),
+            ("Compare the records", "Set date and Daily totals for each source. Confirm the record checks. Click Compare results and read Recorded revenue breakdown."),
+        ),
+        "No. Of CAD 12,759 in sales, CAD 3,947 was not credited to Search or Social. The records identify CAD 3,388 as organic search. The other CAD 559 has no known source.",
+        "Check tracking on the unassigned sales. Keep them separate from organic search until you know where they came from.",
+        "Combined return uses a model to estimate differences associated with spending. It cannot identify the source of an untracked sale.",
+        "attribution-recorded", "The balance includes organic search and untracked sales.",
+    ),
 )
 
 

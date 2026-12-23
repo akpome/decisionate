@@ -6,8 +6,8 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "pdf": "decisionate-start-here-r71.pdf",
-      "pageCount": 185
+      "pdf": "decisionate-start-here-r72.pdf",
+      "pageCount": 190
     },
     {
       "id": "storefront",
@@ -82,9 +82,9 @@
     {
       "id": "planning",
       "title": "Planning and weekly review",
-      "summary": "Test spending separately. Build a weekly report from seven analyses covering performance, costs, customers and cash.",
-      "pdf": "decisionate-planning-r38.pdf",
-      "pageCount": 61,
+      "summary": "Compare recorded sales with modeled revenue, test spending and build a weekly report covering performance, costs, customers and cash.",
+      "pdf": "decisionate-planning-r39.pdf",
+      "pageCount": 66,
       "rolling": [
         "service-budget-allocation-weekly.csv",
         "repair-shop-overtime-weekly.csv",
@@ -94,7 +94,9 @@
         "weekly-shop-members.csv",
         "weekly-shop-counter.csv",
         "weekly-shop-web.csv",
-        "weekly-shop-cash.csv"
+        "weekly-shop-cash.csv",
+        "attribution-sales.csv",
+        "attribution-spend.csv"
       ]
     },
     {
@@ -229,9 +231,9 @@
   },
   "ownerWorkbook": {
     "title": "Everyday business questions",
-    "summary": "Eight decisions for a shop or service business. Work through the numbers, then choose a practical next step.",
-    "pdf": "decisionate-owner-questions-r14.pdf",
-    "pageCount": 18
+    "summary": "Nine decisions for a shop or service business. Work through the numbers, then choose a practical next step.",
+    "pdf": "decisionate-owner-questions-r15.pdf",
+    "pageCount": 20
   },
   "businessPacks": [
     {

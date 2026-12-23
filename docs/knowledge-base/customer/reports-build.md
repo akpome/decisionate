@@ -140,6 +140,32 @@ history, inputs that move too closely together, or weak later predictions,
 it withholds contribution percentages. Grouping by month or quarter still works
 for comparisons but does not include a forecast chart.
 
+## How can I practice revenue attribution in Performance Insights and Weekly Reports?
+
+1. Open **Datasets > Sample datasets > Planning and weekly review**. Add
+   attribution-sales.csv and attribution-spend.csv with the same Sunday in
+   their names. The examples use UTC and fictional daily totals in CAD.
+2. In **Business Analysis > Performance Insights**, select net_sales from
+   the sales file. Add the spending file and select search_spend and
+   social_spend. Use date and Sum for both sources. Choose four complete
+   weeks ending on the file Sunday and group results by week.
+3. Select net_sales as **Outcome / revenue metric to forecast** and both
+   expenses as **Input / expense metrics**. Set **Maximum delay** to four
+   weeks. Name the report Shop revenue and click **Preview analysis**.
+   Check CAD 51,050 of recorded sales. Open **View forecast details** and
+   read **Modeled revenue breakdown**, not the predictive percentages.
+   Click **Save report**.
+4. Open **Weekly Reports > Report setup**. Select only Performance Insights
+   and choose Shop revenue under **Saved reports**. Choose UTC and click
+   **Preview report**. The weekly result uses the last completed week, not
+   all four saved weeks. Expect CAD 12,759 in sales, about CAD 6,807 associated
+   with earlier spending and CAD 5,952 unallocated. Neither amount is a
+   forecast or a count of sales tagged to a channel.
+
+For the same example in Return on spend, compare the modeled balance with
+the recorded balance using the sales file's own channel columns. If a week
+has passed, add fresh copies of both files and select them in the setup.
+
 ## Where did correlation settings go? Is Reports a decision review?
 
 With metrics from two or more datasets, assign an outcome and at least one input

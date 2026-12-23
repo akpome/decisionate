@@ -959,6 +959,16 @@ try {
     })
   }
 
+  await capture("attribution", async () => {
+    for (const [label, result] of Object.entries(calculate("attribution", {}, []))) {
+      const id = "attribution-" + label.toLowerCase()
+      jobResults.set(id, { job_id: id, status: "succeeded", kind: "performance", phase: "completed", result })
+      await goto("/business-analysis/returns?job=" + id)
+      await page.setViewportSize({ width: 1200, height: label === "Recorded" ? 730 : 622 })
+      await shot(id, role("heading", label + " revenue breakdown"), "start", -24)
+    }
+    await page.setViewportSize({ width: 1200, height: 680 })
+  })
   await capture("returns-channel-pairs", async () => {
     await goto("/business-analysis/returns")
     await page.getByText("Return by channel", { exact: true }).click()
