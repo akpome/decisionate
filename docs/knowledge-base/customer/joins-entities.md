@@ -194,7 +194,7 @@ For example, to compare Online and Store sales in a month, choose the original
 sales dataset's Channel, not the Channel labeled "joined months". Use the
 latter only to group whole monthly totals by their saved labels.
 
-Joined datasets are excluded from Compare metrics in
+Joined datasets are excluded from Performance Insights in
 Business Analysis and from Weekly Reports. Use original datasets instead.
 Existing saved report snapshots remain readable. An older report setup
 with joined sources must remove them before running again.
@@ -223,7 +223,7 @@ the Datasets list, not a second dataset from the edit.
 
 Use Entity Matching to link customers by email or products by shared SKU across
 online and physical stores. To compare ad spend with orders by date, use
-Business Analysis > Compare metrics without matching identities first.
+Business Analysis > Performance Insights without matching identities first.
 
 1. Open Datasets > Entity Matching. Under Choose source datasets, choose
    Customers or Products in Entity type. Under Datasets, search for and select
@@ -249,7 +249,7 @@ Business Analysis > Compare metrics without matching identities first.
    The table contains Date, Identity (the original selected identifier),
    Source, Match status and one column for each named total.
    Rows are sorted by date. Use the metric checkboxes and Save column
-   selection to choose the measures for analysis. In Business Analysis > Compare metrics > Add
+   selection to choose the measures for analysis. In Business Analysis > Performance Insights > Add
    dataset, select the linked file and its approved metrics. Expand Match
    summary below Metrics to see match counts and Entity summary by source.
 
@@ -282,7 +282,7 @@ datasets. Purchase references required for linked analyses are kept internally.
 Entity Matching does not remove duplicate transactions.
 
 The linked dataset is available for analysis when it has usable dates and
-approved metrics. In Compare metrics, the linked output counts as one dataset
+approved metrics. In Performance Insights, the linked output counts as one dataset
 even though it contains multiple sources. Filter by identity or source.
 Missing dates and amounts remain unavailable. Aggregated source history
 cannot be used as individual records. Entity Matching is optional for reports,
@@ -362,7 +362,7 @@ are set) is kept.
 
 The linked dataset keeps Date, Identity, Source, Match status
 and one shared column per named combined metric. You can use it in
-Business Analysis > Compare metrics via Add dataset
+Business Analysis > Performance Insights via Add dataset
 once it has usable dates and selected metrics. You can also open Dashboard from
 its dataset details and use record_date for the date filter. If there are no
 records in the selected dates, click Use available dates to show the history.
@@ -408,7 +408,7 @@ stack distinct sales from both systems into one table.
 2. Open Datasets > Merge datasets. Choose both date columns, pair their sales
    columns and name the result Net sales. Pair transaction IDs and channels if
    both sources have them. Choose Create merged dataset to open the new table.
-3. In Business Analysis > Compare metrics > Add dataset, select the
+3. In Business Analysis > Performance Insights > Add dataset, select the
    combined dataset and Net sales with Sum aggregation. To show totals separately
    by channel in the dashboard, use Edit dashboard > Compare Groups with Net sales
    as the metric and Channel as the dimension.

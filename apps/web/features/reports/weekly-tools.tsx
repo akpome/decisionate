@@ -8,27 +8,20 @@ import type { ReportDefinition, WeeklyTool } from "./types"
 
 type Saved = { name: string; created_at: string }
 type History = {
-  plans?: (Saved & { plan_id: string })[]
   analyses?: (Saved & { analysis_id: string })[]
   next_offset: number | null
 }
 type Choice = Saved & { id: string }
 type Workspace = { userId: string; workspaceId?: string }
-const labels = { ...toolLabels, spending: "Spending Tests", impact: "Business impact" }
+const labels = toolLabels
 const kinds = Object.keys(labels) as WeeklyTool["kind"][]
 
 async function choices({ userId, workspaceId }: Workspace, kind: WeeklyTool["kind"], signal: AbortSignal) {
-  if (kind === "impact") {
-    const reports = await correlationRequest<(Saved & { report_id: string })[]>(userId,
-      "/business-reports?workflow=instant&analysis_type=impact", { signal }, workspaceId)
-    return reports.map(item => ({ ...item, id: item.report_id }))
-  }
   const results: Choice[] = []
   let offset: number | null = 0
   while (offset !== null) {
-    const path = kind === "spending" ? "/budget-plans?offset=" : "/performance-analyses?kind=" + kind + "&offset="
+    const path = "/performance-analyses?kind=" + kind + "&offset="
     const page: History = await correlationRequest<History>(userId, path + offset, { signal }, workspaceId)
-    for (const item of page.plans || []) results.push({ ...item, id: item.plan_id })
     for (const item of page.analyses || []) results.push({ ...item, id: item.analysis_id })
     offset = page.next_offset !== null && page.next_offset > offset ? page.next_offset : null
   }
@@ -40,7 +33,7 @@ function SavedSetup({ userId, workspaceId, tool, onChange }: Workspace & { tool:
   const [items, setItems] = useState<Choice[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [reload, setReload] = useState(0)
-  const path = kind === "spending" ? "/budget-planner" : kind === "impact" ? "/business-analysis/impact" : performancePath(kind)
+  const path = performancePath(kind)
   useEffect(() => {
     const controller = new AbortController()
     choices({ userId, workspaceId }, kind, controller.signal)
@@ -78,7 +71,7 @@ export function WeeklyTools({ userId, workspaceId, definition, edit }: Workspace
     <div className="grid gap-x-5 gap-y-2 text-sm @min-[24rem]:grid-cols-2 @min-[42rem]:grid-cols-3">
       <label className="flex min-h-8 items-center gap-2">
         <input type="checkbox" className="h-4 w-4" checked={definition.compareMetrics !== false}
-          onChange={event => edit({ compareMetrics: event.target.checked })} />Compare metrics
+          onChange={event => edit({ compareMetrics: event.target.checked })} />Performance Insights
       </label>
       {kinds.map(kind => <label key={kind} className="flex min-h-8 items-center gap-2">
         <input type="checkbox" className="h-4 w-4" checked={tools.some(tool => tool.kind === kind)}

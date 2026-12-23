@@ -71,8 +71,8 @@ These guides explain how to use the tools; they do not inspect your workspace.
 | Guide | Ask Decisionate |
 | --- | --- |
 | [Build and save an analysis](customer/reports-build.md#build-an-analysis) | How do I use Business Analysis? |
-| [Compare metrics](customer/reports-build.md#build-an-analysis) | How do I use Compare metrics? |
-| [Use Compare metrics with one source](customer/reports-build.md#analyze-one-dataset) | How do I analyze just one dataset? |
+| [Performance Insights](customer/reports-build.md#build-an-analysis) | How do I use Performance Insights? |
+| [Use Performance Insights with one source](customer/reports-build.md#analyze-one-dataset) | How do I analyze just one dataset? |
 | [Practise adding a second source](customer/reports-build.md#how-can-i-practise-comparing-shop-visits-and-orders) | How can I practise comparing shop visits and orders? |
 | [Turn report correlation on or off](customer/reports-build.md#set-up-relationship-analysis) | How do I use Relationship analysis? |
 | [Assess an implemented decision](customer/reports-build.md#where-is-business-impact-and-how-do-i-use-it) | How do I use Business impact? |

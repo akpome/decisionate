@@ -12,7 +12,7 @@ vm.runInNewContext(ts.transpileModule(read("../features/reports/report-navigatio
 }).outputText, { module: loaded, exports: loaded.exports })
 const { reportPagePath, reportHistoryQuery } = loaded.exports
 
-test("Compare metrics has one builder and previous dataset links still open it", () => {
+test("Performance Insights has one builder and previous dataset links still open it", () => {
   assert.doesNotMatch(read("../features/reports/report-workspace.tsx"), /aria-label="Analysis sources"/)
   assert.match(read("../app/dashboard/reports/dataset/page.tsx"), /features\/reports\/report-page/)
   assert.equal(reportPagePath(false, false), "/business-analysis")

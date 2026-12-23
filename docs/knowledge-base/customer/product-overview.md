@@ -2,8 +2,8 @@
 
 Decisionate brings selected evidence from business datasets together so a team
 can understand changes, choose an action, record its result and retain the
-lesson. Compare metrics compares activity in one system with outcomes in
-another. Business impact analysis estimates the impact of a recorded action using an
+lesson. Performance Insights reviews trends and targets, flags unusual results,
+forecasts outcomes and tests relationships with relevant inputs. Business impact analysis estimates the impact of a recorded action using an
 unaffected comparison and before-and-after history, when the evidence passes
 the required checks. Correlation alone does not establish cause and effect;
 an impact estimate depends on the comparison and stated business assumptions.
@@ -22,7 +22,7 @@ workspace owners or approved agency owners.
   outcome, or choose Create decision to record a new action and review date.
 - [Action Needed](/action-needed): Open items that need attention, such as a
   review due or results ready. Complete the follow-up in the linked decision.
-- [Business Analysis](/business-analysis): Choose Compare metrics, Business
+- [Business Analysis](/business-analysis): Choose Performance Insights, Business
   impact or one of the other analysis tabs. Set up the analysis, then preview
   it before saving or creating a decision.
 - [Spending Tests](/budget-planner): Choose the result to improve and separate
@@ -57,13 +57,13 @@ Business impact is a tool within Business Analysis. Its former standalone URL
 redirects to that tool. It was previously labeled Assess a decision.
 Business Analysis appears under the Analysis sidebar group; the group name is unchanged.
 Weekly Reports replaces Weekly Review and Weekly Business Review in navigation.
-Compare metrics is the trend and correlation tool; Business impact analysis is the
+Performance Insights (formerly Compare metrics) is the trend, forecasting and correlation tool; Business impact analysis is the
 business-impact workflow. Existing analysis/report URLs and saved snapshots
 remain valid; these names do not merge the two workflows or their settings.
 
 ## Where Insights went
 
-Insights is no longer a separate analysis destination. Old Insights links
+The old Insights page is no longer a separate analysis destination. Old Insights links
 redirect to Business Analysis. The dashboard Analysis tab and its panels were removed;
 they should not be restored as a troubleshooting step. Business Analysis contains metric
 findings, anomalies, relationships, limitations and decision evidence together.
@@ -81,7 +81,7 @@ past results. "How should I split next month's budget?" is about what to test ne
 In Business Analysis, select one of these tabs. On smaller screens, choose it
 from the Analysis tool dropdown.
 
-- [Compare metrics](/business-analysis): "What changed, and did other numbers
+- [Performance Insights](/business-analysis): "What changed, and did other numbers
   move with it?" Use dates and metrics such as ad spend and orders. Click Add dataset once for each source, then select its metrics. Preview analysis shows totals, trends and unusual changes where
   supported. Optional correlation shows whether metrics moved together and
   whether one tended to move first. It doesn't show which ad earned a sale.
@@ -139,14 +139,14 @@ regularly:
   continues patterns in that history. Check the warnings, particularly if the
   business has changed. To test a proposed payment delay instead, use Cash flow planning.
 - [Weekly Reports](/weekly-reports): "What needs my attention every week?"
-  Under Analyses to include, choose Compare metrics for last week's totals,
-  targets, unusual changes and an optional four-week outlook. Add saved
+  Under Analyses to include, choose Performance Insights for last week's totals,
+  optional targets, unusual changes and an optional four-week outlook. Add saved
   analyses such as Profitability and Return on spend, or use those without
-  Compare metrics. Preview and save the report to monitor results each week.
+  Performance Insights. Preview and save the report to monitor results each week.
 - [Relationships](/relationships): "I want to revisit the same pair of numbers."
   Choose two dated metrics from different datasets, such as ad spend and orders.
   Preview and save their relationship. It gives a coefficient and observed delay
-  when there is enough matching data. Use Compare metrics instead to review
+  when there is enough matching data. Use Performance Insights instead to review
   several pairs, totals and unusual changes in one report.
 
 ## Find links and actions inside pages
@@ -155,7 +155,7 @@ regularly:
   report to set delivery, add recipients, send a test and view delivery history.
   Email workspace owner in the report preview sends the report once instead.
 - In [Business Analysis](/business-analysis), use Build analysis and Analysis
-  preview for Compare metrics. Choose Saved reports to reopen evidence. In
+  preview for Performance Insights. Choose Saved reports to reopen evidence. In
   Business impact, use Assessment setup, Assessment preview or Saved assessments.
   The five other Business Analysis tools use Saved comparisons for their own results.
 - In the [Dashboard](/dashboard), select a saved join under Dataset to chart

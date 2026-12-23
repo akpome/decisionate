@@ -22,7 +22,7 @@ const { weeklyDefinition, weeklyPreviewDefinition } = load("../features/reports/
 const metrics = [{ dataset_id: 1, metric_key: "spend", date_column: "date", aggregation: "sum" }, { dataset_id: 2, metric_key: "orders", date_column: "created", aggregation: "sum" }]
 const direction = { metric_a: metrics[0], metric_b: metrics[1], direction: "a_leads_b" }
 
-test("turning off Compare metrics hides its sources and roles from preview but retains the draft", () => {
+test("turning off Performance Insights hides its sources and roles from preview but retains the draft", () => {
   const tools = [{ kind: "profit", setup_id: "saved" }]
   const draft = weeklyDefinition({ metrics, compareMetrics: false, weekly_tools: [{ ...tools[0], source_ids: [42], revision: "old" }],
     dimension_filters: [{ dataset_id: 1, column: "shop", values: ["A"] }],
@@ -48,6 +48,16 @@ test("weekly targets stay with their selected dataset and metric when reopening 
   assert.deepEqual(Array.from(types.restoreReportDraft({ metrics, metric_targets: [spend, outside] }).metric_targets), [spend])
   assert.equal(types.editableDefinition({ metrics }).weekly_targets, undefined)
   assert.equal(weeklyDefinition({ metrics, metric_targets: [spend] }).metric_targets, undefined)
+})
+
+test("retired weekly selections do not reappear or get submitted from old setups", () => {
+  const tools = ["spending", "profit", "impact"].map(kind => ({ kind, setup_id: kind }))
+  const draft = weeklyDefinition({ metrics: [], weekly_tools: tools })
+  assert.deepEqual(JSON.parse(JSON.stringify(draft.weekly_tools)), [tools[1]])
+  assert.deepEqual(JSON.parse(JSON.stringify(weeklyPreviewDefinition(draft).weekly_tools)), [tools[1]])
+  const empty = weeklyDefinition({ metrics: [], weekly_tools: [tools[0], tools[2]] })
+  assert.equal(empty.weekly_tools, undefined)
+  assert.deepEqual(Array.from(empty.metrics), [])
 })
 
 test("a single-dataset weekly preview omits hidden relationship settings", () => {

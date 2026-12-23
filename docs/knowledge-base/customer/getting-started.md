@@ -2,7 +2,7 @@
 
 Start with a business question, then choose the matching tool in Business
 Analysis. For example, Return on spend compares recorded past revenue per dollar;
-Compare metrics explores whether changes in spend and orders move together.
+Performance Insights explores whether changes in spend and orders move together.
 They answer different questions. Do not compare raw spend amounts and order
 counts as equivalent units. The checklist below is for a multi-dataset comparison;
 Sales conversion uses one dataset. Customer retention can use one purchase
@@ -17,7 +17,7 @@ accepts one payment schedule or separate schedules for incoming and outgoing pay
 3. Wait for a successful import. Inspect actual columns and available dates.
 4. Review the dataset's saved metric selection and business objective. Keep the
    measures relevant to the question; date and dimension fields are separate.
-5. Open Business Analysis, choose Compare metrics, then Add dataset.
+5. Open Business Analysis, choose Performance Insights, then Add dataset.
 6. Select approved metrics from at least two datasets. Review each Date column
    and any Dimension column filter.
 7. Enter a useful report name and business question. Choose dates and grouping
@@ -75,7 +75,7 @@ select a year of dates or daily grouping. More historical data may be needed.
 
 ## From a change in the chart to a weekly report
 
-1. In Business Analysis, choose Compare metrics. Use Add dataset for each original source you want to analyze.
+1. In Business Analysis, choose Performance Insights. Use Add dataset for each original source you want to analyze.
    Select the date columns, metrics, optional filters, question and analysis dates.
 2. Turn on anomaly detection to look for unusual changes in each metric. Select
    seasonal activity when busy and quiet seasons are relevant. Enable relationship
@@ -159,7 +159,7 @@ select a year of dates or daily grouping. More historical data may be needed.
 ## From separate files to a useful comparison
 
 1. Decide what needs to match. For "Did ad spend and orders move together?",
-   use Compare metrics with the two original sources. Choose a date column on
+   use Performance Insights with the two original sources. Choose a date column on
    each, filters such as region and the same grouping. No join is required.
 2. To put selected measures on one dashboard by date, open Datasets > Join
    datasets. Select the sources, metrics and dates. Keep or edit Dataset name,

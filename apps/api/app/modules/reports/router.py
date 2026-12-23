@@ -349,7 +349,7 @@ def save_weekly_preview(job_id: str, request: Request, db=Depends(database)):
     from app.infrastructure.ingestion_jobs import lock_workspace_queue
     from app.modules.correlation.service import snapshot
     from .jobs import validate_definition, weekly_configuration
-    from .weekly import apply_weekly_settings, weekly_context
+    from .weekly import apply_weekly_settings, weekly_context, without_retired_weekly_tools
 
     user, workspace = identity(request)
     require_workspace_data_manager(request)
@@ -359,6 +359,9 @@ def save_weekly_preview(job_id: str, request: Request, db=Depends(database)):
     frozen = json.loads(job.definition)
     if job.kind != "weekly_preview" or not frozen.get("draft_preview") or job.status != "succeeded":
         raise HTTPException(409, "Preview the weekly report successfully before saving.")
+    template = frozen["configuration"]["template"]
+    if without_retired_weekly_tools(template) is not template:
+        raise HTTPException(409, "The available weekly analyses changed. Preview the updated setup before saving.")
     result = read_payload(job.result)
     if frozen["configuration"]["template"].get("impact"):
         require_review_writer(request)

@@ -192,7 +192,7 @@ body {
   background-color: var(--decisionate-brand-primary-soft);
 }
 
-/* In Compare metrics the next step follows the sources in page and keyboard order. */
+/* In Performance Insights the next step follows the sources in page and keyboard order. */
 [data-compare-setup] .report-builder-section {
   height: auto;
   min-height: 0;

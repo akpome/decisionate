@@ -207,11 +207,6 @@ def repair_shop_overtime():
 def samples():
     sales, local, staffed, comparison = store()
     hours, staffing_orders = staffing_study(comparison)
-    # Weekly impact looks back three calendar years, even before the first
-    # date in the fixed storefront exercise. Cover the entire first week.
-    lake_history = [dict(date=day, orders=37 + day.weekday() + 8 * (day.weekday() >= 5))
-                    for day in days(MONDAY_ANCHOR - 157 * WEEK, HISTORY_START - DAY)] + comparison
-    weekly_hours, weekly_orders = staffing_study(lake_history)
     shopify, woo, search, traffic, meta, google, assigned = commerce()
     funnel, purchases, physical, online = service()
     profit, receipts, bills, cash, stripe = finance()
@@ -282,6 +277,4 @@ def samples():
         },
     }, {"service-budget-allocation-weekly.csv": budget, "repair-shop-overtime-weekly.csv": repair_shop_overtime(),
         "weekly-shop-targets.csv": weekly, "weekly-shop-operations.csv": operations,
-        **weekly_shop(weekly),
-        "weekly-staff-hours.csv": weekly_hours, "weekly-staff-orders.csv": weekly_orders,
-        "weekly-lake-orders.csv": lake_history}
+        **weekly_shop(weekly)}

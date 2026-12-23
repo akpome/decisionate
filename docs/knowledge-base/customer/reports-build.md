@@ -1,6 +1,6 @@
 # Build single and multi dataset reports
 
-Business Analysis is the on-demand analysis workspace. Compare metrics uses the same builder for one or more original datasets. Weekly Reports
+Business Analysis is the on-demand analysis workspace. Performance Insights (formerly Compare metrics) uses the same builder for one or more original datasets. Weekly Reports
 has its own page and settings, automatic dates, whole-week and daily checks,
 and earlier relationship history grouped weekly.
 Use the sidebar to move between these separate workflows; neither page has tabs
@@ -12,7 +12,10 @@ dataset metrics, date policies, anomaly detection and report snapshots.
 
 ## Which report should I choose?
 
-Open Business Analysis in the sidebar. In the Compare metrics tab (or Analysis
+Performance Insights is the renamed Compare metrics tool, with the same saved
+reports and links.
+
+Open Business Analysis in the sidebar. In the Performance Insights tab (or Analysis
 tool dropdown on a smaller screen), choose Add dataset, search by name, and click
 the original dataset. Select metrics and review its date column. Use the optional
 dimension filter to narrow the rows. For a one-source report, stop adding sources.
@@ -36,12 +39,12 @@ Missing metrics, dates, dimension values or invalid relationship settings are
 explained beside Preview; those inputs must be resolved before running analysis.
 The report name still has a unique default for one-off analysis and can be edited.
 A saved report keeps its correlation and detection choices. Older relationship and
-combined-metric reports both open in Compare metrics. This does not join
+combined-metric reports both open in Performance Insights. This does not join
 source rows or infer which metric caused another to change.
 Copying a report with correlation disabled to Weekly Reports preserves its metric-only
 setting; automatic weekly dates and weekly history still apply.
 
-Joined datasets are excluded from Compare metrics. Choose original datasets instead.
+Joined datasets are excluded from Performance Insights. Choose original datasets instead.
 This rule applies to new single- and multi-dataset report
 calculations and weekly setups, not to reading existing saved snapshots. If an
 older setup contains joined sources, Remove joined datasets clears only those
@@ -49,14 +52,14 @@ sources and their dimension filters; the remaining selections are kept. Preview
 again before saving a replacement. Dataset names are not used to decide whether
 a source is joined.
 
-To start over in Compare metrics, click New report beside the report actions.
+To start over in Performance Insights, click New report beside the report actions.
 This opens Build analysis with a fresh name, no selected datasets or metrics, and
 the default settings. Save a preview first if you want to keep it. Reports already
 saved are still available under Saved reports.
 
-## How do I set metric targets in Compare metrics?
+## How do I set metric targets in Performance Insights?
 
-1. Open Business Analysis > Compare metrics. In Build analysis, choose Add
+1. Open Business Analysis > Performance Insights. In Build analysis, choose Add
    dataset, select the source, and check each metric you want to report on.
    You can use one or more datasets.
 2. Under a checked metric in Datasets and metrics, enter a Report target
@@ -75,14 +78,14 @@ saved assessment. Copy selection to Weekly Reports does not copy these targets:
 set Weekly target separately for the last completed week.
 
 To practise, open Datasets > Sample datasets > Physical shops and click Add to
-workspace for north-shop-door-counts.csv. Add it to Compare metrics and select
+workspace for north-shop-door-counts.csv. Add it to Performance Insights and select
 date and store_visits. Set Start to 2026-11-23 and End to 2026-11-29, with
 Group results by set to weekly. Enter a Report target of 1000 and choose At
 least. Preview analysis shows 1,200 visits and Target met under Metric targets.
 
 ## Set up relationship analysis
 
-1. Open Business Analysis > Compare metrics. Use
+1. Open Business Analysis > Performance Insights. Use
    Add dataset to add at least two original datasets, then choose dated metrics,
    the date range and grouping. Both sources need usable data in matching periods.
 2. Below the datasets and settings, find Forecast and correlation metrics. Under Outcome / revenue metric to forecast, choose a result such
@@ -105,9 +108,9 @@ To compare trends without testing relationships, leave Input / expense metrics e
 You still get totals, charts and any enabled unusual-change checks. With an outcome
 selected, the forecast is included even with no inputs or only one dataset.
 
-## How do I forecast an outcome in Compare metrics?
+## How do I forecast an outcome in Performance Insights?
 
-1. Open Business Analysis > Compare metrics. In Build analysis, add a dataset,
+1. Open Business Analysis > Performance Insights. In Build analysis, add a dataset,
    select its result under Datasets and metrics, and check the Date column.
 2. Set Start and End in Analysis settings. Under Group results by, choose daily
    for the next seven days or weekly for the next four weeks. Continue down to
@@ -147,7 +150,7 @@ decision creation or decision review on the Decisions page.
 
 ## Analyze one dataset
 
-Open Business Analysis > Compare metrics. In Datasets and metrics, choose Add
+Open Business Analysis > Performance Insights. In Datasets and metrics, choose Add
 dataset, search for the source by name, and select it. Check the metrics you
 want and review the preselected Date column. To filter rows, select a Dimension
 column and one or more Unique values. Leave All rows to keep the dataset unfiltered.
@@ -167,7 +170,7 @@ trends and any unusual changes, then choose Save report to keep the result.
    Click **Add to workspace** beside `north-shop-door-counts.csv` and
    `lightspeed-x-north-orders.csv`. Wait for each file to be added. Use the
    exercise dates below, not today's date.
-2. Open **Business Analysis > Compare metrics > Build analysis**. If you have
+2. Open **Business Analysis > Performance Insights > Build analysis**. If you have
    another report open, save anything you want to keep before clicking **New report**.
    Click **Add dataset**, search for the door-counts file and select it.
    Under **Date column** select `date`; check `store_visits`.
@@ -188,7 +191,7 @@ trends and any unusual changes, then choose Save report to keep the result.
 ## Where is Business impact and how do I use it?
 
 Open Business Analysis in the sidebar. Select the Business impact tab at the top
-of the page, next to Compare metrics. On smaller screens, choose Business impact
+of the page, next to Performance Insights. On smaller screens, choose Business impact
 from the Analysis tool dropdown instead.
 
 1. In Assessment setup, use Decision to review to search for and select an
@@ -435,7 +438,11 @@ business change. Existing saved reports keep their original workflow.
 
 ## Build an analysis
 
-1. Open Business Analysis from the sidebar. Choose Compare metrics, then Build analysis. Enter a Business question if you want the report
+Performance Insights is the new name for Compare metrics. Open it for both
+single-dataset and multi-dataset reports. Your saved reports and existing links
+are unchanged.
+
+1. Open Business Analysis from the sidebar. Choose Performance Insights, then Build analysis. Enter a Business question if you want the report
    to focus on a specific question.
 2. Replace the generated report name with a useful description. Its unique
    starting label prevents name collisions; it is not a business conclusion.
@@ -465,7 +472,7 @@ Minimum historical observations counts matched observations in the
 chosen grouping, not just the length of the calendar window. Weekly Reports uses
 weeks for its relationship history regardless of the grouping on Business Analysis.
 
-A report supports at most 25 selected metrics. Compare metrics supports
+A report supports at most 25 selected metrics. Performance Insights supports
 a maximum of 12 lag periods and a conservative budget of 1,000 cross-dataset pair/lag checks with correlation enabled; those timing
 and test-count limits do not apply with correlation disabled or in Business impact analysis, which do not
 run those tests. Reduce metrics or timing complexity if the correlation

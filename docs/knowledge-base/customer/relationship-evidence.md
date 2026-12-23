@@ -37,7 +37,7 @@ result too. Positive lags include their time unit and metric order. A valid
 same-period result shows 0 (same period); a missing coefficient is not displayed
 as zero, and insufficient evidence does not imply zero lag.
 
-In Compare metrics, change the Outcome metric or Input / expense metrics under
+In Performance Insights, change the Outcome metric or Input / expense metrics under
 Datasets and metrics, then choose Preview analysis to calculate new evidence. In
 Relationships, choosing Use as outcome on the other dataset recalculates an
 open preview. The previous evidence stays visible until the update succeeds.
@@ -81,7 +81,7 @@ ROAS without the required separate evidence and definitions.
 
 ## Which spending moves with revenue, and which gives better value?
 
-These are different questions. In Business Analysis, Compare metrics can compare
+These are different questions. In Business Analysis, Performance Insights can compare
 each selected spending metric with revenue across matched dates. Choose which
 metric is expected to come first for each pair if you want to test delayed
 movement. Review the coefficient, observed delay, shared history and warnings.

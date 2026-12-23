@@ -31,7 +31,7 @@ from app.modules.reports.impact_timing import decision_timing
 from app.modules.reports.schemas import ReportDefinition
 from app.modules.reports.service import build_report, previous_window
 from app.modules.reports.metric_targets import assess_weekly_targets
-from app.modules.reports.weekly_tools import _comparison, _spending, attach_weekly_tools
+from app.modules.reports.weekly_tools import _comparison, attach_weekly_tools
 from app.modules.reports.weekly import weekly_context
 
 from build import ASSETS, MANIFEST, ROOT, SAMPLES_URL, SCREENS, guide_logo, make_deck, make_owner_deck
@@ -344,12 +344,6 @@ class PracticeExamplesTest(unittest.TestCase):
         self.assertEqual(round(sum(item["suggested"] for item in result["allocations"]), 2), 8000)
         self.assertEqual([(r["current"], r["suggested"]) for r in result["allocations"]],
                          [(3848.07, 4599.40), (4151.93, 3400.60)])
-        ds, frame = uploaded(None, "service-budget-allocation-weekly.csv")
-        with patch("app.modules.budget_planner.service.authorize_datasets", return_value={1: ds}), \
-             patch("app.modules.budget_planner.service.load_dataframe_from_dataset", return_value=frame):
-            test = _spending(None, "practice", "practice", plan, weekly_context(MONDAY_ANCHOR), MONDAY_ANCHOR)
-        self.assertTrue(test["ready"], test)
-        self.assertIn("Workshops: CAD 4,599.40", test["action"])
 
     def test_forecast_extra_spend_example_tests_one_change_at_a_time(self):
         reference = dict(SOURCE, data_grain="weekly")
@@ -620,18 +614,6 @@ class PracticeExamplesTest(unittest.TestCase):
         result = build_report({i: frames[i] for i in (2, 3)}, assessment)["impact_analysis"]
         self.assertEqual(result["status"], "estimated", result)
         self.assertEqual(result["estimate"]["verdict"], "helped", result)
-        from app.modules.alerts.router import build_weekly_cross_dataset_report
-        self.assertEqual(MONDAY_ANCHOR - CHANGE_DATE, timedelta(weeks=39))
-        rolling = {i: uploaded(None, name, i) for i, name in enumerate(
-            ("weekly-staff-hours.csv", "weekly-staff-orders.csv", "weekly-lake-orders.csv"), 1)}
-        history = build_report({i: rolling[i] for i in (1, 2)}, definition)
-        self.assertEqual(history["findings"][0]["timing_validation"]["status"], "supported")
-        db.get.return_value.snapshot = json.dumps(history)
-        with patch("app.modules.reports.impact_timing.authorize_datasets"):
-            assessment["impact"]["timing_evidence"] = decision_timing(db, decision, keys[1], "owner", "practice")
-        study = build_weekly_cross_dataset_report({i: rolling[i] for i in (2, 3)}, None, assessment,
-                                                  analysis_date=MONDAY_ANCHOR)["impact_analysis"]
-        self.assertEqual(study["status"], "estimated", study["summary"])
 
     def test_weekly_shop_examples_at_capture_and_after_a_date_refresh(self):
         for name in GUIDES["planning"]["rolling"]:

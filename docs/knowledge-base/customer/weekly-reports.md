@@ -17,7 +17,7 @@ setup and Report preview; Business Analysis uses Build analysis and Analysis pre
    and use the reload button beside that list.
 3. Check the reporting timezone. Choose **Preview report**, review the results
    and select **Save changes**. For example, to receive only Profitability,
-   clear Compare metrics, select Profitability and choose a saved comparison.
+   clear Performance Insights, select Profitability and choose a saved comparison.
 
 The report recalculates from the source records. It does not reuse the figures
 from the date you saved the comparison.
@@ -30,22 +30,22 @@ from the date you saved the comparison.
   in each week. New buyers still in their return window are not counted as lost.
 - **Cash flow planning** keeps the saved opening balance, date and scenario
   period. It is not a live bank balance. Replace a plan that has ended.
-- **Spending Tests** checks the latest available evidence for a plan starting
-  on the next eligible Monday. Do not add its estimated gain to a forecast.
-- **Business impact** uses a saved assessment linked to an eligible decision.
-  It rechecks the original change and comparison over a longer history
-  without changing the decision or recording a new assessment.
+Spending Tests and Business impact are separate task-specific tools, not
+selectable weekly analyses. Other selections in an earlier weekly setup
+remain usable. If no analysis remains, scheduled delivery is paused; choose a
+supported analysis, preview and save, then resume sending as needed.
+Previously saved plans, decision assessments and report history remain available.
 
 **Not assessed** explains why a result could not be calculated. An unavailable
 previous value does not mean zero. If a saved setup changes, preview and save
 the weekly report again. If it is removed, select a replacement or deselect
-that analysis. Without Compare metrics, delivery needs at least one usable
-analysis. With Compare metrics, its data coverage requirements still apply.
+that analysis. Without Performance Insights, delivery needs at least one usable
+analysis. With Performance Insights, its data coverage requirements still apply.
 
 ## Configure weekly analysis and sending separately
 
 1. Open Weekly Reports from the sidebar and select Report setup. For
-   metric monitoring, leave Compare metrics selected. Under
+   metric monitoring, leave Performance Insights selected. Under
    Datasets and metrics, choose Add dataset, search for a source and select
    it. Repeat for each new source. Datasets with saved metrics appear
    automatically when you reopen your setup. Choose the metrics to monitor,
@@ -89,7 +89,7 @@ report is edited; saving never sends an immediate email or changes additional ad
 
 ## Review the weekly report and follow up
 
-With Compare metrics selected, This week at a glance summarizes the report.
+With Performance Insights selected, This week at a glance summarizes the report.
 Look for What deserves attention
 before the detailed charts. Look for **Next step** and **Result to track** under
 each finding with a supported recommendation. The summary counts unusual days
@@ -212,7 +212,7 @@ it does not change recipients, enable delivery or replace a scheduled send.
 Only authorized workspace managers can use it. If the owner's account has no
 usable email address, sending is blocked rather than using another recipient.
 
-Sending with Compare metrics requires usable data in the last completed week. A one-dataset report
+Sending with Performance Insights requires usable data in the last completed week. A one-dataset report
 needs usable metrics from that dataset; a multi-dataset report needs usable
 metrics from at least two of its datasets. If the preview has insufficient coverage, Email workspace owner is
 disabled and shows the exact dates needed. Sync or upload data for that week,
@@ -280,9 +280,9 @@ not alter Business Analysis or either workflow's saved snapshots.
 
 Weekly Reports has no **Business impact analysis** tab or assessment setup form. Configure
 assessments in Business Analysis under Business impact, or open Assess business impact from Decision Details.
-To monitor an existing decision, select Business impact under Analyses to
-include and choose its saved assessment. You can also select Compare metrics
-to monitor targets, unusual changes and relationships in the same report.
+Business impact is not an option under Analyses to include. Follow up on a
+decision from Business impact or Decision Details. Select Performance Insights
+in Weekly Reports to monitor targets, unusual changes and relationships.
 Old weekly decision links open Business impact within Business Analysis. Older explicit copy links copy
 only metrics and dimension filters, not the assessment; the Business impact tool
 does not offer a Copy selection to Weekly Reports action.
@@ -350,7 +350,7 @@ Open **Datasets > Sample datasets > Planning and weekly review**. Click **Add to
 workspace** for the files you need. Use copies with the same Sunday in their
 filename and choose UTC for the exercises. The dates shift together each week.
 
-- **Compare metrics:** weekly-shop-targets.csv for orders and sales, plus
+- **Performance Insights:** weekly-shop-targets.csv for orders and sales, plus
   weekly-shop-operations.csv for staffing costs.
 - **Profitability, Return on spend and Sales conversion:** weekly-shop-economics.csv.
   This is another view of the same shop's orders. Do not add its sales to the
@@ -359,9 +359,10 @@ filename and choose UTC for the exercises. The dates shift together each week.
 - **Product sales:** match weekly-shop-counter.csv and weekly-shop-web.csv by
   SKU in Entity Matching first.
 - **Cash flow planning:** weekly-shop-cash.csv contains upcoming payments.
-- **Spending Tests:** service-budget-allocation-weekly.csv.
-- **Business impact:** weekly-staff-hours.csv and weekly-staff-orders.csv for
-  the staffing change, and weekly-lake-orders.csv for the comparison shop.
+
+The Planning and weekly review guide also contains separate Spending Tests
+and Forecasts exercises. For Business impact, use the staffing exercise in
+the Physical shops guide.
 
 For the exact setup and expected results, open **Help & Support > Step-by-step
 product guides > Browse chapter guides > Planning and weekly review**. Save

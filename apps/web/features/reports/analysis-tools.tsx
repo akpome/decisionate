@@ -7,7 +7,7 @@ import { performancePath, toolLabels, type ToolKind } from "@/features/performan
 export function AnalysisTools({ active = "metrics" }: { active?: "metrics" | "impact" | ToolKind }) {
   const router = useRouter()
   const items = [
-      { key: "metrics", label: "Compare metrics", href: "/business-analysis" },
+      { key: "metrics", label: "Performance Insights", href: "/business-analysis" },
       { key: "impact", label: "Business impact", href: "/business-analysis/impact" },
       ...Object.entries(toolLabels).map(([key, label]) => ({ key, label, href: performancePath(key as ToolKind) })),
   ]

@@ -1,6 +1,6 @@
 """Reviewed customer-facing exercise instructions."""
 
-REPORT = "Business Analysis > Compare metrics > Build analysis"
+REPORT = "Business Analysis > Performance Insights > Build analysis"
 BUSINESS_OVERVIEW = "Dashboards > General Business Overview"
 OPEN_OVERVIEW = "Click Use Dashboard (Open Dashboard if selected)."
 
@@ -117,7 +117,7 @@ GUIDES = {
                 ("Set input and outcome", "Below the datasets, select orders under Outcome / revenue metric to forecast. Open Input / expense metrics and select staff hours. In Relationship analysis, set Maximum delay (weeks) to 4. Click Preview analysis."),
                 ("Keep the evidence", "In Analysis preview look for the one-week observed delay and supported timing evidence. Click Save report. Keep Lake Shop out of this report; it is the comparison for the next exercise."),
             ], "This example separates what changed (staffing), what you measure (orders) and what stayed unchanged (Lake Shop)."),
-            ("Create a staffing decision from the report", "Business Analysis > Compare metrics > Saved reports", [
+            ("Create a staffing decision from the report", "Business Analysis > Performance Insights > Saved reports", [
                 ("Open the saved report", "Select Shop staffing check. In Analysis preview, go to Decisions and outcomes and click Create decision."),
                 ("Describe the action", "Under Review method select Review the result myself. Enter Add staff at North Shop in What will you change? and More weekly orders in What result do you want?"),
                 ("Choose the dates and the result", "Set Planned start (optional) to 2026-03-02 and Review on to 2026-05-04. Under Result to review select north-shop-staffing-orders.csv / orders, not staff hours."),
@@ -174,7 +174,7 @@ GUIDES = {
                 ("Build and run the new comparison", "Follow the linked guide's date, metric and timing settings. Select Shopify net_sales as outcome and both Google cost metrics as inputs before clicking Preview analysis."),
                 ("Read the supported evidence", "In the resulting report, review the forecast, Modeled input contributions and Next steps. A Same-budget spending test appears only when supported. Predictive shares are not credited sales."),
             ], "The connected-business guide contains the worked answer for these exact files and settings."),
-            ("Change the outcome or start a fresh report", "Business Analysis > Compare metrics", [
+            ("Change the outcome or start a fresh report", "Business Analysis > Performance Insights", [
                 ("Open the comparison", "Under Saved reports, choose the saved search and web traffic report, or repeat Compare search interest and web traffic first."),
                 ("Test the opposite timing", "Click Build analysis. Below the datasets, choose clicks under Outcome / revenue metric to forecast. Open Input / expense metrics and select sessions. Click Preview analysis and compare the coefficient and observed delay."),
                 ("Compare without testing timing", "Click Build analysis. Click X beside each selected input below Input / expense metrics, then click Preview analysis. Totals, trends and the selected outcome forecast remain available."),
@@ -257,7 +257,7 @@ GUIDES = {
                 ("Find the merged table", "After Create merged dataset, the details page opens automatically. Scroll to Dataset Preview at the bottom. To reopen it later, select the merged file from Datasets."),
                 ("Check both sources remain", "Check for 64 rows. In the preview, the source_dataset column shows whether each row came from Square or the Shopify file."),
                 ("Check the label and the chronology", "Dates run from 2025-01-01 to 2025-02-02. In the alias merge, the first rows for P-01 keep their own names: Kitchen item 1 and Kitchen item 1 (web)."),
-                ("Report on the combined table", "In Business Analysis > Compare metrics click Add dataset and pick the merged file. Set Date column to date and check net_sales. In Analysis settings set Start to 2025-01-01 and End to 2025-02-02, then click Preview analysis."),
+                ("Report on the combined table", "In Business Analysis > Performance Insights click Add dataset and pick the merged file. Set Date column to date and check net_sales. In Analysis settings set Start to 2025-01-01 and End to 2025-02-02, then click Preview analysis."),
             ], "Dataset name names the result. Combined column name changes only one column."),
             ("Update a saved merge", "Datasets", [
                 ("Open the saved merge", "From Datasets, select Store and online sales by SKU.parquet. If you just created the merge, its details page is already open."),
@@ -376,10 +376,9 @@ GUIDES = {
     },
     "planning": {
         "title": "Planning and weekly review",
-        "summary": "Build a weekly report from nine analyses. Compare sales, costs and repeat orders, then review cash and spending tests.",
+        "summary": "Test spending separately. Build a weekly report from seven analyses covering performance, costs, customers and cash.",
         "rolling": ["service-budget-allocation-weekly.csv", "repair-shop-overtime-weekly.csv", "weekly-shop-targets.csv", "weekly-shop-operations.csv",
-                    "weekly-shop-economics.csv", "weekly-shop-members.csv", "weekly-shop-counter.csv", "weekly-shop-web.csv", "weekly-shop-cash.csv",
-                    "weekly-staff-hours.csv", "weekly-staff-orders.csv", "weekly-lake-orders.csv"],
+                    "weekly-shop-economics.csv", "weekly-shop-members.csv", "weekly-shop-counter.csv", "weekly-shop-web.csv", "weekly-shop-cash.csv"],
         "sample_setup": [
             ("Spending Tests", "service-budget-allocation-weekly.csv"),
             ("Forecast: test extra spending", "repair-shop-overtime-weekly.csv"),
@@ -452,11 +451,11 @@ GUIDES = {
                 ("Save and follow up", "Click Create decision. You stay on Forecasts. Use Open decision to review the recorded action later."),
             ], "Use Spending Tests for a fixed split. For expected payments and bills, open Business Analysis > Cash flow planning."),
             ("Choose your weekly analyses", "Weekly Reports > Report setup", [
-                ("Start with a business question", "Under Analyses to include, keep Compare metrics for targets, unusual changes, forecasts or relationships. Clear it if you only want saved analyses. Choose at least one analysis."),
-                ("Understand the other sections", "Each other analysis needs a saved comparison, plan or assessment in this workspace. The exercises that follow show exactly how to create each setup before selecting it."),
-                ("Select a practice path", "For Compare metrics begin with Prepare the practice week and Preview a weekly target report. For a report without Compare metrics, follow Did higher sales leave more money?"),
+                ("Start with a business question", "Under Analyses to include, keep Performance Insights for targets, unusual changes, forecasts or relationships. Clear it if you only want saved analyses. Choose at least one analysis."),
+                ("Understand the other sections", "Each of the six other analyses needs a saved comparison in this workspace. The exercises that follow show how to create each setup before selecting it."),
+                ("Select a practice path", "For Performance Insights begin with Prepare the practice week and Preview a weekly target report. For a report without Performance Insights, follow Did higher sales leave more money?"),
                 ("Keep practice private", "Use Preview report after completing a setup. Preview does not send an email. Do not click Save changes unless you want to replace the workspace's current weekly report."),
-            ], "Relationships are already part of Compare metrics. Do not try to preview an empty selection or a missing saved setup."),
+            ], "Relationships are part of Performance Insights. Use Spending Tests and Business impact separately."),
             ("Prepare the practice week", "Datasets > Sample datasets > Planning and weekly review", [
                 ("Add only what you need", "For each file named in the exercise, click Add to workspace. Wait for Added. Use copies with the same Sunday in their names. The examples use fictional data and CAD."),
                 ("Find the dates", "The date added to the filename is the last completed Sunday in UTC. The report week starts six days earlier. For example, for a file ending 2026-11-29, use 2026-11-23 to 2026-11-29."),
@@ -464,7 +463,7 @@ GUIDES = {
                 ("Refresh old examples", "Imported files do not update themselves. After a new week begins, add fresh copies, rebuild any product match, save comparisons using the new files and select those setups in Weekly Reports."),
             ], "Do not sum the different shop files together. Some describe the same sales from different perspectives."),
             ("Preview a weekly target report", "Weekly Reports > Report setup", [
-                ("Add one dataset", "Import weekly-shop-targets.csv as described in Prepare the practice week. Keep only Compare metrics selected. Click Add dataset, choose the latest dated copy, set date and check orders and net_sales."),
+                ("Add one dataset", "Import weekly-shop-targets.csv as described in Prepare the practice week. Keep only Performance Insights selected. Click Add dataset, choose the latest dated copy, set date and check orders and net_sales."),
                 ("Enter both targets", "Under Weekly target (optional), set orders to At least 300 and net_sales to At least 9,300 CAD."),
                 ("Run the preview", "In Weekly settings choose UTC under Reporting timezone. Check the last completed Monday-Sunday dates. Click Preview report. In Report preview, read Weekly targets."),
                 ("Check your result", "With All rows, the sample week has 380 orders and CAD 11,780 in net sales. Both targets should show as met. Review daily coverage before drawing conclusions."),
@@ -485,7 +484,7 @@ GUIDES = {
                 ("Add one file for both comparisons", "Use weekly-shop-economics.csv from Planning and weekly review. For both tools choose Both in the same dataset, the newest file, date, Daily totals and CAD. Use the report week's Monday to Sunday."),
                 ("Save the first comparison", "In Profitability choose net_sales as Revenue column and inventory_cost as Cost column. Click Add another cost and choose ad_spend. Leave grouping off. Confirm, click Compare results and Save comparison."),
                 ("Save the second comparison", "Open Business Analysis > Return on spend. Select Combined return. Choose net_sales as revenue and ad_spend as spending. Confirm the sample, click Compare results and Save comparison."),
-                ("Review both in one report", "Open Weekly Reports > Report setup. Clear Compare metrics. Select Profitability and Return on spend. Choose the two saved setups, set UTC and click Preview report."),
+                ("Review both in one report", "Open Weekly Reports > Report setup. Clear Performance Insights. Select Profitability and Return on spend. Choose the two saved setups, set UTC and click Preview report."),
             ], "If another result is already open in Business Analysis, use New comparison to start the exercise."),
             ("Why did the shop keep CAD 917 less?", "Weekly Reports > Report preview", [
                 ("Check Return on spend", "Sales rose from CAD 10,881 to 11,780. Ad spending rose from 1,600 to 2,250. Each ad dollar corresponds to 5.24 in total recorded sales, down from 6.80."),
@@ -517,32 +516,14 @@ GUIDES = {
                 ("Set the safety buffer", "Under Cash buffer and what-if changes set Minimum cash to keep to 1500. Leave adjustments and delay at zero. Confirm, click Preview cash plan and Save comparison."),
                 ("Review the low point", "Select Cash flow planning and the saved plan in Weekly Reports and preview. Closing cash is CAD 4,500, but week two ends at 1,000, which is 500 below the minimum. Check due dates before committing to a payment."),
             ], "The plan retains its original dates and opening cash. Replace an expired plan; the report does not read your bank balance."),
-            ("Include a spending test in the weekly review", "Spending Tests > Saved plans", [
-                ("Use the workshop example", "Complete the CAD 8,000 spending exercise earlier in this chapter with the latest service-budget-allocation-weekly.csv. Choose Save plan after reviewing the result."),
-                ("Select the saved plan", "Open Weekly Reports > Report setup. Select Spending Tests, reload its list and choose Workshop test. Choose UTC. You can clear Compare metrics to review just this test."),
-                ("Read the recalculated proposal", "Click Preview report. Check the new start Monday, the four-week estimate and its range. Compare the suggested split with current spending. The total remains CAD 8,000."),
-                ("Treat the proposal as a test", "Use expenses directly related to the outcome. Check capacity and cost before testing. If evidence is insufficient, check for complete recent weeks and changes in historical spending."),
-            ], "This is a separate service business. Do not add the estimated gain to a forecast or to shop orders. No money moves."),
-            ("Prepare a decision for weekly Business impact", "Datasets > Sample datasets > Planning and weekly review", [
-                ("Add the staffing study", "Add weekly-staff-hours.csv, weekly-staff-orders.csv and weekly-lake-orders.csv. Use these three files instead of the fixed-date Physical shops samples. The fictional staffing change happened 39 weeks before this Monday."),
-                ("Choose pre-change dates", "In Business Analysis > Compare metrics select the staff hours file's staff_hours_quantity and the staff orders file's orders. Use date, weekly grouping, and dates from 152 weeks before this Monday to the Sunday before the change."),
-                ("Keep the timing evidence", "Choose orders as the outcome, staff hours as the input and 4 weeks as the maximum delay. Click Preview analysis and Save report. Keep Lake Shop out of this first comparison."),
-                ("Create the practice decision", "Click Create decision. Choose Review the result myself. Enter Add staff at North Shop and More weekly orders. Select orders as the result, the change date as Planned start and a later review date. Click Create decision."),
-            ], "Example: if this Monday is 2026-11-30, use 2024-01-01 to 2026-03-01 for the comparison and 2026-03-02 for the change."),
-            ("Follow up on the staffing decision", "Business Analysis > Business impact", [
-                ("Choose the existing decision", "Select the Add staff at North Shop decision made in Prepare a decision for weekly Business impact. Enter its change Monday under When did you implement the change? Choose Increase orders."),
-                ("Choose an unaffected shop", "Use weekly-lake-orders as Comparison dataset, orders as Comparison metric and date for both sources. Explain that Lake Shop kept its staffing policy. Confirm this and choose No other major change that I know of."),
-                ("Save the evidence", "Click Analyze business impact. Check the before and after periods, the estimated difference and the range. Click Save assessment to decision. Saving a decision by itself does not create the saved assessment."),
-                ("Monitor without changing the decision", "Select Business impact and its saved assessment in Weekly Reports. Preview in UTC. Check the evidence and use View decision to follow up. A weekly preview does not record an outcome or close the decision."),
-            ], "This uses a longer history, not just last week. If you see Not assessed, check the decision, comparison and available dates."),
             ("When an analysis is missing", "Weekly Reports > Report setup", [
-                ("Check the selection", "Choose at least one analysis and a saved setup for each additional section. For Compare metrics, choose at least one metric. If you saved a setup in another tab, reload its list."),
+                ("Check the selection", "Choose at least one analysis and a saved setup for each additional section. For Performance Insights, choose at least one metric. If you saved a setup in another tab, reload its list."),
                 ("Check the week", "Use UTC and the newest sample copies. For production, choose the workspace's reporting timezone. Missing days are not zeros. An unavailable prior week is not a decline to zero."),
-                ("Check the saved sources", "If a setup changed, preview and save the weekly report again. If it was deleted, select a replacement or clear the section. Check each Not assessed message for the specific reason."),
-                ("Check delivery eligibility", "Without Compare metrics at least one analysis must return usable results. With it, a single selected dataset needs usable metrics, and a multi-dataset selection needs usable metrics in at least two datasets."),
+                ("Check the saved sources", "If a setup changed, preview and save again. Spending Tests and Business impact are no longer available as weekly sections. Other selections remain; if none remain, select an analysis before resuming email."),
+                ("Check delivery eligibility", "Without Performance Insights at least one analysis must return usable results. With it, a single selected dataset needs usable metrics, and a multi-dataset selection needs usable metrics in at least two datasets."),
             ], "Preview recalculates the selected analyses. Weekly history keeps sent results; it does not replace your active setup."),
             ("Test weekly report delivery", "Weekly Reports > Report setup", [
-                ("Choose what to deliver", "Keep only the analyses you want. For the target example, select Compare metrics and the weekly-shop-targets measures. Optionally add weekly-shop-operations with date and staffing_cost."),
+                ("Choose what to deliver", "Keep only the analyses you want. For the target example, select Performance Insights and the weekly-shop-targets measures. Optionally add weekly-shop-operations with date and staffing_cost."),
                 ("Recalculate", "For totals only, remove the selections under Input / expense metrics and clear the outcome selection. Click Preview report and confirm the selected sources have usable data."),
                 ("Save only in a test workspace", "In Report preview, click Save changes to replace the current weekly setup. Automatic owner delivery is enabled by default unless explicitly paused."),
                 ("Check delivery separately", "Email workspace owner sends the current saved report when coverage and delivery checks pass. Scheduled email manages additional recipients and tests. Do not send practice results to customers."),
@@ -585,7 +566,7 @@ GUIDES = {
             ("Add and inspect a file-format sample", "Datasets > Sample datasets > Connections and source formats", [
                 ("Pick one format", "Find service-tickets.csv, service-tickets.xlsx, service-tickets.json or service-tickets.parquet. They contain the same rows."),
                 ("Add the file", "Click Add to workspace next to the format you want. Wait for Added, then select the file in the dataset list below."),
-                ("Choose the file and metric", "From the sidebar, open Business Analysis > Compare metrics > Build analysis. Click Add dataset and choose the file. Use Date column date and check tickets_quantity."),
+                ("Choose the file and metric", "From the sidebar, open Business Analysis > Performance Insights > Build analysis. Click Add dataset and choose the file. Use Date column date and check tickets_quantity."),
                 ("Compare a week", "In Analysis settings, set Start to 2024-01-01 and End to 2024-01-07. Set Group results by to daily, then click Preview analysis to see the daily counts."),
             ], "You only need one file for the exercise. A different format doesn't mean a different set of tickets."),
             ("Practise with a read-only database query", "Connections > Connection sources", [

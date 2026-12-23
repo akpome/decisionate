@@ -20,9 +20,9 @@ class Case:
 CASES = (
     Case(
         "The shop felt busier. Did we actually sell more?", "storefront",
-        ("north-shop-door-counts.csv", "lightspeed-x-north-orders.csv"), "Compare metrics",
+        ("north-shop-door-counts.csv", "lightspeed-x-north-orders.csv"), "Performance Insights",
         (
-            ("Start a shop report", "Open Business Analysis > Compare metrics > Build analysis. Start a New report if needed. Name it North Shop traffic and enter the question above under Business question."),
+            ("Start a shop report", "Open Business Analysis > Performance Insights > Build analysis. Start a New report if needed. Name it North Shop traffic and enter the question above under Business question."),
             ("Add the door count", "Click Add dataset, search for north-shop-door-counts.csv and select it. Under Date column choose date. Check store_visits."),
             ("Add the till records", "Click Add dataset again. Select lightspeed-x-north-orders.csv, choose date and check orders. Leave both files unfiltered."),
             ("Compare two weeks", "Set Start to 2026-11-23 and End to 2026-11-29. Group results by weekly. Leave the correlation roles unassigned. Click Preview analysis and read the two metric cards and their previous-week values."),
@@ -106,7 +106,7 @@ CASES = (
         "Did we hit both our order target and our sales target last week?", "planning",
         ("weekly-shop-targets.csv",), "Weekly Reports",
         (
-            ("Start a weekly preview", "Open Weekly Reports > Report setup. Under Analyses to include keep only Compare metrics. Click Add dataset, search weekly-shop-targets and select its newest dated copy."),
+            ("Start a weekly preview", "Open Weekly Reports > Report setup. Under Analyses to include keep only Performance Insights. Click Add dataset, search weekly-shop-targets and select its newest dated copy."),
             ("Set two targets", "Choose date under Date column and keep All rows. Check orders and net_sales. Under Weekly target enter 300 for orders and 9300 for net sales. Choose At least for both."),
             ("Check which week you are reviewing", "In Weekly settings choose UTC. Verify the last completed Monday through Sunday. The sample dates move when imported; if a week has passed, add a fresh copy."),
             ("Read the result without sending it", "Click Preview report. In Report preview find Weekly targets and compare each actual with its target. You do not have to save the report or email anyone to do this exercise."),
@@ -123,7 +123,7 @@ CASES = (
             ("Set the dates for both comparisons", "Use the latest dated copy. Set From and To to the last complete Monday-Sunday in UTC. Use Both in the same dataset, date, Daily totals, CAD and no grouping."),
             ("Save Profitability", "In Business Analysis > Profitability, choose net_sales as revenue. Choose inventory_cost as cost, then Add another cost and choose ad_spend. Confirm, click Compare results, then Save comparison."),
             ("Save Return on spend", "In Business Analysis > Return on spend, select Combined return. Use net_sales for revenue and ad_spend for spending. Confirm, click Compare results, then Save comparison."),
-            ("Preview the two results together", "In Weekly Reports > Report setup, clear Compare metrics. Select Profitability and Return on spend. Choose the two saved setups, use UTC and click Preview report."),
+            ("Preview the two results together", "In Weekly Reports > Report setup, clear Performance Insights. Select Profitability and Return on spend. Choose the two saved setups, use UTC and click Preview report."),
         ),
         "Sales rose CAD 899. Inventory cost rose CAD 1,166 and ads cost CAD 650 more. That left CAD 3,450 after these costs, down CAD 917. Sales per ad dollar fell from 6.80 to 5.24.",
         "Check invoices: cost per box rose from CAD 14 to 16. Check other costs and campaign-level sales before raising or cutting ad spend.",

@@ -7,7 +7,7 @@ For the illustrated workbook, open Help & Support > Step-by-step product guides 
 ## The shop felt busier. Did we actually sell more?
 
 1. Open Datasets > Sample datasets > Physical shops. Click Add to workspace beside each file: north-shop-door-counts.csv and lightspeed-x-north-orders.csv. Wait for Added.
-2. Open Business Analysis > Compare metrics > Build analysis. Start a New report if needed. Name it North Shop traffic and enter the question above under Business question.
+2. Open Business Analysis > Performance Insights > Build analysis. Start a New report if needed. Name it North Shop traffic and enter the question above under Business question.
 3. Click Add dataset, search for north-shop-door-counts.csv and select it. Under Date column choose date. Check store_visits.
 4. Click Add dataset again. Select lightspeed-x-north-orders.csv, choose date and check orders. Leave both files unfiltered.
 5. Set Start to 2026-11-23 and End to 2026-11-29. Group results by weekly. Leave the correlation roles unassigned. Click Preview analysis and read the two metric cards and their previous-week values.
@@ -91,7 +91,7 @@ The counts locate the drop. They do not identify its cause or prove that every m
 ## Did we hit both our order target and our sales target last week?
 
 1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside weekly-shop-targets.csv. Wait for Added.
-2. Open Weekly Reports > Report setup. Under Analyses to include keep only Compare metrics. Click Add dataset, search weekly-shop-targets and select its newest dated copy.
+2. Open Weekly Reports > Report setup. Under Analyses to include keep only Performance Insights. Click Add dataset, search weekly-shop-targets and select its newest dated copy.
 3. Choose date under Date column and keep All rows. Check orders and net_sales. Under Weekly target enter 300 for orders and 9300 for net sales. Choose At least for both.
 4. In Weekly settings choose UTC. Verify the last completed Monday through Sunday. The sample dates move when imported; if a week has passed, add a fresh copy.
 5. Click Preview report. In Report preview find Weekly targets and compare each actual with its target. You do not have to save the report or email anyone to do this exercise.
@@ -108,7 +108,7 @@ Previewing does not change delivery settings. Missing days in your own data are 
 2. Use the latest dated copy. Set From and To to the last complete Monday-Sunday in UTC. Use Both in the same dataset, date, Daily totals, CAD and no grouping.
 3. In Business Analysis > Profitability, choose net_sales as revenue. Choose inventory_cost as cost, then Add another cost and choose ad_spend. Confirm, click Compare results, then Save comparison.
 4. In Business Analysis > Return on spend, select Combined return. Use net_sales for revenue and ad_spend for spending. Confirm, click Compare results, then Save comparison.
-5. In Weekly Reports > Report setup, clear Compare metrics. Select Profitability and Return on spend. Choose the two saved setups, use UTC and click Preview report.
+5. In Weekly Reports > Report setup, clear Performance Insights. Select Profitability and Return on spend. Choose the two saved setups, use UTC and click Preview report.
 
 Sample answer: Sales rose CAD 899. Inventory cost rose CAD 1,166 and ads cost CAD 650 more. That left CAD 3,450 after these costs, down CAD 917. Sales per ad dollar fell from 6.80 to 5.24.
 

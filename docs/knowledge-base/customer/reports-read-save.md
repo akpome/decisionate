@@ -2,7 +2,7 @@
 
 ## Start with the business takeaways
 
-Compare metrics previews show coverage,
+Performance Insights previews show coverage,
 then What matters and Next steps before the detailed charts. Next steps uses
 calculated results, even when AI selects the summary wording. It can suggest
 a small test, a specific check or keeping the current plan.
@@ -38,7 +38,7 @@ No, not on that evidence alone. A weak relationship (a coefficient between
 together consistently in the test. It does not show that the expense was
 wasted. A negative relationship alone does not justify a cut either.
 
-1. In Business Analysis > Compare metrics, check both date columns, the
+1. In Business Analysis > Performance Insights, check both date columns, the
    selected segments and the delay between spending and results. Fix gaps
    and rerun Preview analysis. Do not enter missing observations as zero.
 2. Keep spending steady while checking actual cost per verified result
@@ -51,7 +51,7 @@ wasted. A negative relationship alone does not justify a cut either.
 
 ## Why does a report suggest testing a 10% or 5% increase?
 
-In Business Analysis > Compare metrics, choose daily or weekly grouping.
+In Business Analysis > Performance Insights, choose daily or weekly grouping.
 Select an Outcome / revenue metric to forecast and one relevant spending
 total under Input / expense metrics. Select Preview analysis and read Next
 steps. Weekly Reports uses the same checks with weekly spending.
@@ -81,9 +81,9 @@ seven days or four weeks of actual results with the baseline and an unchanged
 group. Stop if the limits are breached. Check the benefit after costs before
 expanding. Decisionate does not change your spending.
 
-## How can I shift spending between expenses in Compare metrics?
+## How can I shift spending between expenses in Performance Insights?
 
-Open Business Analysis > Compare metrics. Add the outcome dataset and the
+Open Business Analysis > Performance Insights. Add the outcome dataset and the
 sources for at least two separate expenses. Select the metrics and dates, then
 choose daily or weekly grouping. Under Outcome / revenue metric to forecast,
 choose the result you want to increase. Select the spending totals under
@@ -141,11 +141,11 @@ first measured period is not presented as a guessed implementation date.
 
 Supporting business results contains the selected-metric charts, unusual
 changes and metric movements, not a second correlation analysis. Relationship
-findings are available under Compare metrics with correlation enabled instead. Older impact snapshots
+findings are available under Performance Insights with correlation enabled instead. Older impact snapshots
 also omit their old relationship findings when displayed, without changing the
 stored snapshot. These results support the main answer rather than replacing
 it. A saved impact estimate can support a separate follow-up action without
-replacing the assessed decision. In Compare metrics, Create decision opens the
+replacing the assessed decision. In Performance Insights, Create decision opens the
 form in the preview; it does not record a decision until submitted.
 Continue decision opens an existing unfinished
 decision instead of creating another. The action is a highlighted button when
@@ -234,7 +234,7 @@ template, deleting that report also removes the template and pauses delivery.
 The deletion confirmation identifies that case; current independent weekly
 settings are not removed by deleting a historical snapshot.
 
-Compare metrics in Business Analysis uses Saved reports; its Business impact
+Performance Insights in Business Analysis uses Saved reports; its Business impact
 tool uses Saved assessments. The return, profitability, customer, conversion
 and cash tools use Saved comparisons, separately for each tool. Weekly Reports
 uses Weekly history. These lists do not combine unrelated types. Deleting a historical report also

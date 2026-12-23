@@ -133,7 +133,7 @@ class GuidanceTests(unittest.TestCase):
                 self.assertEqual([item.route for item in result.sources], ["/business-analysis/impact"])
                 intro = " ".join(result.sources[0].content.split("\n\n", 1)[0].split())
                 self.assertIn("Business Analysis in the sidebar", intro)
-                self.assertIn("the Business impact tab at the top of the page, next to Compare metrics", intro)
+                self.assertIn("the Business impact tab at the top of the page, next to Performance Insights", intro)
                 self.assertIn("On smaller screens, choose Business impact from the Analysis tool dropdown", intro)
                 self.assertIn("In Assessment setup, use Decision to review", result.answer)
                 self.assertFalse(result.contact_support)
@@ -145,7 +145,7 @@ class GuidanceTests(unittest.TestCase):
                 self.assertEqual([item.route for item in result.sources], ["/business-analysis"])
                 self.assertFalse(result.contact_support)
                 for tool, details in (
-                    ("Compare metrics", ("ad spend and orders", "unusual changes", "doesn't show which ad earned a sale")),
+                    ("Performance Insights", ("ad spend and orders", "unusual changes", "doesn't show which ad earned a sale")),
                     ("Business impact", ("extended its hours", "an unaffected comparison", "does not prove cause")),
                     ("Return on spend", ("recorded sales by channel", "$3 per dollar", "not profit")),
                     ("Profitability", ("total costs for those same sales", "money left and margin", "all relevant costs")),
@@ -154,7 +154,7 @@ class GuidanceTests(unittest.TestCase):
                     ("Cash flow planning", ("expected receipts and payments", "weekly balances", "does not verify your bank balance")),
                     ("Spending Tests", ("104 complete matching weeks", "same total budget", "does not rate past ad returns")),
                     ("Forecasts", ("usable dated history", "continues patterns", "Check the warnings")),
-                    ("Weekly Reports", ("optional targets", "last week's totals", "not a forecast")),
+                    ("Weekly Reports", ("optional targets", "last week's totals", "optional four-week outlook")),
                     ("Relationships", ("two dated metrics from different datasets", "coefficient and observed delay", "enough matching data")),
                 ):
                     entry = next(part for part in result.answer.split("\n- ") if re.match(rf"\[{re.escape(tool)}\]\(/[^)]+\):", part))
@@ -212,7 +212,7 @@ class GuidanceTests(unittest.TestCase):
             ("Compare data", "/datasets/join", "Join datasets by month", "Create joined dataset"),
             ("Entity Matching", "/datasets/entity-matching", "Match customer or product identities", "Entity Matching"),
             ("Business Analysis", "/business-analysis", "Build an analysis", "Preview analysis"),
-            ("Compare metrics", "/business-analysis", "Build an analysis", "Preview analysis"),
+            ("Performance Insights", "/business-analysis", "Build an analysis", "Preview analysis"),
             ("Multi-dataset report", "/business-analysis", "Build an analysis", "Outcome / revenue metric to forecast"),
             ("Single dataset report", "/business-analysis/dataset", "Analyze one dataset", "Preview analysis"),
             ("Relationship analysis", "/business-analysis", "Set up relationship analysis", "Input / expense metrics"),

@@ -67,7 +67,7 @@ The sample costs are non-overlapping; in real QuickBooks records, Stripe fees or
 
 Use Shopify + QuickBooks + Stripe + Google Ads in Sample datasets. Add: maple-shopify-sales.csv, maple-stripe-payments.csv.
 
-1. Business Analysis > Compare metrics > Build analysis. Name the report Reconcile sales and Stripe collections.
+1. Business Analysis > Performance Insights > Build analysis. Name the report Reconcile sales and Stripe collections.
 2. Click Add dataset and choose maple-shopify-sales.csv, Date column date, check net_sales. Add maple-stripe-payments.csv, Date column date; check amount_paid, processing_cost and net_paid_amount.
 3. Set Start to 2026-11-16, End to 2026-12-13 and Group results by to weekly. Keep All rows; leave outcome and inputs unassigned.
 4. Click Preview analysis. Compare the four metric cards; net after fees = amount paid minus fees.
@@ -82,7 +82,7 @@ Collections are assumed same-day in this exercise. Actual payouts can also diffe
 
 Use Shopify + QuickBooks + Stripe + Google Ads in Sample datasets. Add: maple-shopify-sales.csv, maple-google-search.csv, maple-google-shopping.csv.
 
-1. Business Analysis > Compare metrics > Build analysis. Add maple-shopify-sales.csv / net_sales, maple-google-search.csv / cost and maple-google-shopping.csv / cost. For each use date and All rows.
+1. Business Analysis > Performance Insights > Build analysis. Add maple-shopify-sales.csv / net_sales, maple-google-search.csv / cost and maple-google-shopping.csv / cost. For each use date and All rows.
 2. Under Outcome / revenue metric to forecast choose Shopify net_sales. Under Input / expense metrics select both cost metrics. Include only spending that could directly affect the outcome.
 3. Set Start to 2024-12-16, End to 2026-12-13 and Group results by to weekly. Choose Spearman (rank-based), minimum 30 observations and maximum delay 4 weeks. Leave seasonal adjustment off. Click Preview analysis.
 4. Read the outcome forecast, relationships, input model and Next steps. A weekly analysis projects four future weeks. Create a decision only for a test you can afford.
@@ -110,7 +110,7 @@ For your own records: Use completed Lightspeed sales and QuickBooks costs exclud
 
 Use Lightspeed + QuickBooks + Google Business Profile + Google Ads (LIA) in Sample datasets. Add: cedar-lightspeed-sales.csv, cedar-google-profile.csv.
 
-1. Business Analysis > Compare metrics > Build analysis. Add cedar-lightspeed-sales.csv, use date and orders.
+1. Business Analysis > Performance Insights > Build analysis. Add cedar-lightspeed-sales.csv, use date and orders.
 2. Add cedar-google-profile.csv, choose date and directions_clicks. This prepared file has separate columns for profile actions; keep All rows. Do not sum calls and directions.
 3. Set Start to 2026-12-07 and End to 2026-12-13. Group results by daily for seven daily points and previous-week totals. Leave outcome and input roles unassigned.
 4. Click Preview analysis. Compare orders and profile direction requests with their previous-week values.
@@ -155,7 +155,7 @@ Only the costs listed here are deducted; real accounts may have other expenses, 
 
 Use Lightspeed + QuickBooks + Google Business Profile + Google Ads (LIA) in Sample datasets. Add: cedar-lightspeed-sales.csv, cedar-google-ads.csv.
 
-1. Business Analysis > Compare metrics > Build analysis. Add cedar-lightspeed-sales.csv / orders and cedar-google-ads.csv / cost, both with date.
+1. Business Analysis > Performance Insights > Build analysis. Add cedar-lightspeed-sales.csv / orders and cedar-google-ads.csv / cost, both with date.
 2. For the Ads dataset choose campaign_name under Dimension column, then Local inventory only. Assign Lightspeed orders as Outcome / revenue metric to forecast and Google Ads cost as Input / expense metrics.
 3. Set Start to 2024-12-16, End to 2026-12-13 and Group results by to weekly. Choose Spearman (rank-based), minimum 30 observations and maximum delay 4 weeks. Leave seasonal adjustment off. Click Preview analysis.
 4. Read the forecast and the relationship's strength, delay and timing validation. With one input, the report does not calculate a multi-input attribution split.
@@ -257,9 +257,9 @@ This is a historical practice scenario with fictional opening cash and due dates
 
 ## Turn the result into a decision
 
-1. First complete one of this guide's questions and leave its result open. In Compare metrics click Save report; in the other analysis tools use Save comparison. Keep results you want to revisit.
+1. First complete one of this guide's questions and leave its result open. In Performance Insights click Save report; in the other analysis tools use Save comparison. Keep results you want to revisit.
 2. Click Create decision. Enter What will you change?, What result do you want?, Planned start and Review on when available. Include the test cost, success measure and stop condition in the action and expected result.
 3. Open Decisions in the sidebar after the test and review its outcome. Compare actual revenue or orders, expense and contribution with the baseline. An observed improvement is not automatically caused by the test.
-4. Use current data, not these fixed-date files. In Weekly Reports > Report setup, select Compare metrics and add live metrics, or select another analysis and its saved setup from live data. Preview before saving or scheduling.
+4. Use current data, not these fixed-date files. In Weekly Reports > Report setup, select Performance Insights and add live metrics, or select another analysis and its saved setup from live data. Preview before saving or scheduling.
 
 The archived sample files do not advance with the calendar. Use current connected or uploaded records for recurring Weekly Reports.

@@ -32,7 +32,7 @@ they are not replaced with invented zero values.
 
 ## Check for unusual changes
 
-1. Open Business Analysis > Compare metrics. Choose a single- or multi-dataset
+1. Open Business Analysis > Performance Insights. Choose a single- or multi-dataset
    report, select metrics, and set dates and grouping for the period to check.
    For the last completed week, use Weekly Reports instead.
 2. Keep Detect unusual changes checked. If your business has recurring busy

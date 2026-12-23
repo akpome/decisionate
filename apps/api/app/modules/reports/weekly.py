@@ -13,6 +13,25 @@ from .payloads import read_payload, store_payload, update_payload_metadata
 from .service import complete_week, previous_window
 
 
+RETIRED_WEEKLY_TOOLS = {"spending", "impact"}
+
+
+def without_retired_weekly_tools(definition):
+    """Filter active setups, never archived results or their source references."""
+    selected = definition.get("weekly_tools") or []
+    if not isinstance(selected, list):
+        return definition
+    remaining = [tool for tool in selected if not isinstance(tool, dict) or tool.get("kind") not in RETIRED_WEEKLY_TOOLS]
+    if len(remaining) == len(selected):
+        return definition
+    value = dict(definition)
+    if remaining:
+        value["weekly_tools"] = remaining
+    else:
+        value.pop("weekly_tools", None)
+    return value
+
+
 def report_source_ids(definition):
     ids = {item["dataset_id"] for item in definition["metrics"]}
     for tool in definition.get("weekly_tools", []):
@@ -36,6 +55,7 @@ def preference_timezone(preference):
 
 
 def weekly_settings_copy(definition):
+    definition = without_retired_weekly_tools(definition)
     value = {**definition, "name": weekly_report_name(definition.get("name")), "scope": "multi", "grain": "weekly", "included_findings": None, "source_run_id": None}
     value.pop("metric_targets", None)
     if len({item["dataset_id"] for item in definition.get("metrics") or []}) == 1 and not value.get("impact"):

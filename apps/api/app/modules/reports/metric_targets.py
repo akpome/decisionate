@@ -18,7 +18,7 @@ def assess_metric_targets(targets, metrics, dataset_labels, *, weekly=False):
         actual = metric.get("value")
         observed = metric.get("observations", 0)
         expected = metric.get("expected_periods", 0)
-        # Weekly delivery requires seven daily observations. Compare metrics
+        # Weekly delivery requires seven daily observations. Performance Insights
         # uses the selected report grouping and does not scale targets by it.
         complete = observed == expected and (expected == 7 if weekly else expected > 0)
         value, direction = target["value"], target["direction"]

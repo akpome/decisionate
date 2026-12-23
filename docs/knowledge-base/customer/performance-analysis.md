@@ -392,7 +392,7 @@ per CAD 1 spent. That is revenue, not profit.
 For a fair comparison, count each order under one channel and use the same
 tracking rule for every channel. If you use the ad platforms' own sales figures,
 view each return separately: both platforms might claim the same sale. With
-only store-wide sales and ad spend, use [Compare metrics](/business-analysis) to see whether they
+only store-wide sales and ad spend, use [Performance Insights](/business-analysis) to see whether they
 moved together, not to assign sales to an ad. Attribution gives a channel credit
 for a sale; it does not prove that the sale would not have happened without it.
 
@@ -405,7 +405,7 @@ sales-to-spend ratio without claiming the ads earned those sales. To compare
 the platforms, first provide consistently assigned channel
 revenue, or keep platform-reported returns separate without declaring a winner.
 
-Compare metrics in Business Analysis can show which spending series moves with
+Performance Insights in Business Analysis can show which spending series moves with
 revenue, including observed timing when supported. A higher correlation is not
 more revenue per dollar and does not prove one platform caused more sales.
 Spending Tests is for testing future spending choices; it is not a substitute for
@@ -469,7 +469,7 @@ Incomplete comparisons do not declare an overall winner. The chosen date
 window applies to both spending and revenue; later sales outside that window
 are not counted. Return on spend does not automatically shift revenue by a lag.
 
-Business Analysis retains Compare metrics for trends and relationships. Budget
+Business Analysis retains Performance Insights for trends and relationships. Budget
 Planner addresses future spending choices. Business Impact assesses an actual
 recorded business change within Business Analysis. Weekly Reports is unchanged by saving a comparison.
 Customer retention, Sales conversion and Cash flow planning use the same

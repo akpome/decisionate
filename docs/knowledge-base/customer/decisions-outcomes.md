@@ -29,7 +29,7 @@ Meeting both targets does not prove that your action caused the result.
 ## Where can I create a decision?
 
 You can create a decision without leaving Business Analysis. On a completed
-Compare metrics report, choose Create decision. With two usable metrics, track
+Performance Insights report, choose Create decision. With two usable metrics, track
 two metric targets or choose to review the result yourself. With one usable
 metric, record your action, expected result and review date. The report keeps
 the link to the decision. On Return on spend, Profitability, Customer retention,

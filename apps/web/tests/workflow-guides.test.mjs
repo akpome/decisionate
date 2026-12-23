@@ -45,7 +45,7 @@ test("workflow guides document every customer sidebar destination and all analys
       (section.route === route || section.route.startsWith(route + "/"))), label)
   }
   for (const [label, route] of [
-    ["Compare metrics", "/business-analysis"], ["Business impact", "/business-analysis/impact"],
+    ["Performance Insights", "/business-analysis"], ["Business impact", "/business-analysis/impact"],
     ["Return on spend", "/business-analysis/returns"], ["Profitability", "/business-analysis/profitability"],
     ["Customer retention", "/business-analysis/retention"], ["Sales conversion", "/business-analysis/conversion"],
     ["Cash flow planning", "/business-analysis/cash-flow"],

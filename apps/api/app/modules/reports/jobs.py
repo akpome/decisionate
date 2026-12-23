@@ -148,6 +148,8 @@ def enqueue_weekly(db, user, workspace, preference, *, send=False, scheduled=Fal
         recipients = weekly_delivery_recipients(db, workspace, definition["configuration"]["preference"]["recipient_emails"])
         definition["delivery"] = {"mode": "workspace_owner_and_additional", "recipient": recipients[0], "recipients": recipients}
     template = definition["configuration"]["template"]
+    if template and not template.get("metrics") and not template.get("weekly_tools"):
+        raise HTTPException(400, "Choose at least one supported weekly analysis before previewing or sending.")
     datasets = (authorize_datasets(db, user, workspace, report_source_ids(template))
                 if template else {item.id: item for item in get_alert_datasets(db, workspace)})
     authorize_datasets(db, user, workspace, datasets)

@@ -73,8 +73,8 @@ test("all business tools have focused setup guidance and current decision entry 
   assert.match(chapter("decisions"), /Create decision opens the form/)
   assert.match(chapter("decisions"), /Continue decision reopens an unfinished decision/)
   assert.doesNotMatch(source, /Decision draft link|Decision draft opens/)
-  assert.match(JSON.stringify(faqItems), /Business Analysis in the sidebar, then select the Business impact tab next to Compare metrics/)
-  assert.match(text, /Business impact tab next to Compare metrics\. On smaller screens, choose Business impact from the Analysis tool dropdown/)
+  assert.match(JSON.stringify(faqItems), /Business Analysis in the sidebar, then select the Business impact tab next to Performance Insights/)
+  assert.match(text, /Business impact tab next to Performance Insights\. On smaller screens, choose Business impact from the Analysis tool dropdown/)
 })
 
 test("entity matching saves directly and only pauses for uncertain identities", () => {
@@ -87,7 +87,7 @@ test("entity matching saves directly and only pauses for uncertain identities", 
 test("report timing guidance matches the 30-observation daily default and pair-specific calendar lags", () => {
   const text = chapter("analysis")
   assert.match(text, /select at least one metric from another dataset in the Input \/ expense metrics dropdown/)
-  assert.match(text, /Open Business Analysis in the sidebar and select the Business impact tab next to Compare metrics/)
+  assert.match(text, /Open Business Analysis in the sidebar and select the Business impact tab next to Performance Insights/)
   assert.match(text, /Assessment setup, Assessment preview and Saved assessments/)
   assert.match(text, /Edit decision pencil beside Decision to review/)
   assert.match(text, /Decision to review lists only active decisions with a recorded action and saved multi-dataset analysis evidence/)

@@ -239,8 +239,8 @@ test("client owners have full operational permissions while client users and vis
 })
 
 for (const [name, tool] of [
-  ["Compare metrics (multi-dataset)", {}],
-  ["Compare metrics (single dataset)", { scope: "single" }],
+  ["Performance Insights (multi-dataset)", {}],
+  ["Performance Insights (single dataset)", { scope: "single" }],
   ["Business impact", { impactPage: true }],
   ["Return on spend", { kind: "return" }],
   ["Profitability", { kind: "profit" }],

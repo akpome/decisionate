@@ -7,7 +7,7 @@ quarterly grouping. It is not automatically a two-day conversion delay.
 
 ## Choose the outcome and inputs
 
-After selecting metrics from two or more datasets in Compare metrics, find
+After selecting metrics from two or more datasets in Performance Insights, find
 Forecast and correlation metrics below your dataset and date selections. Choose one Outcome / revenue metric to forecast and
 use the Input / expense metrics dropdown to select one or more metrics from other datasets. This reveals
 Relationship analysis directly below the selected inputs; correlation is automatic. Without both roles, Preview analysis
@@ -18,7 +18,7 @@ Under Delay to check, select a maximum from 1 to 12 calendar periods. An input
 is tested against the outcome from one period later up to that maximum. The
 report does not test input against input, same-period timing or outcome before
 input. Choosing the order doesn't mean you've observed it reliably or proved
-causation. This applies to Compare metrics; Weekly Reports keeps its own
+causation. This applies to Performance Insights; Weekly Reports keeps its own
 relationship settings, and older saved reports keep their original results.
 
 ## Why one year can be insufficient

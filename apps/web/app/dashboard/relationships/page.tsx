@@ -785,7 +785,7 @@ function RelationshipResult({ relationship }: { relationship: DatasetRelationshi
   } else if (score < 0) {
     nextStep = t("Keep spending unchanged. Check whether spending rose in response to an earlier drop in results. Compare like periods without overlapping promotions.")
   } else if (score >= 0.7 && outcomeSide && hasLag && relationship.lag_periods > 0) {
-    nextStep = `${t("In Business Analysis, open Compare metrics. Set the input to")} ${input} ${t("and the outcome to")} ${output}. ${t("Check whether the timing repeats in separate periods before testing a change.")}`
+    nextStep = `${t("In Business Analysis, open Performance Insights. Set the input to")} ${input} ${t("and the outcome to")} ${output}. ${t("Check whether the timing repeats in separate periods before testing a change.")}`
   }
 
   return (

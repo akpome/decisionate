@@ -16,14 +16,18 @@ export function weeklyAnalysisCount(tools: number, withMetrics: boolean) {
 export function weeklyDefinition(value: Partial<ReportDefinition>, history?: WeeklySettings["history_window"]): ReportDefinition {
   const base = { ...value }
   delete base.metric_targets
+  // Archived snapshots or a stale API response may still contain retired kinds.
+  const retired = new Set<string>(["spending", "impact"])
+  const tools = (value.weekly_tools || []).filter(tool => !retired.has(tool.kind))
+  delete base.weekly_tools
   const copied = value.grain && value.grain !== "weekly"
     ? { ...base, lag: undefined, pair_directions: (base.pair_directions || []).map(pair => ({ ...pair, direction: "auto" as const })) }
     : base
   return { ...editableDefinition({ ...copied, name: weeklyReportName(value.name), grain: "weekly", scope: "multi", date_range: history || value.date_range,
     include_relationships: copied.include_relationships ?? false, source_run_id: null, included_findings: null }),
     ...(value.reporting_timezone ? { reporting_timezone: value.reporting_timezone } : {}),
-    ...(value.weekly_tools?.length ? { weekly_tools: value.weekly_tools.map(({ kind, setup_id }) => ({ kind, setup_id })) } : {}),
-    ...(value.compareMetrics === false || (value.compareMetrics === undefined && value.weekly_tools?.length && !value.metrics?.length)
+    ...(tools.length ? { weekly_tools: tools.map(({ kind, setup_id }) => ({ kind, setup_id })) } : {}),
+    ...(value.compareMetrics === false || (value.compareMetrics === undefined && tools.length && !value.metrics?.length)
       ? { compareMetrics: false } : {}) }
 }
 

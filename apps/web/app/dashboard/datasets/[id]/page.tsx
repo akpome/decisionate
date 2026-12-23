@@ -941,7 +941,7 @@ export default function DatasetDetailsPage() {
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 sm:w-auto"
             >
               <Table2 size={16} />
-              Compare metrics
+              Performance Insights
             </Link>
 
             <Link

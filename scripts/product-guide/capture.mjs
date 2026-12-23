@@ -185,7 +185,7 @@ const reviewDecision = { id: 7, title: "Add staff at North Shop", action: "Add s
 const outcome = reference(18, "orders")
 const readiness = { status: "ready", reason: "Review the date, comparison and matching records before assessing impact." }
 page.on("pageerror", error => pageErrors.push(error.message))
-page.setDefaultTimeout(5500)
+page.setDefaultTimeout(20_000)
 await page.clock.setFixedTime(new Date("2026-11-30T12:00:00Z"))
 await page.route("**/*", async route => {
   const url = new URL(route.request().url())
@@ -731,7 +731,7 @@ try {
   })
   await capture("weekly-tools", async () => {
     await goto("/weekly-reports")
-    await role("checkbox", "Compare metrics").uncheck()
+    await role("checkbox", "Performance Insights").uncheck()
     for (const [tool, kind] of [["Profitability", "profit"], ["Return on spend", "return"]]) {
       await role("checkbox", tool).check()
       await role("combobox", tool + " saved setup").selectOption("practice-" + kind)
@@ -742,7 +742,7 @@ try {
     await page.setViewportSize({ width: 1200, height: 655 })
     await shot("weekly-tool-results", role("heading", "Profitability"), "start")
     await goto("/weekly-reports")
-    await role("checkbox", "Compare metrics").uncheck()
+    await role("checkbox", "Performance Insights").uncheck()
     for (const [tool, kind] of [["Sales conversion", "conversion"], ["Customer retention", "retention"], ["Cash flow planning", "cashflow"]]) {
       await role("checkbox", tool).check()
       await role("combobox", tool + " saved setup").selectOption("practice-" + kind)

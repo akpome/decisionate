@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "Decisionate",
   "language": "en",
-  "reviewed_on": "2026-12-22",
+  "reviewed_on": "2026-12-23",
   "verification_scope": "Current source and selected regression contracts; no production configuration or provider-account certification",
   "default_export_audience": "customer",
   "guide_groups": [
@@ -1511,7 +1511,7 @@
         "Which report tab should I choose?",
         "Can I report on several datasets without correlation?",
         "How do I select metrics from multiple datasets?",
-        "How do I forecast an outcome in Compare metrics?",
+        "How do I forecast an outcome in Performance Insights?",
         "How do I choose one dataset and filter its metrics by dimension?",
         "Where is Business Impact and how do I assess an existing decision?",
         "How many metrics and lag tests are supported?",
@@ -1619,7 +1619,13 @@
         ]
       },
       "direct_questions": {
-        "How do I set metric targets in Compare metrics?": [
+        "Which report should I choose?": [
+          "How do I use the multi-dataset report?",
+          "Where is Performance Insights?",
+          "Where did Compare metrics go?"
+        ],
+        "How do I set metric targets in Performance Insights?": [
+          "How do I set metric targets in Performance Insights?",
           "How do I set metric targets in Compare metrics?",
           "How do I check whether revenue met its target in a Business Analysis report?"
         ],
@@ -1644,6 +1650,8 @@
         "Build an analysis": [
           "How do I use Multi-dataset report?",
           "How to use Multi-dataset report?",
+          "How do I use Performance Insights?",
+          "How to use Performance Insights?",
           "How do I use Compare metrics?",
           "How to use Compare metrics?",
           "How do I use Business Analysis?",
@@ -1651,7 +1659,6 @@
           "How do I use correlation analysis?",
           "How do I build a report across datasets?",
           "How do I create a multi dataset report?",
-          "How do I use the multi-dataset report?",
           "Which tool can I use to compare sales and advertising over time?"
         ],
         "Analyze one dataset": [
@@ -1664,13 +1671,16 @@
         "Set up relationship analysis": [
           "How do I use Relationship analysis?",
           "How to use Relationship analysis?",
+          "Which expenses should I include in Performance Insights?",
           "Which expenses should I include in Compare metrics?",
           "How do I turn correlation on or off in Business Analysis?",
           "How do I compare datasets without correlation?"
         ],
-        "How do I forecast an outcome in Compare metrics?": [
+        "How do I forecast an outcome in Performance Insights?": [
+          "How do I forecast an outcome in Performance Insights?",
           "How do I forecast an outcome in Compare metrics?",
           "How do I see an outcome forecast in a Business Analysis report?",
+          "What do modeled input contributions mean in Performance Insights?",
           "What do modeled input contributions mean in Compare metrics?",
           "How do I forecast orders and check whether my expenses could improve them?"
         ]
@@ -1736,7 +1746,8 @@
           "How did Decisionate choose a 10% increase in spending?",
           "What should I do with a strong positive correlation?"
         ],
-        "How can I shift spending between expenses in Compare metrics?": [
+        "How can I shift spending between expenses in Performance Insights?": [
+          "How can I shift spending between expenses in Performance Insights?",
           "How can I shift spending between expenses in Compare metrics?",
           "Which expense should I reduce to increase spending on another?"
         ],
@@ -1749,6 +1760,8 @@
         "Indexed and actual metric comparison": [
           "What does index 100 mean?",
           "How do I switch a report chart between indexed and actual values?",
+          "Why does Performance Insights show Actual instead of Indexed?",
+          "Why is Indexed unavailable in Performance Insights?",
           "Why does Compare metrics show Actual instead of Indexed?",
           "Why is Indexed unavailable in Compare metrics?"
         ],
@@ -1852,6 +1865,7 @@
         "Choose the outcome and inputs": [
           "How do I choose the outcome and input metrics for correlation?",
           "Can I keep metrics in a report without correlating them?",
+          "Does Performance Insights test same-period relationships?",
           "Does Compare metrics test same-period relationships?"
         ]
       }
@@ -2075,7 +2089,11 @@
         "Which analyses can I include in Weekly Reports?": [
           "Which analyses can I include in Weekly Reports?",
           "How do I add Profitability or Return on spend to my weekly report?",
+          "Can I run Weekly Reports without Performance Insights?",
           "Can I run Weekly Reports without Compare metrics?",
+          "Why are Spending Tests and Business impact not in Weekly Reports?",
+          "Can I include Spending Tests in Weekly Reports?",
+          "Can I include Business impact in Weekly Reports?",
           "How do I add a saved analysis to my weekly email?"
         ],
         "Configure weekly analysis and sending separately": [

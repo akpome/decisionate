@@ -114,7 +114,7 @@ for (const weekly of [false, true]) {
   }
 }
 
-test("Compare metrics submits only chosen roles; copying to weekly keeps them but resets non-weekly delay", async () => {
+test("Performance Insights submits only chosen roles; copying to weekly keeps them but resets non-weekly delay", async () => {
   const current = harness()
   const requested = { ...current.originalDefinition, relationship_roles: { outcome: metrics[1], inputs: [metrics[0], metrics[2]] } }
   await current.calculate(requested)

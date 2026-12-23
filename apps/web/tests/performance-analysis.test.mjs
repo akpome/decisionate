@@ -16,7 +16,7 @@ test("historical comparisons remain within Business Analysis without more sideba
   assert.equal(performancePath("return"), "/business-analysis/returns")
   assert.equal(performancePath("profit"), "/business-analysis/profitability")
   const nav = read("../features/reports/analysis-tools.tsx")
-  assert.ok(nav.includes("Compare metrics"))
+  assert.ok(nav.includes("Performance Insights"))
   assert.deepEqual(Object.values(toolLabels).sort(), ["Cash flow planning", "Customer retention", "Product sales", "Profitability", "Return on spend", "Sales conversion"])
   assert.match(nav, /Analysis tool<select/)
   assert.match(nav, /lg:hidden/)

@@ -340,7 +340,7 @@ test("New report starts a separate draft for either dataset count in the same bu
   }
 })
 
-test("Weekly Reports can run saved analyses independently of Compare metrics", { timeout: 40_000 }, async () => {
+test("Weekly Reports can run saved analyses independently of Performance Insights", { timeout: 40_000 }, async () => {
   const bundle = await bundleReportWorkspace()
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   try {
@@ -380,9 +380,11 @@ test("Weekly Reports can run saved analyses independently of Compare metrics", {
     await page.goto(base + "/weekly-reports")
     const check = name => page.getByRole("checkbox", { name, exact: true })
     const preview = page.getByRole("button", { name: "Preview report" })
-    await check("Compare metrics").waitFor()
-    assert.equal(await page.getByRole("region", { name: "Weekly analyses" }).getByRole("checkbox").count(), 9)
-    await check("Compare metrics").uncheck()
+    await check("Performance Insights").waitFor()
+    assert.equal(await page.getByRole("region", { name: "Weekly analyses" }).getByRole("checkbox").count(), 7)
+    assert.equal(await check("Spending Tests").count(), 0)
+    assert.equal(await check("Business impact").count(), 0)
+    await check("Performance Insights").uncheck()
     assert.equal(await preview.isEnabled(), false)
     await check("Profitability").check()
     assert.equal(await preview.isEnabled(), false)
@@ -398,8 +400,8 @@ test("Weekly Reports can run saved analyses independently of Compare metrics", {
     await page.goto(base + "/weekly-reports")
     await setup.waitFor()
     await page.waitForFunction(() => document.getElementById("weekly-profit")?.value === "saved-1")
-    assert.equal(await check("Compare metrics").isChecked(), false)
-    await check("Compare metrics").check()
+    assert.equal(await check("Performance Insights").isChecked(), false)
+    await check("Performance Insights").check()
     await page.getByRole("button", { name: "Add dataset" }).waitFor()
     assert.equal(await preview.isEnabled(), false)
     assert.deepEqual(errors, [])

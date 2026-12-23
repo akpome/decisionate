@@ -75,7 +75,7 @@ The dashboard sidebar is organized by purpose.
 
 **Analysis**
 
-- **Business Analysis**: Compare metrics, assess a decision or choose a tool for returns, margins, products, retention, conversion or cash flow.
+- **Business Analysis**: Use Performance Insights, assess a decision or choose a tool for returns, margins, products, retention, conversion or cash flow.
 - **Spending Tests**: Test a different spending mix without changing the total budget. From Forecasts, you can also test adding spending to one expense.
 - **Relationships**: Investigate how two metrics move together and whether one tends to move earlier.
 - **Forecasts**: Metric projections and model-quality information.
@@ -340,9 +340,9 @@ The shared page:
 
 To revoke one link, open **Dashboards > Shared links**, find the recipient and creation date, click that row's trash icon, then **Stop this link**. Other active links are not affected.
 
-## 7. Compare Metrics
+## 7. Performance Insights
 
-Open **Business Analysis > Compare metrics > Build analysis**. Click **Add dataset**,
+Open **Business Analysis > Performance Insights > Build analysis**. Click **Add dataset**,
 choose your source and check the metrics to report. To compare another source,
 click **Add dataset** again and select its metrics. There are no separate one-source
 and multi-source tabs. Correlation is hidden until metrics from at least two sources
@@ -400,7 +400,7 @@ Reliability depends on the amount and quality of historical data, validation ava
 
 ## 9. Reports
 
-For a report with dates you choose, open **Business Analysis > Compare metrics**.
+For a report with dates you choose, open **Business Analysis > Performance Insights**.
 For a recurring report about last week, open **Weekly Reports**.
 
 Reports combine dataset facts, analysis, recommendations, risks, and relevant decision-learning context into a structured review.
@@ -853,7 +853,7 @@ Check:
 1. Select the active workspace.
 2. Confirm the dataset and date range.
 3. Review the main dashboard.
-4. Open **Business Analysis > Compare metrics** to investigate material changes.
+4. Open **Business Analysis > Performance Insights** to investigate material changes.
 5. Review Forecasts when planning forward.
 6. Generate a report for the management record.
 7. Create a decision for an action that requires ownership.

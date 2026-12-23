@@ -1,3 +1,4 @@
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
@@ -32,7 +33,7 @@ class SchemaMigrationTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "pending"):
             migrations.prepare_runtime_schema()
         self.assertFalse(inspect(self.engine).has_table("datasets"))
-        self.assertEqual(migrations.apply_pending_revisions(), (1, 2, 3))
+        self.assertEqual(migrations.apply_pending_revisions(), (1, 2, 3, 4))
         self.assertTrue(inspect(self.engine).has_table("datasets"))
         self.assertTrue(inspect(self.engine).has_table("report_analysis_jobs"))
         self.assertTrue(inspect(self.engine).has_table("saved_forecasts"))
@@ -80,8 +81,39 @@ class SchemaMigrationTests(unittest.TestCase):
             migrations.apply_pending_revisions()
         with self.engine.begin() as connection:
             connection.execute(text("DROP TABLE saved_forecasts"))
-        self.assertEqual(migrations.apply_pending_revisions(), (3,))
+        self.assertEqual(migrations.apply_pending_revisions(), (3, 4))
         self.assertTrue(inspect(self.engine).has_table("saved_forecasts"))
+
+    def test_retiring_weekly_interventions_keeps_delivery_choices_and_saved_evidence(self):
+        from app.db.models import WeeklyReportPreference
+        from app.modules.reports.models import BusinessReport
+
+        with patch.object(migrations, "MIGRATIONS", migrations.MIGRATIONS[:3]):
+            migrations.apply_pending_revisions()
+        retired = [{"kind": "spending", "setup_id": "plan", "source_ids": [2]},
+                   {"kind": "impact", "setup_id": "assessment", "source_ids": [3]}]
+        profit = {"kind": "profit", "setup_id": "profit", "source_ids": [1]}
+        original = json.dumps({"metrics": [], "weekly_tools": retired})
+        with self.sessions.begin() as db:
+            for workspace, enabled, tools in (("only-retired", 1, retired), ("mixed", 1, [profit, *retired]),
+                                                ("paused", 0, [*retired, profit])):
+                db.add(WeeklyReportPreference(workspace_id=workspace, enabled=enabled,
+                    delivery_settings_configured=1, delivery_day="friday",
+                    weekly_report_definition=json.dumps({"metrics": [], "weekly_tools": tools})))
+            db.add(BusinessReport(id="archived", workspace_id="only-retired", user_id="owner",
+                                  name="Sent report", definition=original, snapshot=original))
+        self.assertEqual(migrations.apply_pending_revisions(), (4,))
+        with self.sessions() as db:
+            rows = {row.workspace_id: row for row in db.query(WeeklyReportPreference)}
+            self.assertEqual(rows["only-retired"].enabled, 0)
+            self.assertNotIn("weekly_tools", json.loads(rows["only-retired"].weekly_report_definition))
+            for workspace, enabled in (("mixed", 1), ("paused", 0)):
+                self.assertEqual(rows[workspace].enabled, enabled)
+                self.assertEqual(rows[workspace].delivery_day, "friday")
+                self.assertEqual(json.loads(rows[workspace].weekly_report_definition)["weekly_tools"], [profit])
+            self.assertEqual(db.get(BusinessReport, "archived").definition, original)
+            self.assertEqual(db.get(BusinessReport, "archived").snapshot, original)
+        self.assertEqual(migrations.apply_pending_revisions(), ())
 
 
 @unittest.skipUnless(os.getenv("DECISIONATE_TEST_POSTGRES_URL"), "An isolated PostgreSQL test database is required")

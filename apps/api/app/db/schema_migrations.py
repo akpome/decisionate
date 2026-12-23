@@ -66,8 +66,40 @@ def _create_saved_forecasts():
     _install_report_object_triggers((SavedForecast.snapshot,))
 
 
+def _retire_weekly_interventions():
+    """Keep supported weekly selections and pause an emptied report.
+
+    The current/sent snapshots and standalone plans or assessments are evidence,
+    not editable preferences. Do not rewrite them.
+    """
+    import json
+    from app.db.models import WeeklyReportPreference
+    from app.modules.reports.weekly import without_retired_weekly_tools
+
+    table = WeeklyReportPreference.__table__
+    with engine.begin() as connection:
+        rows = connection.execute(select(table.c.id, table.c.weekly_report_definition)
+                                  .where(table.c.weekly_report_definition.is_not(None))).all()
+        for identity, encoded in rows:
+            try:
+                definition = json.loads(encoded)
+            except (TypeError, ValueError):
+                logger.warning("Skipping invalid weekly settings %s", identity)
+                continue
+            if not isinstance(definition, dict):
+                continue
+            updated = without_retired_weekly_tools(definition)
+            if updated is definition:
+                continue
+            values = {"weekly_report_definition": json.dumps(updated)}
+            if not updated.get("metrics") and not updated.get("weekly_tools"):
+                values.update(enabled=0, delivery_settings_configured=1)
+            connection.execute(table.update().where(table.c.id == identity).values(**values))
+
+
 # Append new revisions. Never edit a revision that has shipped.
-MIGRATIONS = ((1, _upgrade_legacy_schema), (2, _queue_replaced_report_objects), (3, _create_saved_forecasts))
+MIGRATIONS = ((1, _upgrade_legacy_schema), (2, _queue_replaced_report_objects), (3, _create_saved_forecasts),
+              (4, _retire_weekly_interventions))
 
 
 def _applied(connection):

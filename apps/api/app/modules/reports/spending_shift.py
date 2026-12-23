@@ -1,4 +1,4 @@
-"""Small, budget-neutral tests from the validated Compare metrics model."""
+"""Small, budget-neutral tests from the validated Performance Insights model."""
 
 import math
 import re

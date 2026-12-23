@@ -144,7 +144,7 @@ class ReportDefinition(AnalysisCreate):
             raise ValueError("Select metrics from at least two datasets")
         if self.impact:
             if self.metric_targets:
-                raise ValueError("Report metric targets are only available in Compare metrics")
+                raise ValueError("Report metric targets are only available in Performance Insights")
             if self.scope != "multi":
                 raise ValueError("Business impact needs an outcome and a comparison from different datasets")
             if self.grain == "quarterly":
@@ -221,7 +221,7 @@ def weekly_history_range():
 
 
 class WeeklyTool(StrictModel):
-    kind: Literal["return", "profit", "product_sales", "retention", "conversion", "cashflow", "spending", "impact"]
+    kind: Literal["return", "profit", "product_sales", "retention", "conversion", "cashflow"]
     setup_id: str = Field(min_length=1, max_length=120)
     # Set by the server at preview. Clients cannot choose the authorized sources.
     source_ids: list[int] = Field(default_factory=list, max_length=200)
@@ -230,7 +230,7 @@ class WeeklyTool(StrictModel):
 
 class WeeklyReportSettings(ReportDefinition):
     metrics: list[MetricRef] = Field(default_factory=list, max_length=25)
-    weekly_tools: list[WeeklyTool] = Field(default_factory=list, max_length=8, exclude_if=lambda value: not value)
+    weekly_tools: list[WeeklyTool] = Field(default_factory=list, max_length=6, exclude_if=lambda value: not value)
     grain: Literal["weekly"] = "weekly"
     date_range: DateRange = Field(default_factory=weekly_history_range)
     reporting_timezone: str | None = Field(default=None, max_length=100)
@@ -248,7 +248,7 @@ class WeeklyReportSettings(ReportDefinition):
             if not self.weekly_tools or self.impact:
                 raise ValueError("Choose a metric or a saved analysis for the weekly report")
             if self.dimension_filters or self.metric_targets or self.forecast_outcome or self.relationship_roles:
-                raise ValueError("Metric filters, targets and forecasts require Compare metrics")
+                raise ValueError("Metric filters, targets and forecasts require Performance Insights")
             self.scope = "multi"
             self.include_relationships = self.include_anomalies = False
             self.lag = LagPolicy()

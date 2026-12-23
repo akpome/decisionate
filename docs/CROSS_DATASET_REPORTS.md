@@ -246,7 +246,7 @@ metric and review date. Existing decision permissions, ownership and outcome
 tracking remain authoritative.
 
 Business Analysis supports explicit decision creation within each usable result.
-Compare metrics uses a saved report snapshot and supports automatic metric targets
+Performance Insights uses a saved report snapshot and supports automatic metric targets
 or manual review. Business impact attaches the assessment to the original decision
 and can record a separate follow-up action from an estimate. The five comparison
 tools save the preview as evidence and link one decision per comparison. Opening

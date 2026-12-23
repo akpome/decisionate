@@ -14,12 +14,12 @@ from app.modules.performance.growth_schemas import definition_adapter
 from app.modules.performance.models import PerformanceAnalysis
 from app.modules.reports.cleanup import cleanup_source
 from app.modules.reports.jobs import enqueue_weekly
-from app.modules.reports.models import CurrentWeeklyReport, DecisionImpactReview, ReportAnalysisJob
+from app.modules.reports.models import CurrentWeeklyReport, ReportAnalysisJob
 from app.modules.reports.service import previous_window
-from app.modules.reports.weekly import weekly_context
-from app.modules.reports.weekly_tools import _comparison, _spending
+from app.modules.reports.weekly import weekly_context, without_retired_weekly_tools
+from app.modules.reports.weekly_tools import _comparison
 from tests import test_budget_planner as budget, test_linked_business_analysis as linked
-from tests import test_weekly_report_settings as weekly, test_decision_impact_reviews as reviews
+from tests import test_weekly_report_settings as weekly
 
 API = "/api/v2/business-reports"
 
@@ -142,11 +142,42 @@ class WeeklyToolWorkflowTests(unittest.TestCase):
             alerts.validate_weekly_report_digest_for_delivery(SimpleNamespace(enabled=True, cross_dataset_report=result))
 
     def test_reject_invalid_tools_wrong_workspace_and_empty_report(self):
-        for tools in ([], self.tools * 2, [{"kind": "return", "setup_id": "profit"}], [{"kind": "connections", "setup_id": "1"}]):
+        for tools in ([], self.tools * 2, [{"kind": "return", "setup_id": "profit"}], [{"kind": "connections", "setup_id": "1"}],
+                      self.tools + [{"kind": "spending", "setup_id": "plan"}],
+                      self.tools + [{"kind": "impact", "setup_id": "assessment"}]):
             response = self.client.post(f"{API}/weekly-preview-jobs", json={**self.payload, "weekly_tools": tools})
             self.assertEqual(response.status_code, 422, response.text)
         response = self.client.post(f"{API}/weekly-preview-jobs", json=self.payload, headers={"X-Workspace-Id": "someone-else"})
         self.assertEqual(response.status_code, 404, response.text)
+
+    def test_existing_weekly_selection_drops_retired_tools_without_touching_snapshots(self):
+        job, _ = self.draft_preview(payload=self.payload)
+        saved = self.client.post(f"{API}/jobs/{job}/save-weekly")
+        self.assertEqual(saved.status_code, 201, saved.text)
+        retired = [{"kind": "spending", "setup_id": "old-plan", "source_ids": [999]},
+                   {"kind": "impact", "setup_id": "old-assessment", "source_ids": [998]}]
+        with self.Session() as db:
+            preference = db.query(WeeklyReportPreference).one()
+            definition = json.loads(preference.weekly_report_definition)
+            definition["weekly_tools"].extend(retired)
+            preference.weekly_report_definition = json.dumps(definition)
+            current = db.get(CurrentWeeklyReport, "owner")
+            current.definition = json.dumps(definition)
+            original = current.snapshot
+            db.commit()
+        response = self.client.get(f"{API}/weekly-settings")
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual([tool["kind"] for tool in response.json()["definition"]["weekly_tools"]], ["profit", "return"])
+        self.assertIsNone(response.json()["current_report"])
+        with self.Session() as db:
+            self.assertEqual(db.get(CurrentWeeklyReport, "owner").snapshot, original)
+            preference = db.query(WeeklyReportPreference).one()
+            definition["weekly_tools"] = retired
+            preference.weekly_report_definition = json.dumps(definition)
+            db.commit()
+        response = self.client.post(f"{API}/weekly-jobs")
+        self.assertEqual(response.status_code, 400, response.text)
+        self.assertNotIn("weekly_tools", without_retired_weekly_tools(definition))
 
 
 class WeeklyCalculatorTests(unittest.TestCase):
@@ -204,36 +235,3 @@ class WeeklyCalculatorTests(unittest.TestCase):
         result = self.compare(setup, {1: (dataset, frame)}, date(2025, 1, 20))
         self.assertTrue(result["ready"], result)
         self.assertEqual(result["values"][-1], {"label": "Overall conversion", "current": "40%", "previous": "20%"})
-
-    def test_spending_recalculates_at_next_monday(self):
-        frames = budget.frames()
-        with patch("app.modules.budget_planner.service.authorize_datasets", return_value={key: pair[0] for key, pair in frames.items()}), \
-             patch("app.modules.budget_planner.service.load_dataframe_from_dataset", side_effect=lambda data, **_: frames[data.id][1]):
-            result = _spending(None, "owner", "owner", budget.definition(start_date="2025-01-06"), report_week(budget.TODAY), budget.TODAY)
-            extra = _spending(None, "owner", "owner", budget.definition(mode="extra_spending", budget=None),
-                              report_week(budget.TODAY), budget.TODAY)
-        self.assertTrue(extra["ready"], extra)
-        self.assertIn("5%", extra["action"])
-        self.assertTrue(result["ready"], result)
-        self.assertIn("2026-11-02", result["headline"])
-        self.assertIn("same total budget", result["action"])
-
-
-class WeeklyImpactTests(unittest.TestCase):
-    setUp = reviews.DecisionImpactReviewTests.setUp
-    enqueue = reviews.DecisionImpactReviewTests.enqueue
-    save = reviews.DecisionImpactReviewTests.save
-    draft_preview = weekly.WeeklyReportSettingsTests.draft_preview
-
-    def test_saved_impact_is_recalculated_without_writing_a_review(self):
-        _, assessment = self.save()
-        payload = {"name": "Weekly impact", "business_question": "Did it help?", "metrics": [],
-                   "weekly_tools": [{"kind": "impact", "setup_id": assessment["report_id"]}]}
-        with patch("app.modules.datasets.services.dataset_loader.load_dataframe_from_dataset",
-                   side_effect=lambda dataset: self.frames[dataset.id][1].copy()):
-            _, preview = self.draft_preview(payload=payload)
-        result = preview["result"]["weekly_results"][0]
-        self.assertEqual(result["decision_id"], self.decision_id)
-        self.assertTrue(result["notes"])
-        with self.Session() as db:
-            self.assertEqual(db.query(DecisionImpactReview).count(), 1)

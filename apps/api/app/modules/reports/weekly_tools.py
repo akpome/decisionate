@@ -1,12 +1,10 @@
 """Weekly analyses reuse approved setups and calculators, never their old result snapshots."""
 
-from datetime import date, datetime, timedelta
-import json
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 
-from app.modules.budget_planner.schemas import BudgetDefinition, selections
 from app.modules.correlation.catalog import using_report_timezone
 from app.modules.correlation.schemas import DateRange
 from app.modules.correlation.service import digest
@@ -14,40 +12,27 @@ from app.modules.performance.growth_schemas import definition_adapter, reference
 from .weekly import report_source_ids
 
 LABELS = {"return": "Return on spend", "profit": "Profitability", "product_sales": "Product sales",
-          "retention": "Customer retention", "conversion": "Sales conversion", "cashflow": "Cash flow planning",
-          "spending": "Spending Tests", "impact": "Business impact"}
+          "retention": "Customer retention", "conversion": "Sales conversion", "cashflow": "Cash flow planning"}
 
 
 def resolve_selection(db, user, workspace, tool):
     """Bind the saved setup to this workspace and pin its sources for the job and history."""
+    from app.modules.performance.router import allowed_analysis
+
     kind, key = tool["kind"], tool["setup_id"]
-    if kind == "spending":
-        from app.modules.budget_planner.router import allowed_plan
-        record = allowed_plan(db, key, user, workspace)
-        setup = BudgetDefinition.model_validate_json(record.definition)
-        ids = {ref.dataset_id for ref in selections(setup)}
-    elif kind == "impact":
-        from .router import allowed_report
-        from .decision_reviews import bind_decision_review
-        record = allowed_report(db, key, user, workspace)
-        setup = json.loads(record.definition)
-        if not setup.get("impact") or setup.get("weekly_tools"):
-            raise HTTPException(422, "Select a saved Business impact assessment linked to a decision.")
-        bind_decision_review(db, setup, user, workspace, required=True, editable=True)
-        ids = report_source_ids(setup)
-    else:
-        from app.modules.performance.router import allowed_analysis
-        record = allowed_analysis(db, key, user, workspace)
-        setup = definition_adapter.validate_json(record.definition)
-        if setup.kind != kind or not setup.amounts_confirmed:
-            raise HTTPException(422, f"Select a confirmed {LABELS[kind]} comparison.")
-        if kind == "return" and setup.return_view == "by_channel" and any(len(item.costs) != 1 for item in setup.items):
-            raise HTTPException(422, "Save a comparison with one spending source per channel.")
-        refs = references(setup)
-        if any(getattr(ref, "records", None) == "monthly" for ref in refs):
-            raise HTTPException(422, f"{LABELS[kind]} needs daily or transaction records for a weekly comparison.")
-        ids = {ref.dataset_id for ref in refs}
-    revision = digest(setup if kind == "impact" else setup.model_dump(mode="json"))
+    if kind not in LABELS:
+        raise HTTPException(422, "Choose a supported weekly analysis.")
+    record = allowed_analysis(db, key, user, workspace)
+    setup = definition_adapter.validate_json(record.definition)
+    if setup.kind != kind or not setup.amounts_confirmed:
+        raise HTTPException(422, f"Select a confirmed {LABELS[kind]} comparison.")
+    if kind == "return" and setup.return_view == "by_channel" and any(len(item.costs) != 1 for item in setup.items):
+        raise HTTPException(422, "Save a comparison with one spending source per channel.")
+    refs = references(setup)
+    if any(getattr(ref, "records", None) == "monthly" for ref in refs):
+        raise HTTPException(422, f"{LABELS[kind]} needs daily or transaction records for a weekly comparison.")
+    ids = {ref.dataset_id for ref in refs}
+    revision = digest(setup.model_dump(mode="json"))
     return {"kind": kind, "setup_id": key, "source_ids": sorted(ids), "revision": revision}, setup
 
 
@@ -151,50 +136,6 @@ def _comparison(db, user, workspace, setup, report, anchor):
     return {"ready": True, "headline": current["headline"], "values": values, "notes": notes, "action": action}
 
 
-def _spending(db, user, workspace, setup, report, anchor):
-    from app.modules.budget_planner.service import generate, planning_date_window
-    from app.modules.budget_planner.extra_spending import recommended_scenario
-
-    start = planning_date_window(anchor)["first_monday"]
-    plan = generate(db, setup.model_copy(update={"start_date": start}), user, workspace, today=anchor)
-    if plan["status"] != "ready":
-        return unavailable(" ".join(plan["checks"]))
-    if plan["history"]["end"] != report["window"]["end"]:
-        return unavailable("Refresh spending and outcome history through the report week before testing a change.")
-    estimate = plan["estimate"]
-    outcome = plan["outcome"]["label"]
-    headline = (f"{setup.weeks}-week test from {start}: estimated {outcome} "
-                f"from {_number(estimate['usual_result'])} to {_number(estimate['suggested_result'])}.")
-    if setup.mode == "extra_spending":
-        choice = recommended_scenario(plan)
-        pct = f" ({choice['increase_pct']}%)" if choice.get("increase_pct") else ""
-        action = f"Test an extra {_number(choice['extra'], setup.currency)}{pct} on {choice['name']}. Keep other spending unchanged."
-    else:
-        split = "; ".join(f"{row['name']}: {_number(row['suggested'], setup.currency)}" for row in plan["allocations"])
-        action = f"Test this split at the same total budget: {split}."
-    return {"ready": True, "headline": headline, "values": [], "action": action,
-            "notes": [f"Estimated gain: {_number(estimate['additional_result'])} "
-                      f"(model range {_number(estimate['lower'])} to {_number(estimate['upper'])}).",
-                      "This is a separate model, not a gain to add to the forecast. No money has been moved."]}
-
-
-def _impact(db, user, workspace, setup, report, anchor):
-    from app.modules.alerts.router import build_weekly_cross_dataset_report
-    from app.modules.correlation.service import authorize_datasets
-    from app.modules.datasets.services.dataset_loader import load_dataframe_from_dataset
-
-    datasets = authorize_datasets(db, user, workspace, report_source_ids(setup))
-    frames = {key: (item, load_dataframe_from_dataset(item)) for key, item in datasets.items()}
-    # Preserve the original change date and control. The weekly engine checks the
-    # rolling pre/post history; monitoring must never write another decision review.
-    template = {**setup, "reporting_timezone": report["definition"]["reporting_timezone"], "include_anomalies": False}
-    result = build_weekly_cross_dataset_report(frames, None, template, analysis_date=anchor)
-    study = result["impact_analysis"]
-    return {"ready": study["status"] == "estimated", "headline": study["headline"], "values": [],
-            "notes": [f"{study['change']} ({study['change_date']})", study["summary"]],
-            "action": " ".join(study["next_steps"]), "decision_id": setup["impact"]["decision_id"]}
-
-
 def _summary(results):
     """Quote the same figures as the detail tables, without ranking unlike analyses."""
     highlights = []
@@ -221,21 +162,20 @@ def attach_weekly_tools(digest_report, template, db, user, workspace, analysis_d
     with using_report_timezone(zone):
         for tool in template["weekly_tools"]:
             kind = tool["kind"]
+            if kind not in LABELS:
+                raise HTTPException(409, "A weekly analysis is no longer available. Preview the updated setup.")
             try:
                 selected, setup = resolve_selection(db, user, workspace, tool)
                 if selected != tool:
                     section = unavailable("This setup changed. Preview and save the weekly report again.")
                 else:
-                    run = {"spending": _spending, "impact": _impact}.get(kind, _comparison)
-                    section = run(db, user, workspace, setup, report, anchor)
+                    section = _comparison(db, user, workspace, setup, report, anchor)
             except HTTPException as error:
                 if error.status_code in {401, 403} or error.status_code >= 500:
                     raise
                 section = unavailable("Saved setup unavailable. Select another setup." if error.status_code == 404 else str(error.detail))
             if not include_actions:
                 section.pop("action", None)
-                if kind == "spending" and section["ready"]:
-                    section = {"ready": True, "headline": "A spending test passed the evidence checks.", "values": [], "notes": []}
             results.append({"kind": kind, "title": LABELS[kind], **section})
 
     report["weekly_results"] = results

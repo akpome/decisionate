@@ -11,7 +11,7 @@ from build import (ASSETS, ROOT, SCREENS, BLUE, BLUE_TEXT, MUTED, TEAL, WASH, WH
                    rectangle, slide_base, workflow_screen, zip_files)
 
 
-REVISION = 2
+REVISION = 3
 SAMPLES_REVISION = 1
 ARTICLE = ROOT / "docs/knowledge-base/customer/connected-business-examples.md"
 SETUP_SCREENS = {"maple-profit", "cedar-forecast", "harbour-cash"}
@@ -27,10 +27,10 @@ def case_start(pack):
 
 
 FOLLOW_UP = (
-    ("Keep the evidence", "First complete one of this guide's questions and leave its result open. In Compare metrics click Save report; in the other analysis tools use Save comparison. Keep results you want to revisit."),
+    ("Keep the evidence", "First complete one of this guide's questions and leave its result open. In Performance Insights click Save report; in the other analysis tools use Save comparison. Keep results you want to revisit."),
     ("Record one measurable action", "Click Create decision. Enter What will you change?, What result do you want?, Planned start and Review on when available. Include the test cost, success measure and stop condition in the action and expected result."),
     ("Review your actual result", "Open Decisions in the sidebar after the test and review its outcome. Compare actual revenue or orders, expense and contribution with the baseline. An observed improvement is not automatically caused by the test."),
-    ("Set up a live weekly review", "Use current data, not these fixed-date files. In Weekly Reports > Report setup, select Compare metrics and add live metrics, or select another analysis and its saved setup from live data. Preview before saving or scheduling."),
+    ("Set up a live weekly review", "Use current data, not these fixed-date files. In Weekly Reports > Report setup, select Performance Insights and add live metrics, or select another analysis and its saved setup from live data. Preview before saving or scheduling."),
 )
 
 
