@@ -100,6 +100,7 @@ function render(result, step = 0, canSave = true, canDecide = true, forecastGoal
     react: hooks, "next/link": { default: ({ children, ...props }) => React.createElement("a", props, children) },
     "./types": helpers, "./forecast-goal": handoff, "./source-picker": { SourcePicker: () => React.createElement("div", null, "Source picker") },
     "./extra-spending-results": module("extra-spending-results.tsx", { "./types": helpers }),
+    "./result-breakdown": module("result-breakdown.tsx", { "./types": helpers }),
     "./planner.module.css": { default: {} }, "@/lib/api": { correlationRequest: async () => ({ plans: [] }) },
     "@/components/charts/metric-bar": { MetricBar: ({ value, max }) => React.createElement("span", { "data-budget-bar": value, "data-budget-max": max }) },
     "@/components/searchable-select": { SearchableSelect: () => null },
@@ -163,6 +164,17 @@ test("setup has one preview command and no early save or decision command", () =
   const html = render(null)
   assert.match(html, /Preview budget/)
   assert.doesNotMatch(html, /Save plan|Create Decision/)
+})
+test("spending breakdown reconciles reference, usual and suggested projections", () => {
+  const projection = (total, contributed) => ({ total, unallocated: { amount: 600, percent: 600 / total * 100 },
+    expenses: [{ name: "Channel A", reference_spend: 100, spend: 200, amount: contributed, percent: contributed / total * 100 }] })
+  const html = render({ ...ready, result_breakdown: { status: "ready", basis: "observed_low_spend", weeks: 4,
+    usual: projection(1000, 400), suggested: projection(1100, 500), additional_result: 100 } }, 1)
+  assert.match(html, /Modeled spending result breakdown/)
+  assert.match(html, /600 \(60\.0%\)/)
+  assert.match(html, /600 \(54\.5%\)/)
+  assert.match(html, /Estimated additional orders from the suggested test/)
+  assert.match(html, /not proof of results independent of spending/)
 })
 test("both spending modes explain which expenses qualify before the user picks a source", () => {
   for (const forecastGoal of [undefined, { mode: "extra_spending" }]) {

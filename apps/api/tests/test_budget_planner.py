@@ -65,6 +65,15 @@ class BudgetEngineTests(unittest.TestCase):
         self.assertEqual(round(sum(row["suggested"] for row in result["allocations"]), 2), 8000)
         self.assertGreater(result["allocations"][0]["suggested"], result["allocations"][0]["current"])
         self.assertGreater(result["estimate"]["lower"], 0)
+        breakdown = result["result_breakdown"]
+        self.assertEqual(breakdown["status"], "ready", breakdown)
+        self.assertEqual(breakdown["basis"], "observed_low_spend")
+        for projection, key in (("usual", "usual_result"), ("suggested", "suggested_result")):
+            row = breakdown[projection]
+            self.assertAlmostEqual(row["total"], result["estimate"][key], delta=.0051)
+            self.assertAlmostEqual(row["unallocated"]["amount"] + sum(item["amount"] for item in row["expenses"]), row["total"])
+            self.assertAlmostEqual(row["unallocated"]["percent"] + sum(item["percent"] for item in row["expenses"]), 100)
+        self.assertAlmostEqual(breakdown["additional_result"], result["estimate"]["additional_result"], delta=.0051)
         for row, recent in zip(result["allocations"], spend[-8:].mean(axis=0) * 4):
             self.assertAlmostEqual(row["recent_spend"], recent)
             self.assertAlmostEqual(row["minimum"], np.ceil(.8 * recent * 100) / 100)
@@ -140,6 +149,10 @@ class BudgetEngineTests(unittest.TestCase):
             self.assertAlmostEqual(row["extra"], row["current"] * row["increase_pct"] / 100, delta=.0051)
             self.assertAlmostEqual(row["suggested_result"] - result["usual_result"], row["additional_result"], delta=.011)
         self.assertEqual(result["recommended_increase_pct"], 5)
+        breakdown = result["result_breakdown"]
+        self.assertEqual(breakdown["status"], "ready", breakdown)
+        self.assertAlmostEqual(breakdown["usual"]["total"], result["usual_result"], delta=.0051)
+        self.assertAlmostEqual(breakdown["suggested"]["total"], result["estimate"]["suggested_result"], delta=.0051)
         self.assertEqual(result, self.calculate(mode="extra_spending", budget=None, outcome_goal=1e6))
 
     def test_percentage_test_does_not_clamp_or_estimate_spending_above_observed_history(self):

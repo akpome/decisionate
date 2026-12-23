@@ -51,6 +51,7 @@ class PerformanceDefinition(StrictModel):
     group_filter: DimensionFilter | None = None
     return_view: Literal["combined", "by_channel"] | None = Field(default=None, exclude_if=lambda value: value is None)
     revenue_basis: Literal["assigned_sales", "platform_reported"] = "assigned_sales"
+    business_revenue: AmountSelection | None = Field(default=None, exclude_if=lambda value: value is None)
     amounts_confirmed: bool = False
 
     @model_validator(mode="after")
@@ -64,6 +65,10 @@ class PerformanceDefinition(StrictModel):
         # Older comparisons keep their original meaning and saved result.
         if self.return_view and self.kind != "return":
             raise ValueError("A return view is only available in Return on spend.")
+        if self.business_revenue and (self.kind != "return" or self.return_view != "by_channel" or self.revenue_basis != "assigned_sales"):
+            raise ValueError("A business-wide revenue total is only used to reconcile separately credited channel sales.")
+        if self.business_revenue and any(overlaps(self.business_revenue, cost) for item in self.items for cost in item.costs):
+            raise ValueError("Choose a business-wide sales total, not a selected spending column.")
         if self.return_view == "combined":
             if len(self.items) != 1 or self.group_column is not None:
                 raise ValueError("Combined return needs one comparison with no channel grouping.")
@@ -74,7 +79,7 @@ class PerformanceDefinition(StrictModel):
         if self.group_column:
             if len(self.items) != 1 or self.items[0].additional_revenue or (self.kind == "return" and len(self.items[0].costs) != 1):
                 raise ValueError("Choose one dataset when comparing its groups.")
-            sources = selections(self)
+            sources = [*self.items[0].revenue_sources, *self.items[0].costs]
             first = sources[0]
             if any((source.dataset_id, source.date_column, source.dimension_filter, source.records) !=
                    (first.dataset_id, first.date_column, first.dimension_filter, first.records) for source in sources):
@@ -92,7 +97,8 @@ class PerformanceDefinition(StrictModel):
 
 
 def selections(definition):
-    return [source for item in definition.items for source in [*item.revenue_sources, *item.costs]]
+    return [source for item in definition.items for source in [*item.revenue_sources, *item.costs]] + (
+        [definition.business_revenue] if definition.business_revenue else [])
 
 
 class PerformanceDecision(StrictModel):

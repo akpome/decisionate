@@ -27,6 +27,10 @@ def is_expense_total(metric, policy=None):
                 }))
 
 def overlapping_expenses(left, right):
+    a, b = left.get("dimension_filter"), right.get("dimension_filter")
+    if (left.get("metric_key") == right.get("metric_key") and a and b and a["column"] == b["column"]
+            and not set(a["values"]).intersection(b["values"])):
+        return False
     return (left.get("dataset_id") == right.get("dataset_id") and left.get("dataset_id") is not None
             and any(item["metric_key"].lower() in {"cost", "spend", "expense", "expenses", "amount_spent"}
                     or "total" in normalize_metric_column_name(item["metric_key"]).split("_")

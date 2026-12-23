@@ -233,7 +233,7 @@ CASES = (
          (("Choose Combined return", "Business Analysis > Return on spend. Choose Combined return and Revenue and spending in different datasets. " + DATES),
           ("Choose actual revenue once", "Revenue dataset: maple-shopify-sales.csv; Revenue column: net_sales. Do not select the Stripe collections or Google conversion values as extra sales."),
           ("Add the two spend sources", "Choose maple-google-search.csv / cost. Click Add spending source, then choose maple-google-shopping.csv / cost. " + DETAILS),
-          ("Read the combined ratio", "The Business row divides all recorded net shop revenue by the two campaigns' total spend.")),
+          ("Read the combined ratio", "Read recorded revenue per dollar in the Business row. Modeled revenue breakdown separately compares lagged spending changes with the observed low-spending reference.")),
          "Track the same 4-week ratio alongside money left after costs; do not allocate Shopify revenue to individual campaigns from this total.",
          "Organic and returning-customer sales are included. This is blended efficiency, not incremental ad return."),
     Case("maple-profit", "Are Shopify sales leaving money after products, ads and Stripe fees?", PACKS[0].id, "/business-analysis/profitability",

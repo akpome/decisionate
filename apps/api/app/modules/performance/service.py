@@ -40,7 +40,7 @@ def generate(db, definition, user, workspace, progress=None):
     return {**result, "source_labels": {key: dataset.file_name for key, (dataset, _) in frames.items()}}
 
 
-def amount(frames, selection, definition, catalog, *, group_filter=None, count=False, allow_empty=False):
+def amount_source(frames, selection, definition, catalog, *, group_filter=None, count=False):
     dataset, original = frames[selection.dataset_id]
     filters = [selection.dimension_filter.model_dump() if selection.dimension_filter else None, group_filter]
     frame = original
@@ -67,6 +67,14 @@ def amount(frames, selection, definition, catalog, *, group_filter=None, count=F
     dates = _parse_dates(normalize_dates(frame[selection.date_column], reporting_timezone()))
     if dates.isna().any():
         return None, f"{dataset.file_name} has missing or invalid dates. Correct them before comparing."
+    return (dataset, frame, metric, dates), None
+
+
+def amount(frames, selection, definition, catalog, *, group_filter=None, count=False, allow_empty=False):
+    source, issue = amount_source(frames, selection, definition, catalog, group_filter=group_filter, count=count)
+    if issue:
+        return None, issue
+    dataset, frame, metric, dates = source
     start, end = pd.Timestamp(definition.date_range.start), pd.Timestamp(definition.date_range.end)
     mask = dates.between(start, end + pd.Timedelta(days=1), inclusive="left")
     if not mask.any():
@@ -171,7 +179,8 @@ def calculate(frames, definition: PerformanceDefinition):
         else:
             if item.revenue.dimension_filter:
                 try:
-                    frame = apply_dimension_filter(dataset, frame, item.revenue.dimension_filter.model_dump(), metrics=[s.metric_key for s in references(definition)])
+                    frame = apply_dimension_filter(dataset, frame, item.revenue.dimension_filter.model_dump(),
+                                                   metrics=[s.metric_key for s in [*item.revenue_sources, *item.costs]])
                 except DimensionFilterError as error:
                     raise HTTPException(422, str(error)) from error
             if item.revenue.date_column not in frame:
@@ -246,4 +255,13 @@ def calculate(frames, definition: PerformanceDefinition):
         elif definition.return_view == "by_channel" and len(ready) == 1:
             result["headline"] = "Recorded sales per dollar spent by channel"
     result["next_action"] = comparison_action(result, definition, combined)
+    if definition.return_view:
+        from .return_breakdown import return_breakdown
+        result["revenue_breakdown"] = return_breakdown(frames, definition, catalogs, result)
+        breakdown = result["revenue_breakdown"]
+        if breakdown["kind"] == "modeled" and breakdown["status"] == "ready":
+            result["limitations"].append(
+                f"The separate revenue model reduced prediction error by {breakdown['error_reduction_percent']:.1f}% "
+                f"over {breakdown['validation_periods']} later matched periods compared with the outcome-only model. "
+                "Its signed revenue components are reference-relative estimates, not actual credited sales.")
     return result

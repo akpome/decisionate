@@ -423,6 +423,7 @@
         "apps/web/components/landing/hero.tsx",
         "apps/api/app/modules/performance/schemas.py",
         "apps/api/app/modules/performance/service.py",
+        "apps/api/app/modules/performance/return_breakdown.py",
         "apps/api/app/modules/performance/router.py",
         "apps/api/app/modules/decisions/financial_outcomes.py",
         "apps/api/app/modules/decisions/metric_scope.py",
@@ -454,6 +455,7 @@
         "Sales are up. Is profit up too?": "/business-analysis/profitability",
         "How do I find where my money goes further?": "/business-analysis",
         "How do I use Return on spend?": "/business-analysis/returns",
+        "How do I see revenue not allocated to spending in Return on spend?": "/business-analysis/returns",
         "How do I use Profitability?": "/business-analysis/profitability",
         "How do I use Product sales?": "/business-analysis/product-sales",
         "How do I use Customer retention?": "/business-analysis/retention",
@@ -536,6 +538,11 @@
           "How do I use Return on spend in Business Analysis?",
           "how do use the return on spend under business analysis",
           "Can I use more than one dataset on each side in Return on spend?"
+        ],
+        "How do I see revenue not allocated to spending in Return on spend?": [
+          "How do I see revenue not allocated to spending in Return on spend?",
+          "How do I compare credited sales to total revenue?",
+          "Can Return on spend show unallocated revenue?"
         ],
         "Should I use Combined return or Return by channel?": [
           "Should I use Combined return or Return by channel?",
@@ -695,10 +702,12 @@
       ],
       "sources": [
         "apps/api/app/modules/budget_planner/engine.py",
+        "apps/api/app/modules/budget_planner/result_breakdown.py",
         "apps/api/app/modules/budget_planner/schemas.py",
         "apps/api/app/modules/budget_planner/service.py",
         "apps/api/app/modules/budget_planner/router.py",
         "apps/web/features/budget-planner/budget-planner.tsx",
+        "apps/web/features/budget-planner/result-breakdown.tsx",
         "apps/web/components/charts/metric-bar.tsx",
         "apps/web/features/budget-planner/types.ts",
         "apps/web/features/budget-planner/source-picker.tsx",
@@ -725,6 +734,11 @@
         ]
       },
       "direct_questions": {
+        "How much of the projected result is not allocated to expense changes?": [
+          "How much of the projected result is not allocated to expense changes?",
+          "Can Spending Tests show revenue at reference spending?",
+          "How does Spending Tests separate baseline revenue from extra spending?"
+        ],
         "Interpret the allocation and uncertainty": [
           "How do I read the bars in Spending Tests?",
           "How do I read the bars in Budget Allocation?",
@@ -1707,14 +1721,19 @@
       ],
       "routes": [
         "/business-analysis",
-        "/business-analysis/dataset"
+        "/business-analysis/dataset",
+        "/business-analysis/impact"
       ],
+      "section_routes": {
+        "Read a business-change result": "/business-analysis/impact"
+      },
       "sources": [
         "apps/web/features/reports/indexed-trends.ts",
         "apps/web/features/dashboard/components/dashboard-chart.tsx",
         "apps/web/features/dashboard/lib/chart-palette.ts",
         "apps/web/features/reports/report-metric-trends.tsx",
         "apps/web/features/reports/report-outcome-forecast.tsx",
+        "apps/web/features/reports/revenue-breakdown.tsx",
         "apps/web/features/reports/chart-scale-control.tsx",
         "apps/web/features/reports/impact-trends.ts",
         "apps/web/features/reports/impact-chart.tsx",
@@ -1728,6 +1747,7 @@
         "apps/api/app/modules/reports/recommendation_evidence.py",
         "apps/api/app/modules/reports/spending_shift.py",
         "apps/api/app/modules/reports/revenue_breakdown.py",
+        "apps/api/app/modules/reports/impact.py",
         "apps/web/features/reports/analysis-jobs.ts",
         "apps/api/app/modules/reports/router.py",
         "apps/api/app/modules/reports/jobs.py",
@@ -1744,6 +1764,10 @@
           "How do I estimate unallocated revenue?",
           "Can Decisionate estimate organic revenue from ad spending?",
           "What is the difference between the revenue breakdown and predictive contributions?"
+        ],
+        "Read a business-change result": [
+          "How does Business Impact separate actual revenue from expected revenue without the change?",
+          "What does the percentage of actual revenue in the estimated impact breakdown mean?"
         ],
         "Should I reduce spending when the correlation is weak?": [
           "Should I reduce spending when the correlation is weak?",

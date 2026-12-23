@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pandas as pd
 from fastapi import HTTPException
 
-from app.db.models import AppUser, Organization, WeeklyReportPreference
+from app.db.models import AppUser, Dataset, Organization, WeeklyReportPreference
 from app.infrastructure import analysis_worker
 from app.modules.alerts import router as alerts
 from app.modules.alerts.email_delivery import build_weekly_report_email_html, build_weekly_report_email_text
@@ -56,6 +56,25 @@ class WeeklyToolWorkflowTests(unittest.TestCase):
                     name=kind, definition=json.dumps(setup), snapshot='{"headline":"Never reuse me"}'))
             db.commit()
         self.payload = {**self.settings(include_ai_analysis=False), "metrics": [], "weekly_tools": self.tools}
+
+    def test_weekly_return_reconciles_the_business_total_for_the_report_week(self):
+        from types import SimpleNamespace
+        source, frame = self.frames[2]
+        self.frames[4] = SimpleNamespace(**(vars(source) | {"id": 4, "file_name": "All sales.csv"})), frame.assign(net_sales=30)
+        with self.Session() as db:
+            db.add(Dataset(id=4, user_id="owner", workspace_id="owner", file_name="All sales.csv",
+                           file_path="unused.csv", source_type="csv", row_count=14, column_count=3))
+            setup = db.get(PerformanceAnalysis, "return")
+            definition = json.loads(setup.definition)
+            definition.update(return_view="by_channel", business_revenue={"dataset_id": 4, "metric_key": "net_sales", "date_column": "date"})
+            setup.definition = json.dumps(definition)
+            db.commit()
+        _, preview = self.draft_preview(payload=self.payload)
+        returns = preview["result"]["weekly_results"][1]
+        row = next(row for row in returns["values"] if row["label"] == "Revenue not credited to selected channels")
+        self.assertIn("70.00", row["current"])
+        self.assertIn("140.00", row["previous"])
+        self.assertTrue(any("not proven organic revenue" in note for note in returns["notes"]))
 
     def test_tools_only_preview_save_send_and_archive(self):
         job, preview = self.draft_preview(payload=self.payload)

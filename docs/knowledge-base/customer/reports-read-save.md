@@ -147,8 +147,14 @@ means the result is unclear. A failed comparison gives no impact amount at all.
 This is not a guarantee that the action caused the result.
 
 Estimated change in the chosen result is the leading number, with its estimated
-range and the time after the change that it covers. Actual result and Without the
-change (estimated) show what is being compared. Rates and averages are labeled
+range and the time after the change that it covers. Estimated impact breakdown
+shows the actual measured additive result, the expected result without the
+change, and the estimated difference associated with the change. The two
+estimated components add to the actual total; their percentages use actual
+as the denominator. A negative impact gives a negative share, and an expected
+result above actual can exceed 100%. The expected result may still include
+other spending and business activity. This is an estimate of one intervention,
+not a channel attribution model. Rates and averages are labeled
 per period, not as totals. An unclear result is not presented as a win. What to
 do next remains visible, while the full calculation narrative, checks, earlier
 history and assumptions are under What we checked and what could change the answer.

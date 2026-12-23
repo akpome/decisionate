@@ -1,5 +1,7 @@
 import { MetricBar } from "@/components/charts/metric-bar"
 import { PerformanceResult } from "./types"
+import { RevenueBreakdownView } from "@/features/reports/revenue-breakdown"
+import { contributionPercent as percent } from "@/features/reports/forecast-takeaways"
 
 export const money = (value: number | null, currency: string) => value == null ? "Unavailable" : new Intl.NumberFormat("en", { style: "currency", currency, maximumFractionDigits: 2 }).format(value)
 
@@ -37,6 +39,24 @@ export function PerformanceResults({ result }: { result: PerformanceResult }) {
         </tr>)}</tbody>
       </table>
     </div>}
+    {returns && result.revenue_breakdown && (result.revenue_breakdown.kind === "modeled"
+      ? <RevenueBreakdownView breakdown={result.revenue_breakdown} metrics={result.revenue_breakdown.metrics || []}
+          outcome={{ id: "revenue", label: "sales", currency }} period={result.revenue_breakdown.grain === "weekly" ? "week" : "day"} />
+      : <section aria-label="Recorded revenue breakdown" className="space-y-3 border-t border-gray-200 pt-4">
+        <h3 className="text-base font-semibold">Recorded revenue breakdown</h3>
+        {result.revenue_breakdown.status === "unavailable" ? <p className="text-sm text-gray-600">{result.revenue_breakdown.reason}</p> : <>
+          <p className="text-sm">Revenue not credited to selected channels: <strong>{money(result.revenue_breakdown.unallocated.amount, currency)} ({percent(result.revenue_breakdown.unallocated.percent)})</strong></p>
+          <div className="overflow-x-auto"><table className="w-full min-w-[360px] text-sm">
+            <thead className="border-y border-gray-200 text-left"><tr><th scope="col" className="px-2 py-2">Revenue component</th><th scope="col" className="px-2 py-2 text-right">Recorded revenue</th><th scope="col" className="px-2 py-2 text-right">% of total</th></tr></thead>
+            <tbody className="divide-y divide-gray-200">{[...result.revenue_breakdown.channels, { name: "Unallocated revenue", ...result.revenue_breakdown.unallocated }].map((row, index) =>
+              <tr key={index}><th scope="row" className="break-words px-2 py-2 text-left font-medium">{row.name}</th>
+                <td className="px-2 py-2 text-right tabular-nums">{money(row.amount, currency)}</td><td className="px-2 py-2 text-right tabular-nums">{percent(row.percent)}</td></tr>)}</tbody>
+            <tfoot className="border-y border-gray-200 font-semibold"><tr><th scope="row" className="px-2 py-2 text-left">Business-wide total</th>
+              <td className="px-2 py-2 text-right">{money(result.revenue_breakdown.observed, currency)}</td><td className="px-2 py-2 text-right">100%</td></tr></tfoot>
+          </table></div>
+          <p className="text-sm text-gray-600">The remainder is recorded revenue not credited to the selected channels. It can include other channels, untracked sales and direct sales. It is not proof of organic revenue or causal spending impact.</p>
+        </>}
+      </section>)}
     <details className="border-b border-gray-200 pb-4 text-sm"><summary className="cursor-pointer py-2 font-medium">What is included</summary>
       <ul className="list-disc space-y-2 py-3 pl-5 text-gray-600">{result.limitations.map(text => <li key={text}>{text}</li>)}</ul>
       <p className="text-xs text-gray-500">Calculated {result.generated_at.slice(0, 10)}. {result.analysis_id ? "Saved report; source updates do not change it." : "Unsaved preview."}</p>

@@ -6,7 +6,8 @@ block resampling and sensitivity checks can withhold an allocation entirely.
 import numpy as np
 from scipy.optimize import lsq_linear, minimize
 from scipy.signal import lfilter
-from .extra_spending import extra_spending_scenarios
+from .extra_spending import extra_spending_scenarios, recommended_scenario
+from .result_breakdown import spending_result_breakdown
 
 VERSION = "budget-scenarios-v2"
 DECAYS = (0.0, 0.3, 0.6)
@@ -123,7 +124,15 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
     if extra:
         if not definition.comparable_spend_confirmed or not definition.business_context_confirmed:
             return stop("Confirm the currency, non-overlapping spending and other business influences before testing extra spending.")
-        return extra_spending_scenarios(result, definition, recent, spend, prediction, x, y, coef, candidates, fit)
+        calculated = extra_spending_scenarios(result, definition, recent, spend, prediction, x, y, coef, candidates, fit)
+        usual = np.round(recent, 2)
+        chosen = recommended_scenario(calculated)
+        proposed = None
+        if chosen:
+            proposed = usual.copy()
+            proposed[next(i for i, option in enumerate(definition.options) if option.name == chosen["name"])] = chosen["suggested"]
+        calculated["result_breakdown"] = spending_result_breakdown(definition, spend, prediction, usual, proposed)
+        return calculated
     current = total * recent / recent.sum()
     lower = np.maximum(.8 * recent, [item.minimum or 0 for item in definition.options])
     upper = np.minimum(1.2 * recent, [item.maximum if item.maximum is not None else np.inf for item in definition.options])
@@ -143,6 +152,8 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
     # Compare two full-period predictions from the same fit. A goal is a
     # benchmark, not an input to the fit or a reason to relax spending limits.
     usual_result, suggested_result = prediction(current), prediction(proposed)
+    if definition.comparable_spend_confirmed and definition.business_context_confirmed:
+        result["result_breakdown"] = spending_result_breakdown(definition, spend, prediction, current)
     gain = suggested_result - usual_result
     fitted = x @ coef
     residuals = y - fitted
@@ -176,5 +187,6 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
                   estimate={"usual_result": round(usual_result, 2), "suggested_result": round(suggested_result, 2),
                             "additional_result": round(gain, 2), "lower": round(float(low), 2), "upper": round(float(high), 2)},
                   carryover=decay)
+    result["result_breakdown"] = spending_result_breakdown(definition, spend, prediction, current, proposed)
     result["checks"].append("The suggested mix improved the model estimate and passed the history, held-out accuracy and uncertainty checks.")
     return result

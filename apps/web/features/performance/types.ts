@@ -1,4 +1,5 @@
 import type { DimensionFilter } from "@/lib/api"
+import type { RevenueBreakdown } from "@/features/reports/revenue-breakdown"
 
 export type AmountSelection = {
   dataset_id: number; metric_key: string; date_column: string
@@ -10,6 +11,7 @@ export type PerformanceDefinition = {
   kind: "return" | "profit"; currency: string; date_range: { start: string; end: string }
   items: PerformanceItem[]; group_column: string | null; group_filter?: DimensionFilter | null
   return_view?: ReturnView
+  business_revenue?: AmountSelection
   revenue_basis: "assigned_sales" | "platform_reported"; amounts_confirmed: boolean
 }
 export type PerformanceRow = {
@@ -21,6 +23,9 @@ export type PerformanceResult = {
   source_labels?: Record<number, string>
   status: "ready" | "partial" | "needs_data"; definition: PerformanceDefinition
   rows: PerformanceRow[]; headline: string; next_action: string; winner: string | null; basis: string; limitations: string[]
+  revenue_breakdown?: ({ kind: "modeled"; grain?: "daily" | "weekly"; metrics?: { id: string; label: string; dataset_label: string; currency: string }[] } & RevenueBreakdown)
+    | { kind: "recorded"; status: "unavailable"; reason: string }
+    | { kind: "recorded"; status: "ready"; observed: number; unallocated: { amount: number; percent: number }; channels: { name: string; amount: number; percent: number }[] }
 }
 export type RecordSource = { dataset_id: number; date_column: string; dimension_filter?: DimensionFilter }
 export type RetentionDefinition = {
@@ -162,7 +167,7 @@ export function missingSetup(value: ToolDefinition, layout?: "one" | "separate")
   if (!value.date_range.start || !value.date_range.end) return "Choose the dates to compare."
   if (value.date_range.start > value.date_range.end) return "The end date must be on or after the start date."
   if (value.items.some(item => !item.name.trim())) return "Name each comparison."
-  const sources = value.items.flatMap(itemSources)
+  const sources = [...value.items.flatMap(itemSources), ...(value.business_revenue ? [value.business_revenue] : [])]
   if (sources.length > 30) return "Choose up to 30 amounts across all comparisons."
   if (value.kind === "return" && value.return_view === "combined" && (value.items.length !== 1 || value.group_column)) {
     return "Combined return needs one comparison with no channel grouping."
@@ -182,6 +187,7 @@ export function missingSetup(value: ToolDefinition, layout?: "one" | "separate")
   }
   if (sources.some(incompleteSource)) return "Choose a dataset, date column and amount for revenue and costs."
   if (sources.some(incompleteFilter)) return "Choose a value for each selected filter."
+  if (value.business_revenue && value.items.some(item => item.costs.some(cost => amountsOverlap(cost, value.business_revenue!)))) return "Choose a business-wide sales total, not a selected spending column."
   if (value.items.some(item => overlappingSources(itemSources(item)))) return "Choose non-overlapping revenue and costs."
   if (overlappingSources(value.items.flatMap(revenueSources)) || overlappingSources(value.items.flatMap(item => item.costs))) {
     return "Each comparison needs its own sales and costs."

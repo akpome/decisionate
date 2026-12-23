@@ -60,6 +60,11 @@ def _measurements(result, setup):
                 margin = f" ({row['margin_percent']:g}% margin)" if row["margin_percent"] is not None else ""
                 value = f"{_number(row['money_left'], setup.currency)} left{margin}"
             yield row["name"], row["name"], value
+        breakdown = result.get("revenue_breakdown")
+        if kind == "return" and breakdown and breakdown["status"] == "ready":
+            balance = breakdown["unallocated"]
+            label = "Revenue not credited to selected channels" if breakdown["kind"] == "recorded" else "Revenue not allocated to modeled expense changes"
+            yield "revenue_unallocated", label, f"{_number(balance['amount'], setup.currency)} ({balance['percent']:.1f}%)"
     elif kind == "product_sales":
         sales = result["product_sales"]
         yield "total", sales["metric_name"], _number(sales["totals"]["combined"], sales["currency"])
@@ -122,6 +127,18 @@ def _comparison(db, user, workspace, setup, report, anchor):
         notes.append(f"First recorded purchases with a full {setup.return_days}-day follow-up ending in each week.")
     elif kind == "return":
         notes.append(current["basis"])
+        breakdown = current.get("revenue_breakdown")
+        if breakdown and breakdown["status"] == "ready":
+            balance = breakdown["unallocated"]
+            notes.append(f"Revenue breakdown: {_number(balance['amount'], setup.currency)} ({balance['percent']:.1f}%) of "
+                         f"{_number(breakdown['observed'], setup.currency)} recorded revenue is unallocated to "
+                         + ("selected credited channels." if breakdown["kind"] == "recorded" else
+                            f"modeled expense changes over {breakdown['matched_periods']}/{breakdown['expected_periods']} matched "
+                            + ("weeks" if breakdown.get("grain") == "weekly" else "days") + " relative to "
+                            + ("observed zero spending." if breakdown["basis"] == "zero_spend" else "observed low spending."))
+                         + " This is not proven organic revenue.")
+        elif breakdown:
+            notes.append(f"Revenue breakdown unavailable: {breakdown['reason']}")
     elif kind == "profit":
         notes.append("Money left is revenue less selected costs, not necessarily net profit.")
     elif kind == "product_sales":

@@ -318,6 +318,12 @@ def evaluate_impact(series, definition, metadata):
                   trend=[{"period": str(period.date()), "actual": float(actual), "without_change": float(prediction), "after_change": bool(is_after),
                           **({"response_phase": "before" if not is_after else "later" if period >= pd.Timestamp(result["timing"]["expected_response_date"]) else "early"} if timing else {})}
                          for period, actual, prediction, is_after in zip(periods, values, expected, after)])
+    if additive and result["estimate"]["actual"] > 0:
+        total = result["estimate"]["actual"]
+        baseline_share, effect_share = (100 * result["estimate"][key] / total for key in ("expected_without_change", "effect"))
+        if math.isfinite(baseline_share) and math.isfinite(effect_share):
+            result["estimate"]["without_change_percent_of_actual"] = baseline_share
+            result["estimate"]["effect_percent_of_actual"] = effect_share
     return result
 
 
@@ -346,6 +352,15 @@ def impact_lines(report):
               f"95% range {_format(phase['lower'])} to {_format(phase['upper'])}"
               f"{' (total).' if (analysis.get('estimate') or {}).get('is_total') else ' per period.'}"
               for phase in analysis.get("phases", [])]
+    breakdown = []
+    estimate = analysis.get("estimate")
+    if estimate and estimate.get("is_total") and estimate["actual"] > 0:
+        currency = (analysis.get("outcome") or {}).get("currency")
+        breakdown = [f"Recorded result: {_format(estimate['actual'], currency)}. "
+                     f"Estimated without the change: {_format(estimate['expected_without_change'], currency)} "
+                     f"({100 * estimate['expected_without_change'] / estimate['actual']:.1f}% of actual). "
+                     f"Estimated difference associated with the change: {_format(estimate['effect'], currency)} "
+                     f"({100 * estimate['effect'] / estimate['actual']:.1f}% of actual)."]
     return [analysis["headline"], f"Business change: {analysis['change']}. Date: {analysis['change_date']}.",
             f"Study dates: {analysis['window']['start']} to {analysis['window']['end']} ({analysis['grain']}).",
-            analysis["summary"], *timing_lines, *phases, *analysis["next_steps"], "Model-based evidence, not a randomized test. The comparison must be unaffected by the change."]
+            analysis["summary"], *breakdown, *timing_lines, *phases, *analysis["next_steps"], "Model-based evidence, not a randomized test. The comparison must be unaffected by the change."]

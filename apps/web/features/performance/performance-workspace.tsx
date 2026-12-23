@@ -9,7 +9,7 @@ import { AnalysisActionForm } from "@/features/decisions/components/analysis-act
 import { AnalysisTools } from "@/features/reports/analysis-tools"
 import { EditResultName } from "@/features/reports/edit-result-name"
 import { AnalysisFailedError, AnalysisUnavailableError, analysisPhaseLabel, isTemporaryAnalysisError, startAnalysis, waitForAnalysis } from "@/features/reports/analysis-jobs"
-import { command, field, primary, WrappingSelect } from "./amount-source"
+import { AmountSources, command, field, primary, WrappingSelect } from "./amount-source"
 import { SeparateDatasetSetup, SingleDatasetSetup } from "./performance-setup"
 import { PerformanceResults } from "./performance-results"
 import { GrowthConfirmation, GrowthSetup } from "./growth-setup"
@@ -17,7 +17,7 @@ import { GrowthResults } from "./growth-results"
 import { LinkedAnalysisSetup } from "./linked-analysis-setup"
 import { ProductSalesResults } from "./product-sales-results"
 import { decisionOutcomeOptions, isCombinedOutcome } from "./decision-outcomes"
-import { blankItem, firstComparisonName, isMoneyDefinition, itemSources, missingSetup, newPerformance, performancePath, productDateIssue, returnView, sameDatasetLayout, toolLabels, type ProductSalesCoverage, type ReturnView, type ToolDefinition, type ToolKind, type ToolResult as PerformanceResult } from "./types"
+import { blankAmount, blankItem, firstComparisonName, isMoneyDefinition, itemSources, missingSetup, newPerformance, performancePath, productDateIssue, returnView, sameDatasetLayout, toolLabels, type ProductSalesCoverage, type ReturnView, type ToolDefinition, type ToolKind, type ToolResult as PerformanceResult } from "./types"
 
 type History = { analyses: { analysis_id: string; name: string; created_at: string }[]; next_offset: number | null }
 type SavedComparison = { id: string; name: string; decisionId?: number }
@@ -170,7 +170,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     const resetSources = view === "combined" && (definition.items.length > 1 || Boolean(definition.group_filter) || definition.revenue_basis === "platform_reported")
     if (resetSources && definition.items.some(item => itemSources(item).some(source => source.metric_key)) &&
         !window.confirm("Switch to combined return and clear the current channel selections?")) return
-    const next = { ...definition, return_view: view, group_column: null, group_filter: undefined,
+    const next = { ...definition, return_view: view, group_column: null, group_filter: undefined, business_revenue: undefined,
       revenue_basis: view === "combined" ? "assigned_sales" as const : "platform_reported" as const }
     change({ ...next, items: resetSources ? [blankItem(firstComparisonName(next))] :
       definition.items.map(item => ({ ...item, name: firstComparisonName(next) })) })
@@ -320,9 +320,16 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
         <div className="space-y-4 border-t border-gray-200 pt-5">
           {definition.kind === "return" && returnView(definition) === "by_channel" && <label className="flex max-w-4xl items-start gap-3 text-sm leading-6">
             <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={definition.revenue_basis === "assigned_sales"}
-              onChange={event => change({ ...definition, revenue_basis: event.target.checked ? "assigned_sales" : "platform_reported" })} />
+              onChange={event => change({ ...definition, revenue_basis: event.target.checked ? "assigned_sales" : "platform_reported", business_revenue: event.target.checked ? definition.business_revenue : undefined })} />
             Each sale is credited to one channel using the same tracking method.
           </label>}
+          {definition.kind === "return" && returnView(definition) === "by_channel" && definition.revenue_basis === "assigned_sales" &&
+            (definition.business_revenue ? <section className="space-y-3 border-y border-gray-200 py-4">
+              <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">Business-wide revenue (optional)</p>
+                <button type="button" className={command} aria-label="Remove business-wide revenue" title="Remove business-wide revenue" onClick={() => change({ ...definition, business_revenue: undefined })}><Trash2 size={16} /></button></div>
+              <AmountSources label="Business-wide revenue" limit={1} sources={[definition.business_revenue]} context={context}
+                onChange={sources => change({ ...definition, business_revenue: sources[0] })} />
+            </section> : <button type="button" className={command} onClick={() => change({ ...definition, business_revenue: blankAmount() })}><Plus size={16} />Add business-wide revenue total</button>)}
           <div className="max-w-4xl space-y-2 text-sm leading-6">
             <label className="flex items-start gap-3"><input type="checkbox" aria-describedby="performance-record-checks" className="mt-1 h-4 w-4 shrink-0" checked={definition.amounts_confirmed} onChange={event => setDefinition({ ...definition, amounts_confirmed: event.target.checked })} />
               <span>I have checked the following:</span>
@@ -335,6 +342,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
                 ? <li>Revenue is counted once across all selected sources. Overlapping platform-reported sales are not added together.</li>
                 : <li>Each row uses that channel&apos;s own revenue and spend, without reusing the business total.{definition.revenue_basis === "platform_reported"
                   ? " The same sale may appear in more than one platform's report, so the results will stay separate without a leading channel." : ""}</li>)}
+              {definition.business_revenue && <li>The business-wide total includes every selected channel and other sales, using the same dates, currency, scope and revenue definition. The channel figures are non-overlapping parts of that total.</li>}
             </ul>
           </div>
         </div>

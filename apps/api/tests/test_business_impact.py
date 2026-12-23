@@ -68,6 +68,11 @@ class BusinessImpactTests(unittest.TestCase):
                 self.assertEqual(result["status"], "estimated", result)
                 self.assertEqual(result["estimate"]["verdict"], verdict)
                 self.assertAlmostEqual(result["estimate"]["per_period_effect"], effect, delta=2)
+                estimate = result["estimate"]
+                self.assertAlmostEqual(estimate["expected_without_change"] + estimate["effect"], estimate["actual"])
+                self.assertAlmostEqual(estimate["without_change_percent_of_actual"] + estimate["effect_percent_of_actual"], 100)
+                if effect < 0:
+                    self.assertLess(estimate["effect_percent_of_actual"], 0)
                 self.assertLessEqual(result["estimate"]["lower"], effect * result["after_periods"])
                 self.assertGreaterEqual(result["estimate"]["upper"], effect * result["after_periods"])
                 self.assertNotIn("proof", result["headline"])
@@ -94,6 +99,7 @@ class BusinessImpactTests(unittest.TestCase):
         metadata["1:orders"].update(aggregation="avg", additive=False)
         result = evaluate_impact(series, definition, metadata)
         self.assertFalse(result["estimate"]["is_total"])
+        self.assertNotIn("effect_percent_of_actual", result["estimate"])
         self.assertAlmostEqual(result["estimate"]["effect"], 30, delta=2)
         self.assertIn("per measured period", result["summary"])
 
@@ -428,7 +434,7 @@ class BusinessImpactTests(unittest.TestCase):
         report["limitations"] = ["Old correlation-only caution"]
         before = copy.deepcopy(report)
         facts = report_analysis_facts(report)
-        evidence = report_decision_evidence(SimpleNamespace(id="old-impact", snapshot=json.dumps(report)))[2]
+        evidence = report_decision_evidence(SimpleNamespace(id="old-impact", name=report["name"], snapshot=json.dumps(report)))[2]
         for data in (facts, evidence):
             self.assertEqual(data["findings"], [])
             self.assertEqual(data["impact_analysis"]["estimate"], report["impact_analysis"]["estimate"])

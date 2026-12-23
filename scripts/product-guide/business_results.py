@@ -56,7 +56,14 @@ def answer(case, result):
     kind = case.definition.get("kind")
     if kind == "return":
         rows = result["rows"]
-        return " ".join(f"{r['name']}: {currency(r['revenue'])} / {currency(r['costs'])} = {r['return_per_dollar']:.2f} per CAD 1 spent." for r in rows)
+        summary = " ".join(f"{r['name']}: {currency(r['revenue'])} / {currency(r['costs'])} = {r['return_per_dollar']:.2f} per CAD 1 spent." for r in rows)
+        if case.id == "maple-blended":
+            breakdown = result["revenue_breakdown"]
+            if breakdown["status"] != "ready":
+                raise ValueError(f"Revenue breakdown not ready: {breakdown}")
+            summary += (f" Modeled unallocated revenue: {currency(breakdown['unallocated']['amount'])} "
+                        f"({breakdown['unallocated']['percent']:.1f}%), relative to the observed low-spend reference.")
+        return summary
     if kind == "profit":
         row, = result["rows"]
         return (f"{currency(row['revenue'])} sales minus {currency(row['costs'])} selected costs leaves "

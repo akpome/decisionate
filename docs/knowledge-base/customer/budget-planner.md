@@ -29,6 +29,26 @@ You choose how much to spend. Spending Tests compares two ways to use that same 
 
 You need at least 104 complete matching weeks of recent history, plus enough separate variation in each option's spending. The data and model checks must pass before a mix is recommended. A recommendation is a test to review, not a guarantee of more sales or proof that a channel caused them. The planner never changes an advertising platform's budget automatically.
 
+## How much of the projected result is not allocated to expense changes?
+
+Read the Modeled result breakdown in Spending Tests results, or in an extra
+spending test under Forecasts. When the spending model supports it, the table
+shows the projected outcome at an observed reference spending mix, the
+modeled difference for each expense, and the resulting total at usual spending
+(or the recent mix at the chosen budget). A supported suggested test also shows
+its own decomposition and estimated additional result. Each column reconciles
+to its own projected total. For 5%, 10% and 20% tests, each row in the extra
+spending test results still compares one expense change with usual spending;
+do not add their estimated gains.
+
+The reference uses sustained, repeatedly observed zero spending when supported,
+otherwise a low observed spending mix. It retains earlier spending effects,
+trend, seasonality and supplied business influences. Reference revenue is
+therefore not proven organic revenue or a prediction of what would happen if
+all spending stopped permanently. The reference is explanatory, not a
+recommended spending plan. If a projection cannot be supported, the breakdown
+is unavailable rather than forcing a percentage or recommending a change.
+
 To compare spending more on one expense, generate a weekly sum outcome
 forecast in **Forecasts**. Review Forecast Trend, choose an upcoming week
 under Plan your next move, then choose **Test extra spending**. It compares 5%, 10%, and 20% above usual spending,

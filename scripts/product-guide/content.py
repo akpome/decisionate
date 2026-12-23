@@ -130,7 +130,7 @@ GUIDES = {
                 ("Check dates and preview", "Open Dates and data requirements. Check that the period includes later matched weeks. The earlier report supplies the response delay. Click Analyze business impact."),
             ], "The pre-change report must not include the implementation date. The assessment needs records both before and after the action."),
             ("Read and keep the staffing assessment", "Business Analysis > Business impact > Assessment preview", [
-                ("Read the estimated result", "Review the plain-language result first. Compare recorded North Shop orders with the estimate of what would have happened without the staffing change."),
+                ("Read the estimated result", "Review Estimated impact breakdown. Compare actual orders, expected orders without the change, and their difference as a percentage of actual. Negative impact remains signed."),
                 ("Check the basis", "Read how much history was usable, the range and any limits. If no estimate appears, fix the missing evidence reported on screen; do not assume zero impact."),
                 ("Keep the assessment", "Click Save assessment to decision. It attaches this evidence to Add staff at North Shop; it does not change the recorded outcome or close the decision."),
             ], "The comparison helps account for shared conditions, but it cannot prove the change caused every extra order."),
@@ -142,7 +142,7 @@ GUIDES = {
         "sample_setup": [
             ("One-source report", "shopify-daily.csv or woocommerce-daily.csv"),
             ("Multi-source report or relationship", "search-console-daily.csv and google-analytics-daily.csv"),
-            ("Sales: combined or separate exports", "sales-by-channel.csv OR paid-social-sales.csv and paid-search-sales.csv"),
+            ("Sales: combined and separate exports", "sales-by-channel.csv, paid-social-sales.csv and paid-search-sales.csv (use the full file as the reconciliation total only)"),
             ("Channel spending or platform return", "meta-ads-daily.csv and google-ads-daily.csv"),
         ],
         "slides": [
@@ -202,14 +202,14 @@ GUIDES = {
                 ("Choose the result and dates", "Click New report if needed. Select Return by channel and Revenue and spending in different datasets. Set From to 2026-01-01, To to 2026-11-29, and Currency to CAD."),
                 ("Name the first pair", "In Channel 1, set Channel name to Meta Ads. Choose meta-ads-daily.csv and spend under Spending. Choose paid-social-sales.csv and net sales under Revenue."),
                 ("Add the second pair", "Click Add channel. Set Channel name to Google Ads. Choose google-ads-daily.csv and cost under Spending. Choose paid-search-sales.csv and net sales under Revenue."),
-                ("Check the inputs and run", "Open Dates and filters for each source. Choose date_start for Meta spend and date for the rest. Use Daily totals with no filters. Check both confirmations, then click Compare results."),
-            ], "Channel 1 is a default label. A name does not credit orders. Each channel pairs its recorded sales with one spending source."),
+                ("Check the inputs and run", "Use date_start for Meta spend, date elsewhere, and Daily totals. Confirm once-credited sales. Add business-wide revenue total: sales-by-channel.csv / net_sales / date, all rows. Confirm and click Compare results."),
+            ], "Recorded revenue breakdown reconciles the channels against the independent total. This sample's two paid channels exhaust its sales; selecting only one leaves the other channel unallocated."),
             ("Use two sales files and two spending files", "Business Analysis > Return on spend", [
                 ("Choose the layout", "Click New report if a result is open. Select Combined return and Revenue and spending in different datasets. Set From to 2026-01-01, To to 2026-11-29, and Currency to CAD."),
                 ("Add recorded revenue", "Under Revenue dataset choose paid-social-sales.csv; under Revenue column choose net_sales. Click Add revenue source and select paid-search-sales.csv and net_sales."),
                 ("Add the matching costs", "Under Spending dataset choose meta-ads-daily.csv and spend. Click Add spending source and select google-ads-daily.csv and cost. Do not use either platform's sales estimate."),
                 ("Check dates and run", "Open Dates and filters for each source. Choose date_start for Meta, date for the other three, and Daily totals for each. Confirm the records are not counted twice and click Compare results."),
-            ], "This gives one overall return. Use Return by channel for separate results. Never add sales-by-channel.csv to its two extracts."),
+            ], "The combined ratio remains recorded. If historical evidence supports it, a separate Modeled revenue breakdown estimates differences relative to reference spending."),
         ],
     },
     "customers": {
@@ -402,7 +402,7 @@ GUIDES = {
             ("Read and save a budget proposal", "Spending Tests > Results", [
                 ("Open the Workshop test result", "Continue from Finish the spending setup and run the plan. If already saved, choose Workshop test in Saved plans. Check that both mixes use CAD 8,000."),
                 ("Read the bars and estimate", "Gray is Recent mix at this budget; green is Suggested test. Both use the full budget as their scale. Check the amounts beside each bar, the estimated additional result and the model range."),
-                ("Review the limit", "Read Actual spend under each option: its last 8 weeks' average times 4 planning weeks. The 20% cap is based on this amount, not the gray bar. Open What this estimate is based on."),
+                ("Review limits and the breakdown", "Actual spend shows the last eight weeks' average scaled to four weeks. The 20% cap uses that amount. Modeled result breakdown compares usual and suggested totals with the observed spend reference."),
                 ("Save or make a decision", "Click Save plan. To record a test, click Create Decision, complete Decision name, Action to take, Expected result and Review date, then click Create Decision and Open decision."),
             ], "This is a budget to test, not a guarantee. Decisionate does not change your spending."),
             ("Why the sample moves CAD 751.33", "Spending Tests > Results", [
@@ -611,7 +611,8 @@ WORKFLOW_SCREENS = {
     "Compare recorded revenue per dollar": [("returns", "Map sales and spending columns"),
                                             ("returns-results", "Read recorded revenue for each dollar spent")],
     "Pair Meta and Google sales with their spend": [("returns-channel-pairs", "Name each pair and select one spending source per channel"),
-                                                     ("returns-channel-results", "Read the separate Google Ads and Meta Ads returns")],
+                                                     ("returns-channel-results", "Read the separate Google Ads and Meta Ads returns"),
+                                                     ("returns-recorded-breakdown", "Reconcile credited sales to the recorded total")],
     "Use two sales files and two spending files": [("returns-combined", "Read one return for the selected sales and spending")],
     "Count customers who bought again": [("retention", "Map dates, customer IDs and purchase IDs"),
                                          ("retention-results", "Check the repeat rate and follow-up window")],
@@ -639,7 +640,8 @@ WORKFLOW_SCREENS = {
     "Build a cash plan from one schedule": [("cash", "Enter the schedule and the what-if adjustments")],
     "Read the first week of the cash plan": [("cash-results", "Check both closing cash calculations")],
     "Test two ways to spend the same CAD 8,000": [("budget", "Set the budget and outcome")],
-    "Read and save a budget proposal": [("budget-results", "Compare the original split with the proposed test")],
+    "Read and save a budget proposal": [("budget-results", "Compare the original split with the proposed test"),
+                                        ("budget-result-breakdown", "Separate modeled expense changes from the reference result")],
     "Forecast repair orders before testing overtime": [("repair-forecast-setup", "Set up the weekly repair shop forecast")],
     "Read the forecast before changing spending": [("repair-forecast-summary", "Read the latest actual and final forecast"), ("forecast-chart-link", "Jump to the chart from the Forecasts header"), ("repair-forecast-chart", "Read historical orders and their forecast"), ("forecast-recommendation", "Find the forecast next step at the bottom")],
     "Could extra overtime help us reach 108 orders?": [("forecast-actions", "Choose a test week and an optional goal")],

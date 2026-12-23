@@ -22,6 +22,19 @@ def is_revenue_total(metric, policy=None):
                     "forecast", "predicted", "expected", "projected", "target", "planned", "budget", "estimated", "cumulative",
                 }))
 
+def observed_spend_reference(amounts, validation_start, sustained_periods=1):
+    """Use repeated observed zero spending, or an actual low-ranked spending mix."""
+    zero = amounts.eq(0).all(axis=1)
+    sustained = zero.rolling(sustained_periods).sum().eq(sustained_periods).any()
+    supported_zero = (sustained and zero.sum() >= 3 and zero.loc[zero.index < validation_start].any()
+                      and zero.loc[zero.index >= validation_start].any())
+    if supported_zero:
+        return amounts.loc[zero].iloc[0], "zero_spend"
+    ranks = amounts.rank(pct=True).mean(axis=1).loc[~zero].sort_values(kind="stable")
+    if ranks.empty:
+        raise ValueError("No supported observed spending mix is available.")
+    return amounts.loc[ranks.index[int(.1 * (len(ranks) - 1))]], "observed_low_spend"
+
 
 def revenue_breakdown(joint, outcome, inputs, expenses, model, center, spread, features,
                       gains, slopes, lags, metadata, grain, window, validation_start):
@@ -50,18 +63,10 @@ def revenue_breakdown(joint, outcome, inputs, expenses, model, center, spread, f
     # A simultaneous zero-spend mix is only used when repeatedly observed,
     # including in both earlier and validation history. Otherwise use a
     # genuinely observed low-spend mix, ranked without adding currencies.
-    zero = amounts.eq(0).all(axis=1)
-    supported_zero = (zero.sum() >= 3 and zero.loc[zero.index < validation_start].any()
-                      and zero.loc[zero.index >= validation_start].any())
-    if supported_zero:
-        reference = amounts.loc[zero].iloc[0]
-        basis = "zero_spend"
-    else:
-        ranks = amounts.rank(pct=True).mean(axis=1).loc[~zero].sort_values(kind="stable")
-        if ranks.empty:
-            return unavailable("No supported observed spending mix is available.")
-        reference = amounts.loc[ranks.index[int(.1 * (len(ranks) - 1))]]
-        basis = "observed_low_spend"
+    try:
+        reference, basis = observed_spend_reference(amounts, validation_start)
+    except ValueError as error:
+        return unavailable(str(error))
 
     design = np.column_stack([np.ones(len(sample)), (sample[features] - center) / spread])
     observed = float(sample[outcome].sum())

@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import patch
 
 import pandas as pd
+import numpy as np
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -56,6 +57,60 @@ def pooled_frames():
 
 
 class PerformanceCalculationTests(unittest.TestCase):
+    def test_recorded_channel_reconciliation_requires_an_independent_total(self):
+        data = frames()
+        source, frame = data[1]
+        data[3] = SimpleNamespace(**(vars(source) | {"id": 3, "file_name": "All sales.csv"})), frame.assign(revenue=500)
+        setup = definition(return_view="by_channel", business_revenue=selection(3))
+        result = calculate(data, setup)
+        breakdown = result["revenue_breakdown"]
+        self.assertEqual((breakdown["status"], breakdown["kind"], breakdown["observed"]), ("ready", "recorded", 1500))
+        self.assertEqual(breakdown["unallocated"], {"amount": 300, "percent": 20})
+        self.assertEqual([row["percent"] for row in breakdown["channels"]], [60, 20])
+        data[3][1]["revenue"] = 300
+        rejected = calculate(data, setup)
+        self.assertEqual(rejected["status"], "ready")
+        self.assertEqual(rejected["revenue_breakdown"]["status"], "unavailable")
+        self.assertIn("exceed", rejected["revenue_breakdown"]["reason"])
+        self.assertEqual(calculate(data, definition(return_view="by_channel"))["revenue_breakdown"]["status"], "unavailable")
+        with self.assertRaises(ValidationError):
+            definition(return_view="by_channel", revenue_basis="platform_reported", business_revenue=selection(3))
+
+        # A complete revenue source may intentionally overlap the selected
+        # channel revenue; it is a reconciliation denominator, never added to it.
+        grouped = frames()
+        dataset, a = grouped[1]
+        grouped[1] = dataset, pd.concat([a.assign(channel="Paid social"), grouped[2][1].assign(channel="Search")], ignore_index=True)
+        setup = definition(return_view="by_channel", group_column="channel",
+                           group_filter={"column": "channel", "values": ["Paid social"]},
+                           items=[dict(name="Channels", revenue=selection(1), costs=[selection(1, "ad_spend")])],
+                           business_revenue=selection(1))
+        breakdown = calculate(grouped, setup)["revenue_breakdown"]
+        self.assertEqual(breakdown["observed"], 1200)
+        self.assertEqual(breakdown["unallocated"]["amount"], 300)
+
+    def test_combined_return_keeps_its_recorded_ratio_and_adds_modeled_breakdown(self):
+        rng = np.random.default_rng(413)
+        dates = pd.date_range("2024-01-01", periods=300)
+        spend = pd.DataFrame({"a": rng.integers(20, 100, len(dates)), "b": rng.integers(10, 80, len(dates))})
+        spend.iloc[::11, :] = 0
+        sales = (600 + 2 * spend.a.shift(1) + 3 * spend.b.shift(1)).fillna(600)
+        data = {}
+        for identity, key, values in [(1, "revenue", sales), (2, "ad_spend", spend.a), (3, "ad_spend", spend.b)]:
+            source = SimpleNamespace(id=identity, file_name=f"Source {identity}.csv", source_type="csv",
+                                     source_config=json.dumps({"selected_metric_columns": [key]}))
+            data[identity] = source, pd.DataFrame({"date": dates, key: values, "currency": "CAD"})
+        setup = definition(return_view="combined", date_range={"start": str(dates[-28].date()), "end": str(dates[-1].date())},
+                           items=[dict(name="Combined", revenue=selection(1), costs=[selection(2, "ad_spend"), selection(3, "ad_spend")])])
+        result = calculate(data, setup)
+        breakdown = result["revenue_breakdown"]
+        self.assertEqual(breakdown["status"], "ready", breakdown)
+        self.assertEqual(breakdown["basis"], "zero_spend")
+        self.assertAlmostEqual(breakdown["baseline"]["amount"], 600 * 28)
+        self.assertAlmostEqual(breakdown["observed"], sales.iloc[-28:].sum())
+        self.assertAlmostEqual(sum(row["percent"] for row in breakdown["expenses"]) + breakdown["unallocated"]["percent"], 100)
+        self.assertAlmostEqual(result["rows"][0]["return_per_dollar"], sales.iloc[-28:].sum() / spend.iloc[-28:].sum().sum(), places=4)
+
     def test_combined_return_shows_one_ratio_without_assigning_sales(self):
         item = dict(name="Combined return", revenue=selection(1), costs=[selection(3, "ad_spend"), selection(4, "ad_spend")])
         result = calculate(pooled_frames(), definition(items=[item], return_view="combined"))
@@ -332,6 +387,37 @@ class PerformanceRoutesTests(unittest.TestCase):
         response = self.client.post("/api/v2/performance-analyses/jobs", json=(payload or definition()).model_dump(mode="json"), headers={"Idempotency-Key": key})
         self.assertEqual(response.status_code, 202, response.text)
         return response.json()["job_id"]
+
+    def test_optional_business_total_is_authorized_and_removed_with_source(self):
+        from app.modules.reports.cleanup import cleanup_source
+        with self.sessions() as db:
+            db.add(Dataset(id=3, user_id="other", workspace_id="other", file_name="Business sales.csv",
+                           file_path="missing.csv", source_type="csv", row_count=3, column_count=3))
+            db.commit()
+        payload = definition(return_view="by_channel", business_revenue=selection(3))
+        path = "/api/v2/performance-analyses/jobs"
+        denied = self.client.post(path, json=payload.model_dump(mode="json"))
+        self.assertIn(denied.status_code, (403, 404), denied.text)
+        with self.sessions() as db:
+            db.get(Dataset, 3).workspace_id = "owner"
+            db.commit()
+        job = self.preview(payload)
+        data = frames()
+        source, frame = data[1]
+        data[3] = SimpleNamespace(**(vars(source) | {"id": 3})), frame.assign(revenue=500)
+        with self.sessions() as db:
+            record = db.get(ReportAnalysisJob, job)
+            self.assertEqual(set(json.loads(record.sources)), {"1", "2", "3"})
+            record.status, record.result = "succeeded", encode(calculate(data, payload))
+            db.commit()
+        saved = self.client.post(f"{path}/{job}/save")
+        self.assertEqual(saved.status_code, 201, saved.text)
+        identity = saved.json()["analysis_id"]
+        self.assertEqual(saved.json()["revenue_breakdown"]["unallocated"]["amount"], 300)
+        with self.sessions() as db:
+            cleanup_source(db, 3)
+            db.commit()
+        self.assertEqual(self.client.get(f"/api/v2/performance-analyses/{identity}").status_code, 404)
 
     def complete(self, job_id, result=None):
         with self.sessions() as db:

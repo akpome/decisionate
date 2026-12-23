@@ -126,6 +126,7 @@ test("forecast summary separates revenue outlook, predictive shares and a qualif
 test("revenue breakdown displays recorded totals and the unallocated balance separately from predictive percentages", () => {
   const { OutcomeForecast } = load("../features/reports/report-outcome-forecast.tsx", {
     "./types": reportTypes, "./forecast-takeaways": forecastCopy,
+    "./revenue-breakdown": load("../features/reports/revenue-breakdown.tsx", { "./types": reportTypes, "./forecast-takeaways": forecastCopy }),
     "@/features/dashboard/components/dashboard-chart": { FullscreenChartArea: ({ children }) => children },
     "@/features/dashboard/components/forecast-chart": { ForecastChart: () => null },
   })
@@ -150,6 +151,23 @@ test("revenue breakdown displays recorded totals and the unallocated balance sep
   const summary = forecastCopy.forecastTakeaways(forecast, 1)
   assert.match(summary.contributions, /CA\$4,500\.00 \(45\.0%\).*not allocated.*low-spend reference/)
   assert.doesNotMatch(summary.contributions, /100\.0%/)
+})
+test("return results reconcile recorded channel revenue against independent sales total", () => {
+  const { PerformanceResults } = load("../features/performance/performance-results.tsx", {
+    "@/features/reports/revenue-breakdown": load("../features/reports/revenue-breakdown.tsx", { "./types": reportTypes, "./forecast-takeaways": forecastCopy }),
+    "@/features/reports/forecast-takeaways": forecastCopy,
+    "@/components/charts/metric-bar": { MetricBar: () => null },
+  })
+  const result = { definition: { kind: "return", return_view: "by_channel", currency: "CAD", items: [{ costs: [{}] }], date_range: { start: "2026-11-01", end: "2026-11-30" } },
+    rows: [{ name: "Search", ready: true, revenue: 800, costs: 200, return_per_dollar: 4, issues: [] }],
+    headline: "Recorded return", basis: "Credited sales", next_action: "", limitations: [], generated_at: "2026-12-01",
+    revenue_breakdown: { status: "ready", kind: "recorded", observed: 1000, channels: [{ name: "Search", amount: 800, percent: 80 }],
+      unallocated: { amount: 200, percent: 20 } } }
+  const html = renderToStaticMarkup(React.createElement(PerformanceResults, { result }))
+  assert.match(html, /Recorded revenue breakdown/)
+  assert.match(html, /CA\$200\.00 \(20\.0%\)/)
+  assert.match(html, /Business-wide total/)
+  assert.match(html, /not proof of organic revenue/)
 })
 test("a screened plan cannot be overridden by a model-generated action or a legacy forecast scenario", () => {
   const report = { action_plan: {}, recommendations: ["Verify the incomplete import."], ai_analysis: { recommendations: ["Double spending."] } }

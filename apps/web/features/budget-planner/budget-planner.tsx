@@ -10,6 +10,7 @@ import { AnalysisUnavailableError, analysisPhaseLabel, waitForAnalysis, type Ana
 import { EditResultName } from "@/features/reports/edit-result-name"
 import { SourcePicker } from "./source-picker"
 import { ExtraSpendingResults } from "./extra-spending-results"
+import { SpendingBreakdown } from "./result-breakdown"
 import type { ForecastGoal } from "./forecast-goal"
 import { amount, blankSelection, budgetSetupIssue, budgetStartDateIssue, newBudgetDefinition, recommendedScenario, recordGrains, sharedBudgetRecordGrain, withBudgetRecordGrain, type BudgetDateWindow, type BudgetDefinition, type BudgetResult, type RecordGrain, type Selection } from "./types"
 import styles from "./planner.module.css"
@@ -222,6 +223,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
     </form>}
     {step === 1 && result && result.status !== "ready" && <section className="space-y-5 py-6"><h2>{extra ? "No spending increase suggested" : "More evidence needed"}</h2>
       {extra && <ExtraSpendingResults result={result} />}
+      <SpendingBreakdown result={result} />
       {result.history && <p>{result.history.weeks} shared weeks: {result.history.start} to {result.history.end}.</p>}
       <ul className="list-disc space-y-3 pl-5">{[...result.checks, ...result.limitations].map(check => <li key={check}>{check}</li>)}</ul>
       {!extra && result.definition.outcome_goal != null && <p>There is not enough evidence to say whether this budget could reach your goal.</p>}
@@ -271,6 +273,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
         </dl>}
         {item.reason && <p className="text-sm text-gray-600">{item.reason}</p>}
       </div>)}</>}
+      <SpendingBreakdown result={result} />
       <p className="break-words text-sm leading-6"><strong>Review the test: </strong>
         Record actual spending and {result.outcome?.label || result.definition.outcome.metric_key} for the {result.definition.weeks}-week plan starting {result.definition.start_date}.
         Compare with an unchanged group over the same dates. Check costs and your minimum acceptable result before continuing.

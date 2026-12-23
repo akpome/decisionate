@@ -88,6 +88,35 @@ sales. Independently platform-reported sales must stay in separate comparisons,
 with one sales and one spending source in each and no overall winner. Combining
 adds the selected totals; it cannot detect the same sale or cost in separate files.
 
+## How do I see revenue not allocated to spending in Return on spend?
+
+- For Return by channel, confirm that each sale is credited once using the
+  same tracking method. Select **Add business-wide revenue total**, choose the
+  dataset, revenue column, date column and record format, and confirm it covers
+  the selected channels and all other sales in the same scope. The Recorded
+  revenue breakdown subtracts the selected channels' recorded sales from this
+  independent total. A remainder can include other channels, direct sales or
+  untracked sales; it is not proven organic revenue. Overlapping platform
+  claims, missing records or channel sales exceeding total sales cannot be
+  reconciled. The recorded return per dollar is unchanged.
+- For Combined return, enter actual revenue once and each separate spending
+  total. If the dated history supports a validated model, Modeled revenue
+  breakdown shows estimated expense contributions relative to observed zero
+  or low spending, plus reference revenue and unexplained differences. It
+  reports the matched reporting periods, not sales assigned to channels.
+  It uses up to three years of history ending no later than the report end;
+  What is included shows the model's later-period validation improvement.
+  Daily models test positive delays up to seven days; complete weekly records
+  can support a separate weekly model up to four weeks if daily evidence is
+  insufficient. Monthly totals and unreliable models do not provide a
+  breakdown. The overall recorded ratio remains separate and usable.
+
+For practice, select only Paid social from sales-by-channel.csv under Return
+by channel, using the channel grouping filter. Use the same file's net_sales
+column without a filter as the business-wide total. The unallocated balance
+contains the Search campaign sales, not necessarily organic revenue. Selecting
+both paid channels accounts for all revenue in this particular sample.
+
 ## How do I use Profitability?
 
 Open Business Analysis in the sidebar. Select the Profitability tab (or choose

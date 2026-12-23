@@ -27,6 +27,8 @@ export function ImpactResult({ analysis, compact = false, children }: { analysis
   const hasRange = estimate && Number.isFinite(estimate.lower) && Number.isFinite(estimate.upper)
   const rangeLabel = estimate && Number.isFinite(estimate.confidence_level) ? `Estimated range (${Math.round(estimate.confidence_level * 100)}%)` : "Estimated range"
   const measured = estimate ? measuredDates(analysis) : null
+  const composition = Boolean(estimate?.is_total && estimate.actual > 0 && Number.isFinite(estimate.actual)
+    && Number.isFinite(100 * estimate.expected_without_change / estimate.actual) && Number.isFinite(100 * estimate.effect / estimate.actual))
   return <section aria-label="Business change result" className="min-w-0 space-y-4 border-y border-gray-200 py-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-lg font-semibold">Did your change help?</h3><span className="text-xs font-medium text-gray-600">{estimate ? "Estimated impact" : "Not enough reliable evidence"}</span></div>
     <p className="break-words text-sm text-gray-600">{analysis.change} / Implemented {analysis.change_date}</p>
@@ -39,6 +41,15 @@ export function ImpactResult({ analysis, compact = false, children }: { analysis
       {measured && <p className="text-sm text-gray-600">Results measured: {measured.start === measured.end ? measured.start : `${measured.start} to ${measured.end}`}</p>}
       {estimate.verdict === "unclear" && <p className="text-sm leading-6 text-amber-900">The data is consistent with no effect, so we cannot yet say this helped or hurt.</p>}
     </div> : <p className="break-words text-sm leading-6 text-gray-700">{analysis.summary}</p>}
+    {composition && estimate && <section aria-label="Estimated impact breakdown" className="space-y-3 border-y border-gray-200 py-4">
+      <h4 className="text-base font-semibold">Estimated impact breakdown</h4>
+      <dl className="grid min-w-0 gap-4 sm:grid-cols-3">
+        <div><dt className="text-sm text-gray-600">Actual measured {analysis.outcome?.label || "result"}</dt><dd className="mt-1 break-words text-lg font-semibold tabular-nums">{value(estimate.actual)} (100%)</dd></div>
+        <div><dt className="text-sm text-gray-600">Expected without the change</dt><dd className="mt-1 break-words text-lg font-semibold tabular-nums">{value(estimate.expected_without_change)} ({(100 * estimate.expected_without_change / estimate.actual).toFixed(1)}%)</dd></div>
+        <div><dt className="text-sm text-gray-600">Estimated difference associated with the change</dt><dd className="mt-1 break-words text-lg font-semibold tabular-nums">{signed(estimate.effect)} ({(100 * estimate.effect / estimate.actual).toFixed(1)}%)</dd></div>
+      </dl>
+      <p className="text-sm text-gray-600">Percentages are relative to the actual measured total. The difference can be negative; the without-change estimate is not necessarily revenue without other expenses.</p>
+    </section>}
     {estimate?.worthwhile_change != null && <p className="text-sm text-gray-700">Minimum worthwhile improvement: {value(estimate.worthwhile_change)}{!estimate.is_total && ` per ${period}`}. {estimate.worthwhile_result === "likely" ? "The evidence suggests your change reached this goal." : estimate.worthwhile_result === "unlikely" ? "The evidence suggests your change fell short of this goal." : "It is not clear whether your change reached this goal."}</p>}
     <div><h4 className="text-sm font-semibold">What to do next</h4><ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-6 text-gray-700">{analysis.next_steps.map(text => <li key={text}>{text}</li>)}</ul></div>
     <p className="text-xs leading-5 text-gray-600">{estimate ? "This estimate depends on how well the comparison reflects what would have happened without the change. It is not proof of cause and effect." : "No impact amount has been estimated."}</p>
@@ -56,7 +67,7 @@ export function ImpactResult({ analysis, compact = false, children }: { analysis
         {analysis.early_periods != null && <p>{analysis.early_periods} early and {analysis.later_periods} later complete {period}s checked.</p>}
       </div>}
       {estimate && analysis.baseline && <p className="break-words text-sm leading-6 text-gray-600">{analysis.baseline.message}</p>}
-      {estimate && <dl className="grid min-w-0 gap-4 border-y border-gray-200 py-4 sm:grid-cols-2">
+      {estimate && !composition && <dl className="grid min-w-0 gap-4 border-y border-gray-200 py-4 sm:grid-cols-2">
         {[["Actual result", value(estimate.actual)], ["Without the change (estimated)", value(estimate.expected_without_change)]].map(([label, amount]) => <div key={label} className="min-w-0"><dt className="text-sm text-gray-600">{label}</dt><dd className="mt-1 break-words text-lg font-semibold tabular-nums">{amount}</dd></div>)}
       </dl>}
       {estimate && analysis.phases && analysis.phases.length > 0 && <div className="space-y-3">

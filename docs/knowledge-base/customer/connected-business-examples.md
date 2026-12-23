@@ -40,9 +40,9 @@ Use Shopify + QuickBooks + Stripe + Google Ads in Sample datasets. Add: maple-sh
 1. Business Analysis > Return on spend. Choose Combined return and Revenue and spending in different datasets. Set From to 2026-11-16, To to 2026-12-13, Currency to CAD.
 2. Revenue dataset: maple-shopify-sales.csv; Revenue column: net_sales. Do not select the Stripe collections or Google conversion values as extra sales.
 3. Choose maple-google-search.csv / cost. Click Add spending source, then choose maple-google-shopping.csv / cost. For each source, open Dates and filters: use its date column and Daily totals. Confirm the records, then click Compare results.
-4. The Business row divides all recorded net shop revenue by the two campaigns' total spend.
+4. Read recorded revenue per dollar in the Business row. Modeled revenue breakdown separately compares lagged spending changes with the observed low-spending reference.
 
-Sample answer: Business: CAD 41,275.00 / CAD 3,407.00 = 12.11 per CAD 1 spent.
+Sample answer: Business: CAD 41,275.00 / CAD 3,407.00 = 12.11 per CAD 1 spent. Modeled unallocated revenue: CAD 33,580.35 (81.4%), relative to the observed low-spend reference.
 
 Next step: Track the same 4-week ratio alongside money left after costs; do not allocate Shopify revenue to individual campaigns from this total.
 

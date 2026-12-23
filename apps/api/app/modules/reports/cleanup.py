@@ -44,6 +44,8 @@ def cleanup_source(db, dataset_id):
             ])
             if definition.get("outgoing_source"):
                 sources.append(definition["outgoing_source"])
+            if definition.get("business_revenue"):
+                sources.append(definition["business_revenue"])
             sources.extend(definition.get("additional_incoming", []))
             sources.extend(definition.get("additional_outgoing", []))
             if any(source["dataset_id"] == dataset_id for source in sources):

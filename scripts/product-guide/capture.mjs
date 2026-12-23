@@ -549,6 +549,9 @@ try {
         assert.ok(await breakdown.evaluate(node => node.scrollWidth <= node.clientWidth + 1), "Revenue breakdown overflowed its mobile section")
         await page.setViewportSize(desktop)
       }
+      if (fixture.id === "maple-blended") {
+        await shot("maple-blended-revenue-breakdown", page.getByRole("heading", { name: "Modeled revenue breakdown", exact: true }), "start")
+      }
       if (["maple-profit", "harbour-cash"].includes(fixture.id)) {
         await role("button", "Edit report").click()
         if (fixture.id === "harbour-cash") {
@@ -978,6 +981,9 @@ try {
     }
     await role("checkbox", "Each sale is credited to one channel using the same tracking method.").check()
     assert.equal(await role("button", "Add spending source").count(), 0)
+    await role("button", "Add business-wide revenue total").click()
+    await choose("Business-wide revenue dataset", "sales-by-channel.csv")
+    await select("Business-wide revenue column", "net_sales")
     const viewport = page.viewportSize()
     try {
       // At desktop width each pair shows revenue and spending side by side.
@@ -991,6 +997,7 @@ try {
       await google.getByText("CA$4.42", { exact: true }).waitFor()
       await meta.getByText("CA$3.23", { exact: true }).waitFor()
       await shot("returns-channel-results", result)
+      await shot("returns-recorded-breakdown", page.getByRole("heading", { name: "Recorded revenue breakdown", exact: true }), "start")
     } finally {
       await page.setViewportSize(viewport)
     }
@@ -1270,6 +1277,7 @@ try {
   await page.getByRole("checkbox", { name: /^I have considered/ }).check()
   await role("button", "Preview budget").click()
   await shot("budget-results", role("heading", "Workshops"))
+  await shot("budget-result-breakdown", role("region", "Modeled spending result breakdown"), "start")
   })
   await capture("decisions", async () => {
   await goto("/decisions")
