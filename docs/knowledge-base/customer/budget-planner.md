@@ -31,6 +31,16 @@ You need at least 104 complete matching weeks of recent history, plus enough sep
 
 ## How much of the projected result is not allocated to expense changes?
 
+You do not need to interpret every percentage to make a spending decision.
+Start with the proposed spending amounts and the expected extra sales or
+orders. Decide whether that improvement is worth testing, then measure actual
+results. For example, in the four-week workshop test in Planning and weekly
+review, the CAD 8,000 budget stays the same. Moving CAD 751.33 from
+Partnerships to Workshops is estimated to produce about 228 extra service
+orders. The reference result of about 4,142 orders is an estimate at a lower
+historical spending level, not orders the business would get without spending.
+It helps explain the forecast but is not itself the spending recommendation.
+
 Read the Modeled result breakdown in Spending Tests results, or in an extra
 spending test under Forecasts. When the spending model supports it, the table
 shows the projected outcome at an observed reference spending mix, the
@@ -154,18 +164,20 @@ what is missing and withholds allocations rather than inventing percentages.
 
 ## Why does the Spending Tests example move CAD 751.33?
 
-In the four-week CAD 8,000 workshop and partnership exercise, the gray bars
-keep the recent spending proportions but scale them to your new budget:
-CAD 3,848.07 for Workshops and CAD 4,151.93 for Partnerships. These are not
-the amounts you actually spent.
+The past results suggest that Workshops could make better use of some of the
+Partnerships budget. Test CAD 4,599.40 on Workshops and CAD 3,400.60 on
+Partnerships over four weeks. The total stays CAD 8,000. Instead of an
+estimated 4,329 orders, the new split could deliver about 4,557 orders.
+Save the plan, record the action with Create Decision and check actual
+spending, orders and money left after costs at the end of the test.
 
-The 20% limit protects against testing spending levels far outside the data.
-The recent eight-week average for Partnerships, multiplied by four, is about
-CAD 4,250.74. Its lowest allowed allocation rounds inward to CAD 3,400.60.
-The model proposes testing that amount. Compared with the gray allocation,
-CAD 4,151.93 minus CAD 3,400.60 frees CAD 751.33. Workshops receives that
-same CAD 751.33, taking it to CAD 4,599.40. Both plans still total CAD 8,000.
-The 20% is a limit, not a promise to move exactly 20% of either gray bar.
+Why exactly CAD 751.33? The gray bars show how the CAD 8,000 would be spent
+with the old proportions (CAD 3,848.07 and CAD 4,151.93). They are not actual
+past payments. The app won't reduce Partnerships more than 20% below its
+recent actual spending pace of CAD 4,250.74 per four weeks. That sets a floor
+of CAD 3,400.60. The difference, CAD 751.33, can be moved to Workshops
+without exceeding the limits. This is a worked example, not a universal
+rule to shift 20% of the budget.
 
 ## Save plans and create decisions
 

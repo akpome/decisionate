@@ -21,14 +21,14 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from pptx.util import Inches, Pt
 
-from content import GUIDES, SOURCE_FILES, WORKFLOW_SCREENS
+from content import GUIDES, SOURCE_FILES, WORKFLOW_EXPLANATIONS, WORKFLOW_SCREENS
 from owner_cases import CASES, import_step
 from practice_data import MONDAY_ANCHOR, samples
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v4"
 GUIDE_REVISION = 15
-GUIDE_REVISIONS = {"start-here": 72, "commerce": 34, "storefront": 29, "source-formats": 19, "customers": 39, "finance": 19, "planning": 39}
+GUIDE_REVISIONS = {"start-here": 73, "commerce": 34, "storefront": 29, "source-formats": 19, "customers": 39, "finance": 19, "planning": 40}
 SCREENS = Path(__file__).with_name("screens")
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
@@ -232,9 +232,20 @@ def workflow_screen(deck, logo, section, name, title):
     path = SCREENS / f"{name}.png"
     with Image.open(path) as screenshot:
         width, height = screenshot.size
-    scale = min(12 / width, 5.10 / height)
-    slide.shapes.add_picture(str(path), Inches((13.333 - width * scale) / 2),
-                             Inches(1.63), width=Inches(width * scale))
+    explanation = WORKFLOW_EXPLANATIONS.get(name)
+    if explanation:
+        scale = min(7.60 / width, 5.10 / height)
+        w, h = width * scale, height * scale
+        slide.shapes.add_picture(str(path), Inches(.66 + (7.60 - w) / 2),
+                                 Inches(1.63 + (5.10 - h) / 2), width=Inches(w))
+        for i, (heading, body) in enumerate(explanation):
+            top = 1.63 + 1.70 * i
+            label(slide, heading, 8.60, top, 4.06, .46, size=17, tone=TEAL, bold=True)
+            label(slide, body, 8.60, top + .48, 4.06, 1.17, size=15)
+    else:
+        scale = min(12 / width, 5.10 / height)
+        slide.shapes.add_picture(str(path), Inches((13.333 - width * scale) / 2),
+                                 Inches(1.63), width=Inches(width * scale))
     label(slide, "App screen capture from a local practice workspace. Sample data only.",
           .66, 6.78, 12, .23, size=11, tone=MUTED)
 

@@ -403,16 +403,16 @@ GUIDES = {
             ], "One row in this file is a whole week, not one day. Choosing Daily totals makes the six other days look missing."),
             ("Read and save a budget proposal", "Spending Tests > Results", [
                 ("Open the Workshop test result", "Continue from Finish the spending setup and run the plan. If already saved, choose Workshop test in Saved plans. Check that both mixes use CAD 8,000."),
-                ("Read the bars and estimate", "Gray is Recent mix at this budget; green is Suggested test. Both use the full budget as their scale. Check the amounts beside each bar, the estimated additional result and the model range."),
-                ("Review limits and the breakdown", "The 20% cap uses the last eight weeks' average. Modeled result breakdown compares both mixes with a four-week spending reference. Check the 90% model ranges for each expense and the subtotal."),
-                ("Save or make a decision", "Click Save plan. To record a test, click Create Decision, complete Decision name, Action to take, Expected result and Review date, then click Create Decision and Open decision."),
-            ], "The unallocated result is the estimate at reference spending. Compare the two plan totals to see the expected gain. No money moves."),
-            ("Why the sample moves CAD 751.33", "Spending Tests > Results", [
-                ("Keep the Workshop test open", "Use the CAD 8,000 result from the preceding pages. Recent spending at a four-week pace is about 3,939.65 for Workshops and 4,250.74 for Partnerships, or 8,190.39 in all."),
-                ("Read the gray bars", "To keep the old proportions within 8,000, the planner assigns 3,848.07 to Workshops and 4,151.93 to Partnerships. These are not actual past payments."),
-                ("Find the lowest allowed spend", "Partnerships can fall at most 20% below its historical pace. Keeping 80% of 4,250.74 gives about 3,400.60, the minimum in spendable cents."),
-                ("Read the green bars", "The sample proposes 3,400.60 for Partnerships and the remaining 4,599.40 for Workshops. Compared with gray, 4,151.93 - 3,400.60 = 751.33 moves. Total: still 8,000."),
-            ], "These are worked sample figures for the four-week CAD 8,000 plan, not a universal recommendation to move 20%."),
+                ("See what to change", "The gray bars show how you would spend the budget if you kept your usual split. The green bars show the amounts to try instead. Both use exactly CAD 8,000."),
+                ("Check the benefit", "Look at Estimated additional service orders. The sample suggests about 228 more orders in four weeks, without spending more. The next two pages explain the amounts and why this test is worth trying."),
+                ("Save the test", "Click Save plan. Click Create Decision to record the action and expected result. Set a review date after the four weeks so you can check whether the change helped."),
+            ], "You choose whether to run the test. Decisionate does not move money or guarantee extra orders."),
+            ("Put the spending test into practice", "Spending Tests > Results", [
+                ("Set a clear spending plan", "For four weeks, spend CAD 4,599.40 on Workshops and CAD 3,400.60 on Partnerships. Move only CAD 751.33 between them; do not increase your total CAD 8,000 budget."),
+                ("Know why these amounts were chosen", "Past results suggest Workshops could make better use of some of the money. The app keeps changes within 20% of recent actual spending for each expense, so it does not suggest a large, untested change."),
+                ("Write down what success looks like", "In Create Decision, record the spending change, a target of about 4,557 service orders across the four weeks, and a review date. Check that the expected extra work can be handled profitably."),
+                ("Check the actual result", "Record both expenses, service orders and costs during the test. Compare with an unchanged group over the same dates where possible. Keep other major changes to a minimum. Review before continuing or expanding."),
+            ], "If the test does not deliver enough extra work or money left after costs, reconsider the split. Use your actual results to decide."),
             ("Forecast repair orders before testing overtime", "Datasets > Sample datasets > Planning and weekly review", [
                 ("Start a separate exercise", "Our repair shop wants to finish 108 orders next week. Add repair-shop-overtime-weekly.csv if not already added. Wait for Added and use the newest dated copy."),
                 ("Open Forecasts", "Click Forecasts in the sidebar. If a saved result is open, click Back to forecast setup. Under Dataset select the repair shop file, not the workshop spending file."),
@@ -660,8 +660,8 @@ WORKFLOW_SCREENS = {
     "Build a cash plan from one schedule": [("cash", "Enter the schedule and the what-if adjustments")],
     "Read the first week of the cash plan": [("cash-results", "Check both closing cash calculations")],
     "Test two ways to spend the same CAD 8,000": [("budget", "Set the budget and outcome")],
-    "Read and save a budget proposal": [("budget-results", "Compare the original split with the proposed test"),
-                                        ("budget-result-breakdown", "Separate modeled expense changes from the reference result")],
+    "Read and save a budget proposal": [("budget-results", "What should I change in my spending?"),
+                                        ("budget-result-breakdown", "Why put more money into Workshops?")],
     "Forecast repair orders before testing overtime": [("repair-forecast-setup", "Set up the weekly repair shop forecast")],
     "Read the forecast before changing spending": [("repair-forecast-summary", "Read the latest actual and final forecast"), ("forecast-chart-link", "Jump to the chart from the Forecasts header"), ("repair-forecast-chart", "Read historical orders and their forecast"), ("forecast-recommendation", "Find the forecast next step at the bottom")],
     "Could extra overtime help us reach 108 orders?": [("forecast-actions", "Choose a test week and an optional goal")],
@@ -687,6 +687,20 @@ WORKFLOW_SCREENS = {
     "Set the email schedule and check a test": [("weekly-email", "Review the automatic email schedule")],
     "Connect an account safely": [("connections", "Add an available connection source")],
     "Add and inspect a file-format sample": [("file-format-report", "Choose one file and daily ticket counts"), ("file-format-result", "Read the week's ticket report")],
+}
+
+# Plain-language explanations accompany the actual results screenshots.
+WORKFLOW_EXPLANATIONS = {
+    "budget-results": [
+        ("Move CAD 751.33", "Put CAD 4,599.40 into Workshops and CAD 3,400.60 into Partnerships. Keep the four-week budget at CAD 8,000."),
+        ("Aim for about 228 extra orders", "The estimate rises from about 4,329 to 4,557 orders. The range of 225 to 232 extra orders reflects past data; actual results may differ."),
+        ("Make it a four-week test", "Save the plan and record a decision. Compare actual orders and costs with your expectations before deciding whether to keep the new split."),
+    ],
+    "budget-result-breakdown": [
+        ("Why the change could help", "The test estimates about 307 more orders from Workshops and 79 fewer from Partnerships. Overall, that is about 228 extra orders."),
+        ("What does reference result mean?", "The 4,142 orders are an estimate at a lower level of spending seen in past records. They are not orders you would get without spending."),
+        ("Focus on the totals", "The 95.7% compares the lower-spending estimate with expected orders under the usual split. It does not tell you how many orders came without spending."),
+    ],
 }
 
 # Catalog type -> (case, filename). The source appendix is generated from the

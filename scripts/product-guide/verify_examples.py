@@ -361,6 +361,23 @@ class PracticeExamplesTest(unittest.TestCase):
         self.assertEqual(round(sum(item["suggested"] for item in result["allocations"]), 2), 8000)
         self.assertEqual([(r["current"], r["suggested"]) for r in result["allocations"]],
                          [(3848.07, 4599.40), (4151.93, 3400.60)])
+        estimate = result["estimate"]
+        breakdown = result["result_breakdown"]
+        self.assertEqual(round(estimate["usual_result"]), 4329)
+        self.assertEqual(round(estimate["suggested_result"]), 4557)
+        self.assertEqual(round(estimate["additional_result"]), 228)
+        self.assertEqual(round(breakdown["usual"]["unallocated"]["amount"]), 4142)
+        changes = [round(after["amount"] - before["amount"]) for before, after in
+                   zip(breakdown["usual"]["expenses"], breakdown["suggested"]["expenses"])]
+        self.assertEqual(changes, [307, -79])
+        # The example is useful without having to read numbers off a screenshot.
+        for page, phrases in ((8, ("Move CAD 751.33", "Aim for about 228 extra orders", "Make it a four-week test")),
+                              (9, ("What does reference result mean?", "Focus on the totals")),
+                              (10, ("Write down what success looks like", "Check the actual result"))):
+            slide = manuscript("planning").slides[page - 1]
+            text = [shape.text for shape in slide.shapes if shape.has_text_frame]
+            for phrase in phrases:
+                self.assertIn(phrase, text)
 
     def test_forecast_extra_spend_example_tests_one_change_at_a_time(self):
         reference = dict(SOURCE, data_grain="weekly")
