@@ -375,6 +375,10 @@ class PracticeExamplesTest(unittest.TestCase):
                    zip(breakdown["usual"]["expenses"], breakdown["suggested"]["expenses"])]
         self.assertEqual(changes, [307, -79])
         # The example is useful without having to read numbers off a screenshot.
+        setup = "\n".join(shape.text for shape in manuscript("planning").slides[5].shapes if shape.has_text_frame)
+        for phrase in ("Spending limits for Workshops (optional)", "Minimum spending for Workshops",
+                       "Maximum spending for Workshops", "your own plan can have up to six"):
+            self.assertIn(phrase, setup)
         for page, phrases in ((8, ("Move CAD 751.33", "Aim for about 228 extra orders", "Make it a four-week test")),
                               (9, ("Full expected contribution", "Not attributed to expenses", "Why the change could help")),
                               (10, ("Write down what success looks like", "Check the actual result"))):

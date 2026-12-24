@@ -6,7 +6,7 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "pdf": "decisionate-start-here-r75.pdf",
+      "pdf": "decisionate-start-here-r76.pdf",
       "pageCount": 190
     },
     {
@@ -83,7 +83,7 @@
       "id": "planning",
       "title": "Planning and weekly review",
       "summary": "Compare recorded sales with modeled revenue, test spending and build a weekly report covering performance, costs, customers and cash.",
-      "pdf": "decisionate-planning-r42.pdf",
+      "pdf": "decisionate-planning-r43.pdf",
       "pageCount": 66,
       "rolling": [
         "service-budget-allocation-weekly.csv",

@@ -552,7 +552,7 @@ const referenceChapters: ReferenceChapter[] = [
       {
         title: "Plan future spending",
         steps: [
-          "Open Spending Tests in the sidebar. Choose one result, the spending options, the total budget and the planning period. Only include expenses you have a clear reason to expect will directly affect the result. Options may come from separate datasets or dimension values in one dataset.",
+          "Open Spending Tests in the sidebar. Choose one result, two to six spending options, the total budget and the planning period. Only include expenses you have a clear reason to expect will directly affect the result. Options may come from separate datasets or dimension values in one dataset.",
           "Optional Spending limits for each expense displays its name beside Minimum spending and Maximum spending. Enter amounts for that individual expense over the full planning period, not per week or for the combined budget.",
           "Read Recommended spending test first. What to spend gives the usual split, suggested amounts and exactly how much to increase or reduce. Why this change could help shows the expected difference from changing each expense, when supported. The budget stays the same.",
           "Within Forecasts > Test extra spending, compare each 5%, 10% or 20% test with usual spending, one expense at a time. The gain is the change from usual spending, not the expense's full modeled contribution. Do not add gains to the separate forecast.",

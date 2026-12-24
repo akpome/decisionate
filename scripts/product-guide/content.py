@@ -397,10 +397,10 @@ GUIDES = {
             ], "Use expenses that could directly affect the result. Add a current copy of the sample if the week has changed."),
             ("Finish the spending setup and run the plan", "Spending Tests > Set up budget", [
                 ("Set option 2", "Continue the Workshop test setup from the preceding page. Name Option 2 Partnerships, select the same dated file and choose partner_spend and date."),
-                ("Check the format", "The plan's Records contain setting applies to the result and both spending options. Leave it on Complete weekly totals (Monday dates). Do not add a third option."),
-                ("Confirm the example", "Leave Spending limits and Other business influences unchanged. Check the two statements confirming comparable spending and that you considered outside influences."),
-                ("Run the model", "Click Preview budget. If Results says no complete matching weeks, click Edit setup, check Records contain and the file dates, then preview again."),
-            ], "One row in this file is a whole week, not one day. Choosing Daily totals makes the six other days look missing."),
+                ("Check the format", "For every source, keep Records contain on Complete weekly totals (Monday dates). This exercise has two expenses; your own plan can have up to six."),
+                ("Set individual limits only if needed", "Spending limits for Workshops (optional) has Minimum spending for Workshops and Maximum spending for Workshops. Both apply to that expense for all four weeks. Leave the limits blank for this exercise."),
+                ("Run the model", "Leave Other business influences blank. Check both statements at the bottom of setup and click Preview budget. If records are missing, check the format and dates."),
+            ], "Each expense has separate limits for the whole planning period, not per week or for the combined budget."),
             ("Read and save a budget proposal", "Spending Tests > Results", [
                 ("Open the Workshop test result", "Continue from Finish the spending setup and run the plan. If already saved, choose Workshop test in Saved plans. Check that both mixes use CAD 8,000."),
                 ("See what to change", "Read Recommended spending test, then What to spend. Usual split shows how you would spend the budget without changing the proportions. Suggested spend and Change give the amounts to try."),

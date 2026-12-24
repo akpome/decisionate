@@ -122,6 +122,14 @@ Leave them blank if you have no specific business restrictions. The planner keep
 each option within 20% of its recent eight-week average spending, scaled to the
 planning period. A substantially different budget may therefore be unsupported.
 
+For example, with a four-week plan containing Workshops, Partnerships and
+Search ads, set a CAD 3,000 minimum for Workshops if you have a contractual
+commitment and a CAD 2,000 maximum for Search ads if you have a spending cap.
+Leave Partnerships blank if you have no special restriction for it. The
+recommendation must satisfy all selected expense limits and still use the
+same total budget, within supported historical spending ranges. If the limits
+cannot be satisfied together, adjust the setup or budget and preview again.
+
 ## Evidence needed before recommending a spending mix
 
 The planner uses up to the latest three years of history and requires at least
