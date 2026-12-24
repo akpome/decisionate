@@ -560,9 +560,8 @@ async def refresh_sage_businesses(
         except (ConnectorUnavailable, OAuthTokenExchangeError) as error:
             db.rollback()
             normalized_error = str(error).lower()
-            requires_reauthorization = isinstance(
-                error,
-                ConnectorUnavailable,
+            requires_reauthorization = connector_requires_reauthorization(
+                connection.source_type, error,
             ) or any(
                 marker in normalized_error
                 for marker in (
@@ -587,6 +586,7 @@ async def refresh_sage_businesses(
                     error,
                 )
                 db.commit()
+                notify_workspace_owner_of_authorization_failure(db, connection)
             raise HTTPException(
                 status_code=409 if requires_reauthorization else 502,
                 detail=str(error),
@@ -686,6 +686,18 @@ async def cancel_oauth_authorization(
         }
     finally:
         db.close()
+
+
+def _record_callback_access_failure(db, connection_id, error):
+    connection = db.get(DataSourceConnection, connection_id)
+    # A declined first grant is a setup error, not a loss of existing access.
+    if not connection or not (
+        connection.status == "connected" or connection.last_synced_at or connection.authorization_error
+    ):
+        return
+    mark_connection_authorization_failed(connection, error)
+    db.commit()
+    notify_workspace_owner_of_authorization_failure(db, connection)
 
 
 def process_oauth_callback(
@@ -1035,21 +1047,7 @@ def process_oauth_callback(
                 error,
             )
         ):
-            failed_connection = (
-                db.query(DataSourceConnection)
-                .filter(DataSourceConnection.id == state_connection_id)
-                .first()
-            )
-            if failed_connection:
-                mark_connection_authorization_failed(
-                    failed_connection,
-                    error,
-                )
-                db.commit()
-                notify_workspace_owner_of_authorization_failure(
-                    db,
-                    failed_connection,
-                )
+            _record_callback_access_failure(db, state_connection_id, error)
         return oauth_redirect(str(error)[:120])
     finally:
         db.close()
@@ -1158,21 +1156,7 @@ async def process_woocommerce_callback(
     except (OAuthProviderUnavailable, OAuthTokenExchangeError) as error:
         db.rollback()
         if state_connection_id:
-            failed_connection = (
-                db.query(DataSourceConnection)
-                .filter(DataSourceConnection.id == state_connection_id)
-                .first()
-            )
-            if failed_connection:
-                mark_connection_authorization_failed(
-                    failed_connection,
-                    error,
-                )
-                db.commit()
-                notify_workspace_owner_of_authorization_failure(
-                    db,
-                    failed_connection,
-                )
+            _record_callback_access_failure(db, state_connection_id, error)
         return JSONResponse(
             {"error": str(error)[:240]},
             status_code=400,

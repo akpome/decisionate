@@ -2220,8 +2220,9 @@ def mark_connection_authorization_failed(
     error: Exception,
 ):
     connection.status = "draft"
+    if not getattr(connection, "authorization_error", None):
+        connection.authorization_error_at = utc_now()
     connection.authorization_error = str(error)[:500]
-    connection.authorization_error_at = utc_now()
 
 
 def record_scheduled_connector_failure(
@@ -3050,17 +3051,12 @@ def recover_orphaned_oauth_initial_import(db, connection) -> bool:
     if not has_config_value(connection_config.get(oauth_account_key)):
         return False
 
-    changed = False
+    # An account selection can outlive its OAuth grant. Viewing Connections
+    # must not dismiss a reconnect request or cancel a pending email retry.
     if connection.authorization_error:
-        connection.authorization_error = None
-        connection.authorization_error_at = None
-        connection.authorization_notification_error = None
-        connection.authorization_notification_sent_at = None
-        changed = True
+        return False
 
     if get_active_ingestion_job(db, connection.id):
-        if changed:
-            db.commit()
         return False
 
     initial_status = get_initial_connector_sync_status(connection)
@@ -3068,8 +3064,6 @@ def recover_orphaned_oauth_initial_import(db, connection) -> bool:
         INITIAL_CONNECTOR_SYNC_PENDING,
         INITIAL_CONNECTOR_SYNC_INITIAL,
     }:
-        if changed:
-            db.commit()
         return False
 
     for key in (
@@ -3079,7 +3073,6 @@ def recover_orphaned_oauth_initial_import(db, connection) -> bool:
     ):
         if key in connection_config:
             connection_config.pop(key, None)
-            changed = True
     connection.connection_config = json.dumps(
         connection_config,
         sort_keys=True,

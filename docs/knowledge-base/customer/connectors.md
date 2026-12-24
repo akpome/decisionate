@@ -55,11 +55,24 @@ that its provider grants access to a particular customer's account.
 
 Permissions, provider limits, regional support and available history can constrain
 the result. A token refresh does not create new permissions or missing history.
-If reauthorization is requested, use the connection's authorization workflow.
 
 Never paste secrets into support chat. A chatbot should not guess provider API
 versions, scopes or column names. A vendor-specific question not covered by the
 reviewed source needs current official vendor documentation or human review.
+
+## Who gets an email when a connection loses OAuth access?
+
+When a sync or access check finds that a connected provider needs fresh
+permission, the workspace owner receives an email naming the workspace and
+connection. For a managed agency client, the client owner receives the
+agency-branded notice, not the agency or other client users. Other workspaces
+receive a Decisionate notice. Repeated checks do not send reminders while
+the same connection is waiting for you to reconnect.
+
+Open **Connections** in the affected workspace. Choose **Reconnect with OAuth**
+on the named connection, sign in with the provider account that has access,
+and approve the permissions. Check the next sync to confirm that new data
+is arriving. A temporary provider outage does not require reauthorization.
 
 ## Request an older date range
 

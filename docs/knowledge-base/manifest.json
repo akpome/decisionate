@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "Decisionate",
   "language": "en",
-  "reviewed_on": "2026-12-23",
+  "reviewed_on": "2026-12-24",
   "verification_scope": "Current source and selected regression contracts; no production configuration or provider-account certification",
   "default_export_audience": "customer",
   "guide_groups": [
@@ -1202,6 +1202,12 @@
       ],
       "sources": [
         "apps/api/app/modules/datasets/services/sources.py",
+        "apps/api/app/modules/datasets/services/authorization_notifications.py",
+        "apps/api/app/modules/datasets/services/connectors.py",
+        "apps/api/app/modules/datasets/router.py",
+        "apps/api/app/modules/oauth/router.py",
+        "apps/api/app/modules/organizations/branding.py",
+        "apps/api/app/modules/billing/notifications.py",
         "apps/web/app/dashboard/help/page.tsx",
         "apps/web/app/dashboard/connections/page.tsx",
         "apps/web/features/datasets/components/data-source-connections.tsx",
@@ -1214,6 +1220,10 @@
         "troubleshooting-support"
       ],
       "direct_questions": {
+        "Who gets an email when a connection loses OAuth access?": [
+          "Who is notified when a connector needs to reconnect?",
+          "How do I reconnect after an OAuth access failure?"
+        ],
         "Why can't I connect a US Sage Accounting business?": [
           "Why does Sage say Could not find country US?",
           "Which regions can I select for Sage Accounting?"

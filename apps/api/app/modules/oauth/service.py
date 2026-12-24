@@ -1157,6 +1157,7 @@ def _token_error_suffix(body: str) -> str:
     if isinstance(code, str) and code in {
         "invalid_client", "invalid_grant", "invalid_request", "invalid_scope", "invalid_code",
         "access_denied", "unauthorized_client", "unsupported_grant_type", "temporarily_unavailable",
+        "invalid_refresh_token", "invalid_token",
     }:
         return f": {code}"
     return ""
@@ -1696,7 +1697,7 @@ def refresh_oauth_token(
         ) from error
     if not isinstance(payload, dict) or not payload.get("access_token"):
         raise OAuthTokenExchangeError(
-            "OAuth provider returned no refreshed access token"
+            "OAuth provider returned no refreshed access token" + _token_error_suffix(body)
         )
     return payload
 

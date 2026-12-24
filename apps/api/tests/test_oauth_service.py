@@ -25,6 +25,7 @@ from app.modules.oauth.service import (
     get_meta_ads_ad_accounts,
     is_oauth_provider_configured,
     read_token_response,
+    refresh_oauth_token,
     revoke_oauth_token,
     validate_meta_ads_token,
     validate_shopify_token_scopes,
@@ -46,6 +47,17 @@ from app.modules.datasets.services.scheduling import (
 
 
 class OAuthAndSchedulingTests(unittest.TestCase):
+    def test_success_status_with_rejected_refresh_preserves_only_known_error_code(self):
+        with (
+            patch("app.modules.oauth.service.get_provider_credentials", return_value=("client", "secret")),
+            patch("app.modules.oauth.service.get_provider_endpoint", return_value="https://example.test/token"),
+            patch("app.modules.oauth.service.read_token_response",
+                  return_value='{"error":"invalid_grant","error_description":"private-marker"}'),
+            self.assertRaises(OAuthTokenExchangeError) as failure,
+        ):
+            refresh_oauth_token("google_ads", "example-refresh")
+        self.assertEqual(str(failure.exception), "OAuth provider returned no refreshed access token: invalid_grant")
+
     def test_token_failure_identifies_known_errors_without_exposing_provider_body(self):
         url = "https://example.test/token"
         for code, expected in (("invalid_grant", ": invalid_grant"), ("private-marker", "")):

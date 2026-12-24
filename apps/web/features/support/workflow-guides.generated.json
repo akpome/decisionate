@@ -299,13 +299,23 @@
           {
             "id": "connectors:connect-safely",
             "title": "Connect safely",
-            "body": "1. In Connections, open Connection sources and choose Add on the provider you need.\n   This saves a connection and opens Configure added connections. Adding alone\n   does not authorize the provider or create an imported dataset.\n2. Provide the account, property, shop, company, tenant or object identifier\n   requested for that connector. Use the provider account with appropriate access.\n3. Complete authorization or enter credentials only in the designated controls.\n4. Choose Sync now when available. Wait for the sync and open the resulting\n   dataset to check the dates and a few values.\n5. If the connection offers Enable automatic sync, choose its frequency\n   and local time, then choose Save schedule. A sync schedule updates\n   source data; it is not the schedule that emails a weekly report.\n\nPermissions, provider limits, regional support and available history can constrain\nthe result. A token refresh does not create new permissions or missing history.\nIf reauthorization is requested, use the connection's authorization workflow.\n\nNever paste secrets into support chat. A chatbot should not guess provider API\nversions, scopes or column names. A vendor-specific question not covered by the\nreviewed source needs current official vendor documentation or human review.",
+            "body": "1. In Connections, open Connection sources and choose Add on the provider you need.\n   This saves a connection and opens Configure added connections. Adding alone\n   does not authorize the provider or create an imported dataset.\n2. Provide the account, property, shop, company, tenant or object identifier\n   requested for that connector. Use the provider account with appropriate access.\n3. Complete authorization or enter credentials only in the designated controls.\n4. Choose Sync now when available. Wait for the sync and open the resulting\n   dataset to check the dates and a few values.\n5. If the connection offers Enable automatic sync, choose its frequency\n   and local time, then choose Save schedule. A sync schedule updates\n   source data; it is not the schedule that emails a weekly report.\n\nPermissions, provider limits, regional support and available history can constrain\nthe result. A token refresh does not create new permissions or missing history.\n\nNever paste secrets into support chat. A chatbot should not guess provider API\nversions, scopes or column names. A vendor-specific question not covered by the\nreviewed source needs current official vendor documentation or human review.",
             "route": "/connections",
             "questions": [
               "How do I use Connections?",
               "How to use Connections?",
               "How do I add a connection?",
               "How do I connect a data source?"
+            ]
+          },
+          {
+            "id": "connectors:who-gets-an-email-when-a-connection-loses-oauth-access",
+            "title": "Who gets an email when a connection loses OAuth access?",
+            "body": "When a sync or access check finds that a connected provider needs fresh\npermission, the workspace owner receives an email naming the workspace and\nconnection. For a managed agency client, the client owner receives the\nagency-branded notice, not the agency or other client users. Other workspaces\nreceive a Decisionate notice. Repeated checks do not send reminders while\nthe same connection is waiting for you to reconnect.\n\nOpen **Connections** in the affected workspace. Choose **Reconnect with OAuth**\non the named connection, sign in with the provider account that has access,\nand approve the permissions. Check the next sync to confirm that new data\nis arriving. A temporary provider outage does not require reauthorization.",
+            "route": "/connections",
+            "questions": [
+              "Who is notified when a connector needs to reconnect?",
+              "How do I reconnect after an OAuth access failure?"
             ]
           },
           {

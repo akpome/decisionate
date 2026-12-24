@@ -7110,6 +7110,10 @@ def get_oauth_access_token(
         credential_query = with_for_update()
     credential = credential_query.first()
     if not credential:
+        if getattr(connection, "status", None) == "connected":
+            raise ConnectorUnavailable(
+                f"{connector_display_name(source_type)} authorization is no longer valid. Reconnect the account."
+            )
         raise ConnectorUnavailable(
             f"Connect the {source_type} account before syncing"
         )
@@ -7130,7 +7134,7 @@ def get_oauth_access_token(
     expires_at = credential.expires_at
     if not token and not refresh_token:
         raise ConnectorUnavailable(
-            f"Connect the {source_type} account before syncing"
+            f"{connector_display_name(source_type)} authorization is no longer valid. Reconnect the account."
         )
 
     # A credential without a refresh token can work until its access token
@@ -7725,6 +7729,9 @@ def connector_requires_reauthorization(
     """Identify OAuth failures that need a fresh provider authorization."""
     normalized_source_type = str(source_type or "").strip().lower()
     normalized_message = str(error or "").lower()
+    # Analytics wraps credential failures in a provider-specific exception.
+    if normalized_source_type == "google_analytics" and isinstance(error.__cause__, ConnectorUnavailable):
+        normalized_message = str(error.__cause__).lower()
     if normalized_source_type == "meta_ads" and (
         "did not grant ads_read" in normalized_message
         or "permission verification" in normalized_message
@@ -7759,6 +7766,13 @@ def connector_requires_reauthorization(
         marker in normalized_message
         for marker in (
             "authorization is no longer valid",
+            "authorization has expired",
+            "authorization expired",
+            "authorization could not be read",
+            "rejected the oauth client credentials",
+            "rejected the stored authorization",
+            "invalid_refresh_token",
+            "access_denied",
             "invalid_grant",
             "invalid_client",
             "unauthorized_client",
@@ -7769,6 +7783,8 @@ def connector_requires_reauthorization(
             "token_expired",
             "token expired",
             "token has expired",
+            "token has been expired or revoked",
+            "token has been revoked",
             "access token expired",
             "access token has expired",
             "refresh token expired",
@@ -7792,7 +7808,6 @@ def connector_requires_reauthorization(
             "permission_denied",
             "unauthorized",
             "user_permission_denied",
-            "http 400",
             "http 401",
             "http 403",
         )
@@ -7840,6 +7855,10 @@ def oauth_refresh_requires_reauthorization(
     return any(
         marker in normalized_message
         for marker in (
+            "http 401",
+            "http 403",
+            "access_denied",
+            "invalid_refresh_token",
             "invalid_grant",
             "invalid_client",
             "unauthorized_client",
@@ -7850,6 +7869,8 @@ def oauth_refresh_requires_reauthorization(
             "token_expired",
             "token expired",
             "token has expired",
+            "token has been expired or revoked",
+            "token has been revoked",
             "access token expired",
             "access token has expired",
             "refresh token expired",

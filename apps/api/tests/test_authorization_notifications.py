@@ -8,6 +8,7 @@ from app.modules.datasets.services.authorization_notifications import (
 from app.modules.datasets.services.connectors import (
     ConnectorUnavailable,
     connector_requires_reauthorization,
+    oauth_refresh_requires_reauthorization,
 )
 
 
@@ -32,6 +33,9 @@ class FakeDb:
 
     def commit(self):
         self.commit_count += 1
+
+    def rollback(self):
+        pass
 
 
 class AuthorizationNotificationTests(unittest.TestCase):
@@ -84,7 +88,10 @@ class AuthorizationNotificationTests(unittest.TestCase):
         recipient, subject, body = send_email.call_args.args
         self.assertEqual(recipient, "owner@example.com")
         self.assertIn("QuickBooks", subject)
+        self.assertIn("Decisionate", subject)
+        self.assertIn("QuickBooks invoices", body)
         self.assertIn("https://app.example.com/connections", body)
+        self.assertIn("workspace_id=workspace-1", body)
         self.assertIn("Reauthorize", body.title())
 
     def test_does_not_resend_the_same_failure(self):
@@ -148,6 +155,7 @@ class AuthorizationNotificationTests(unittest.TestCase):
             "shopify",
         )
         messages = (
+            "Sage authorization has expired. Reconnect the account and try again.",
             "access token has expired",
             "refresh token is invalid",
             "authorization revoked",
@@ -163,6 +171,25 @@ class AuthorizationNotificationTests(unittest.TestCase):
                             ConnectorUnavailable(message),
                         )
                     )
+
+    def test_refresh_and_wrapped_analytics_errors(self):
+        for message in ("OAuth token refresh failed with HTTP 401", "invalid_grant", "invalid_refresh_token",
+                        "Token has been expired or revoked"):
+            self.assertTrue(oauth_refresh_requires_reauthorization(RuntimeError(message)))
+        self.assertFalse(oauth_refresh_requires_reauthorization(RuntimeError("OAuth provider is unavailable")))
+        for message, requires_reconnect in (("Authorization expired", True), ("Try again later", False)):
+            wrapped = RuntimeError("The stored Google Analytics authorization could not be read")
+            wrapped.__cause__ = ConnectorUnavailable(message)
+            self.assertEqual(connector_requires_reauthorization("google_analytics", wrapped), requires_reconnect)
+
+    def test_does_not_request_reauthorization_for_unrelated_failures(self):
+        for message in (
+            "Connector request failed with HTTP 400: unsupported report filter",
+            "The provider returned HTTP 502. Try again later.",
+            "Authorization could not be refreshed. Try again later.",
+        ):
+            self.assertFalse(connector_requires_reauthorization("quickbooks", ConnectorUnavailable(message)))
+        self.assertFalse(connector_requires_reauthorization("postgresql", ConnectorUnavailable("permission denied")))
 
     def test_recognizes_provider_specific_oauth_api_failures(self):
         failures = {

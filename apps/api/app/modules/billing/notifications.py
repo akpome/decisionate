@@ -31,7 +31,7 @@ from app.configuration import get_runtime_configuration
 from app.application_context import get_application
 from app.modules.hosted_subdomains.cleanup import release_trial_portal
 from app.modules.hosted_subdomains.service import lock_hosted_addresses
-from app.modules.organizations.ownership import managed_client_filter, managing_agency_workspace_id
+from app.modules.organizations.ownership import client_owner_member, managed_client_filter, managing_agency_workspace_id
 
 
 def get_billing_scheduler_secret() -> str:
@@ -51,15 +51,7 @@ def get_workspace_owner_email(db, organization: Organization) -> str | None:
 
     if ":client:" in owner_id:
         # Client workspace owner keys are synthetic, not account identifiers.
-        member = (
-            db.query(OrganizationMember)
-            .filter(
-                OrganizationMember.organization_id == organization.id,
-                OrganizationMember.role.in_(["client_owner", "client"]),
-            )
-            .order_by(OrganizationMember.id.asc())
-            .first()
-        )
+        member = client_owner_member(db, organization)
         if not member:
             return None
         owner_id = str(member.clerk_user_id or "").strip()

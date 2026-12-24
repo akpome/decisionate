@@ -8,7 +8,10 @@ from unittest.mock import patch
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.db.models import AppUser, AuthIdentity, Organization, OrganizationMember, PlatformMaintenanceNotice, WorkspaceApplication, utc_now
+from app.db.models import (
+    AppUser, AuthIdentity, DataIngestionJob, DataSourceConnection, HostedSubdomainPortal,
+    Organization, OrganizationMember, PlatformMaintenanceNotice, WorkspaceApplication, utc_now,
+)
 from app.modules.alerts import email_delivery
 from app.modules.alerts.router import (
     build_weekly_report_digest,
@@ -18,6 +21,9 @@ from app.modules.alerts.router import (
 from app.modules.alerts.schemas import WeeklyReportPreferenceResponse
 from app.modules.billing.notifications import get_workspace_owner_email
 from app.modules.datasets.services import authorization_notifications
+from app.modules.datasets import router as datasets
+from app.modules.datasets.services.connectors import ConnectorUnavailable
+from app.modules.hosted_subdomains.context import PortalContext, portal_scope
 from app.modules.organizations.branding import get_client_email_branding
 from app.modules import platform_admin
 
@@ -25,7 +31,8 @@ from app.modules import platform_admin
 class AgencyNotificationTests(unittest.TestCase):
     def setUp(self):
         self.engine = create_engine("sqlite://")
-        for model in (AppUser, AuthIdentity, Organization, OrganizationMember, WorkspaceApplication):
+        for model in (AppUser, AuthIdentity, Organization, OrganizationMember, WorkspaceApplication,
+                      DataIngestionJob, DataSourceConnection, HostedSubdomainPortal):
             model.__table__.create(self.engine)
         self.db = Session(self.engine)
         self.agency = Organization(
@@ -224,7 +231,7 @@ class AgencyNotificationTests(unittest.TestCase):
         self.assertNotIn("<img", email_delivery.build_weekly_report_email_html(digest))
 
     def test_client_owner_email_resolves_member_and_legacy_owner_role(self):
-        for role in ("client_owner", "client"):
+        for role in ("client_owner", "client", "owner"):
             self.owner.role = role
             self.db.commit()
             self.assertEqual(get_workspace_owner_email(self.db, self.client), "client@example.com")
@@ -260,9 +267,118 @@ class AgencyNotificationTests(unittest.TestCase):
         recipient, subject, body = send.call_args.args
         self.assertEqual(recipient, "client@example.com")
         self.assertIn("North Star Agency", subject)
+        self.assertNotIn("Decisionate", subject)
+        self.assertNotIn("Decisionate", body)
         self.assertIn("Smith Dental is managed by North Star Agency", body)
         self.assertEqual(send.call_args.kwargs["sender_name"], "North Star Agency via Decisionate")
         self.assertEqual(send.call_args.kwargs["branding"], get_client_email_branding(self.db, self.client))
+
+    def test_import_failure_notifies_client_owner_once_until_reconnected(self):
+        connection = DataSourceConnection(
+            user_id="agency-owner", workspace_id=self.client.owner_user_id,
+            source_type="quickbooks", display_name="Dental invoices", status="connected",
+        )
+        self.db.add(connection)
+        self.db.flush()
+        job = DataIngestionJob(user_id=connection.user_id, workspace_id=connection.workspace_id,
+                               connection_id=connection.id, status="running")
+        self.db.add(job)
+        self.db.commit()
+        with patch.object(authorization_notifications, "send_platform_system_email") as send:
+            for message in ("Token expired: private-provider-detail", "Authorization revoked"):
+                datasets._persist_ingestion_job_failure(
+                    self.db, job.id, ConnectorUnavailable(message), mark_authorization_failure=True,
+                )
+            send.assert_called_once()
+            recipient, subject, body = send.call_args.args
+            self.assertEqual(recipient, "client@example.com")
+            self.assertIn("North Star Agency", subject)
+            self.assertIn("Dental invoices", body)
+            self.assertNotIn("private-provider-detail", body)
+            self.assertIn("workspace_id=agency-owner%3Aclient%3Asmith", body)
+            self.assertIsNotNone(connection.authorization_notification_sent_at)
+            self.assertEqual(job.status, "failed")
+            self.assertEqual(connection.status, "draft")
+            connection.authorization_error = connection.authorization_notification_error = None
+            connection.authorization_error_at = connection.authorization_notification_sent_at = None
+            connection.status = "connected"
+            self.db.commit()
+            datasets._persist_ingestion_job_failure(
+                self.db, job.id, ConnectorUnavailable("Token expired"), mark_authorization_failure=True,
+            )
+            self.assertEqual(send.call_count, 2)
+            self.assertNotEqual(send.call_args_list[0].kwargs["idempotency_key"], send.call_args_list[1].kwargs["idempotency_key"])
+
+    def test_missing_client_owner_does_not_redirect_failed_delivery_to_agency(self):
+        self.db.delete(self.owner)
+        self.db.commit()
+        connection = SimpleNamespace(
+            id=17, workspace_id=self.client.owner_user_id, user_id="agency-owner",
+            source_type="quickbooks", authorization_error="Authorization expired",
+        )
+        with patch.object(authorization_notifications, "send_platform_system_email") as send:
+            self.assertFalse(authorization_notifications.notify_workspace_owner_of_authorization_failure(self.db, connection))
+            send.assert_not_called()
+
+    def test_scheduler_retries_failed_email_with_same_delivery_key(self):
+        connection = DataSourceConnection(
+            user_id="agency-owner", workspace_id=self.client.owner_user_id, source_type="quickbooks",
+            display_name="Dental invoices", status="connected",
+        )
+        self.db.add(connection)
+        self.db.commit()
+        with (
+            self.assertLogs(authorization_notifications.logger, level="WARNING"),
+            patch.object(authorization_notifications, "send_platform_system_email",
+                         side_effect=[RuntimeError("Mail unavailable"), None]) as send,
+        ):
+            datasets.record_scheduled_connector_failure(
+                self.db, connection, ConnectorUnavailable("QuickBooks authorization has expired"), [],
+            )
+            self.assertIsNone(connection.authorization_notification_sent_at)
+            for _ in range(2):
+                datasets.queue_due_source_connection(self.db, connection, None, utc_now())
+            self.assertIsNotNone(connection.authorization_notification_sent_at)
+            self.assertEqual(send.call_count, 2)
+            self.assertEqual(send.call_args_list[0].kwargs["idempotency_key"],
+                             send.call_args_list[1].kwargs["idempotency_key"])
+
+    def test_client_portal_applies_only_to_managed_client_not_independent_workspace(self):
+        agency_portal = PortalContext("abc", "agency-owner", "north.decisionate.app",
+                                      {"name": "North Portal", "logo_url": self.agency.logo_url,
+                                       "support_email": "support@example.com"}, True)
+        with (
+            portal_scope(agency_portal),
+            patch.object(authorization_notifications, "portal_for_workspace", return_value=agency_portal) as resolve,
+            patch.object(email_delivery, "get_platform_email_settings", return_value=self.email_settings("smtp")),
+            patch.object(email_delivery, "_send_platform_message") as send,
+        ):
+            for org, address, name in (
+                (self.client, "client@example.com", "North Portal"),
+                (self.agency, "agency@example.com", "Decisionate"),
+                (self.client, "client@example.com", "Decisionate"),
+            ):
+                if org is self.client and name == "Decisionate":
+                    org.agency_detached_at = utc_now()
+                    self.db.commit()
+                connection = SimpleNamespace(id=17, workspace_id=org.owner_user_id, user_id="agency-owner",
+                    source_type="shopify", display_name="Store", authorization_error="Authorization expired")
+                self.assertTrue(authorization_notifications.notify_workspace_owner_of_authorization_failure(self.db, connection))
+                message = send.call_args.args[0]
+                self.assertEqual(str(message["To"]), address)
+                self.assertTrue(str(message["Subject"]).startswith(name + ":"))
+                self.assertTrue(str(message["From"]).startswith(name))
+                html = message.get_body(preferencelist=("html",)).get_content()
+                if name == "Decisionate":
+                    self.assertNotIn("north.decisionate.app", html)
+                    self.assertNotIn(self.agency.logo_url, html)
+                    self.assertIn("/icons/decisionate-logo.png", html)
+                    self.assertIsNone(message.get("Reply-To"))
+                else:
+                    self.assertIn("https://north.decisionate.app/connections", html)
+                    self.assertIn(self.agency.logo_url, html)
+                    self.assertEqual(message["Reply-To"], "support@example.com")
+            resolve.assert_called_once_with(self.db, self.client.owner_user_id)
 
     def test_agency_owner_report_keeps_decisionate_logo_not_agency_logo(self):
         branding = get_weekly_report_branding(self.db, self.agency.owner_user_id)

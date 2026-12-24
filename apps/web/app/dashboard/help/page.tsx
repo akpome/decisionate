@@ -319,6 +319,7 @@ const referenceChapters: ReferenceChapter[] = [
           "Use incremental sync when the provider supports a date or cursor window so each run retrieves new or changed records rather than rebuilding the entire history.",
           "Review the resulting dataset after the first scheduled run. Check the latest period, row count, columns, and connector status.",
           "If a scheduled run fails, inspect the connection status and alert or delivery logs before changing credentials.",
+          "If a connected provider requires new permission, the workspace owner receives an email. Open Data -> Connections, find the named connection and select Reconnect with OAuth. After approving access, check the next sync.",
         ],
       },
     ],

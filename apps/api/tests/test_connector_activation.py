@@ -11,6 +11,8 @@ from app.db.models import DataSourceConnection, Dataset, OAuthCredential, utc_no
 from app.modules.auth_context import AuthContext
 from app.modules.datasets import router
 from app.modules.datasets.schemas import DataSourceConnectionCreate, DataSourceConnectionUpdate
+from app.modules.datasets.services.connectors import ConnectorUnavailable
+from app.modules.oauth import router as oauth
 from app.modules.oauth.router import get_workspace_connection
 
 
@@ -40,6 +42,48 @@ class ConnectorActivationTests(unittest.IsolatedAsyncioTestCase):
 
     async def list_ids(self, request=None):
         return {row["id"] for row in await router.get_source_connections(request or self.request)}
+
+    async def test_opening_connections_keeps_reconnect_warning_and_scheduler_retries_unsent_email(self):
+        connection_id = self.add_connection(
+            "quickbooks", config={"company_id": "123"}, authorization_error="Access revoked",
+            authorization_error_at=utc_now(),
+        )
+        await self.list_ids()
+        with self.sessions() as db, patch.object(router, "notify_workspace_owner_of_authorization_failure") as notify:
+            connection = db.get(DataSourceConnection, connection_id)
+            self.assertEqual(connection.authorization_error, "Access revoked")
+            self.assertIsNone(router.queue_due_source_connection(db, connection, BackgroundTasks(), utc_now()))
+            notify.assert_called_once_with(db, connection)
+
+    async def test_failed_sage_business_refresh_notifies_on_access_loss_only(self):
+        connection_id = self.add_connection("sage", status="connected")
+        self.request.state.auth_context = AuthContext("owner", "workspace", "owner")
+        with patch.object(oauth, "SessionLocal", self.sessions), patch.object(
+            oauth, "notify_workspace_owner_of_authorization_failure"
+        ) as notify, patch.object(oauth, "get_oauth_access_token", side_effect=[
+            ConnectorUnavailable("Sage authorization could not be refreshed. Try again later."),
+            ConnectorUnavailable("Sage authorization has expired. Reconnect the account."),
+        ]):
+            for status, notices in ((502, 0), (409, 1)):
+                with self.assertRaises(HTTPException) as failure:
+                    await oauth.refresh_sage_businesses(self.request, connection_id)
+                self.assertEqual(failure.exception.status_code, status)
+                self.assertEqual(notify.call_count, notices)
+        with self.sessions() as db:
+            self.assertEqual(db.get(DataSourceConnection, connection_id).status, "draft")
+
+    async def test_callback_failure_during_first_setup_is_not_a_lost_connection(self):
+        connection_id = self.add_connection("shopify")
+        with self.sessions() as db, patch.object(oauth, "notify_workspace_owner_of_authorization_failure") as notify:
+            error = ConnectorUnavailable("Access denied")
+            oauth._record_callback_access_failure(db, connection_id, error)
+            notify.assert_not_called()
+            connection = db.get(DataSourceConnection, connection_id)
+            self.assertIsNone(connection.authorization_error)
+            connection.status = "connected"
+            db.commit()
+            oauth._record_callback_access_failure(db, connection_id, error)
+            notify.assert_called_once_with(db, connection)
 
     async def test_new_workspace_and_old_empty_drafts_stay_off_without_creating_rows(self):
         self.assertEqual(await self.list_ids(), set())
