@@ -166,6 +166,17 @@ test("setup has one preview command and no early save or decision command", () =
   assert.match(html, /Preview budget/)
   assert.doesNotMatch(html, /Save plan|Create Decision/)
 })
+test("optional spending limits are clearly labeled for each expense", () => {
+  const html = render(null)
+  for (const name of ["Option 1", "Option 2"]) {
+    assert.match(html, new RegExp(`Spending limits for ${name} \\(optional\\)`))
+    assert.match(html, new RegExp(`Minimum spending for ${name}`))
+    assert.match(html, new RegExp(`Maximum spending for ${name}`))
+  }
+  assert.match(html, /for this expense over the full planning period, not per week/)
+  assert.doesNotMatch(html, /for the entire plan/)
+  assert.doesNotMatch(render(null, 0, true, true, { mode: "extra_spending" }), /Minimum spending for/)
+})
 test("old saved reference breakdowns remain readable without relabeling them as full contributions", () => {
   const projection = (total, contributed) => ({ total, unallocated: { amount: 600, percent: 600 / total * 100, lower: 590, upper: 610 },
     allocated: { amount: contributed, percent: contributed / total * 100 },

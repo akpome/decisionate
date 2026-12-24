@@ -742,7 +742,8 @@
         ],
         "Can I double the budget or automatically apply the suggested allocation?": [
           "Does saving a budget plan change real ad spending?",
-          "Can I automatically apply a recommended budget?"
+          "Can I automatically apply a recommended budget?",
+          "Does the total budget mean each week or the whole plan?"
         ]
       },
       "direct_questions": {
@@ -752,6 +753,11 @@
           "Why does Spending Tests show 91.7 and 95.7 in the workshop example?",
           "Can Spending Tests show revenue at reference spending?",
           "How does Spending Tests separate baseline revenue from extra spending?"
+        ],
+        "Select the result and spending options": [
+          "What are Spending limits in Spending Tests?",
+          "What does Minimum for the entire plan and Maximum for the entire plan mean?",
+          "Do spending limits apply to each expense or the whole budget?"
         ],
         "Interpret the allocation and uncertainty": [
           "How do I read the Spending Tests results?",

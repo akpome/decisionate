@@ -114,8 +114,11 @@ outcome, not the sum of multiple platforms' independently attributed revenue.
 Those platforms can claim the same sale.
 
 The budget is for the entire plan, not each week. Plans cover one to thirteen
-weeks and start on a Monday within four weeks. Optional minimum and maximum
-amounts apply to each option over that whole period. The planner keeps
+weeks and start on a Monday within four weeks. Under each expense, expand
+**Spending limits for [expense name] (optional)**. Minimum spending and Maximum
+spending each display the expense's name. These amounts apply only to that
+expense over the whole planning period, not the combined budget or each week.
+Leave them blank if you have no specific business restrictions. The planner keeps
 each option within 20% of its recent eight-week average spending, scaled to the
 planning period. A substantially different budget may therefore be unsupported.
 
@@ -264,7 +267,7 @@ preview can be saved and used to create a decision, with a specific action and
 review date. You carry out any approved business change separately.
 
 The total budget applies to the entire one-to-thirteen-week plan, not each week.
-Minimum and maximum amounts also apply over the full plan. The supported range
+Minimum and maximum amounts apply to the named individual expense over the full plan. The supported range
 keeps each option within 20% of its recent eight-week average, scaled to that
 duration. A much larger increase, such as doubling spending, can therefore be
 outside the supported range. The recent mix and suggested test use the same

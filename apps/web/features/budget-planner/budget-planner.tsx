@@ -203,7 +203,14 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
             <div className="flex items-end gap-3"><label className="min-w-0 flex-1">Option {index + 1} name<input required maxLength={80} value={option.name} onChange={event => change({ ...definition, options: definition.options.map((item, at) => at === index ? { ...item, name: event.target.value } : item) })} /></label>
               <button type="button" disabled={definition.options.length <= (extra ? 1 : 2)} title={`Remove ${option.name}`} aria-label={`Remove ${option.name}`} onClick={() => change({ ...definition, options: definition.options.filter((_, at) => at !== index) })}><Trash2 size={16} /></button></div>
             <SourcePicker {...picker} spending label={option.name} value={option} onChange={selection => change({ ...definition, options: definition.options.map((item, at) => at === index ? { ...item, ...selection, dimension_filter: selection.dimension_filter } : item) })} />
-            {!extra && <details><summary>Spending limits (optional)</summary><div className="grid gap-4 pt-3 sm:grid-cols-2">{(["minimum", "maximum"] as const).map(bound => <label key={bound}>{bound === "minimum" ? "Minimum" : "Maximum"} for the entire plan<input type="number" min={0} step="0.01" value={option[bound] ?? ""} onChange={event => change({ ...definition, options: definition.options.map((item, at) => at === index ? { ...item, [bound]: event.target.value === "" ? undefined : Number(event.target.value) } : item) })} /></label>)}</div></details>}
+            {!extra && <details>
+              <summary className="break-words">Spending limits for {option.name.trim() || `Option ${index + 1}`} (optional)</summary>
+              <p className="pt-3 text-sm text-gray-600">These amounts are for this expense over the full planning period, not per week.</p>
+              <div className="grid gap-4 pt-3 sm:grid-cols-2">{(["minimum", "maximum"] as const).map(bound => <label key={bound} className="break-words">
+                {bound === "minimum" ? "Minimum" : "Maximum"} spending for {option.name.trim() || `Option ${index + 1}`}
+                <input type="number" min={0} step="0.01" value={option[bound] ?? ""} onChange={event => change({ ...definition, options: definition.options.map((item, at) => at === index ? { ...item, [bound]: event.target.value === "" ? undefined : Number(event.target.value) } : item) })} />
+              </label>)}</div>
+            </details>}
           </div>)}
           <button type="button" disabled={definition.options.length >= 6} className="mt-4" onClick={() => change({ ...definition, options: [...definition.options, { ...newSource(), name: `Option ${definition.options.length + 1}` }] })}><Plus size={16} />Add spending option</button>
         </section>

@@ -2176,9 +2176,13 @@
           {
             "id": "budget-planner:select-the-result-and-spending-options",
             "title": "Select the result and spending options",
-            "body": "Select one additive result to improve, such as revenue or orders, and two to six\nmonetary spending options. Each selection has a dataset, metric, date column,\nand optional dimension column and unique value. One dataset can contain several\noptions, such as spend for Channel A and Channel B. These options must use\nnon-overlapping values of the same dimension. Do not include a total alongside\ncategories already included in that total, or duplicate spend across sources.\n\nAll spending must use the chosen currency; Decisionate does not convert\ncurrencies here. A recognized currency mismatch blocks the plan. When currency\nmetadata is absent, your confirmation is required. Use a single store-level\noutcome, not the sum of multiple platforms' independently attributed revenue.\nThose platforms can claim the same sale.\n\nThe budget is for the entire plan, not each week. Plans cover one to thirteen\nweeks and start on a Monday within four weeks. Optional minimum and maximum\namounts apply to each option over that whole period. The planner keeps\neach option within 20% of its recent eight-week average spending, scaled to the\nplanning period. A substantially different budget may therefore be unsupported.",
+            "body": "Select one additive result to improve, such as revenue or orders, and two to six\nmonetary spending options. Each selection has a dataset, metric, date column,\nand optional dimension column and unique value. One dataset can contain several\noptions, such as spend for Channel A and Channel B. These options must use\nnon-overlapping values of the same dimension. Do not include a total alongside\ncategories already included in that total, or duplicate spend across sources.\n\nAll spending must use the chosen currency; Decisionate does not convert\ncurrencies here. A recognized currency mismatch blocks the plan. When currency\nmetadata is absent, your confirmation is required. Use a single store-level\noutcome, not the sum of multiple platforms' independently attributed revenue.\nThose platforms can claim the same sale.\n\nThe budget is for the entire plan, not each week. Plans cover one to thirteen\nweeks and start on a Monday within four weeks. Under each expense, expand\n**Spending limits for [expense name] (optional)**. Minimum spending and Maximum\nspending each display the expense's name. These amounts apply only to that\nexpense over the whole planning period, not the combined budget or each week.\nLeave them blank if you have no specific business restrictions. The planner keeps\neach option within 20% of its recent eight-week average spending, scaled to the\nplanning period. A substantially different budget may therefore be unsupported.",
             "route": "/budget-planner",
-            "questions": []
+            "questions": [
+              "What are Spending limits in Spending Tests?",
+              "What does Minimum for the entire plan and Maximum for the entire plan mean?",
+              "Do spending limits apply to each expense or the whole budget?"
+            ]
           },
           {
             "id": "budget-planner:evidence-needed-before-recommending-a-spending-mix",
@@ -2251,11 +2255,12 @@
           {
             "id": "budget-planner:can-i-double-the-budget-or-automatically-apply-the-suggested-allocation",
             "title": "Can I double the budget or automatically apply the suggested allocation?",
-            "body": "Spending Tests does not automatically change a platform's spending. A supported\npreview can be saved and used to create a decision, with a specific action and\nreview date. You carry out any approved business change separately.\n\nThe total budget applies to the entire one-to-thirteen-week plan, not each week.\nMinimum and maximum amounts also apply over the full plan. The supported range\nkeeps each option within 20% of its recent eight-week average, scaled to that\nduration. A much larger increase, such as doubling spending, can therefore be\noutside the supported range. The recent mix and suggested test use the same\ntotal budget; any estimated difference is not simply the effect of more money.\nStart with a bounded test and review actual results; the estimate is not a\nguarantee or proof that the suggested mix caused sales.",
+            "body": "Spending Tests does not automatically change a platform's spending. A supported\npreview can be saved and used to create a decision, with a specific action and\nreview date. You carry out any approved business change separately.\n\nThe total budget applies to the entire one-to-thirteen-week plan, not each week.\nMinimum and maximum amounts apply to the named individual expense over the full plan. The supported range\nkeeps each option within 20% of its recent eight-week average, scaled to that\nduration. A much larger increase, such as doubling spending, can therefore be\noutside the supported range. The recent mix and suggested test use the same\ntotal budget; any estimated difference is not simply the effect of more money.\nStart with a bounded test and review actual results; the estimate is not a\nguarantee or proof that the suggested mix caused sales.",
             "route": "/budget-planner",
             "questions": [
               "Does saving a budget plan change real ad spending?",
-              "Can I automatically apply a recommended budget?"
+              "Can I automatically apply a recommended budget?",
+              "Does the total budget mean each week or the whole plan?"
             ]
           }
         ]
