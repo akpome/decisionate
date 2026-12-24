@@ -67,9 +67,11 @@ class BudgetEngineTests(unittest.TestCase):
         self.assertGreater(result["estimate"]["lower"], 0)
         breakdown = result["result_breakdown"]
         self.assertEqual(breakdown["status"], "ready", breakdown)
-        self.assertEqual(breakdown["basis"], "observed_low_spend")
-        reference = [row["reference_spend"] for row in breakdown["usual"]["expenses"]]
-        self.assertTrue(any(np.allclose(reference, spend[start:start + 4].sum(axis=0)) for start in range(4, len(spend) - 3)))
+        self.assertEqual(breakdown["basis"], "modeled_components")
+        # The synthetic response has a known 200-per-week non-expense term.
+        # It does not include the modeled contributions at earlier low spend.
+        self.assertAlmostEqual(breakdown["usual"]["unallocated"]["amount"], 800, delta=80)
+        self.assertNotIn("reference_spend", breakdown["usual"]["expenses"][0])
         for projection, key in (("usual", "usual_result"), ("suggested", "suggested_result")):
             row = breakdown[projection]
             self.assertAlmostEqual(row["total"], result["estimate"][key], delta=.0051)
@@ -79,6 +81,8 @@ class BudgetEngineTests(unittest.TestCase):
             for part in [*row["expenses"], row["allocated"], row["unallocated"]]:
                 self.assertLess(part["lower"], part["upper"])
         self.assertAlmostEqual(breakdown["additional_result"], result["estimate"]["additional_result"], delta=.0051)
+        self.assertEqual(breakdown["usual"]["unallocated"], {
+            **breakdown["suggested"]["unallocated"], "percent": breakdown["usual"]["unallocated"]["percent"]})
         for row, recent in zip(result["allocations"], spend[-8:].mean(axis=0) * 4):
             self.assertAlmostEqual(row["recent_spend"], recent)
             self.assertAlmostEqual(row["minimum"], np.ceil(.8 * recent * 100) / 100)
@@ -211,6 +215,9 @@ class BudgetEngineTests(unittest.TestCase):
             self.assertLess(row["additional_result"], 0)
             self.assertIn("consistently support", row["reason"])
         self.assertEqual(result["recommended_option"], "Option 3")
+        self.assertEqual(result["result_breakdown"]["basis"], "modeled_components")
+        self.assertLess(result["result_breakdown"]["usual"]["expenses"][0]["amount"], 0)
+        self.assertGreater(result["result_breakdown"]["usual"]["unallocated"]["percent"], 100)
         self.assertEqual(self.calculate(mode="extra_spending", budget=None, contribution_margin_pct=0)["status"], "needs_evidence")
 
     def test_weak_data_does_not_create_allocations(self):

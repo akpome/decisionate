@@ -54,6 +54,16 @@ class GuidanceTests(unittest.TestCase):
                 for detail in details:
                     self.assertIn(detail, " ".join(response.answer.split()))
 
+    def test_spending_guidance_explains_full_expense_contributions(self):
+        response = guidance.answer_guidance(GuidanceRequest(
+            question="What is the full modeled contribution of each expense in Spending Tests?"))
+        self.assertEqual(response.sources[0].route, "/budget-planner")
+        answer = " ".join(response.answer.split())
+        for detail in ("2,554.9 orders (59.0%)", "662.7 orders (15.3%)",
+                       "1,111.6 orders (25.7%)", "not recorded channel sales, verified organic revenue",
+                       "not full expense contributions"):
+            self.assertIn(detail, answer)
+
     def test_forecast_guidance_explains_the_current_recommendation_and_saved_workflow(self):
         for question, details in (
             ("Where is Recommended Action in Forecasts?",

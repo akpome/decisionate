@@ -134,8 +134,8 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
             ] })
           if (definition.mode === "extra_spending") {
             const projection = (total, spend) => ({ total, unallocated: { amount: 800, percent: 800 / total * 100 },
-              expenses: [{ name: "Workshops", spend, reference_spend: 100, amount: total - 800, percent: (total - 800) / total * 100 }] })
-            spendingPreview.result_breakdown = { status: "ready", basis: "observed_low_spend", weeks: 1,
+              expenses: [{ name: "Workshops", spend, amount: total - 800, percent: (total - 800) / total * 100 }] })
+            spendingPreview.result_breakdown = { status: "ready", basis: "modeled_components", weeks: 1,
               usual: projection(1104.7, 160), suggested: projection(1200, 168), additional_result: 95.3,
               scenario_projections: [
                 { name: "Workshops", increase_pct: 5, projection: projection(1200, 168) },
@@ -277,6 +277,8 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     assert.equal(await breakdown.count(), 0)
     await budget.getByText("Detailed expense breakdown", { exact: true }).click()
     await breakdown.getByText("800 (66.7%)", { exact: true }).waitFor()
+    assert.ok(await breakdown.getByText("Not attributed to selected expenses", { exact: true }).isVisible())
+    assert.equal(await breakdown.getByText("Reference spend", { exact: true }).count(), 0)
     await breakdown.getByLabel("Compare expense breakdown for").selectOption({ label: "Workshops +10%" })
     await breakdown.getByText("800 (62.5%)", { exact: true }).waitFor()
     assert.doesNotMatch(await testRecommendation.innerText(), /unallocated result|66\.7%/)

@@ -9,7 +9,7 @@ from scipy.signal import lfilter
 from .extra_spending import extra_spending_scenarios, recommended_scenario
 from .result_breakdown import spending_result_breakdown
 
-VERSION = "budget-scenarios-v3"
+VERSION = "budget-scenarios-v4"
 DECAYS = (0.0, 0.3, 0.6)
 
 
@@ -166,7 +166,14 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
 
     def breakdown(draws, current, proposed=None, scenarios=()):
         fits = np.vstack([coef, draws])
-        return spending_result_breakdown(definition, spend, lambda allocation: fits @ prediction_terms(allocation),
+
+        def project_components(allocation):
+            # Use the fitted terms at the plan's actual spending; do not
+            # interpret the non-expense term as a zero-spending counterfactual.
+            terms = fits * prediction_terms(allocation)
+            return np.column_stack([terms[:, :-count].sum(axis=1), terms[:, -count:]])
+
+        return spending_result_breakdown(definition, spend, project_components,
                                          current, proposed, scenarios=scenarios)
 
     if extra:

@@ -1,26 +1,15 @@
 """Decompose predictions from the spending plan's own additive exposure model."""
 
 import numpy as np
-import pandas as pd
-
-from app.modules.reports.revenue_breakdown import observed_spend_reference
 
 
-def spending_result_breakdown(definition, spend, project, current, proposed=None, *, scenarios=()):
-    """Each projection contains the fitted total followed by paired bootstrap totals."""
+def spending_result_breakdown(definition, spend, project_components, current, proposed=None, *, scenarios=()):
+    """Columns contain non-expense and individual expense model terms; rows are paired fits."""
     def unavailable(reason):
         return {"status": "unavailable", "reason": reason}
 
     weeks = definition.weeks
-    try:
-        weekly_reference, basis = observed_spend_reference(pd.DataFrame(spend[4:]), len(spend) - 36, weeks)
-    except ValueError as error:
-        return unavailable(str(error))
-    reference = weekly_reference.to_numpy() * weeks
-    reference_results = project(reference)
     low, high = spend.min(axis=0) * weeks, spend.max(axis=0) * weeks
-    if not np.isfinite(reference_results).all() or reference_results[0] < 0:
-        return unavailable("The model's estimate at reference spending is not a usable non-negative result.")
 
     def component(values, total):
         lower, upper = np.quantile(values[1:], [.05, .95])
@@ -30,29 +19,26 @@ def spending_result_breakdown(definition, spend, project, current, proposed=None
     def components(allocation):
         if (allocation < low - .011).any() or (allocation > high + .011).any():
             return None
-        totals = project(allocation)
+        parts = project_components(allocation)
+        if parts.ndim != 2 or parts.shape[1] != len(definition.options) + 1 or len(parts) < 2 or not np.isfinite(parts).all():
+            return None
+        totals = parts.sum(axis=1)
         total = float(totals[0])
         if not np.isfinite(totals).all() or total <= 0:
             return None
-        values = []
-        for i in range(len(definition.options)):
-            changed = reference.copy()
-            changed[i] = allocation[i]
-            values.append(project(changed) - reference_results)
-        allocated = sum(values)
-        if not np.isfinite(values).all() or not np.allclose(reference_results + allocated, totals, rtol=1e-9, atol=1e-7):
+        non_expense, values = parts[:, 0], parts[:, 1:]
+        allocated = values.sum(axis=1)
+        if not np.isfinite(allocated).all() or not np.isfinite(np.r_[parts[0], allocated[0]] / total * 100).all():
             return None
-        if not np.isfinite(np.asarray([reference_results, allocated, *values])[:, 0] / total * 100).all():
-            return None
-        return {"total": total, "unallocated": component(reference_results, total),
+        return {"total": total, "unallocated": component(non_expense, total),
                 "allocated": component(allocated, total),
-                "expenses": [{"name": option.name, "spend": float(allocation[i]), "reference_spend": float(reference[i]),
-                              **component(value, total)}
-                             for i, (option, value) in enumerate(zip(definition.options, values))]}
+                "expenses": [{"name": option.name, "spend": float(allocation[i]),
+                              **component(values[:, i], total)}
+                             for i, option in enumerate(definition.options)]}
 
     usual = components(current)
     if not usual:
-        return unavailable("Usual spending or the reference projection is outside the supported range for this breakdown.")
+        return unavailable("Usual spending is outside the supported range or the model did not produce a usable result breakdown.")
     suggested = components(proposed) if proposed is not None else None
     # Every extra-spending row is a separate full-plan prediction. Retain its
     # actual model decomposition, rather than inferring it from rounded gains.
@@ -67,6 +53,6 @@ def spending_result_breakdown(definition, spend, project, current, proposed=None
         if projection:
             projections.append({"name": scenario["name"], "increase_pct": scenario.get("increase_pct"),
                                 "projection": projection})
-    return {"status": "ready", "basis": basis, "weeks": weeks, "usual": usual,
+    return {"status": "ready", "basis": "modeled_components", "weeks": weeks, "usual": usual,
             **({"suggested": suggested, "additional_result": suggested["total"] - usual["total"]} if suggested else {}),
             **({"scenario_projections": projections} if scenarios else {})}

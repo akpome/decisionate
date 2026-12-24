@@ -155,13 +155,16 @@ That test is separate from **Test extra spending** in Forecasts.
    observed, the row has no estimate; it is not silently lowered. If you
    entered a goal, **Compared with goal** shows which estimates meet it.
    The model range is for the gain, not a promise about next week's sales.
-   Open **Detailed expense breakdown** to see the reference result and expense
-   contributions for the supported scenarios. Choose
+   Open **Detailed expense breakdown** to see the full modeled contribution
+   of each expense and the amount not attributed to the selected expenses. Choose
    **Compare expense breakdown for** to inspect the 5%, 10% or 20% test for a
    particular expense alongside usual spending. Each column reconciles to its
    own modeled total. Unsupported rows have no invented breakdown. The
-   unallocated result is reference revenue or orders, not verified organic
-   revenue. It can still include earlier spending effects. The 90% model
+   expense amounts include the full modeled terms, including earlier spending
+   effects. The unallocated result reflects trends, seasonality and other
+   modeled factors, not verified organic revenue or a result without spending.
+   Older saved tests show their original low-spending reference; run a new
+   test to obtain the full contributions. The 90% model
    ranges show variation across refits using historical errors. Compare
    each increase against usual spending, not the separate forecast. A test
    can qualify without a full breakdown if another expense does not add

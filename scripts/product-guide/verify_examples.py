@@ -366,13 +366,17 @@ class PracticeExamplesTest(unittest.TestCase):
         self.assertEqual(round(estimate["usual_result"]), 4329)
         self.assertEqual(round(estimate["suggested_result"]), 4557)
         self.assertEqual(round(estimate["additional_result"]), 228)
-        self.assertEqual(round(breakdown["usual"]["unallocated"]["amount"]), 4142)
+        self.assertEqual(breakdown["basis"], "modeled_components")
+        self.assertAlmostEqual(breakdown["usual"]["unallocated"]["amount"], 1111.6, places=1)
+        self.assertEqual([round(row["amount"], 1) for row in breakdown["usual"]["expenses"]], [2554.9, 662.7])
+        self.assertEqual([round(row["amount"], 1) for row in breakdown["suggested"]["expenses"]], [2861.9, 583.7])
+        self.assertEqual([round(row["percent"], 1) for row in breakdown["usual"]["expenses"]], [59.0, 15.3])
         changes = [round(after["amount"] - before["amount"]) for before, after in
                    zip(breakdown["usual"]["expenses"], breakdown["suggested"]["expenses"])]
         self.assertEqual(changes, [307, -79])
         # The example is useful without having to read numbers off a screenshot.
         for page, phrases in ((8, ("Move CAD 751.33", "Aim for about 228 extra orders", "Make it a four-week test")),
-                              (9, ("How to check if it worked", "See more evidence if needed")),
+                              (9, ("Full expected contribution", "Not attributed to expenses", "Why the change could help")),
                               (10, ("Write down what success looks like", "Check the actual result"))):
             slide = manuscript("planning").slides[page - 1]
             text = [shape.text for shape in slide.shapes if shape.has_text_frame]

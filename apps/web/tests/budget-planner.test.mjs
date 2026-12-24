@@ -166,7 +166,7 @@ test("setup has one preview command and no early save or decision command", () =
   assert.match(html, /Preview budget/)
   assert.doesNotMatch(html, /Save plan|Create Decision/)
 })
-test("spending breakdown reconciles reference, usual and suggested projections", () => {
+test("old saved reference breakdowns remain readable without relabeling them as full contributions", () => {
   const projection = (total, contributed) => ({ total, unallocated: { amount: 600, percent: 600 / total * 100, lower: 590, upper: 610 },
     allocated: { amount: contributed, percent: contributed / total * 100 },
     expenses: [{ name: "Channel A", reference_spend: 100, spend: 200, amount: contributed, percent: contributed / total * 100 }] })
@@ -178,6 +178,24 @@ test("spending breakdown reconciles reference, usual and suggested projections",
   assert.match(html, /600 \(60\.0%\)/)
   assert.match(html, /600 \(54\.5%\)/)
   assert.match(html, /Estimated additional orders from the suggested test/)
+  assert.match(html, /not proof of results independent of spending/)
+  assert.match(html, /previous method/)
+  assert.doesNotMatch(html, /Not attributed to selected expenses/)
+})
+test("new spending breakdown shows full expense shares and the non-expense portion", () => {
+  const projection = (total, attributed) => ({ total,
+    unallocated: { amount: 1111.6, percent: 1111.6 / total * 100 },
+    expenses: [{ name: "Workshops", spend: 3848.07, amount: attributed[0], percent: attributed[0] / total * 100 },
+      { name: "Partnerships", spend: 4151.93, amount: attributed[1], percent: attributed[1] / total * 100 }] })
+  const html = render({ ...ready, result_breakdown: { status: "ready", basis: "modeled_components", weeks: 4,
+    usual: projection(4329.2, [2554.9, 662.7]), suggested: projection(4557.2, [2861.9, 583.7]) } }, 1)
+  assert.match(html, /2,554\.9 \(59\.0%\)/)
+  assert.match(html, /662\.7 \(15\.3%\)/)
+  assert.match(html, /Not attributed to selected expenses/)
+  assert.match(html, /1,111\.6 \(25\.7%\)/)
+  assert.match(html, /2,861\.9 \(62\.8%\)/)
+  assert.match(html, /4,329\.2 \(100%\)/)
+  assert.doesNotMatch(html, /Reference spend|Result at reference spending|Expense subtotal vs\. reference/)
   assert.match(html, /not proof of results independent of spending/)
 })
 test("both spending modes explain which expenses qualify before the user picks a source", () => {

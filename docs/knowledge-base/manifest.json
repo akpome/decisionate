@@ -748,6 +748,8 @@
       "direct_questions": {
         "How much of the projected result is not allocated to expense changes?": [
           "How much of the projected result is not allocated to expense changes?",
+          "What is the full modeled contribution of each expense in Spending Tests?",
+          "Why does Spending Tests show 91.7 and 95.7 in the workshop example?",
           "Can Spending Tests show revenue at reference spending?",
           "How does Spending Tests separate baseline revenue from extra spending?"
         ],

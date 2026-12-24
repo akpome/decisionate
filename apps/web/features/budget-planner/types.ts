@@ -8,9 +8,9 @@ export type BudgetDefinition = { name: string; mode?: "fixed_split" | "extra_spe
 export type SpendingTest = { name: string; increase_pct?: number; current: number; extra: number; suggested: number; suggested_result: number | null; additional_result: number | null; lower: number | null; upper: number | null; contribution_after_cost: number | null; reason: string | null }
 export type SpendingPart = { amount: number; percent: number; lower?: number; upper?: number }
 export type SpendingProjection = { total: number; unallocated: SpendingPart; allocated?: SpendingPart
-  expenses: (SpendingPart & { name: string; spend: number; reference_spend: number })[] }
+  expenses: (SpendingPart & { name: string; spend: number; reference_spend?: number })[] }
 export type SpendingResultBreakdown = { status: "unavailable"; reason: string } | {
-  status: "ready"; basis: "zero_spend" | "observed_low_spend"; weeks: number; usual: SpendingProjection
+  status: "ready"; basis: "modeled_components" | "zero_spend" | "observed_low_spend"; weeks: number; usual: SpendingProjection
   suggested?: SpendingProjection; additional_result?: number
   scenario_projections?: { name: string; increase_pct?: number | null; projection: SpendingProjection }[]
 }

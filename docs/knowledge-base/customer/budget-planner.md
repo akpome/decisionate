@@ -37,33 +37,36 @@ orders. Decide whether that improvement is worth testing, then measure actual
 results. For example, in the four-week workshop test in Planning and weekly
 review, the CAD 8,000 budget stays the same. Moving CAD 751.33 from
 Partnerships to Workshops is estimated to produce about 228 extra service
-orders. The reference result of about 4,142 orders is an estimate at a lower
-historical spending level, not orders the business would get without spending.
-It helps explain the forecast but is not itself the spending recommendation.
+orders. The full modeled breakdown for the usual split is:
 
-Open **Detailed expense breakdown** in Spending Tests results, or in an extra
-spending test under Forecasts. When the spending model supports it, the table
-shows the projected outcome at an observed reference spending mix, the
-modeled difference for each expense, and the resulting total at usual spending
-(or the recent mix at the chosen budget). A supported suggested test also shows
-its own decomposition and estimated additional result. Each column reconciles
-to its own projected total. For 5%, 10% and 20% tests, each row in the extra
-spending test results still compares one expense change with usual spending;
-do not add their estimated gains. Use Compare expense breakdown for to see the
-reference result and how each expense contributes to the selected scenario's
-estimate alongside usual spending. The forecast recommendation focuses on the
-spending change, expected improvement and review action; the underlying numbers
-remain available in Detailed expense breakdown.
+- Workshops: 2,554.9 orders (59.0%).
+- Partnerships: 662.7 orders (15.3%).
+- Not attributed to selected expenses: 1,111.6 orders (25.7%).
+- Estimated total: 4,329.2 orders.
 
-The reference uses sustained, repeatedly observed zero spending when supported,
-otherwise a low observed spending mix. For a four-week plan the reference
-uses four consecutive weeks of spending, spread evenly over the plan, not a
-single low week multiplied by four. It retains earlier spending effects,
-trend, seasonality and supplied business influences. Reference revenue is
-therefore not proven organic revenue or a prediction of what would happen if
-all spending stopped permanently. The reference is explanatory, not a
-recommended spending plan. If a projection cannot be supported, the breakdown
-is unavailable rather than forcing a percentage or recommending a change.
+Open **Detailed expense breakdown** to see these figures and the suggested
+split. Each expense shows its full contribution in the fitted spending model,
+including the modeled effects of earlier spending. The amount not attributed
+to selected expenses includes the model's underlying level, trends, seasonal
+patterns and selected business influences. The numbers add up to the estimate.
+They are not recorded channel sales, verified organic revenue or a prediction
+of what would happen if spending stopped. A model can have negative
+contributions; these are retained as downward contributions, not relabeled
+as positive shares. If any expense lacks dependable evidence, the model
+withholds the full breakdown.
+
+The 227.9 additional orders in the example are the difference between the
+two estimated totals, not the full contribution of either expense. Previously
+saved results used a lower-spending reference (about 4,141.9 orders in this
+example); 91.7 and 95.7 were differences above that reference, not full
+expense contributions. Those saved results remain unchanged. Run a new test
+to see the updated breakdown.
+
+For 5%, 10% and 20% tests under Forecasts, choose Compare expense breakdown for
+to inspect each supported scenario alongside usual spending. Every column
+reconciles to its own estimated total. The gain compares one expense change
+with usual spending; do not add separate tests together or add gains to the
+separate forecast.
 
 To compare spending more on one expense, generate a weekly sum outcome
 forecast in **Forecasts**. Review Forecast Trend, choose an upcoming week

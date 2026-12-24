@@ -1292,7 +1292,8 @@ try {
   await page.setViewportSize({ width: 1200, height: 550 })
   await shot("budget-results", role("region", "Recommended spending test"), "start", -20)
   await page.setViewportSize({ width: 1200, height: 680 })
-  await shot("budget-result-breakdown", role("heading", "Why this change could help"), "start", -25)
+  await page.getByText("Detailed expense breakdown", { exact: true }).click()
+  await shot("budget-result-breakdown", role("region", "Modeled spending result breakdown"), "start", -20)
   })
   await capture("decisions", async () => {
   await goto("/decisions")

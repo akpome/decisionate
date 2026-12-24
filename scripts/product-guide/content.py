@@ -441,7 +441,7 @@ GUIDES = {
                 ("Read the three estimates", "Adding CAD 20.06 (5%), 40.13 (10%), or 80.25 (20%) gives estimates of about 102, 104, or 109 orders, respectively. Only the 20% estimate meets 108."),
                 ("Check the supporting figures", "Open Detailed expense breakdown and choose Compare expense breakdown for to inspect 5%, 10%, or 20%. The results are compared with usual spending, not the separate forecast."),
                 ("Record the plan", "Click Create Decision in the spending results. Review Decision name, Action to take, Expected result and Review date. Click Create Decision again; use Open decision to follow up."),
-            ], "At 5%, the gain is about 2.5 orders above usual spending. The full contribution above reference spending is not the gain from that extra 5%."),
+            ], "At 5%, the gain is about 2.5 orders above usual spending. This is separate from the full estimated contribution of overtime spending."),
             ("Save and reopen a forecast with its spending test", "Forecasts > Saved forecasts", [
                 ("Keep the completed overtime test", "Continue from Read the overtime result and record a test. If closed, expand Review completed spending test without rerunning it. Recommended Action shows the suggested change and expected improvement."),
                 ("Save both together", "Below Recommended Action, click Save forecast with spending test. Enter a Forecast name and click Save forecast and spending test. Check the confirmation beside the save action."),
@@ -667,7 +667,7 @@ WORKFLOW_SCREENS = {
     "Could extra overtime help us reach 108 orders?": [("forecast-actions", "Choose a test week and an optional goal")],
     "Enter the overtime test": [("forecast-test-setup", "Keep the forecast outcome and week"), ("forecast-expense", "Map the overtime expense")],
     "Read the overtime result and record a test": [("overtime-results", "Check the assessment and goal separately"),
-                                                    ("overtime-revenue-breakdown", "Compare the reference and each modeled expense increase"),
+                                                    ("overtime-revenue-breakdown", "See what makes up the expected orders"),
                                                     ("forecast-spending-recommendation", "Read the test recommendation at the bottom")],
     "Save and reopen a forecast with its spending test": [("forecast-save", "Save the forecast and test below the recommendation"),
                                                           ("forecast-reopen", "Reopen the saved forecast from the same page")],
@@ -697,9 +697,9 @@ WORKFLOW_EXPLANATIONS = {
         ("Make it a four-week test", "Save the plan and record a decision. Compare actual orders and costs with your expectations before deciding whether to keep the new split."),
     ],
     "budget-result-breakdown": [
-        ("Why the change could help", "The test estimates about 307 more orders from Workshops and 79 fewer from Partnerships. Overall, that is about 228 extra orders."),
-        ("How to check if it worked", "Record spending and orders for four weeks and check the money left after costs. Keep the split only if the real results are worth the change."),
-        ("See more evidence if needed", "Open Detailed expense breakdown for the underlying estimates. The reference result of about 4,142 orders uses lower historical spending, not orders without spending."),
+        ("Full expected contribution", "At the usual split, Workshops accounts for an estimated 2,554.9 orders (59.0%) and Partnerships 662.7 (15.3%)."),
+        ("Not attributed to expenses", "The remaining 1,111.6 orders (25.7%) are not assigned to the selected expenses by the model. They are not verified organic orders."),
+        ("Why the change could help", "The suggested split raises the Workshops estimate to 2,861.9 and lowers Partnerships to 583.7. Overall, expect about 228 extra orders."),
     ],
 }
 
