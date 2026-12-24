@@ -10,7 +10,7 @@ from app.modules.reports.spending_shift import is_expense_total, spending_shift
 
 
 class OutcomeForecastTests(TestCase):
-    def test_staggered_zeros_are_not_an_observed_zero_spend_mix(self):
+    def test_full_contributions_use_expense_amounts_at_each_selected_delay(self):
         rng = np.random.default_rng(17)
         dates = pd.date_range("2024-01-01", periods=300)
         frame = pd.DataFrame(rng.integers(20, 100, (300, 2)), columns=["a", "b"], index=dates)
@@ -21,12 +21,14 @@ class OutcomeForecastTests(TestCase):
         window = {"start": "2024-09-01", "end": "2024-09-30"}
         result = assess_inputs(frame, "y", ["a", "b"], meta, "daily", 7, 3, 30, revenue_window=window)
         breakdown = result["revenue_breakdown"]
-        self.assertEqual(breakdown["basis"], "observed_low_spend")
+        self.assertEqual(breakdown["basis"], "modeled_components")
         a, b = breakdown["expenses"]
         self.assertEqual([a["lag"], b["lag"]], [1, 2])
-        reference = frame.loc[breakdown["reference_date"]]
-        self.assertEqual([a["reference_spend"], b["reference_spend"]], [reference.a, reference.b])
-        self.assertGreater(reference.a + reference.b, 0)
+        self.assertNotIn("reference_date", breakdown)
+        self.assertAlmostEqual(a["matched_spend"], frame.a.shift(1).loc[window["start"]:window["end"]].sum())
+        self.assertAlmostEqual(b["matched_spend"], frame.b.shift(2).loc[window["start"]:window["end"]].sum())
+        self.assertAlmostEqual(a["amount"], 2 * a["matched_spend"], delta=100)
+        self.assertAlmostEqual(b["amount"], 3 * b["matched_spend"], delta=100)
         allocated, remainder = breakdown["allocated"], breakdown["unallocated"]
         self.assertAlmostEqual(allocated["amount"], a["amount"] + b["amount"])
         self.assertAlmostEqual(allocated["upper"] + remainder["lower"], breakdown["observed"])
@@ -64,7 +66,7 @@ class OutcomeForecastTests(TestCase):
         self.assertEqual(result["status"], "ready", result)
         breakdown = result["revenue_breakdown"]
         self.assertEqual(breakdown["status"], "ready", breakdown)
-        self.assertEqual(breakdown["basis"], "zero_spend")
+        self.assertEqual(breakdown["basis"], "modeled_components")
         self.assertEqual(breakdown["matched_periods"], 28)
         self.assertAlmostEqual(breakdown["observed"], frame.y.iloc[-28:].sum())
         self.assertAlmostEqual(breakdown["baseline"]["amount"], 600 * 28)
@@ -75,7 +77,7 @@ class OutcomeForecastTests(TestCase):
         self.assertAlmostEqual(sum(row["amount"] for row in breakdown["expenses"]) + breakdown["unallocated"]["amount"], breakdown["observed"])
         self.assertAlmostEqual(sum(row["percent"] for row in breakdown["expenses"]) + breakdown["unallocated"]["percent"], 100)
 
-    def test_positive_spend_uses_observed_reference_and_single_expense_model(self):
+    def test_positive_spend_has_full_contribution_without_zero_spending(self):
         rng = np.random.default_rng(81)
         dates = pd.date_range("2022-01-03", periods=150, freq="W-MON")
         frame = pd.DataFrame({"a": rng.integers(50, 500, len(dates))}, index=dates)
@@ -85,22 +87,53 @@ class OutcomeForecastTests(TestCase):
         result = assess_inputs(frame, "y", ["a"], meta, "weekly", 4, 3, 30, revenue_window=window)
         self.assertEqual(result["status"], "ready", result)
         breakdown = result["revenue_breakdown"]
-        self.assertEqual(breakdown["basis"], "observed_low_spend")
+        self.assertEqual(breakdown["basis"], "modeled_components")
         self.assertEqual((breakdown["matched_periods"], breakdown["expected_periods"]), (8, 8))
-        reference = breakdown["expenses"][0]["reference_spend"]
-        self.assertGreater(reference, 0)
-        self.assertIn(reference, frame.a.values)
-        self.assertAlmostEqual(breakdown["baseline"]["amount"], 8 * (2000 + 3 * reference))
+        self.assertAlmostEqual(breakdown["expenses"][0]["matched_spend"], frame.a.shift(1).iloc[-8:].sum())
+        self.assertAlmostEqual(breakdown["expenses"][0]["amount"], 3 * frame.a.shift(1).iloc[-8:].sum())
+        self.assertAlmostEqual(breakdown["baseline"]["amount"], 8 * 2000)
         self.assertAlmostEqual(breakdown["unallocated"]["amount"], breakdown["baseline"]["amount"])
         # An incomplete earlier week must not be silently counted as zero.
         frame.loc[dates[-8], "a"] = np.nan
         result = assess_inputs(frame, "y", ["a"], meta, "weekly", 4, 3, 30, revenue_window=window)
         self.assertEqual(result["revenue_breakdown"]["matched_periods"], 7)
-        # A solitary zero-spending observation does not support a zero-spend baseline.
+        # A solitary zero-spending observation does not change the definition.
         frame.loc[dates[20], "a"] = 0
         frame["y"] = 2000 + 3 * frame.a.shift(1)
         result = assess_inputs(frame, "y", ["a"], meta, "weekly", 4, 3, 30, revenue_window=window)
-        self.assertEqual(result["revenue_breakdown"]["basis"], "observed_low_spend")
+        self.assertEqual(result["revenue_breakdown"]["basis"], "modeled_components")
+
+    def test_non_expense_predictors_and_unexplained_difference_remain_unallocated(self):
+        rng = np.random.default_rng(42)
+        dates = pd.date_range("2024-01-01", periods=300)
+        frame = pd.DataFrame({"spend": rng.integers(100, 500, len(dates)),
+                              "visits": rng.integers(50, 200, len(dates))}, index=dates)
+        frame["sales"] = 500 + 3 * frame.spend.shift(1) + 2 * frame.visits.shift(2) + rng.normal(0, 5, len(dates))
+        meta = {"spend": {"expense_total": True, "dataset_id": 1, "metric_key": "spend"},
+                "visits": {"expense_total": False, "dataset_id": 2, "metric_key": "visits"}}
+        window = {"start": str(dates[-28].date()), "end": str(dates[-1].date())}
+        result = assess_inputs(frame, "sales", ["spend", "visits"], meta, "daily", 7, 3, 30, revenue_window=window)
+        breakdown = result["revenue_breakdown"]
+        self.assertEqual(breakdown["status"], "ready", breakdown)
+        entry, = breakdown["expenses"]
+        self.assertEqual(entry["metric_id"], "spend")
+        self.assertAlmostEqual(entry["amount"], 3 * frame.spend.shift(1).iloc[-28:].sum(), delta=100)
+        self.assertAlmostEqual(breakdown["baseline"]["amount"], 500 * 28 + 2 * frame.visits.shift(2).iloc[-28:].sum(), delta=100)
+        self.assertAlmostEqual(breakdown["unallocated"]["amount"], breakdown["baseline"]["amount"] + breakdown["unexplained"]["amount"])
+        self.assertAlmostEqual(entry["amount"] + breakdown["unallocated"]["amount"], breakdown["observed"])
+
+    def test_signed_other_model_terms_reconcile_without_inventing_positive_shares(self):
+        rng = np.random.default_rng(19)
+        dates = pd.date_range("2024-01-01", periods=300)
+        frame = pd.DataFrame({"spend": rng.integers(100, 500, len(dates))}, index=dates)
+        frame["sales"] = -50 + 3 * frame.spend.shift(1)
+        result = assess_inputs(frame, "sales", ["spend"], {"spend": {"expense_total": True}},
+                               "daily", 7, 3, 30, revenue_window={"start": str(dates[-28].date()), "end": str(dates[-1].date())})
+        breakdown = result["revenue_breakdown"]
+        self.assertEqual(breakdown["status"], "ready", breakdown)
+        self.assertAlmostEqual(breakdown["unallocated"]["amount"], -50 * 28)
+        self.assertGreater(breakdown["expenses"][0]["percent"], 100)
+        self.assertAlmostEqual(breakdown["expenses"][0]["percent"] + breakdown["unallocated"]["percent"], 100)
 
     def test_revenue_breakdown_only_for_recorded_additive_revenue(self):
         metric = {"metric_key": "net_sales", "aggregation": "sum", "unit": "currency"}

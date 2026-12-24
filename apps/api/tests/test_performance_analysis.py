@@ -120,7 +120,7 @@ class PerformanceCalculationTests(unittest.TestCase):
         result = calculate(data, setup)
         breakdown = result["revenue_breakdown"]
         self.assertEqual(breakdown["status"], "ready", breakdown)
-        self.assertEqual(breakdown["basis"], "zero_spend")
+        self.assertEqual(breakdown["basis"], "modeled_components")
         self.assertAlmostEqual(breakdown["baseline"]["amount"], 600 * 28)
         self.assertAlmostEqual(breakdown["observed"], sales.iloc[-28:].sum())
         self.assertAlmostEqual(sum(row["percent"] for row in breakdown["expenses"]) + breakdown["unallocated"]["percent"], 100)

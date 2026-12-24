@@ -104,13 +104,13 @@ adds the selected totals; it cannot detect the same sale or cost in separate fil
   channels. No winner is shown. The recorded return per dollar is unchanged.
 - For Combined return, enter actual revenue once and each separate spending
   total. If the dated history supports a validated model, Modeled revenue
-  breakdown shows estimated expense contributions relative to observed zero
-  or low spending, plus reference revenue and unexplained differences. It
+  breakdown shows each expense's full fitted revenue contribution, plus
+  revenue not attributed to selected expenses (other model terms and unexplained differences). It
   reports the matched reporting periods, not sales assigned to channels.
-  Reference amounts come from the same date even if expense delays differ.
+  Each expense uses its matched earlier spending at its selected delay.
   Each expense must improve predictions in both later validation periods.
   The 95% model ranges reflect uncertainty in the expense effects for that
-  reference and those delays. A range crossing zero leaves direction unclear.
+  matched spending and those delays. A range crossing zero leaves direction unclear.
   It uses up to three years of history ending no later than the report end;
   What is included shows the model's later-period validation improvement.
   Daily models test positive delays up to seven days; complete weekly records
@@ -148,8 +148,9 @@ Try this in **Datasets > Sample datasets > Planning and weekly review**:
    dollar are CAD 8.93. The separate model estimates about CAD 6,807 associated
    with prior spending and CAD 5,952 unallocated.
 
-The model does not read the channel labels. In this example the unallocated
-amount is roughly CAD 5,782 at reference spending plus CAD 170 that the model
+The model does not read the channel labels. It assigns about CAD 3,121 to
+search spending and CAD 3,686 to social spending. The unallocated amount
+is roughly CAD 5,782 from other modeled factors plus CAD 170 that the model
 did not explain. It is not what the business would necessarily sell without ads.
 For the illustrated exercise open **Help & Support > Step-by-step product
 guides > Planning and weekly review**.
@@ -474,7 +475,7 @@ revenue, or keep platform-reported returns separate without declaring a winner.
 
 Combined return and Performance Insights can also show a Modeled revenue
 breakdown when spending improves predictions on later dates. Check the
-reference spending, delays and 95% model ranges. This is not a ranking of
+matched spending, delays and 95% model ranges. This is not a ranking of
 sales per dollar. A higher correlation does not prove one platform caused
 more sales.
 Spending Tests is for testing future spending choices; it is not a substitute for

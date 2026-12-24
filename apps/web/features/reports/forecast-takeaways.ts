@@ -45,7 +45,15 @@ export function forecastTakeaways(forecast: ReportOutcomeForecast, inputCount: n
     : `The selected input improved predictions of ${metric.label} over the outcome-only benchmark.`
   const breakdown = model.revenue_breakdown
   if (breakdown?.status === "ready") {
-    contributions += ` Revenue breakdown: ${value(breakdown.unallocated.amount)} (${contributionPercent(breakdown.unallocated.percent)}) of the ${value(breakdown.observed)} recorded in ${breakdown.matched_periods} of ${breakdown.expected_periods} periods is not allocated to modeled expense changes versus ${breakdown.basis === "zero_spend" ? "the observed zero-spend reference" : "a low-spend reference"}. This includes reference revenue and unexplained differences, not proven organic revenue.`
+    if (breakdown.basis === "modeled_components") {
+      const expenses = breakdown.expenses.map(row => {
+        const input = model.inputs.find(item => item.metric.id === row.metric_id)?.metric
+        return `${input ? inputName(input) : row.metric_id}: ${value(row.amount)} (${contributionPercent(row.percent)})`
+      }).join("; ")
+      contributions = `Of ${value(breakdown.observed)} recorded in ${breakdown.matched_periods} of ${breakdown.expected_periods} periods, the full modeled expense contributions are: ${expenses}. Revenue not attributed to selected expenses: ${value(breakdown.unallocated.amount)} (${contributionPercent(breakdown.unallocated.percent)}). This includes other modeled factors and unexplained differences, not proven organic revenue.`
+    } else {
+      contributions += ` Revenue breakdown: ${value(breakdown.unallocated.amount)} (${contributionPercent(breakdown.unallocated.percent)}) of the ${value(breakdown.observed)} recorded in ${breakdown.matched_periods} of ${breakdown.expected_periods} periods is not allocated to modeled expense changes versus ${breakdown.basis === "zero_spend" ? "the observed zero-spend reference" : "a low-spend reference"}. This saved report uses the older reference method, not full expense contributions.`
+    }
   } else if (breakdown?.status === "unavailable") {
     contributions += ` Revenue breakdown unavailable: ${breakdown.reason}`
   }

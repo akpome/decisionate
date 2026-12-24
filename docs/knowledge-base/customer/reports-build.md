@@ -129,8 +129,8 @@ selected, the forecast is included even with no inputs or only one dataset.
    change with the model's estimated outcome holding the other inputs steady.
    Treat this as a test idea, not as a budget instruction or profit estimate.
    A recorded revenue total and at least one recognized spending total can also
-   produce a Modeled revenue breakdown. It shows revenue associated with
-   modeled changes above the supported reference spend and the remaining
+   produce a Modeled revenue breakdown. It shows the full modeled contribution
+   of each selected expense and the remaining
    unallocated revenue. This is separate from relative predictive shares.
 
 The forecast uses up to three years of selected, filtered outcome history and
@@ -158,8 +158,9 @@ for comparisons but does not include a forecast chart.
 4. Open **Weekly Reports > Report setup**. Select only Performance Insights
    and choose Shop revenue under **Saved reports**. Choose UTC and click
    **Preview report**. The weekly result uses the last completed week, not
-   all four saved weeks. Expect CAD 12,759 in sales, about CAD 6,807 associated
-   with earlier spending and CAD 5,952 unallocated. Neither amount is a
+   all four saved weeks. Expect CAD 12,759 in sales, about CAD 3,121 associated
+   with search spending, CAD 3,686 with social spending and CAD 5,952 unallocated.
+   These full modeled components reconcile to recorded sales. None is a
    forecast or a count of sales tagged to a channel.
 
 For the same example in Return on spend, compare the modeled balance with

@@ -220,7 +220,7 @@ def assess_inputs(aligned, outcome, inputs, metadata, grain, horizon, maximum, c
         expenses = [key for key in inputs if metadata.get(key, {}).get("expense_total")]
         if expenses:
             breakdown = revenue_breakdown(joint, outcome, inputs, expenses, model, center, spread, features + inputs,
-                                          gains, [*fold_slopes, coefficients], lags, metadata, grain, revenue_window, first, cov)
+                                          gains, [*fold_slopes, coefficients], lags, metadata, grain, revenue_window, cov)
     return {"status": "ready", **({"spending_shift": shift} if shift else {}),
             **({"revenue_breakdown": breakdown} if breakdown else {}), "observations": len(joint), "validation_periods": len(later),
             "error_reduction_percent": float(100 * improvement), "inputs": sorted(shares, key=lambda item: -item["share"])}

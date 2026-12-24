@@ -753,11 +753,12 @@ class PracticeExamplesTest(unittest.TestCase):
                 for result in (combined["revenue_breakdown"], preview["outcome_forecast"]["regression"]["revenue_breakdown"]):
                     self.assertEqual(result["status"], "ready", result)
                     self.assertEqual(result["window"], window)
-                    self.assertEqual(result["basis"], "zero_spend")
+                    self.assertEqual(result["basis"], "modeled_components")
                     self.assertEqual([row["lag"] for row in result["expenses"]], [1, 1])
                     self.assertEqual(result["observed"], recorded["observed"])
                     self.assertAlmostEqual(result["allocated"]["amount"], 6807, delta=1)
                     self.assertAlmostEqual(result["unallocated"]["amount"], 5952, delta=1)
+                    self.assertEqual([round(row["amount"]) for row in result["expenses"]], [3121, 3686])
                     self.assertAlmostEqual(result["baseline"]["amount"] + result["unexplained"]["amount"],
                                            result["unallocated"]["amount"])
 

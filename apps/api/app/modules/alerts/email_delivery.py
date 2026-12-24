@@ -563,28 +563,34 @@ def weekly_forecast_lines(report):
     peers = {item["metric"]["id"]: item["metric"] for item in model["inputs"]}
     shares = "; ".join(f"{item['metric']['label']} ({item['metric']['dataset_label']}): {item['share']:.1f}%"
                        for item in model["inputs"])
-    if len(model["inputs"]) > 1:
-        lines.append(f"Predictive contributions: {shares}. These are not shares of actual sales or evidence of cause and effect.")
     if breakdown := model.get("revenue_breakdown"):
         if breakdown["status"] != "ready":
             lines.append(f"Revenue breakdown unavailable: {breakdown['reason']}")
         else:
+            full = breakdown["basis"] == "modeled_components"
             reference = "observed zero spending" if breakdown["basis"] == "zero_spend" else "an observed low-spending mix (not zero spending)"
+            method = ("not attributed to the selected expenses" if full else
+                      f"not allocated to modeled expense changes relative to {reference}")
             lines.append(f"Modeled revenue breakdown for {breakdown['matched_periods']} of {breakdown['expected_periods']} matched weeks, "
                          f"{breakdown['window']['start']} to {breakdown['window']['end']}: "
                          f"{amount(breakdown['unallocated']['amount'], metric)} ({breakdown['unallocated']['percent']:.1f}%) "
-                         f"of {amount(breakdown['observed'], metric)} recorded revenue is not allocated to modeled expense changes "
-                         f"relative to {reference}.{model_range(breakdown['unallocated'])} This is not proven organic revenue or causal attribution.")
+                         f"of {amount(breakdown['observed'], metric)} recorded revenue is {method}."
+                         f"{model_range(breakdown['unallocated'])} This is not proven organic revenue or causal attribution.")
             if allocated := breakdown.get("allocated"):
-                lines.append(f"Modeled difference from expense changes: {amount(allocated['amount'], metric)} "
+                title = "Full modeled contribution of selected expenses" if full else "Modeled difference from expense changes"
+                lines.append(f"{title}: {amount(allocated['amount'], metric)} "
                              f"({allocated['percent']:.1f}%).{model_range(allocated)}")
             for item in breakdown["expenses"]:
                 peer = peers[item["metric_id"]]
                 lines.append(f"{peer['label']} ({peer['dataset_label']}): {amount(item['amount'], metric)} "
-                             f"({item['percent']:.1f}% of recorded revenue), reference spend {amount(item['reference_spend'], peer)} per week."
+                             f"({item['percent']:.1f}% of recorded revenue), {item['lag']}-week delay."
+                             + (f" Reference spend {amount(item['reference_spend'], peer)} per week." if not full else "")
                              + model_range(item))
-            lines.append(f"Modeled revenue at reference: {amount(breakdown['baseline']['amount'], metric)}; "
+            label = "Other modeled factors" if full else "Modeled revenue at reference"
+            lines.append(f"{label}: {amount(breakdown['baseline']['amount'], metric)}; "
                          f"unexplained difference: {amount(breakdown['unexplained']['amount'], metric)}.")
+    if len(model["inputs"]) > 1:
+        lines.append(f"Predictive contributions (prediction usefulness, not revenue shares): {shares}. These are not evidence of cause and effect.")
     shift = model.get("spending_shift") or {}
     if "action_plan" in report or not report["intelligence"].get("include_forecast_actions", True):
         return lines

@@ -51,18 +51,31 @@ def currency(value):
     return f"CAD {value:,.2f}"
 
 
+def modeled_sales_summary(breakdown, names):
+    metrics = {item["id"]: item["dataset_label"] for item in breakdown.get("metrics", [])}
+    parts = [f"{names.get(metrics.get(row['metric_id'], row['metric_id']), row['metric_id'])} CAD {row['amount']:,.0f} ({row['percent']:.1f}%)"
+             for row in breakdown["expenses"]]
+    balance = breakdown["unallocated"]
+    parts.append(f"not attributed CAD {balance['amount']:,.0f} ({balance['percent']:.1f}%)")
+    return "; ".join(parts) + "."
+
+
 def answer(case, result):
     """Keep the written results synchronized with the real output fields."""
     kind = case.definition.get("kind")
     if kind == "return":
         rows = result["rows"]
         summary = " ".join(f"{r['name']}: {currency(r['revenue'])} / {currency(r['costs'])} = {r['return_per_dollar']:.2f} per CAD 1 spent." for r in rows)
-        if case.id == "maple-blended":
+        if case.id in ("maple-blended", "cedar-ads", "harbour-blended"):
             breakdown = result["revenue_breakdown"]
-            if breakdown["status"] != "ready":
+            if breakdown["status"] == "ready":
+                summary += " Model: " + modeled_sales_summary(breakdown, {
+                    "maple-google-search.csv": "Search", "maple-google-shopping.csv": "Shopping",
+                    "cedar-google-ads.csv": "Ads", "harbour-meta-ads.csv": "Meta"})
+            elif case.id == "harbour-blended":
+                summary += " Historical spending does not support a reliable revenue breakdown."
+            else:
                 raise ValueError(f"Revenue breakdown not ready: {breakdown}")
-            summary += (f" Modeled unallocated revenue: {currency(breakdown['unallocated']['amount'])} "
-                        f"({breakdown['unallocated']['percent']:.1f}%), relative to the observed low-spend reference.")
         return summary
     if kind == "profit":
         row, = result["rows"]
@@ -101,13 +114,11 @@ def answer(case, result):
             if model["status"] != "ready":
                 raise ValueError(f"Regression not ready: {model}")
             names = {"maple-google-search.csv": "Search", "maple-google-shopping.csv": "Shopping"}
-            shares = [f"{names[i['metric']['dataset_label']]} {i['share']:.1f}%" for i in model["inputs"]]
             breakdown = model.get("revenue_breakdown", {})
             if breakdown.get("status") != "ready":
                 raise ValueError(f"Revenue breakdown not ready: {breakdown}")
-            return (summary + f"Predictive shares: {', '.join(shares)}. Both delays: one week. "
-                    f"Unallocated revenue: {currency(breakdown['unallocated']['amount'])} "
-                    f"({breakdown['unallocated']['percent']:.1f}% in {breakdown['matched_periods']} matched weeks), relative to low spending.")
+            return summary + f"Past sales ({breakdown['matched_periods']} matched weeks): " + modeled_sales_summary(
+                {**breakdown, "metrics": [row["metric"] for row in model["inputs"]]}, names)
         finding, = findings
         return summary + (f"LIA spend and later orders have r = {finding['coefficient']:.2f}, lag {finding['lag']} week(s). "
                           f"Timing validation: {finding['timing_validation']['status']}.")

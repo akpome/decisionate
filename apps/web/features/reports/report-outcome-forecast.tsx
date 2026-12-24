@@ -27,19 +27,24 @@ const amount = (value: number, metric: Metric) => formatReportValue(value, metri
 
 function InputContributions({ model, outcome, period, includeActions }: { model: Regression; outcome: Metric; period: string; includeActions: boolean }) {
   const shift = includeActions && model.status === "ready" ? spendingShiftAdvice(model, outcome, period) : null
+  const full = model.revenue_breakdown?.status === "ready" && model.revenue_breakdown.basis === "modeled_components"
+  const evidence = model.status === "ready" && <>
+    <p className="text-sm text-gray-700">Using {model.inputs.length > 1 ? "the inputs together" : "the selected input"} reduced average one-period prediction error by <strong>{percent(model.error_reduction_percent)}</strong> on {model.validation_periods} later periods, compared with using the outcome and its calendar patterns alone.</p>
+    {model.inputs.length > 1 && <p className="text-sm text-gray-600"><strong>Predictive shares:</strong> These compare how useful the inputs were for improving predictions, not their contributions to revenue.</p>}
+    <ul className="divide-y divide-gray-200 border-y border-gray-200">
+      {model.inputs.map(({ metric, lag, share }) => <li key={metric.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 py-3 text-sm">
+        <div className="min-w-0 break-words"><p className="font-medium">{metric.label}</p><p className="text-xs text-gray-600">{metric.dataset_label} / Leads by {lag} {period}{lag === 1 ? "" : "s"}</p></div>
+        {model.inputs.length > 1 && <span className="self-start font-semibold tabular-nums" aria-label={`${percent(share)} of modeled input contribution`}>{percent(share)}</span>}
+      </li>)}
+    </ul>
+  </>
   return <section aria-label="Modeled input contributions" className="space-y-3 border-t border-gray-200 pt-4">
-    <h4 className="text-base font-semibold">Modeled input contributions</h4>
+    <h4 className="text-base font-semibold">{full ? "Revenue and spending evidence" : "Modeled input contributions"}</h4>
     {model.status === "insufficient" ? <p className="text-sm text-amber-800">{model.reason} No contribution shares or spending suggestions were calculated.{model.revenue_breakdown && " No reliable revenue breakdown is available."}</p> : <>
-      <p className="text-sm text-gray-700">Using {model.inputs.length > 1 ? "the inputs together" : "the selected input"} reduced average one-period prediction error by <strong>{percent(model.error_reduction_percent)}</strong> on {model.validation_periods} later periods, compared with using the outcome and its calendar patterns alone.</p>
-      {model.inputs.length > 1 && <p className="text-sm text-gray-600">Shares compare how much predictive value each input added after accounting for the others. They do not assign actual {outcome.label} to those inputs or prove that changing them will improve the result.</p>}
-      <ul className="divide-y divide-gray-200 border-y border-gray-200">
-        {model.inputs.map(({ metric, lag, share, scenario }) => <li key={metric.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 py-3 text-sm">
-          <div className="min-w-0 break-words"><p className="font-medium">{metric.label}</p><p className="text-xs text-gray-600">{metric.dataset_label} / Leads by {lag} {period}{lag === 1 ? "" : "s"}</p></div>
-          {model.inputs.length > 1 && <span className="self-start font-semibold tabular-nums" aria-label={`${percent(share)} of modeled input contribution`}>{percent(share)}</span>}
-          {includeActions && model.spending_shift?.status !== "ready" && scenario && <p className="col-span-2 break-words text-gray-700">Candidate test: {scenario.input_change > 0 ? "increase" : "decrease"} {metric.label} by 5%, from {amount(scenario.input_reference, metric)} to {amount(scenario.input_reference + scenario.input_change, metric)} per {period}. With the other inputs held steady, the model associates this change with about {amount(scenario.outcome_change, outcome)} more {outcome.label} in the affected {period}.</p>}
-        </li>)}
-      </ul>
       {model.revenue_breakdown && <RevenueBreakdownView breakdown={model.revenue_breakdown} metrics={model.inputs.map(item => item.metric)} outcome={outcome} period={period} />}
+      {full ? <details className="space-y-3 text-sm"><summary className="cursor-pointer font-medium">Predictive strength and timing</summary>{evidence}</details> : evidence}
+      {includeActions && model.spending_shift?.status !== "ready" && model.inputs.map(({ metric, scenario }) => scenario &&
+        <p key={metric.id} className="break-words text-sm text-gray-700">Candidate test: {scenario.input_change > 0 ? "increase" : "decrease"} {metric.label} by 5%, from {amount(scenario.input_reference, metric)} to {amount(scenario.input_reference + scenario.input_change, metric)} per {period}. With the other inputs held steady, the model associates this change with about {amount(scenario.outcome_change, outcome)} more {outcome.label} in the affected {period}.</p>)}
       {shift && <div className="space-y-1 text-sm"><h5 className="font-semibold">Same-budget spending test</h5><p>{shift}</p></div>}
       {includeActions && model.spending_shift?.status !== "ready" && (model.inputs.some(item => item.scenario) ? <p className="text-sm text-gray-600">Each individual test changes only one input. Do not combine separate tests into a budget transfer. These estimates are not part of the baseline forecast and do not establish profit.</p> : <p className="text-sm text-gray-600">No small input change met the checks for a candidate test.</p>)}
       <details className="space-y-2 text-xs text-gray-600"><summary className="cursor-pointer font-medium">{model.inputs.length > 1 ? "How the shares were calculated" : "How the model was calculated"}</summary><p>Regression used {model.observations} matched periods, each input at a delay selected from earlier data, a time trend, calendar effects where supported, and the previous outcome. {model.inputs.length > 1 && "We measure how much prediction error rises when each input is left out, then divide the qualifying increases among the inputs to total 100%. Inputs that did not add independent predictive value receive zero."}</p>

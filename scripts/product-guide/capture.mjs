@@ -50,6 +50,8 @@ const files = [
   ["meta-ads-daily.csv", "date_start", ["spend"], []],
   ["google-ads-daily.csv", "date", ["cost"], []],
   ["weekly-shop-economics-history-2026-11-29.csv", "date", ["orders", "net_sales", "inventory_cost", "ad_spend", "enquiry_leads"], []],
+  ["attribution-sales-2026-11-29.csv", "date", ["net_sales"], []],
+  ["attribution-spend-2026-11-29.csv", "date", ["search_spend", "social_spend"], []],
 ]
 const packs = new Map(library.guides.flatMap(guide => (guide.files ?? []).map(file => [file, guide.id])))
 const sampleFilename = filename => filename.replace(/-2026-11-29(?=\.csv$)/, "")
@@ -540,7 +542,8 @@ try {
         : page.getByText("Indexed metric comparison", { exact: true }).first()
       await shot(fixture.id, anchor, report ? "start" : "center", report && !forecast ? -200 : 0)
       if (fixture.id === "maple-forecast") {
-        await shot("maple-forecast-inputs", page.getByText("Modeled input contributions", { exact: true }), "start")
+        await page.getByText("Predictive strength and timing", { exact: true }).click()
+        await shot("maple-forecast-inputs", page.getByText("Predictive shares:", { exact: true }), "start")
         await shot("maple-forecast-revenue-breakdown", page.getByRole("heading", { name: "Modeled revenue breakdown", exact: true }), "start")
         const desktop = page.viewportSize()
         await page.setViewportSize({ width: 390, height: 844 })
@@ -968,6 +971,39 @@ try {
       await shot(id, role("heading", label + " revenue breakdown"), "start", -24)
     }
     await page.setViewportSize({ width: 1200, height: 680 })
+  })
+  await capture("attribution-weekly", async () => {
+    await goto("/business-analysis")
+    await addDataset("attribution-sales-2026-11-29.csv")
+    await page.getByRole("checkbox", { name: /^net sales/ }).check()
+    await addDataset("attribution-spend-2026-11-29.csv")
+    await page.getByRole("checkbox", { name: /^search spend/ }).check()
+    await page.getByRole("checkbox", { name: /^social spend/ }).check()
+    await fill("Report name", "Shop revenue")
+    await fill("Start", "2026-11-02")
+    await fill("End", windowDates.end)
+    await select("Group results by", "weekly")
+    const roles = role("region", "Forecast and correlation metrics")
+    await roles.getByLabel("Outcome / revenue metric to forecast").selectOption({ label: "net sales (attribution-sales-2026-11-29.csv)" })
+    const inputs = roles.getByRole("combobox", { name: "Input / expense metrics" })
+    await inputs.click()
+    for (const label of ["search spend", "social spend"]) {
+      await roles.getByRole("listbox", { name: "Input / expense metrics" }).getByRole("option", { name: label + " (attribution-spend-2026-11-29.csv)" }).click()
+    }
+    await inputs.press("Escape")
+    await fill(/^Maximum delay/, "4")
+    await role("button", "Preview analysis").click()
+    await role("button", "View forecast details").click()
+    await shot("attribution-performance", role("region", "Modeled revenue breakdown"), "start")
+    await role("button", "Save report").click()
+    await role("button", "Saved report").waitFor()
+    await goto("/weekly-reports")
+    await role("combobox", "Performance Insights saved report").selectOption({ label: await role("combobox", "Performance Insights saved report").locator("option").filter({ hasText: "Shop revenue" }).textContent() })
+    await page.getByText(/Performance Insights imported/).waitFor()
+    await role("button", "Preview report").click()
+    await role("region", "Four-week outlook").getByRole("button", { name: "View forecast details" }).click()
+    await shot("attribution-weekly", role("region", "Modeled revenue breakdown"), "start")
+    savedPerformanceReports.clear()
   })
   await capture("returns-channel-pairs", async () => {
     await goto("/business-analysis/returns")

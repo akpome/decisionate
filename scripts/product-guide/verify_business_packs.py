@@ -90,6 +90,15 @@ class ConnectedBusinessPacksTest(unittest.TestCase):
                     self.assertTrue(pdf_text(action) in document, action)
                     self.assertIn("Sample answer: " + expected, article)
                     self.assertIn("Next step: " + action, article)
+                    if case.id in ("maple-blended", "cedar-ads"):
+                        breakdown = result["revenue_breakdown"]
+                        self.assertEqual(breakdown["basis"], "modeled_components")
+                        self.assertAlmostEqual(sum(row["amount"] for row in breakdown["expenses"]) +
+                                               breakdown["unallocated"]["amount"], breakdown["observed"])
+                        if case.id == "maple-blended":
+                            for name in ("maple-google-search.csv", "maple-google-shopping.csv"):
+                                self.assertGreater(self.frames[entry["id"]][name]["cost"].min(), 0)
+                            self.assertEqual([round(row["amount"], 2) for row in breakdown["expenses"]], [21319.55, 6683.10])
                     if case.id == "maple-forecast":
                         model = result["outcome_forecast"]["regression"]
                         self.assertEqual(model["status"], "ready")
@@ -97,6 +106,7 @@ class ConnectedBusinessPacksTest(unittest.TestCase):
                         self.assertAlmostEqual(sum(m["share"] for m in model["inputs"]), 100)
                         breakdown = model["revenue_breakdown"]
                         self.assertEqual(breakdown["status"], "ready")
+                        self.assertEqual(breakdown["basis"], "modeled_components")
                         self.assertAlmostEqual(sum(row["percent"] for row in breakdown["expenses"]) + breakdown["unallocated"]["percent"], 100)
                     if case.id == "cedar-forecast":
                         finding, = result["findings"]

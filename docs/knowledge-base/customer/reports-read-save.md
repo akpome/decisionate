@@ -37,36 +37,48 @@ Choose a recorded revenue total as the Outcome / revenue metric to forecast,
 and one or more separate, directly relevant spending totals as Input / expense
 metrics. Preview the report and open View forecast details. When validated
 regression evidence is sufficient, Modeled revenue breakdown shows recorded
-revenue for the complete matched reporting periods, each expense's modeled
-revenue contribution, and revenue not allocated to modeled expense changes.
+revenue for the complete matched reporting periods, each expense's full modeled
+revenue contribution, and revenue not attributed to selected expenses.
 Amounts and percentages reconcile to that recorded revenue, not to the separate
 forecast. Missing periods are excluded and coverage is shown.
 
-The model uses each expense's observed historical delay. It compares the recorded
-spending with a reference. A zero-spending reference requires repeated joint zero
-spending in earlier and later history. Otherwise it uses an observed low-spending
-mix, so the amount at the reference still includes spending. The reference for
-each expense is visible. Other predictors, including previous revenue, stay at
-their recorded values. Revenue at reference spend plus the unexplained difference
-between recorded and fitted revenue is the unallocated balance. Negative
-contributions and unexplained differences remain signed.
+The model uses each expense's observed historical delay. Multiply the fitted
+expense coefficient by the earlier recorded spending matched to the reporting
+periods to obtain the full modeled contribution. The amount not attributed to
+the selected expenses consists of the other fitted terms (including previous
+revenue, trend, seasonal patterns and other selected inputs) plus the
+unexplained difference between recorded and fitted revenue. This is the same
+full-component approach used in Spending Tests, adapted to recorded revenue
+rather than a future prediction. Negative contributions remain signed.
 
-The reference date is a day or week when the selected expenses were recorded
-together. Different delays do not turn zeros on different dates into a shared
-zero. Each expense must improve prediction accuracy in both later test periods
-and have a consistent direction across fits. The 95% model ranges reflect
-uncertainty in the regression coefficients with the delays and reference held
-fixed. A range spanning zero leaves the direction uncertain. The combined
-range accounts for the estimates moving together; do not add the endpoints.
+Each selected expense must improve prediction accuracy in both later test
+periods and have a consistent direction across fits. The 95% model ranges
+reflect uncertainty in the fitted expense coefficients for the selected delays
+and matched spending. A range crossing zero leaves its direction uncertain.
+The combined range accounts for estimates moving together; do not add the
+endpoints.
 
-For example, if matched revenue is 10,000, modeled differences above the
-reference are 3,500 and 1,500, and reference revenue is 4,000 with a 1,000
-unexplained difference, the unallocated balance is 5,000 (50%). This is not
-verified organic revenue or a claim about sales that would continue if spending
-stopped. Predictive contribution percentages are a separate model diagnostic;
-do not multiply them by actual revenue. A poorly supported model or overlapping
-expense totals cannot provide a dependable breakdown. Use actual credited sales
-records or a measured experiment to establish attribution.
+For example, if recorded revenue is 10,000, the model assigns 3,500 to one
+expense and 1,500 to another. The remaining 5,000 (50%) includes 4,000 from
+other modeled factors and 1,000 unexplained. This is not verified organic
+revenue or the amount that would continue if spending stopped. The report uses
+the full fitted contribution, not only the change above a low spending level.
+Earlier revenue can itself reflect earlier spending. Predictive shares are
+a separate model diagnostic under Predictive strength and timing; never
+multiply them by sales. If an expense
+cannot be reliably separated, no breakdown is substituted. Saved reports from
+the previous reference-based method retain those figures; run a new report
+for full contributions.
+
+## Which tools show full modeled expense contributions?
+
+- Performance Insights and Weekly Reports: Modeled revenue breakdown divides matched recorded revenue into full fitted expense contributions and a remaining balance, including unexplained differences.
+- Return on spend > Combined return: the same historical method, separate from the recorded sales-per-dollar ratio.
+- Spending Tests and Forecasts > Test extra spending: Detailed expense breakdown divides expected future results into full fitted expense contributions and other modeled factors. The additional gain is the change between two predictions, not the whole contribution.
+- Return on spend > Return by channel: uses actual credited sales, not a model. Add the business-wide total to see recorded sales not credited to the selected channels.
+- Business impact: shows the part of the actual result associated with the specific assessed change and the part not attributed to that change. It does not estimate other channels' shares.
+
+None of the modeled balances guarantees sales without spending or identifies verified organic sales. Older saved reports may show the previous reference-based calculation; preview again for the full breakdown.
 
 ## Should I reduce spending when the correlation is weak?
 
@@ -156,8 +168,9 @@ This is not a guarantee that the action caused the result.
 
 Estimated change in the chosen result is the leading number, with its estimated
 range and the time after the change that it covers. Estimated impact breakdown
-shows the actual measured additive result, the expected result without the
-change, and the estimated difference associated with the change. The two
+shows the actual measured additive result, the result not attributed to the
+assessed change (expected without that change), and the estimated difference
+associated with the change. The two
 estimated components add to the actual total; their percentages use actual
 as the denominator. A negative impact gives a negative share, and an expected
 result above actual can exceed 100%. The expected result may still include

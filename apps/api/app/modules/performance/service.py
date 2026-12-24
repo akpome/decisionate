@@ -268,5 +268,5 @@ def calculate(frames, definition: PerformanceDefinition):
             result["limitations"].append(
                 f"The separate revenue model reduced prediction error by {breakdown['error_reduction_percent']:.1f}% "
                 f"over {breakdown['validation_periods']} later matched periods compared with the outcome-only model. "
-                "Its signed revenue components are reference-relative estimates, not actual credited sales.")
+                "Its signed revenue components are full fitted expense terms and an unallocated balance, not actual credited sales.")
     return result

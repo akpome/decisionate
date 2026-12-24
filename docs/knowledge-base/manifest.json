@@ -1793,6 +1793,11 @@
           "Can Decisionate estimate organic revenue from ad spending?",
           "What is the difference between the revenue breakdown and predictive contributions?"
         ],
+        "Which tools show full modeled expense contributions?": [
+          "Which tools show full modeled expense contributions?",
+          "Which tools use the full revenue attribution method?",
+          "Is the full revenue contribution method used in Weekly Reports and Return on spend?"
+        ],
         "Read a business-change result": [
           "How does Business Impact separate actual revenue from expected revenue without the change?",
           "What does the percentage of actual revenue in the estimated impact breakdown mean?"

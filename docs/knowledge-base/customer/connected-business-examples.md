@@ -40,9 +40,9 @@ Use Shopify + QuickBooks + Stripe + Google Ads in Sample datasets. Add: maple-sh
 1. Business Analysis > Return on spend. Choose Combined return and Revenue and spending in different datasets. Set From to 2026-11-16, To to 2026-12-13, Currency to CAD.
 2. Revenue dataset: maple-shopify-sales.csv; Revenue column: net_sales. Do not select the Stripe collections or Google conversion values as extra sales.
 3. Choose maple-google-search.csv / cost. Click Add spending source, then choose maple-google-shopping.csv / cost. For each source, open Dates and filters: use its date column and Daily totals. Confirm the records, then click Compare results.
-4. Read recorded revenue per dollar in the Business row. In Modeled revenue breakdown, check the reference date, each delay and the 95% model ranges.
+4. Read recorded revenue per dollar in the Business row. Modeled revenue breakdown shows full estimated contributions and revenue not attributed to the two expenses. Both campaigns spend every week.
 
-Sample answer: Business: CAD 41,275.00 / CAD 3,407.00 = 12.11 per CAD 1 spent. Modeled unallocated revenue: CAD 33,580.35 (81.4%), relative to the observed low-spend reference.
+Sample answer: Business: CAD 41,275.00 / CAD 3,407.00 = 12.11 per CAD 1 spent. Model: Search CAD 21,320 (51.7%); Shopping CAD 6,683 (16.2%); not attributed CAD 13,272 (32.2%).
 
 Next step: Track the same 4-week ratio alongside money left after costs; do not allocate Shopify revenue to individual campaigns from this total.
 
@@ -85,9 +85,9 @@ Use Shopify + QuickBooks + Stripe + Google Ads in Sample datasets. Add: maple-sh
 1. Business Analysis > Performance Insights > Build analysis. Add maple-shopify-sales.csv / net_sales, maple-google-search.csv / cost and maple-google-shopping.csv / cost. For each use date and All rows.
 2. Under Outcome / revenue metric to forecast choose Shopify net_sales. Under Input / expense metrics select both cost metrics. Include only spending that could directly affect the outcome.
 3. Set Start to 2024-12-16, End to 2026-12-13 and Group results by to weekly. Choose Spearman (rank-based), minimum 30 observations and maximum delay 4 weeks. Leave seasonal adjustment off. Click Preview analysis.
-4. Open View forecast details. Check the 95% model ranges in Modeled revenue breakdown. The unallocated amount is not proven organic sales. Review Next steps.
+4. Open View forecast details. Modeled revenue breakdown shows each expense's full historical contribution and the remaining revenue, not organic sales. Review Next steps.
 
-Sample answer: Four-week forecast averages CAD 10,651.32 per week. Predictive shares: Search 65.3%, Shopping 34.7%. Both delays: one week. Unallocated revenue: CAD 866,286.13 (79.2% in 103 matched weeks), relative to low spending.
+Sample answer: Four-week forecast averages CAD 10,651.32 per week. Past sales (103 matched weeks): Search CAD 650,763 (59.5%); Shopping CAD 208,830 (19.1%); not attributed CAD 234,681 (21.4%).
 
 Next step: Test moving CAD 18.00 per week from Shopping (down 4.8%) to Search (up 3.8%). The model estimates CAD 115.85 more weekly sales after the delay; check actual contribution before continuing.
 
@@ -130,7 +130,7 @@ Use Lightspeed + QuickBooks + Google Business Profile + Google Ads (LIA) in Samp
 3. Spending: cedar-google-ads.csv / cost. Use date and Daily totals. Keep All rows to include Search and Local inventory. Confirm the records and click Compare results.
 4. Compare recorded store revenue with total ad cost. Do not split store sales across campaigns without separately credited sales.
 
-Sample answer: Business: CAD 51,912.00 / CAD 2,617.00 = 19.84 per CAD 1 spent.
+Sample answer: Business: CAD 51,912.00 / CAD 2,617.00 = 19.84 per CAD 1 spent. Model: Ads CAD 24,729 (47.6%); not attributed CAD 27,183 (52.4%).
 
 Next step: If the local inventory campaign is the only campaign in your account, include just that campaign's spend. For a test, compare changes in store sales and margin, not clicks alone.
 
@@ -204,7 +204,7 @@ Use Square + Xero + Meta Ads in Sample datasets. Add: harbour-square-sales.csv, 
 3. Spending: harbour-meta-ads.csv / spend; use date_start and Daily totals. Confirm the records and click Compare results.
 4. The Business row uses all Square sales, including regular clients, and all Meta advertising expenditure.
 
-Sample answer: Business: CAD 28,445.00 / CAD 1,036.00 = 27.46 per CAD 1 spent.
+Sample answer: Business: CAD 28,445.00 / CAD 1,036.00 = 27.46 per CAD 1 spent. Historical spending does not support a reliable revenue breakdown.
 
 Next step: Compare this metric with the platform-reported ratio, but do not use their difference to infer untracked ad sales. Check contribution after costs.
 

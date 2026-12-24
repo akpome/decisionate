@@ -18,7 +18,7 @@ from app.modules.reports.jobs import enqueue_weekly
 from app.modules.reports.models import CurrentWeeklyReport, ReportAnalysisJob
 from app.modules.reports.service import previous_window
 from app.modules.reports.weekly import weekly_context, without_retired_weekly_tools
-from app.modules.reports.weekly_tools import _comparison
+from app.modules.reports.weekly_tools import _comparison, _comparable_breakdown
 from tests import test_budget_planner as budget, test_linked_business_analysis as linked
 from tests import test_weekly_report_settings as weekly
 
@@ -117,10 +117,11 @@ class WeeklyToolWorkflowTests(unittest.TestCase):
             self.assertIsNone(db.get(CurrentWeeklyReport, "owner"))
             self.assertFalse(db.query(WeeklyReportPreference).one().enabled)
 
-    def test_weekly_return_only_compares_amounts_at_the_same_reference(self):
+    def test_weekly_return_compares_full_contributions_even_when_low_spending_changes(self):
         dates = pd.date_range(end=weekly_context()["window"]["end"], periods=300)
         spend = pd.Series(np.random.default_rng(71).permutation(300) + 10.)
-        # Make the last week change the 10th percentile of the mix.
+        # The last week changes the earlier low-spending reference. Full
+        # contributions remain comparable if delays, grain and coverage match.
         spend.iloc[-7:] = 1.
         for identity, key, series in [(1, "spend", spend), (2, "net_sales", 500 + 2 * spend.shift(1).fillna(0))]:
             self.frames[identity] = self.frames[identity][0], pd.DataFrame({"date": dates, key: series, "currency": "CAD"})
@@ -134,8 +135,20 @@ class WeeklyToolWorkflowTests(unittest.TestCase):
         self.assertIn("per dollar", ratio["previous"])
         for row in (modeled, remainder):
             self.assertIn("95% model range", row["current"])
-            self.assertIsNone(row["previous"])
-        self.assertTrue(any("Previous modeled amounts" in note for note in returns["notes"]))
+            self.assertIsNotNone(row["previous"])
+        self.assertIn("Modeled contribution: spend", modeled["label"])
+        self.assertEqual(remainder["label"], "Revenue not attributed to selected expenses")
+        self.assertFalse(any("Previous modeled amounts" in note for note in returns["notes"]))
+
+    def test_weekly_breakdowns_require_matching_basis_delays_and_complete_coverage(self):
+        valid = {"basis": "modeled_components", "grain": "daily", "matched_periods": 7, "expected_periods": 7,
+                 "expenses": [{"metric_id": "expense:1", "lag": 1, "matched_spend": 300}]}
+        self.assertTrue(_comparable_breakdown(valid, {**valid, "expenses": [{**valid["expenses"][0], "matched_spend": 450}]}))
+        self.assertFalse(_comparable_breakdown(valid, {**valid, "matched_periods": 6}))
+        self.assertFalse(_comparable_breakdown(valid, {**valid, "grain": "weekly"}))
+        self.assertFalse(_comparable_breakdown(valid, {**valid, "expenses": [{**valid["expenses"][0], "lag": 2}]}))
+        self.assertFalse(_comparable_breakdown(valid, {**valid, "basis": "observed_low_spend",
+                      "expenses": [{"metric_id": "expense:1", "lag": 1, "reference_spend": 20}]}))
 
     def test_schedule_keeps_valid_results_when_one_setup_is_removed(self):
         job, _ = self.draft_preview(payload=self.payload)

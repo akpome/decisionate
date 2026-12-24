@@ -62,13 +62,28 @@ def _measurements(result, setup):
             yield row["name"], row["name"], value
         breakdown = result.get("revenue_breakdown")
         if kind == "return" and breakdown and breakdown["status"] == "ready":
-            label = "Revenue not credited to selected channels" if breakdown["kind"] == "recorded" else "Revenue not allocated to modeled expense changes"
-            for key, title in (("allocated", "Modeled difference from expense changes"), ("unallocated", label)):
-                if part := breakdown.get(key):
-                    value = f"{_number(part['amount'], setup.currency)} ({part['percent']:.1f}%)"
-                    if "lower" in part and "upper" in part:
-                        value += f"; 95% model range: {_number(part['lower'], setup.currency)} to {_number(part['upper'], setup.currency)}"
-                    yield ("breakdown", key), title, value
+            def line(part):
+                value = f"{_number(part['amount'], setup.currency)} ({part['percent']:.1f}%)"
+                if "lower" in part and "upper" in part:
+                    value += f"; 95% model range: {_number(part['lower'], setup.currency)} to {_number(part['upper'], setup.currency)}"
+                return value
+            if breakdown["kind"] == "recorded":
+                for row in breakdown["channels"]:
+                    yield ("breakdown", "channel:" + row["name"]), f"Recorded revenue: {row['name']}", line(row)
+                label = "Revenue not credited to selected channels"
+            elif breakdown.get("basis") == "modeled_components":
+                metrics = {metric["id"]: metric for metric in breakdown.get("metrics", [])}
+                for row in breakdown["expenses"]:
+                    metric = metrics.get(row["metric_id"], {})
+                    source = f" ({metric['dataset_label']})" if metric.get("dataset_label") else ""
+                    yield ("breakdown", row["metric_id"]), f"Modeled contribution: {metric.get('label', row['metric_id'])}{source}", line(row)
+                label = "Revenue not attributed to selected expenses"
+            else:
+                # Retain the meaning of older reference-based results.
+                if part := breakdown.get("allocated"):
+                    yield ("breakdown", "allocated"), "Modeled difference from expense changes", line(part)
+                label = "Revenue not allocated to modeled expense changes"
+            yield ("breakdown", "unallocated"), label, line(breakdown["unallocated"])
     elif kind == "product_sales":
         sales = result["product_sales"]
         yield "total", sales["metric_name"], _number(sales["totals"]["combined"], sales["currency"])
@@ -84,9 +99,9 @@ def _measurements(result, setup):
             yield item["label"], item["label"], value + ("%" if item["format"] == "percent" else "")
 
 
-def _same_spending_reference(current, previous):
+def _comparable_breakdown(current, previous):
     def signature(item):
-        return (item["grain"], item["basis"], sorted((row["metric_id"], row["reference_spend"], row["lag"])
+        return (item["grain"], item["basis"], sorted((row["metric_id"], row.get("reference_spend"), row["lag"])
                                                       for row in item["expenses"]))
 
     return (all(item["matched_periods"] == item["expected_periods"] for item in (current, previous))
@@ -133,10 +148,10 @@ def _comparison(db, user, workspace, setup, report, anchor):
                 previous = {key: value for key, _, value in _measurements(prior, setup)}
                 now, then = current.get("revenue_breakdown"), prior.get("revenue_breakdown")
                 if (now and then and now["status"] == then["status"] == "ready" and now["kind"] == "modeled"
-                        and not _same_spending_reference(now, then)):
-                    for component in ("allocated", "unallocated"):
-                        previous.pop(("breakdown", component), None)
-                    notes.append("Previous modeled amounts are hidden because the spending reference, delays or coverage differ. Recorded returns are still comparable.")
+                        and not _comparable_breakdown(now, then)):
+                    previous = {key: value for key, value in previous.items()
+                                if not (isinstance(key, tuple) and key[0] == "breakdown")}
+                    notes.append("Previous modeled amounts are hidden because the calculation basis, delays or coverage differ. Recorded returns are still comparable.")
         except HTTPException as error:
             if error.status_code != 422:
                 raise
@@ -149,13 +164,20 @@ def _comparison(db, user, workspace, setup, report, anchor):
         breakdown = current.get("revenue_breakdown")
         if breakdown and breakdown["status"] == "ready":
             balance = breakdown["unallocated"]
+            if breakdown["kind"] == "recorded":
+                description = "selected credited channels."
+            else:
+                periods = f"{breakdown['matched_periods']}/{breakdown['expected_periods']} matched " + ("weeks" if breakdown.get("grain") == "weekly" else "days")
+                if breakdown.get("basis") == "modeled_components":
+                    description = (f"selected expense terms over {periods}. Includes "
+                                   f"{_number(breakdown['baseline']['amount'], setup.currency)} from other modeled factors and "
+                                   f"{_number(breakdown['unexplained']['amount'], setup.currency)} unexplained difference.")
+                else:
+                    description = (f"modeled expense changes over {periods} relative to "
+                                   + ("observed zero spending." if breakdown["basis"] == "zero_spend" else "observed low spending."))
             notes.append(f"Revenue breakdown: {_number(balance['amount'], setup.currency)} ({balance['percent']:.1f}%) of "
                          f"{_number(breakdown['observed'], setup.currency)} recorded revenue is unallocated to "
-                         + ("selected credited channels." if breakdown["kind"] == "recorded" else
-                            f"modeled expense changes over {breakdown['matched_periods']}/{breakdown['expected_periods']} matched "
-                            + ("weeks" if breakdown.get("grain") == "weekly" else "days") + " relative to "
-                            + ("observed zero spending." if breakdown["basis"] == "zero_spend" else "observed low spending."))
-                         + " This is not proven organic revenue.")
+                         + description + " This is not proven organic revenue.")
         elif breakdown:
             notes.append(f"Revenue breakdown unavailable: {breakdown['reason']}")
     elif kind == "profit":

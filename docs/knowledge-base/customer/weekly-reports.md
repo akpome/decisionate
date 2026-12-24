@@ -147,14 +147,12 @@ Preview and save the independent weekly setup before use.
    and the weekly amount to move. These are predictions, not sales attribution
    or proof of cause and effect. Nothing is spent automatically.
    For a recorded revenue outcome and one or more recognized spending totals,
-   Modeled revenue breakdown shows the amounts and percentages allocated to
-   modeled expense changes and the remaining unallocated revenue in the report
-   week. Zero spending is used as the reference only with sufficient observed
-   support; otherwise the reference is an observed low-spending mix. The
-   unallocated amount includes reference revenue and unexplained differences,
+   Modeled revenue breakdown shows the full modeled amounts and percentages
+   for each expense and the remaining unallocated revenue in the report
+   week. The unallocated amount includes other model terms and unexplained differences,
    not proven organic revenue. The weekly email includes this calculation
    and 95% model ranges. In a saved Combined return analysis, previous
-   modeled amounts are hidden when the spending mix used as a reference,
+   modeled amounts are hidden when the calculation basis,
    the delays or the time grouping change, or either week has incomplete
    matched coverage. Recorded returns can still be compared.
 5. Choose Save report (or Save changes) to keep the outlook settings for subsequent weekly

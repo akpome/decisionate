@@ -155,6 +155,22 @@ test("revenue breakdown displays recorded totals and the unallocated balance sep
   const summary = forecastCopy.forecastTakeaways(forecast, 1)
   assert.match(summary.contributions, /CA\$4,500\.00 \(45\.0%\).*not allocated.*low-spend reference/)
   assert.doesNotMatch(summary.contributions, /100\.0%/)
+  const fullForecast = { ...forecast, regression: { ...regression,
+    revenue_breakdown: { ...regression.revenue_breakdown, basis: "modeled_components",
+      reference_date: undefined, baseline: { amount: 3000, percent: 30 },
+      allocated: { amount: 7500, percent: 75 }, unallocated: { amount: 2500, percent: 25 },
+      expenses: [{ metric_id: "2:spend", matched_spend: 400, lag: 1, amount: 7500, percent: 75 }] } } }
+  const fullHtml = renderToStaticMarkup(React.createElement(OutcomeForecast, { forecast: fullForecast }))
+  assert.match(fullHtml, /Revenue not attributed to selected expenses/)
+  assert.match(fullHtml, /CA\$7,500\.00/)
+  assert.match(fullHtml, /Not attributed to selected expenses/)
+  assert.match(fullHtml, /CA\$2,500\.00.*25\.0%/)
+  assert.match(fullHtml, /unexplained difference of/)
+  assert.doesNotMatch(fullHtml, /Reference spend|older reference-spending method/)
+  const fullSummary = forecastCopy.forecastTakeaways(fullForecast, 1)
+  assert.match(fullSummary.contributions, /full modeled expense contributions.*Ad spend \(Ads\): CA\$7,500\.00 \(75\.0%\)/)
+  assert.match(fullSummary.contributions, /Revenue not attributed to selected expenses: CA\$2,500\.00 \(25\.0%\)/)
+  assert.doesNotMatch(fullSummary.contributions, /low-spend reference/)
 })
 test("return results reconcile recorded channel revenue against independent sales total", () => {
   const { PerformanceResults } = load("../features/performance/performance-results.tsx", {
