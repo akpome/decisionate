@@ -164,7 +164,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   const relationships = !definition.impact && datasetCount >= 2 && (legacyWeeklyRelationships || pairCount > 0)
   const reportRelationships = Boolean(report && !report.impact_analysis && !report.definition.impact && report.definition.scope !== "single" && report.definition.include_relationships !== false)
   const pagePath = reportPagePath(weekly, impactPage)
-  const pageTitle = weekly ? "Weekly Reports" : "Business Analysis"
+  const pageTitle = weekly ? "Weekly Reports" : impactPage ? "Business Impact" : "Business Analysis"
   const setupLabel = weekly ? "Report setup" : impactPage ? "Assessment setup" : "Build analysis"
   const previewLabel = weekly ? "Report preview" : impactPage ? "Assessment preview" : "Analysis preview"
   const historyLabel = weekly ? "Weekly history" : impactPage ? "Saved assessments" : "Saved reports"
@@ -232,7 +232,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
       try {
         const params = new URLSearchParams(window.location.search)
         if (!impactPage && params.has("decision")) {
-          router.replace(`/business-analysis/impact?decision=${encodeURIComponent(params.get("decision")!)}`)
+          router.replace(`/business-impact?decision=${encodeURIComponent(params.get("decision")!)}`)
           return
         }
         if (!weekly && params.has("weekly")) {
@@ -827,7 +827,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
         }} className={`inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded px-3 text-sm sm:flex-none ${view === mode ? "bg-[var(--decisionate-brand-primary-soft)] font-semibold text-[var(--decisionate-brand-primary-text)]" : "text-gray-600"}`}>{mode === "explore" ? <ChartNoAxesCombined size={16} aria-hidden="true" className="shrink-0" /> : <FileText size={16} aria-hidden="true" className="shrink-0" />}<span className="min-w-0 break-words">{t(mode === "explore" ? setupLabel : previewLabel)}</span></button>)}
       </div>
     </header>
-    {!weekly && <AnalysisTools active={impactPage ? "impact" : "metrics"} />}
+    {!weekly && !impactPage && <AnalysisTools />}
     {error && <p role="alert" className="break-words rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {weekly && !weeklySettings && <button type="button" className={button} onClick={() => window.location.reload()}><RefreshCw size={16} />Retry weekly settings</button>}
     {message && <p role="status" className="text-sm text-green-800">{t(message)}</p>}

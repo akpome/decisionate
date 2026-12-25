@@ -111,7 +111,7 @@ class KnowledgeRepositoryTests(unittest.TestCase):
             ("when-might-cash-run-short", "cash-flow"),
         ]:
             self.assertEqual(rows[f"performance-analysis:{slug}"]["routes"][0], f"/business-analysis/{path}")
-        self.assertEqual(rows["reports-build:where-is-business-impact-and-how-do-i-use-it"]["routes"][0], "/business-analysis/impact")
+        self.assertEqual(rows["reports-build:where-is-business-impact-and-how-do-i-use-it"]["routes"][0], "/business-impact")
         self.assertEqual(rows["product-overview:what-can-ask-decisionate-do"]["routes"][0], "/help")
         self.assertEqual(json.dumps(manifest), original)
 

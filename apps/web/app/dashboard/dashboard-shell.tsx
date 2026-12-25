@@ -14,6 +14,7 @@ import { WorkspaceBrandMark } from "./workspace-brand-mark"
 import {
   AlertCircle,
   CalendarDays,
+  ChartNoAxesCombined,
   CreditCard,
   Database,
   ChevronDown,
@@ -161,6 +162,11 @@ const dashboardNavGroups: DashboardNavGroup[] = [
         href: "/weekly-reports",
         label: "Weekly Reports",
         icon: <CalendarDays size={18} />,
+      },
+      {
+        href: "/business-impact",
+        label: "Business Impact",
+        icon: <ChartNoAxesCombined size={18} />,
       },
       {
         href: "/budget-planner",

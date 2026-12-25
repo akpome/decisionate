@@ -5,8 +5,8 @@ has its own page and settings, automatic dates, whole-week and daily checks,
 and earlier relationship history grouped weekly.
 Use the sidebar to move between these separate workflows; neither page has tabs
 for the other workflow. Business Analysis has Build analysis and Analysis preview;
-Weekly Reports has Report setup and Report preview. Business impact is a tool within
-Business Analysis, with Assessment setup, Assessment preview and Saved assessments.
+Weekly Reports has Report setup and Report preview. Business Impact has its own
+sidebar entry with Assessment setup, Assessment preview and Saved assessments.
 Business Analysis uses approved
 dataset metrics, date policies, anomaly detection and report snapshots.
 
@@ -173,8 +173,7 @@ With metrics from two or more datasets, assign an outcome and at least one input
 in Outcome and input metrics below the datasets. Relationship analysis then shows the correlation
 method, minimum historical observations and maximum delay. Leave the input roles
 unassigned to review metrics without
-correlation. Choose **Business
-impact** in Business Analysis to assess an existing decision; there is no Analysis type
+correlation. Choose **Business Impact** in the sidebar to assess an existing decision; there is no Analysis type
 tab in Business Analysis. Saved reports keep their original analysis type, and
 old decision, assessment and running-job links open the appropriate page. Neither workflow replaces
 decision creation or decision review on the Decisions page.
@@ -221,9 +220,10 @@ trends and any unusual changes, then choose Save report to keep the result.
 
 ## Where is Business impact and how do I use it?
 
-Open Business Analysis in the sidebar. Select the Business impact tab at the top
-of the page. On smaller screens, choose Business impact
-from the Analysis tool dropdown instead.
+Open Business Impact in the sidebar under Analysis, just below Weekly Reports.
+On smaller screens, open the menu first. Business Impact is separate from
+Business Analysis and Weekly Reports because it reviews a decision you have
+already implemented. You can also open the decision and choose Assess business impact.
 
 1. In Assessment setup, use Decision to review to search for and select an
    eligible decision. Its recorded action and outcome metric are filled in for you.
@@ -247,10 +247,17 @@ from the Analysis tool dropdown instead.
 
 Old Business impact links still work. This workflow does not change Weekly Reports.
 
+To practise, open **Datasets > Sample datasets > Physical shops**. Use
+north-shop-staff-hours.csv and north-shop-staffing-orders.csv in Performance
+Insights through March 1, 2026. Follow the Physical shops guide to create the
+staffing decision. Then open Business Impact, select that decision and enter
+March 2, 2026 as the change date. Use orders from lightspeed-r-lake-orders.csv
+as the comparison because Lake Shop kept its staffing unchanged.
+
 ## Did my business change help?
 
 Open an existing decision and choose Assess business impact, or select Decision
-to review in Business Analysis under Business impact. This is one searchable dropdown: type a decision
+to review on the Business Impact page. This is one searchable dropdown: type a decision
 name to filter its choices, then select the decision. Typing alone does not change
 the selected decision. The dropdown lists only active decisions with a recorded
 action and saved multi-dataset analysis evidence: the original selection must
@@ -360,7 +367,7 @@ The outcome Date column is beside Outcome metric and starts with the decision's
 saved selection. The comparison date column remains beside its dimension filter.
 There is no editable Analysis settings section. The analysis period and grouping
 are read-only; data availability and minimum-history warnings remain visible.
-Business impact analysis is available within Business Analysis, also accessible from Decision
+Open Business Impact in the sidebar or choose Assess business impact from Decision
 Details. Weekly Reports has no assessment tab or setup form. Minimum history
 requirements appear beside assessment readiness, outside the settings disclosures.
 Datasets with no overlapping dates, no completed shared period, or no history

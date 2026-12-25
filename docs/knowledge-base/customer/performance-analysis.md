@@ -573,8 +573,8 @@ separate modeled breakdown can use spending from before the selected window
 to explain sales inside it.
 
 Use Performance Insights for trends and relationships and Spending Tests for
-future spending choices. Business impact assesses an actual
-recorded business change within Business Analysis. Weekly Reports is unchanged by saving a comparison.
+future spending choices. Open Business Impact in the sidebar to assess an
+actual recorded change. Weekly Reports is unchanged by saving a comparison.
 Customer retention, Sales conversion and Cash flow planning use the same
 preview, save and decision workflow. These five tools remain within Business
 Analysis. On smaller screens, use the Analysis tool selector.

@@ -1,6 +1,6 @@
 export function reportPagePath(weekly = false, impact = false) {
   if (weekly) return "/weekly-reports"
-  if (impact) return "/business-analysis/impact"
+  if (impact) return "/business-impact"
   return "/business-analysis"
 }
 

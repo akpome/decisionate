@@ -1575,7 +1575,7 @@
         "/business-analysis",
         "/business-analysis/combined",
         "/business-analysis/dataset",
-        "/business-analysis/impact"
+        "/business-impact"
       ],
       "sources": [
         "apps/web/features/reports/report-workspace.tsx",
@@ -1633,14 +1633,14 @@
       "section_routes": {
         "Which report should I choose?": "/business-analysis",
         "How can I practice revenue attribution in Performance Insights and Weekly Reports?": "/business-analysis",
-        "Where is Business impact and how do I use it?": "/business-analysis/impact",
-        "Did my business change help?": "/business-analysis/impact",
-        "How does Business impact allow time for results?": "/business-analysis/impact",
-        "What is a fair comparison for Business impact?": "/business-analysis/impact",
-        "Where do the Business impact dates come from?": "/business-analysis/impact",
-        "Does saving an assessment change my decision?": "/business-analysis/impact",
-        "Why is Business impact waiting for enough results?": "/business-analysis/impact",
-        "Usual ups and downs in impact assessments": "/business-analysis/impact",
+        "Where is Business impact and how do I use it?": "/business-impact",
+        "Did my business change help?": "/business-impact",
+        "How does Business impact allow time for results?": "/business-impact",
+        "What is a fair comparison for Business impact?": "/business-impact",
+        "Where do the Business impact dates come from?": "/business-impact",
+        "Does saving an assessment change my decision?": "/business-impact",
+        "Why is Business impact waiting for enough results?": "/business-impact",
+        "Usual ups and downs in impact assessments": "/business-impact",
         "Analyze one dataset": "/business-analysis/dataset"
       },
       "section_questions": {
@@ -1766,10 +1766,10 @@
       "routes": [
         "/business-analysis",
         "/business-analysis/dataset",
-        "/business-analysis/impact"
+        "/business-impact"
       ],
       "section_routes": {
-        "Read a business-change result": "/business-analysis/impact"
+        "Read a business-change result": "/business-impact"
       },
       "sources": [
         "apps/web/features/reports/indexed-trends.ts",

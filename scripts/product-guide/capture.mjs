@@ -160,7 +160,7 @@ const bundle = await build({
       "/weekly-reports": <ReportWorkspace {...props} weekly />,
       "/alerts": <WeeklyEmailSettings {...props} />,
       "/business-analysis": <ReportWorkspace {...props} />,
-      "/business-analysis/impact": <ReportWorkspace {...props} impactPage />,
+      "/business-impact": <ReportWorkspace {...props} impactPage />,
     }
     const kinds = { returns: "return", profitability: "profit", "cash-flow": "cashflow", "product-sales": "product_sales", retention: "retention", conversion: "conversion" }
     createRoot(document.querySelector("#root")).render(standalone[path] ??
@@ -739,7 +739,7 @@ try {
     await shot("report-traffic-orders", page.getByText("442", { exact: true }).first())
   })
   await capture("impact", async () => {
-  await goto("/business-analysis/impact")
+  await goto("/business-impact")
   await role("combobox", "Decision to review").click()
   await shot("impact", role("option", /Add staff at North Shop/))
   await role("option", /Add staff at North Shop/).click()

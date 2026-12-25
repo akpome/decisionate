@@ -75,7 +75,8 @@ The dashboard sidebar is organized by purpose.
 
 **Analysis**
 
-- **Business Analysis**: Use Performance Insights, open Forecasts, assess a decision or choose a tool for returns, margins, products, retention, conversion or cash flow.
+- **Business Analysis**: Prepare and save reports for the eight tools available in Weekly Reports: Performance Insights, Forecasts, Return on spend, Profitability, Product sales, Customer retention, Sales conversion and Cash flow planning.
+- **Business Impact**: Open this separate sidebar page to review a change you already made. Choose an eligible decision, enter the implementation date and select an unaffected comparison. Click **Analyze business impact**, review **Assessment preview**, then choose **Save assessment to decision**.
 - **Spending Tests**: Test a different spending mix without changing the total budget. From Forecasts, you can also test adding spending to one expense.
 - **Relationships**: Investigate how two metrics move together and whether one tends to move earlier.
 - **Weekly Reports**: Choose saved analyses for a weekly review. Performance Insights is optional.

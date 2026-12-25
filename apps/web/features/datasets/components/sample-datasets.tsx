@@ -14,6 +14,9 @@ const practiceTools = new Map([
   ["repair-shop-overtime-weekly.csv", { label: "Forecasts", path: "/business-analysis/forecasts" }],
   ["weekly-shop-targets.csv", { label: "Performance Insights", path: "/business-analysis" }],
   ["weekly-shop-economics-history.csv", { label: "Performance Insights", path: "/business-analysis" }],
+  ["north-shop-staff-hours.csv", { label: "Performance Insights", path: "/business-analysis" }],
+  ["north-shop-staffing-orders.csv", { label: "Performance Insights", path: "/business-analysis" }],
+  ["lightspeed-r-lake-orders.csv", { label: "Business Impact", path: "/business-impact" }],
 ])
 
 const actionClass = "inline-flex min-h-9 items-center gap-2 rounded-md border border-gray-300 px-3 text-sm font-medium hover:bg-gray-100 disabled:opacity-60"
@@ -64,7 +67,7 @@ export function SampleDatasets({ datasets, canAdd, busy, addingFile, onAdd }: Sa
                         {datasetId != null ? (
                           <div className="inline-flex min-h-9 min-w-36 items-center justify-center gap-3 text-sm text-gray-600">
                             <span>{t("Added")}</span>
-                            {shortcut && <Link className={actionClass} href={`${shortcut.path}?dataset=${datasetId}`}>
+                            {shortcut && <Link className={actionClass} href={shortcut.path === "/business-impact" ? shortcut.path : `${shortcut.path}?dataset=${datasetId}`}>
                               <LineChart size={16} aria-hidden="true" />{t(shortcut.label)}
                             </Link>}
                           </div>

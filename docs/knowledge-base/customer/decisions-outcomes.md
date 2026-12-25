@@ -149,8 +149,8 @@ details but an authorized workspace manager must make updates.
 ## Review, learning and lifecycle
 
 Business impact review is an assessment of this decision, not another decision.
-Choose Assess business impact on the decision page, or open Business Analysis
-and choose Business impact. The assessment setup reuses
+Choose Assess business impact on the decision page, or open Business Impact
+in the sidebar and select the decision. The assessment setup reuses
 the recorded action and outcome metric, and asks for the actual action start
 date, an unaffected comparison from another dataset and the business context.
 Use the date the action really happened. This can differ from the planned start

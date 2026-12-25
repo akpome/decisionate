@@ -48,7 +48,8 @@ test("public, authentication, API and shared dashboard routes are outside the wo
 
 test("business analysis has a matching URL while historical reports and weekly links stay compatible", () => {
   for (const [oldPath, expected] of [
-    ["/reports", "/business-analysis"], ["/reports/impact", "/business-analysis/impact"],
+    ["/reports", "/business-analysis"], ["/reports/impact", "/business-impact"],
+    ["/dashboard/reports/impact", "/business-impact"], ["/business-analysis/impact", "/business-impact"],
     ["/reports/returns", "/business-analysis/returns"], ["/dashboard/reports", "/business-analysis"],
     ["/reports/weekly", "/weekly-reports"], ["/business-analysis/weekly", "/weekly-reports"],
     ["/dashboard/reports/weekly", "/weekly-reports"],

@@ -282,10 +282,10 @@ def samples():
             ],
             "square-store-daily.csv": sales,
             "google-business-profile.csv": local,
-            "lightspeed-r-lake-orders.csv": comparison,
             "lightspeed-x-north-orders.csv": staffed,
             "north-shop-staff-hours.csv": hours,
             "north-shop-staffing-orders.csv": staffing_orders,
+            "lightspeed-r-lake-orders.csv": comparison,
         },
         "commerce": {
             "shopify-daily.csv": shopify,

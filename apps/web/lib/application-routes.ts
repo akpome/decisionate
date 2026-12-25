@@ -22,6 +22,9 @@ export function internalWorkspacePathname(pathname: string) {
 }
 
 export function canonicalWorkspacePathname(pathname: string) {
+  if (["/business-analysis/impact", "/reports/impact", "/dashboard/reports/impact"].includes(pathname)) {
+    return "/business-impact"
+  }
   const forecasts = ["/forecasts", "/dashboard/forecasts"].find(path => isPathWithin(pathname, path))
   if (forecasts) return "/business-analysis/forecasts" + pathname.slice(forecasts.length)
   const entityMatching = ["/entity-matching", "/dashboard/entity-matching"].find(path => isPathWithin(pathname, path))

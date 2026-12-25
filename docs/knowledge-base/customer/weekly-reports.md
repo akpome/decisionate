@@ -43,7 +43,8 @@ from the date you saved the comparison.
   in each week. New buyers still in their return window are not counted as lost.
 - **Cash flow planning** keeps the saved opening balance, date and scenario
   period. It is not a live bank balance. Replace a plan that has ended.
-Spending Tests and Business impact are separate task-specific tools, not
+These eight choices match the tools in Business Analysis.
+Spending Tests and Business Impact are separate sidebar tools, not
 selectable weekly analyses. Other selections in an earlier weekly setup
 remain usable. If no analysis remains, scheduled delivery is paused; choose a
 supported analysis, preview and save, then resume sending as needed.
@@ -335,16 +336,16 @@ not alter Business Analysis or either workflow's saved snapshots.
 ## Follow up on a business change
 
 Weekly Reports has no **Business impact analysis** tab or assessment setup form. Configure
-assessments in Business Analysis under Business impact, or open Assess business impact from Decision Details.
+assessments in Business Impact in the sidebar, or choose Assess business impact from Decision Details.
 Business impact is not an option under Analyses to include. Follow up on a
 decision from Business impact or Decision Details. Select Performance Insights
 in Weekly Reports to monitor targets, unusual changes and relationships.
-Old weekly decision links open Business impact within Business Analysis. Older explicit copy links copy
+Old weekly decision links open the separate Business Impact page. Older explicit copy links copy
 only metrics and dimension filters, not the assessment; the Business impact tool
 does not offer a Copy selection to Weekly Reports action.
 
 Existing weekly assessment configurations are preserved, not silently converted
-or deleted. Their setup is read-only, with an Open Business impact link.
+or deleted. Their setup is read-only, with an Open Business Impact link.
 Set up metric monitoring explicitly starts an unsaved monitoring setup using the
 same selected metrics. The existing weekly configuration is replaced only after
 preview and Save changes; saved decision assessments and report history remain.

@@ -28,7 +28,7 @@ from practice_data import MONDAY_ANCHOR, samples
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v4"
 GUIDE_REVISION = 15
-GUIDE_REVISIONS = {"start-here": 87, "commerce": 39, "storefront": 33, "source-formats": 21, "customers": 44, "finance": 23, "planning": 54}
+GUIDE_REVISIONS = {"start-here": 88, "commerce": 40, "storefront": 34, "source-formats": 22, "customers": 45, "finance": 24, "planning": 55}
 SCREENS = Path(__file__).with_name("screens")
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
@@ -118,6 +118,10 @@ def practice_readme(case, rows, extras):
             content.append("Customer retention: use 30 days and September 1 to 10, 2026. Choose Show results, name the report and click Save report. Edit it and extend History through to October 11, 2026. Five of ten returned within 30 days (50%).")
         if filename == "shopify-product-sku-aliases.csv":
             content.append("This file uses WEB-01 for P-01 and repeats the sales in shopify-product-lines.csv. Use one Shopify export only.")
+    if case == "storefront":
+        content += ["", "## Business Impact: did adding staff help?",
+                    "In Business Analysis > Performance Insights, use north-shop-staff-hours.csv and north-shop-staffing-orders.csv through 2026-03-01. Save the report and create the North Shop staffing decision.",
+                    "Open Business Impact in the sidebar. Select that decision, enter 2026-03-02 as the change date and use orders from lightspeed-r-lake-orders.csv as the unaffected comparison. Follow the Physical shops guide for the full exercise."]
     if extras:
         content += ["", "## Other formats", *[f"- {filename}" for filename in extras],
                     "", "The CSV, Excel, JSON, Parquet and SQL examples repeat the same fictional tickets.",
@@ -373,7 +377,7 @@ def make_owner_deck(logo, entries):
 
 def owner_workbook(logo, entries):
     deck, article = make_owner_deck(logo, entries)
-    document = publish_pdf(deck, "decisionate-owner-questions-r24")
+    document = publish_pdf(deck, "decisionate-owner-questions-r25")
     OWNER_ARTICLE.write_text(article, encoding="utf-8")
     return dict(title=OWNER_TITLE, summary=OWNER_SUMMARY, **document)
 

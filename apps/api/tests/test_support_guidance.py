@@ -157,16 +157,16 @@ class GuidanceTests(unittest.TestCase):
                                "paid-search-sales.csv", "google-ads-daily.csv"):
                     self.assertIn(detail, source)
 
-    def test_business_impact_answers_start_with_the_tab_and_mobile_location(self):
+    def test_business_impact_answers_start_with_the_sidebar_and_mobile_location(self):
         for question in ("How do I use Business impact?", "Where is Business impact now?",
                          "Where is the Business impact tab?", "How do I use the Business impact tab?"):
             with self.subTest(question=question):
                 result = guidance.answer_guidance(GuidanceRequest(question=question))
-                self.assertEqual([item.route for item in result.sources], ["/business-analysis/impact"])
+                self.assertEqual([item.route for item in result.sources], ["/business-impact"])
                 intro = " ".join(result.sources[0].content.split("\n\n", 1)[0].split())
-                self.assertIn("Business Analysis in the sidebar", intro)
-                self.assertIn("the Business impact tab at the top of the page", intro)
-                self.assertIn("On smaller screens, choose Business impact from the Analysis tool dropdown", intro)
+                self.assertIn("Open Business Impact in the sidebar under Analysis", intro)
+                self.assertNotIn("Business impact tab", intro)
+                self.assertIn("On smaller screens, open the menu first", intro)
                 self.assertIn("In Assessment setup, use Decision to review", result.answer)
                 self.assertFalse(result.contact_support)
 
@@ -197,7 +197,7 @@ class GuidanceTests(unittest.TestCase):
         for goal, route, steps in (
             ("see which ad channel earned more per dollar", "/business-analysis/returns", ("historical dates and currency", "total selected revenue divided by total spending")),
             ("decide where to spend next month", "/budget-planner", ("Result to improve", "Choose Preview budget", "104 complete matching weeks")),
-            ("see if a change I made helped", "/business-analysis/impact", ("Decision to review", "unaffected", "Analyze business impact")),
+            ("see if a change I made helped", "/business-impact", ("Decision to review", "unaffected", "Analyze business impact")),
             ("check if a late payment leaves me short of cash", "/business-analysis/cash-flow", ("Receipts arrive later", "Compare the adjusted plan", "not a prediction")),
             ("compare sales and advertising over time", "/business-analysis", ("Add dataset", "Outcome / revenue metric", "Input / expense metrics", "Preview analysis")),
             ("see which products leave the most money after costs", "/business-analysis/profitability", ("Show separate results for", "revenue minus the selected costs")),
@@ -248,7 +248,7 @@ class GuidanceTests(unittest.TestCase):
             ("Multi-dataset report", "/business-analysis", "Build an analysis", "Outcome / revenue metric"),
             ("Single dataset report", "/business-analysis/dataset", "Analyze one dataset", "Preview analysis"),
             ("Relationship analysis", "/business-analysis", "Set up relationship analysis", "Input / expense metrics"),
-            ("Business impact", "/business-analysis/impact", "Where is Business impact and how do I use it?", "Analyze business impact"),
+            ("Business impact", "/business-impact", "Where is Business impact and how do I use it?", "Analyze business impact"),
             ("Saved reports", "/business-analysis", "Save and update", "Save report"),
             ("Anomaly detection", "/business-analysis", "Check for unusual changes", "Detect unusual changes"),
             ("AI interpretation", "/business-analysis", "Request an interpretation", "fresh report preview"),
@@ -541,7 +541,7 @@ class GuidanceTests(unittest.TestCase):
         for question, section, route in [
             ("Which analysis tool should I use?", "Which analysis tool should I use?", "/business-analysis"),
             ("Which channel gave me more revenue per dollar spent?", "Which advertising platform gave better value for my money?", "/business-analysis/returns"),
-            ("Where is Business impact and how do I use it?", "Where is Business impact and how do I use it?", "/business-analysis/impact"),
+            ("Where is Business impact and how do I use it?", "Where is Business impact and how do I use it?", "/business-impact"),
             ("Are my customers coming back to buy again?", "Are customers coming back?", "/business-analysis/retention"),
             ("Which products leave the most money after costs?", "Which products or services leave the most money?", "/business-analysis/profitability"),
             ("Where are potential sales being lost?", "Where are potential sales being lost?", "/business-analysis/conversion"),

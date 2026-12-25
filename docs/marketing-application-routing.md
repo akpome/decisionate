@@ -50,7 +50,8 @@ The same paths work on existing branded portals without enabling new hosts or
 changing their identity, billing or email configuration.
 
 Business Analysis and its tools use `/business-analysis` and child paths such
-as `/business-analysis/impact`. Both `/reports/...` and `/dashboard/reports/...`
+as `/business-analysis/forecasts`. Business Impact uses `/business-impact`;
+`/business-analysis/impact` redirects there. Both `/reports/...` and `/dashboard/reports/...`
 bookmarks permanently redirect to those destinations, preserving report IDs,
 workspace selections and analysis-job parameters. Backend report API routes
 and saved report identities are unchanged.

@@ -1,13 +1,5 @@
-import { redirect } from "next/navigation"
+import ReportPage from "@/features/reports/report-page"
 
-export default async function LegacyBusinessImpactPage({ searchParams }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}) {
-  const query = new URLSearchParams()
-  for (const [key, value] of Object.entries(await searchParams)) {
-    for (const item of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
-      query.append(key, item)
-    }
-  }
-  redirect(`/business-analysis/impact${query.size ? `?${query}` : ""}`)
+export default function BusinessImpactPage() {
+  return <ReportPage impactPage />
 }

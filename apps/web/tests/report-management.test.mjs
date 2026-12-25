@@ -19,9 +19,10 @@ function management(name, overrides = {}) {
     report: { report_id: "report-1", analysis_job_id: "job-1", name: "Selected" }, view: "report", weekly: { enabled: true, definition: {} },
     analysisJob: { job_id: "job-1" }, addedDatasetIds: [3], dateColumns: { 3: "date" } }
   const managementAction = { current: false }, deletedReports = { current: new Set() }
-  const handler = vm.runInNewContext(ts.transpileModule(`${functions.get(name)}\n${name}`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, {
+  const handler = vm.runInNewContext(ts.transpileModule(`${functions.get("weeklySetupDefinition")}\n${functions.get(name)}\n${name}`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, {
     canManage: true, busy: false, weekly: true, impactPage: false, pagePath: "/business-analysis", report: state.report, managementAction, deletedReports,
     t: value => value, encodeURIComponent, weeklyDefinition: value => ({ name: "Weekly Business Report", ...value }),
+    initialReportingTimezone: () => "America/Halifax",
     window: { confirm: () => true, history: { replaceState: (...args) => calls.push(["history", ...args]) } },
     execute: async action => { try { await action() } catch (error) { errors.push(error.message) } },
     request: async (path, init) => { calls.push([path, init.method]); return name === "deleteSavedReport" ? { weekly_template_removed: false } : { definition: null, enabled: false, history_window: {} } },
@@ -61,14 +62,15 @@ test("removing weekly settings pauses delivery but does not delete snapshots", a
   assert.equal(state.weekly.enabled, false)
   assert.equal(state.dirty, false)
   assert.equal(state.definition.name, "Weekly Business Report")
+  assert.equal(state.definition.reporting_timezone, "America/Halifax")
   assert.equal(state.addedDatasetIds.length, 0)
   assert.equal(Object.keys(state.dateColumns).length, 0)
   assert.equal(managementAction.current, false)
 })
 
 test("snapshot deletion retains the correct workflow URL", async () => {
-  for (const pagePath of ["/business-analysis", "/business-analysis/dataset", "/weekly-reports", "/business-analysis/impact"]) {
-    const { handler, calls } = management("deleteSavedReport", { pagePath, impactPage: pagePath === "/business-analysis/impact" })
+  for (const pagePath of ["/business-analysis", "/business-analysis/dataset", "/weekly-reports", "/business-impact"]) {
+    const { handler, calls } = management("deleteSavedReport", { pagePath, impactPage: pagePath === "/business-impact" })
     await handler()
     assert.deepEqual(calls[1], ["history", null, "", pagePath])
   }

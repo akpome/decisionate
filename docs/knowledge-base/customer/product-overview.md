@@ -22,8 +22,8 @@ workspace owners or approved agency owners.
   outcome, or choose Create decision to record a new action and review date.
 - [Action Needed](/action-needed): Open items that need attention, such as a
   review due or results ready. Complete the follow-up in the linked decision.
-- [Business Analysis](/business-analysis): Choose Performance Insights, Forecasts, Business
-  impact or one of the other analysis tabs. Set up the analysis, then preview
+- [Business Analysis](/business-analysis): Choose one of the eight tools available
+  in Weekly Reports. Set up the analysis, then preview
   it before saving or creating a decision. In [Forecasts](/business-analysis/forecasts),
   choose a dataset, metric and history range. Check the predicted values and warnings
   before using them to plan.
@@ -33,6 +33,9 @@ workspace owners or approved agency owners.
 - [Weekly Reports](/weekly-reports): Pick what to track in Report setup,
   preview the last completed week, then choose Save changes. Open Scheduled
   email inside Weekly Reports to manage its delivery.
+- [Business Impact](/business-impact): Review a decision you have already
+  implemented. Compare its outcome with a similar business activity that
+  did not change.
 - [Relationships](/relationships): Choose two datasets and one metric from each.
   Preview the relationship, check the direction and delay, then save it.
 - [Datasets](/datasets): Choose Add data to upload a file or import from a
@@ -53,8 +56,8 @@ workspace owners or approved agency owners.
   any tool, ask a product question, or open the support form for account help.
 
 Business Analysis was also called Analysis and Instant analysis.
-Business impact is a tool within Business Analysis. Its former standalone URL
-redirects to that tool. It was previously labeled Assess a decision.
+Business Impact has its own sidebar entry under Analysis. Old assessment links
+still open the same decisions and saved results.
 Business Analysis appears under Analysis in the sidebar. Forecasts is now
 a tab in Business Analysis, not a separate sidebar item. Existing links still
 open your forecast setup. Your saved forecasts remain in the same workspace.
@@ -80,8 +83,9 @@ Start with the question you need to answer, and choose a tool your records can
 support. For example, "Which ads earned more per dollar last month?" is about
 past results. "How should I split next month's budget?" is about what to test next.
 
-In Business Analysis, select one of these tabs. On smaller screens, choose it
-from the Analysis tool dropdown.
+Business Analysis has the same eight tools as Weekly Reports. Choose a tab
+or use the Analysis tool dropdown on smaller screens. Save a report there
+before selecting it by name in Weekly Reports.
 
 - [Performance Insights](/business-analysis): "What changed, and did other numbers
   move with it?" Use dates and metrics such as ad spend and orders. Click Add dataset once for each source, then select its metrics. Preview analysis shows totals, trends and unusual changes where
@@ -91,12 +95,6 @@ from the Analysis tool dropdown.
   a metric with usable dated history and the right grouping. The projection
   continues patterns in that history. Check the warnings, particularly if the
   business has changed. To test a proposed payment delay instead, use Cash flow planning.
-- [Business impact](/business-analysis/impact): "Did the change I made help?"
-  For example, compare orders at a store that extended its hours with
-  orders at a similar store that kept its hours. You need an eligible saved
-  decision, its actual start date, an unaffected comparison and enough matching
-  history before and after. Analyze business impact estimates what changed
-  beyond the comparison, if the evidence supports it. It does not prove cause.
 - [Return on spend](/business-analysis/returns): "Which channel earned more
   revenue per dollar I already spent?" Choose matched spending and recorded
   sales by channel for the same dates and currency. Show results divides
@@ -130,9 +128,14 @@ from the Analysis tool dropdown.
   cash might fall short even if the business is profitable. It does not verify
   your bank balance or move money.
 
-Use these separate pages when you want to plan ahead or check the same numbers
-regularly:
+Use these separate pages to review a decision, plan ahead or monitor results:
 
+- [Business impact](/business-impact): "Did the change I made help?"
+  For example, compare orders at a store that extended its hours with
+  orders at a similar store that kept its hours. You need an eligible saved
+  decision, its actual start date, an unaffected comparison and enough matching
+  history before and after. Analyze business impact estimates what changed
+  beyond the comparison, if the evidence supports it. It does not prove cause.
 - [Spending Tests](/budget-planner): "Could a different spending split improve orders?"
   Choose a result such as orders and at least two spending options. With at
   least 104 complete matching weeks and enough evidence, it suggests a mix to
@@ -157,9 +160,9 @@ regularly:
   report to set delivery, add recipients, send a test and view delivery history.
   Email workspace owner in the report preview sends the report once instead.
 - In [Business Analysis](/business-analysis), use Build analysis and Analysis
-  preview for Performance Insights. Choose Saved reports to reopen evidence. In
-  Business impact, use Assessment setup, Assessment preview or Saved assessments.
+  preview for Performance Insights. Choose Saved reports to reopen evidence.
   The six focused Business Analysis tools use Saved reports for their own results.
+- In [Business Impact](/business-impact), use Assessment setup, Assessment preview or Saved assessments.
 - In the [Dashboard](/dashboard), select a saved join under Dataset to chart
   it. Merge datasets, Join datasets and Entity Matching are in Datasets. Use Share link to enter
   recipients, or Manage shared links to stop a single link. Save PDF exports
@@ -174,7 +177,7 @@ regularly:
   Eligible owners edit and publish their branding under Hosted portal settings.
   Use Delete workspace only when you intend to remove that workspace permanently.
 - In [Decisions](/decisions), open a decision to review or record its result.
-  Assess business impact opens that decision in Business Analysis when supported.
+  Assess business impact opens that decision in Business Impact when supported.
   Continue decision reopens an unfinished decision instead of creating another.
 - In [Help & Support](/help), use Browse all tool guides to read steps by task.
   Use Contact Support, Report a Bug or Request a Feature to open the relevant form.

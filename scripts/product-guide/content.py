@@ -10,7 +10,7 @@ GUIDES = {
         "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
         "slides": [
             ("Choose a practice exercise", "Help & Support > Step-by-step product guides > Browse chapter guides", [
-                ("Open a chapter", "Use Physical shops for store comparisons or Online and mixed sales for reports, relationships and recorded advertising returns."),
+                ("Open a chapter", "Use Physical shops to compare stores or assess a staffing decision in Business Impact. Online and mixed sales covers reports, relationships and advertising returns."),
                 ("Pick what to practise", "Customers and sales shows how to save a repeat-purchase report, compare sales conversion, merge sales rows and match customers or products. Money and cash covers margins and payments."),
                 ("Plan or monitor", "Use Planning and weekly review for spending tests, weekly targets and saved analyses. Search this PDF for Choose your weekly analyses. Use Connections and source formats for connection practice."),
                 ("Find the files", "Start with the chapter's Add the sample datasets page. Follow a multi-page exercise in order. Check the example for additional files."),
@@ -43,11 +43,11 @@ GUIDES = {
     },
     "storefront": {
         "title": "Physical shops",
-        "summary": "Dashboards, local visibility, unusual changes, forecasts and the impact of a staffing change.",
+        "summary": "Dashboards, local visibility, unusual changes, forecasts and a staffing decision in Business Impact.",
         "sample_setup": [
             ("Dashboard, forecast or anomaly check", "square-store-daily.csv"),
             ("Local visibility and store orders", "google-business-profile.csv and lightspeed-x-north-orders.csv"),
-            ("Staffing impact", "north-shop-staff-hours.csv, north-shop-staffing-orders.csv and lightspeed-r-lake-orders.csv"),
+            ("Business Impact: staffing", "north-shop-staff-hours.csv, north-shop-staffing-orders.csv and lightspeed-r-lake-orders.csv"),
             ("Shop visits and orders", "north-shop-door-counts.csv and lightspeed-x-north-orders.csv"),
         ],
         "slides": [
@@ -123,13 +123,13 @@ GUIDES = {
                 ("Choose the dates and the result", "Set Planned start (optional) to 2026-03-02 and Review on to 2026-05-04. Under Result to review select north-shop-staffing-orders.csv / orders, not staff hours."),
                 ("Create the decision", "Click Create decision. You can find Add staff at North Shop again from Decisions in the sidebar. The timing evidence stays with the decision."),
             ], "This is a fictional action. In the next exercise, use the recorded decision to assess it."),
-            ("Assess the staffing change", "Business Analysis > Business impact > Assessment setup", [
+            ("Assess the staffing change", "Business Impact > Assessment setup", [
                 ("Open the decision", "Under Decision to review, search for and select Add staff at North Shop. Enter 2026-03-02 under When did you implement the change? Keep Increase orders under Desired improvement."),
                 ("Choose the comparison", "Select lightspeed-r-lake-orders.csv under Comparison dataset and orders under Comparison metric. Check date for both sources and keep All rows."),
                 ("Record what stayed unchanged", "Under Why was this comparison not affected?, enter Lake Shop kept the same staffing policy. Check the unaffected statement and choose No other major change that I know of."),
                 ("Check dates and preview", "Open Dates and data requirements. Check that the period includes later matched weeks. The earlier report supplies the response delay. Click Analyze business impact."),
             ], "The pre-change report must not include the implementation date. The assessment needs records both before and after the action."),
-            ("Read and keep the staffing assessment", "Business Analysis > Business impact > Assessment preview", [
+            ("Read and keep the staffing assessment", "Business Impact > Assessment preview", [
                 ("Read the estimated result", "Review Estimated impact breakdown. Not attributed to the assessed change is what the comparison estimates without the staffing change. It does not mean orders without all spending."),
                 ("Check the basis", "Read how much history was usable, the range and any limits. If no estimate appears, fix the missing evidence reported on screen; do not assume zero impact."),
                 ("Keep the assessment", "Click Save assessment to decision. It attaches this evidence to Add staff at North Shop; it does not change the recorded outcome or close the decision."),
@@ -466,7 +466,7 @@ GUIDES = {
                 ("Match each selection to a saved report", "Under Saved reports, choose one report for each checked tool. If the list is empty, click Open tool, save a report in this workspace, then return and reload the list."),
                 ("Select a practice path", "For Performance Insights begin with Prepare the practice week and Preview a weekly target report. For a report without Performance Insights, follow Did higher sales leave more money?"),
                 ("Keep practice private", "Use Preview report after completing a setup. Preview does not send an email. Click Save report or Save changes only if you want to activate the workspace's weekly report."),
-            ], "Relationships are part of Performance Insights. Use Spending Tests and Business impact separately."),
+            ], "The eight tools in Business Analysis match the weekly choices. Open Business Impact separately to review a decision."),
             ("Prepare the practice week", "Datasets > Sample datasets > Planning and weekly review", [
                 ("Find your week", "Add the dated samples with the same Monday in their names. New reports detect your browser's time zone. After choosing the reports in Weekly Reports, set Reporting timezone to UTC for these exercises and check the displayed Monday."),
                 ("Read the name", "For example, weekly-shop-targets-Monday-2026-11-23.csv is for November 23 through Sunday, November 29. The date identifies the report week, not the file's full history. Use your report's dates."),

@@ -45,7 +45,7 @@ test("workflow guides document every customer sidebar destination and all analys
       (section.route === route || section.route.startsWith(route + "/"))), label)
   }
   for (const [label, route] of [
-    ["Performance Insights", "/business-analysis"], ["Business impact", "/business-analysis/impact"],
+    ["Performance Insights", "/business-analysis"], ["Business impact", "/business-impact"],
     ["Return on spend", "/business-analysis/returns"], ["Profitability", "/business-analysis/profitability"],
     ["Customer retention", "/business-analysis/retention"], ["Sales conversion", "/business-analysis/conversion"],
     ["Cash flow planning", "/business-analysis/cash-flow"],
@@ -62,7 +62,7 @@ test("workflow guides document every customer sidebar destination and all analys
 test("the link-by-link guide renders only approved app links as clickable links", () => {
   const segments = copy.guidanceCopy("- [Business impact](/dashboard/reports/impact): Preview an assessment.\n- [Admin](/platform-admin) [External](https://example.test)")
   const html = renderToStaticMarkup(React.createElement("p", null, segments))
-  assert.match(html, /<a href="\/business-analysis\/impact">Business impact<\/a>/)
+  assert.match(html, /<a href="\/business-impact">Business impact<\/a>/)
   assert.equal((html.match(/<a /g) || []).length, 1)
 })
 
