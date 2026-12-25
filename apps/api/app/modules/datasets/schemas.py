@@ -399,6 +399,7 @@ class DataSourceConnectionCreate(BaseModel):
     source_type: str
     display_name: str | None = None
     connection_config: Dict[str, Any] | None = None
+    sync_timezone: str | None = Field(default=None, max_length=100)
 
 
 class DataSourceConnectionUpdate(BaseModel):
@@ -429,5 +430,5 @@ class DataSourceConnectionSchedule(BaseModel):
     enabled: bool = True
     interval_hours: int = 24
     time_of_day: str = "00:00"
-    timezone: str = "UTC"
+    timezone: str | None = None
     day_of_week: int = 0

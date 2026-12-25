@@ -6,8 +6,8 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "pdf": "decisionate-start-here-r88.pdf",
-      "pageCount": 202
+      "pdf": "decisionate-start-here-r89.pdf",
+      "pageCount": 204
     },
     {
       "id": "storefront",
@@ -104,11 +104,12 @@
     {
       "id": "source-formats",
       "title": "Connections and source formats",
-      "summary": "Every catalog source, file import formats and a safe database practice query.",
-      "pdf": "decisionate-source-formats-r22.pdf",
-      "pageCount": 15,
+      "summary": "Automatic sync in your local time zone, file formats, a database practice query and the source catalog.",
+      "pdf": "decisionate-source-formats-r23.pdf",
+      "pageCount": 17,
       "samples": "decisionate-source-formats-samples.zip",
       "files": [
+        "halifax-sync-times.csv",
         "restaurant-k-format-example.csv",
         "restaurant-o-format-example.csv",
         "service-tickets.csv",
@@ -234,7 +235,7 @@
   "ownerWorkbook": {
     "title": "Everyday business questions",
     "summary": "Nine decisions for a shop or service business. Work through the numbers, then choose a practical next step.",
-    "pdf": "decisionate-owner-questions-r25.pdf",
+    "pdf": "decisionate-owner-questions-r26.pdf",
     "pageCount": 20
   },
   "businessPacks": [

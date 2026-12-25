@@ -590,8 +590,9 @@ GUIDES = {
     },
     "source-formats": {
         "title": "Connections and source formats",
-        "summary": "Every catalog source, file import formats and a safe database practice query.",
+        "summary": "Automatic sync in your local time zone, file formats, a database practice query and the source catalog.",
         "sample_setup": [
+            ("Local sync times", "halifax-sync-times.csv"),
             ("File formats: choose one", "service-tickets.csv, service-tickets.xlsx, service-tickets.json or service-tickets.parquet"),
             ("Database practice without a connection", "service-tickets.csv"),
             ("Restaurant-format examples", "restaurant-k-format-example.csv or restaurant-o-format-example.csv"),
@@ -603,6 +604,12 @@ GUIDES = {
                 ("Run a sync", "Click Sync now for normal sync. For specific dates, click Advanced date range, enter From and To within the displayed limits, then click Sync selected range."),
                 ("Check the result", "Wait for sync to finish. Open Datasets from the sidebar, select the resulting dataset and inspect its dates and columns. If no rows are returned, check the account and dates."),
             ], "The practice files represent exports. They do not demonstrate permissions or a live OAuth connection."),
+            ("Schedule a sync in your time zone", "Connections > Configure added connections > Automatic sync", [
+                ("Check the time zone", "New connections use your browser's time zone when available. Check Sync time zone. If the business is elsewhere, choose its city or region."),
+                ("Choose when to sync", "Check Enable automatic sync. Choose Daily or Weekly under Frequency. For Weekly, choose a day. Set At local time to the time you want in the selected zone."),
+                ("Save the schedule", "Click Save schedule. Older connections without a saved time zone need this step to apply the detected zone. Travelling does not change a saved schedule."),
+                ("Try the sample without a connection", "In Datasets > Sample datasets > Connections and source formats, add halifax-sync-times.csv. Open it and compare January with July. Both show 08:00 local time, but UTC changes from 12:00 to 11:00."),
+            ], "This sets when a connector checks for new data. It does not change the Weekly Reports email schedule or the dates on imported records."),
             ("Add and inspect a file-format sample", "Datasets > Sample datasets > Connections and source formats", [
                 ("Pick one format", "Find service-tickets.csv, service-tickets.xlsx, service-tickets.json or service-tickets.parquet. They contain the same rows."),
                 ("Add the file", "Click Add to workspace next to the format you want. Wait for Added, then select the file in the dataset list below."),
@@ -710,6 +717,7 @@ WORKFLOW_SCREENS = {
                                                        ("attribution-weekly", "Review just the latest completed week")],
     "Set the email schedule and check a test": [("weekly-email", "Review the automatic email schedule")],
     "Connect an account safely": [("connections", "Add an available connection source")],
+    "Schedule a sync in your time zone": [("connection-timezone", "Check the local time and city before saving")],
     "Add and inspect a file-format sample": [("file-format-report", "Choose one file and daily ticket counts"), ("file-format-result", "Read the week's ticket report")],
 }
 

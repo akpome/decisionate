@@ -299,13 +299,24 @@
           {
             "id": "connectors:connect-safely",
             "title": "Connect safely",
-            "body": "1. In Connections, open Connection sources and choose Add on the provider you need.\n   This saves a connection and opens Configure added connections. Adding alone\n   does not authorize the provider or create an imported dataset.\n2. Provide the account, property, shop, company, tenant or object identifier\n   requested for that connector. Use the provider account with appropriate access.\n3. Complete authorization or enter credentials only in the designated controls.\n4. Choose Sync now when available. Wait for the sync and open the resulting\n   dataset to check the dates and a few values.\n5. If the connection offers Enable automatic sync, choose its frequency\n   and local time, then choose Save schedule. A sync schedule updates\n   source data; it is not the schedule that emails a weekly report.\n\nPermissions, provider limits, regional support and available history can constrain\nthe result. A token refresh does not create new permissions or missing history.\n\nNever paste secrets into support chat. A chatbot should not guess provider API\nversions, scopes or column names. A vendor-specific question not covered by the\nreviewed source needs current official vendor documentation or human review.",
+            "body": "1. In Connections, open Connection sources and choose Add on the provider you need.\n   This saves a connection and opens Configure added connections. Adding alone\n   does not authorize the provider or create an imported dataset.\n2. Provide the account, property, shop, company, tenant or object identifier\n   requested for that connector. Use the provider account with appropriate access.\n3. Complete authorization or enter credentials only in the designated controls.\n4. Choose Sync now when available. Wait for the sync and open the resulting\n   dataset to check the dates and a few values.\n5. If the connection offers Enable automatic sync, choose its frequency\n   and local time, check the detected Sync time zone, then choose Save schedule. A sync schedule updates\n   source data; it is not the schedule that emails a weekly report.\n\nPermissions, provider limits, regional support and available history can constrain\nthe result. A token refresh does not create new permissions or missing history.\n\nNever paste secrets into support chat. A chatbot should not guess provider API\nversions, scopes or column names. A vendor-specific question not covered by the\nreviewed source needs current official vendor documentation or human review.",
             "route": "/connections",
             "questions": [
               "How do I use Connections?",
               "How to use Connections?",
               "How do I add a connection?",
               "How do I connect a data source?"
+            ]
+          },
+          {
+            "id": "connectors:how-does-connections-choose-the-automatic-sync-time-zone",
+            "title": "How does Connections choose the automatic sync time zone?",
+            "body": "When you add a connection that supports scheduled sync, Decisionate detects\nyour browser's time zone. If it cannot detect a supported zone, it uses UTC.\n\n1. Open **Connections > Configure added connections** and expand **Automatic sync**.\n2. Check **Enable automatic sync**. Choose Daily or Weekly under **Frequency**.\n   For Weekly, also choose the day.\n3. Check **Sync time zone**. If your business runs in another time zone, select\n   a city in that region. Enter the time there under **At local time**.\n4. Click **Save schedule**. For an older connection without a saved time zone,\n   this applies the detected zone. Opening a saved schedule on another device\n   or reconnecting from another city does not change its time zone.\n\nFor example, an 8 a.m. Halifax sync stays at 8 a.m. local time when the clocks\nchange. To compare winter and summer, add **halifax-sync-times.csv** from\n**Datasets > Sample datasets > Connections and source formats**. January shows\n12:00 UTC and July shows 11:00 UTC. This sample does not connect to a provider.\nThe sync time zone does not change imported dates or the Weekly Reports email schedule.",
+            "route": "/connections",
+            "questions": [
+              "How do I change my connector sync time zone?",
+              "Does Connections detect my timezone automatically?",
+              "How do I set up automatic sync?"
             ]
           },
           {

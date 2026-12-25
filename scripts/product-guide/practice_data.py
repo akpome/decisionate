@@ -1,9 +1,10 @@
 """Fictional, account-free practice data. No production inputs."""
 
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from math import cos, log1p, pi, sin
 from random import Random
+from zoneinfo import ZoneInfo
 
 
 DAY = timedelta(days=1)
@@ -20,6 +21,17 @@ def days(start=HISTORY_START, end=HISTORY_END):
 
 def money(value):
     return round(value, 2)
+
+
+def sync_examples():
+    halifax = ZoneInfo("America/Halifax")
+    records = []
+    for month in range(1, 13):
+        local = datetime(2026, month, 12, 8, tzinfo=halifax)
+        records.append(dict(date=local.date(), time_zone=halifax.key,
+                            local_time=local.strftime("%H:%M"), utc_time=local.astimezone(timezone.utc).strftime("%H:%M"),
+                            records_imported=100 + month))
+    return records
 
 
 def store():
@@ -324,6 +336,7 @@ def samples():
             "stripe-payments.csv": stripe,
         },
         "source-formats": {
+            "halifax-sync-times.csv": sync_examples(),
             "restaurant-k-format-example.csv": restaurant,
             "restaurant-o-format-example.csv": restaurant,
             "service-tickets.csv": [dict(date=row["date"], team="Service desk", tickets_quantity=row["orders"]) for row in comparison[:90]],

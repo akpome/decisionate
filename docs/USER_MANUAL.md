@@ -618,9 +618,21 @@ Requirements:
 - Viewer access for the service account to the GA4 property
 - A connection containing the GA4 property ID
 
-Owners can run a manual sync and enable an hourly or daily schedule.
+Owners can run a manual sync or enable a daily or weekly schedule.
 
-### 13.3 Connector limitations
+### 13.3 Automatic sync time zone
+
+Open **Connections > Configure added connections > Automatic sync** on a supported
+connection. New connections use the browser's time zone when available, or UTC
+if detection fails. Check **Sync time zone** and select a different city if the
+business operates elsewhere. Choose **Daily** or **Weekly**, a day for weekly
+syncs, and **At local time**. Click **Save schedule**.
+
+Older connections without a saved zone show the detected zone for review.
+Save the schedule to apply it. Saved zones stay in place when you travel.
+This setting does not change the Weekly Reports email schedule.
+
+### 13.4 Connector limitations
 
 OAuth authorization does not automatically mean that automated dataset sync is available. Providers without a completed adapter are explicitly marked unsupported for automated sync until their provider-specific data extraction and mapping are implemented.
 

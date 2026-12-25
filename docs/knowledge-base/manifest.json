@@ -1209,6 +1209,7 @@
       "sources": [
         "apps/api/app/modules/datasets/services/sources.py",
         "apps/api/app/modules/datasets/services/authorization_notifications.py",
+        "apps/api/app/modules/datasets/services/scheduling.py",
         "apps/api/app/modules/datasets/services/connectors.py",
         "apps/api/app/modules/datasets/router.py",
         "apps/api/app/modules/oauth/router.py",
@@ -1217,6 +1218,8 @@
         "apps/web/app/dashboard/help/page.tsx",
         "apps/web/app/dashboard/connections/page.tsx",
         "apps/web/features/datasets/components/data-source-connections.tsx",
+        "apps/web/components/timezone-select.tsx",
+        "apps/web/components/canadian-timezones.ts",
         "apps/web/features/datasets/components/connection-resource-selector.tsx",
         "apps/web/features/datasets/components/data-source-panel.tsx"
       ],
@@ -1226,6 +1229,11 @@
         "troubleshooting-support"
       ],
       "direct_questions": {
+        "How does Connections choose the automatic sync time zone?": [
+          "How do I change my connector sync time zone?",
+          "Does Connections detect my timezone automatically?",
+          "How do I set up automatic sync?"
+        ],
         "Who gets an email when a connection loses OAuth access?": [
           "Who is notified when a connector needs to reconnect?",
           "How do I reconnect after an OAuth access failure?"

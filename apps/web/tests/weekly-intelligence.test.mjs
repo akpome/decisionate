@@ -22,8 +22,12 @@ const { WeeklyIntelligenceReport } = load("../features/reports/weekly-intelligen
     ReportAnomalies: ({ title }) => React.createElement("h4", null, title) },
 })
 const { intelligenceDraft } = load("../features/decisions/lib/intelligence-draft.ts")
-const { completedWeek, initialReportingTimezone, reportingWeek, WeeklyTimezone, timezoneGroups } = load("../features/reports/weekly-timezone.tsx", {
-  "./canadian-timezones": load("../features/reports/canadian-timezones.ts"),
+const zones = load("../components/timezone-select.tsx", {
+  "./canadian-timezones": load("../components/canadian-timezones.ts"),
+})
+const { timezoneGroups } = zones
+const { completedWeek, initialReportingTimezone, reportingWeek, WeeklyTimezone } = load("../features/reports/weekly-timezone.tsx", {
+  "@/components/timezone-select": zones,
 })
 const window = { start: "2026-11-02", end: "2026-11-08" }
 function report() {

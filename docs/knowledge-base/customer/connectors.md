@@ -50,7 +50,7 @@ that its provider grants access to a particular customer's account.
 4. Choose Sync now when available. Wait for the sync and open the resulting
    dataset to check the dates and a few values.
 5. If the connection offers Enable automatic sync, choose its frequency
-   and local time, then choose Save schedule. A sync schedule updates
+   and local time, check the detected Sync time zone, then choose Save schedule. A sync schedule updates
    source data; it is not the schedule that emails a weekly report.
 
 Permissions, provider limits, regional support and available history can constrain
@@ -59,6 +59,26 @@ the result. A token refresh does not create new permissions or missing history.
 Never paste secrets into support chat. A chatbot should not guess provider API
 versions, scopes or column names. A vendor-specific question not covered by the
 reviewed source needs current official vendor documentation or human review.
+
+## How does Connections choose the automatic sync time zone?
+
+When you add a connection that supports scheduled sync, Decisionate detects
+your browser's time zone. If it cannot detect a supported zone, it uses UTC.
+
+1. Open **Connections > Configure added connections** and expand **Automatic sync**.
+2. Check **Enable automatic sync**. Choose Daily or Weekly under **Frequency**.
+   For Weekly, also choose the day.
+3. Check **Sync time zone**. If your business runs in another time zone, select
+   a city in that region. Enter the time there under **At local time**.
+4. Click **Save schedule**. For an older connection without a saved time zone,
+   this applies the detected zone. Opening a saved schedule on another device
+   or reconnecting from another city does not change its time zone.
+
+For example, an 8 a.m. Halifax sync stays at 8 a.m. local time when the clocks
+change. To compare winter and summer, add **halifax-sync-times.csv** from
+**Datasets > Sample datasets > Connections and source formats**. January shows
+12:00 UTC and July shows 11:00 UTC. This sample does not connect to a provider.
+The sync time zone does not change imported dates or the Weekly Reports email schedule.
 
 ## Who gets an email when a connection loses OAuth access?
 

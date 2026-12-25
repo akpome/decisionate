@@ -37,6 +37,16 @@ test("the published practice library has a pack or format example for every cata
   assert.match(read("../app/dashboard/help/page.tsx"), /<PracticeLibrary\s*\/>/)
 })
 
+test("the Connections example keeps Halifax local time fixed across daylight saving", () => {
+  const file = "halifax-sync-times.csv"
+  assert.ok(library.guides.find(guide => guide.id === "source-formats").files.includes(file))
+  const { data } = parse(readFileSync(asset(file), "utf8"), { header: true, skipEmptyLines: true })
+  assert.equal(data.length, 12)
+  assert.ok(data.every(row => row.local_time === "08:00" && row.time_zone === "America/Halifax"))
+  assert.equal(data[0].utc_time, "12:00")
+  assert.equal(data[6].utc_time, "11:00")
+})
+
 test("Help opens every guide and workbook directly in the browser", () => {
   for (const guide of [...library.guides, ...library.businessPacks, library.ownerWorkbook]) {
     assert.match(guide.pdf, /\.pdf$/)
@@ -44,14 +54,14 @@ test("Help opens every guide and workbook directly in the browser", () => {
     assert.equal(readFileSync(asset(guide.pdf)).subarray(0, 5).toString(), "%PDF-")
   }
   const guide = read("../features/support/practice-library.tsx")
-  const module = { exports: {} }
+  const guideModule = { exports: {} }
   vm.runInNewContext(ts.transpileModule(guide, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, {
-    module, exports: module.exports,
+    module: guideModule, exports: guideModule.exports,
     require: name => name === "./practice-library.generated.json" ? { default: library } : require(name),
   })
-  const markup = renderToStaticMarkup(createElement(module.exports.PracticeLibrary))
+  const markup = renderToStaticMarkup(createElement(guideModule.exports.PracticeLibrary))
   for (const entry of [...library.guides, ...library.businessPacks, library.ownerWorkbook]) {
     assert.ok(markup.includes(`href="${library.assetBase + entry.pdf}" target="_blank" rel="noopener noreferrer"`), entry.title)
   }

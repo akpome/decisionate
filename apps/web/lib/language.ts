@@ -536,6 +536,8 @@ const frenchLandingTranslations: Record<string, string> = {
   "Analysis": "Analyse",
   "Business Analysis": "Analyse commerciale",
   "Business Impact": "Impact commercial",
+  "Sync time zone": "Fuseau horaire de synchronisation",
+  "Save schedule to apply the selected time zone.": "Enregistrez la planification pour appliquer le fuseau horaire choisi.",
   "Business impact workspace": "Espace d'impact commercial",
   "Assessment setup": "Configuration de l'évaluation",
   "Assessment preview": "Aperçu de l'évaluation",

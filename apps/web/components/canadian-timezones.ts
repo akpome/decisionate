@@ -1,4 +1,4 @@
-// Canadian IANA reference locations (zone.tab), territorial/provincial capitals,
+// Canadian IANA reference locations (zone.tab), provincial and territorial capitals,
 // all 2021 Statistics Canada metropolitan-area centres, and major municipalities.
 // Cities sharing rules store the same regional IANA ID; regional exceptions keep
 // their own IDs. The first city in each entry is the reference city.

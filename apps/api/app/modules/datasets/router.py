@@ -274,6 +274,7 @@ from app.modules.datasets.services.authorization_notifications import (
     notify_workspace_owner_of_authorization_failure,
 )
 from app.modules.datasets.services.scheduling import (
+    SYNC_TIMEZONE_KEY,
     connection_sync_is_due,
     parse_connection_config as parse_schedule_config,
     read_connection_schedule_details,
@@ -2203,6 +2204,7 @@ def build_source_connection_response(
         "sync_interval_hours": sync_interval_hours,
         "sync_time_of_day": sync_time_of_day,
         "sync_timezone": sync_timezone,
+        "sync_timezone_configured": bool(parsed_config.get(SYNC_TIMEZONE_KEY)),
         "sync_day_of_week": sync_day_of_week,
         "created_at": connection.created_at,
         "updated_at": connection.updated_at,
@@ -5598,10 +5600,6 @@ async def create_source_connection(
     )
     incoming_config = parse_source_connection_config(connection_config)
     incoming_config[CONNECTOR_ADDED_KEY] = True
-    connection_config = protect_source_connection_config(
-        source_type,
-        incoming_config,
-    )
 
     db = SessionLocal()
 
@@ -5618,9 +5616,22 @@ async def create_source_connection(
             .first()
         )
 
+        previous_config = parse_source_connection_config(existing_connection.connection_config) if existing_connection else {}
+        next_config = {**previous_config, **incoming_config}
+        # Some workspaces have unused draft rows. Only the first activation
+        # should take the browser's timezone, never a later reconnect.
+        if (
+            payload.sync_timezone
+            and "scheduled" in source.get("sync_modes", [])
+            and not next_config.get(SYNC_TIMEZONE_KEY)
+            and not (existing_connection and connection_setup_started(existing_connection))
+        ):
+            enabled, interval, *_ = read_connection_schedule_details(next_config)
+            next_config = parse_schedule_config(write_connection_schedule(
+                next_config, enabled, interval, timezone_name=payload.sync_timezone,
+            ))
+
         if existing_connection:
-            previous_config = parse_source_connection_config(existing_connection.connection_config)
-            next_config = {**previous_config, **parse_source_connection_config(connection_config)}
             if next_config != previous_config:
                 existing_connection.connection_config = protect_source_connection_config(source_type, next_config)
                 db.commit()
@@ -5641,7 +5652,7 @@ async def create_source_connection(
             status=build_source_connection_status(
                 source_type
             ),
-            connection_config=connection_config,
+            connection_config=protect_source_connection_config(source_type, next_config),
         )
 
         db.add(connection)

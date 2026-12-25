@@ -48,7 +48,7 @@ def _normalize_timezone(value, fallback: str = DEFAULT_SYNC_TIMEZONE) -> str:
     clean_value = str(value or "").strip() or fallback
     try:
         ZoneInfo(clean_value)
-    except ZoneInfoNotFoundError:
+    except (ZoneInfoNotFoundError, ValueError):
         return fallback
     return clean_value
 
@@ -164,12 +164,13 @@ def write_connection_schedule(
         previous_interval,
         previous_time,
         previous_timezone,
-        _,
+        previous_anchor,
         previous_day_of_week,
     ) = read_connection_schedule_details(config)
     # Reset the anchor whenever a schedule is enabled or its local clock changes.
     schedule_changed = (
-        not previous_enabled
+        not previous_anchor
+        or not previous_enabled
         or previous_interval != clean_interval
         or previous_time != next_time
         or previous_timezone != next_timezone

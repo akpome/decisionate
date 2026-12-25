@@ -314,8 +314,9 @@ const referenceChapters: ReferenceChapter[] = [
       {
         title: "Enable scheduled and incremental sync",
         steps: [
-          "Open the configured connection and enable automatic sync when the source should be refreshed without manual intervention.",
-          "Choose the sync time using the workspace or user local-time control when it is available.",
+          "Open Connections > Configure added connections. Expand Automatic sync on the connection and check Enable automatic sync. Choose Daily or Weekly, a day for weekly syncs, and At local time.",
+          "New connections detect your browser's time zone. Check Sync time zone and choose the business's city if it differs. Click Save schedule. Saved schedules keep their time zone when you travel. For an older connection without a saved zone, click Save schedule to apply the detected zone.",
+          "For a practice example, open Datasets > Sample datasets > Connections and source formats. Add halifax-sync-times.csv. Compare January and July: the same 8 a.m. local sync has different UTC times. This file does not start a sync or change Weekly Reports.",
           "Use incremental sync when the provider supports a date or cursor window so each run retrieves new or changed records rather than rebuilding the entire history.",
           "Review the resulting dataset after the first scheduled run. Check the latest period, row count, columns, and connector status.",
           "If a scheduled run fails, inspect the connection status and alert or delivery logs before changing credentials.",

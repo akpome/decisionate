@@ -1,5 +1,6 @@
 import json
 import unittest
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 from fastapi import BackgroundTasks, HTTPException, Request
@@ -10,7 +11,8 @@ from app.db.database import Base
 from app.db.models import DataSourceConnection, Dataset, OAuthCredential, utc_now
 from app.modules.auth_context import AuthContext
 from app.modules.datasets import router
-from app.modules.datasets.schemas import DataSourceConnectionCreate, DataSourceConnectionUpdate
+from app.modules.datasets.schemas import DataSourceConnectionCreate, DataSourceConnectionSchedule, DataSourceConnectionUpdate
+from app.modules.datasets.services.scheduling import connection_sync_is_due
 from app.modules.datasets.services.connectors import ConnectorUnavailable
 from app.modules.oauth import router as oauth
 from app.modules.oauth.router import get_workspace_connection
@@ -42,6 +44,49 @@ class ConnectorActivationTests(unittest.IsolatedAsyncioTestCase):
 
     async def list_ids(self, request=None):
         return {row["id"] for row in await router.get_source_connections(request or self.request)}
+
+    async def test_schedule_detected_on_first_activation_and_preserved_on_reconnect(self):
+        draft = self.add_connection("shopify")
+        for source in ("shopify", "stripe"):
+            created = await router.create_source_connection(
+                self.request, DataSourceConnectionCreate(source_type=source, sync_timezone="America/Halifax"),
+            )
+            if source == "shopify":
+                self.assertEqual(created["id"], draft)
+            self.assertEqual(created["sync_timezone"], "America/Halifax")
+            self.assertTrue(created["sync_timezone_configured"])
+            with self.sessions() as db:
+                config = json.loads(db.get(DataSourceConnection, created["id"]).connection_config)
+                self.assertTrue(config["_sync_anchor_date"])
+            repeated = await router.create_source_connection(
+                self.request, DataSourceConnectionCreate(source_type=source, sync_timezone="America/Toronto"),
+            )
+            self.assertEqual(repeated["sync_timezone"], "America/Halifax")
+
+    async def test_default_utc_is_distinct_from_a_saved_utc_schedule(self):
+        connection_id = self.add_connection("shopify", status="connected")
+        original, = await router.get_source_connections(self.request)
+        self.assertFalse(original["sync_timezone_configured"])
+        updated = await router.update_source_connection_schedule(
+            self.request, connection_id, DataSourceConnectionSchedule(timezone="UTC"),
+        )
+        self.assertTrue(updated["sync_timezone_configured"])
+        self.assertEqual(updated["sync_timezone"], "UTC")
+        with self.sessions() as db:
+            config = json.loads(db.get(DataSourceConnection, connection_id).connection_config)
+            self.assertTrue(config["_sync_anchor_date"])
+
+    def test_halifax_sync_stays_at_eight_local_after_daylight_saving_changes(self):
+        for month, hour in ((1, 12), (7, 11)):
+            for interval in (24, 168):
+                due = datetime(2026, month, 12, hour, tzinfo=timezone.utc)
+                def is_due(now):
+                    return connection_sync_is_due(
+                        None, now, interval, "08:00", "America/Halifax",
+                        due.date().isoformat(), (due.weekday() + 1) % 7,
+                    )
+                self.assertFalse(is_due(due.replace(hour=hour - 1, minute=59)))
+                self.assertTrue(is_due(due))
 
     async def test_opening_connections_keeps_reconnect_warning_and_scheduler_retries_unsent_email(self):
         connection_id = self.add_connection(

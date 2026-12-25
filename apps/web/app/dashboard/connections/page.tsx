@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useUser } from "@clerk/nextjs"
+import { browserTimezone } from "@/components/timezone-select"
 
 import {
   DataSourceConnections,
@@ -386,6 +387,7 @@ function ConnectionsPageContent({
           {
             source_type: source.type,
             display_name: source.label,
+            sync_timezone: browserTimezone(),
           },
           user.id,
           activeWorkspaceId

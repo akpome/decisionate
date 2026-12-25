@@ -766,6 +766,7 @@ export type DataSourceConnection = {
   sync_interval_hours?: number
   sync_time_of_day?: string | null
   sync_timezone?: string | null
+  sync_timezone_configured?: boolean
   sync_day_of_week?: number | null
   ingestion_job?: DataIngestionJob | null
   ingestion_children?: DataIngestionJob[]
@@ -793,6 +794,7 @@ export type DataIngestionJobResponse = DataIngestionJob & {
 
 export type DataSourceConnectionCreatePayload = {
   source_type: string
+  sync_timezone?: string
   display_name?: string
   connection_config?: Record<string, unknown>
 }
@@ -2786,6 +2788,7 @@ function cleanDataSourceCreatePayload(
 
   return {
     source_type: sourceType,
+    sync_timezone: cleanOptionalStringField(payload.sync_timezone),
     display_name:
       cleanOptionalStringField(
         payload.display_name

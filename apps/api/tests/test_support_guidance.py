@@ -157,6 +157,12 @@ class GuidanceTests(unittest.TestCase):
                                "paid-search-sales.csv", "google-ads-daily.csv"):
                     self.assertIn(detail, source)
 
+    def test_sync_timezone_question_points_to_connections_not_weekly_reports(self):
+        result = guidance.answer_guidance(GuidanceRequest(question="Does Connections detect my timezone automatically?"))
+        self.assertEqual([source.route for source in result.sources], ["/connections"])
+        for text in ("browser's time zone", "Sync time zone", "Save schedule", "halifax-sync-times.csv"):
+            self.assertIn(text, result.answer)
+
     def test_business_impact_answers_start_with_the_sidebar_and_mobile_location(self):
         for question in ("How do I use Business impact?", "Where is Business impact now?",
                          "Where is the Business impact tab?", "How do I use the Business impact tab?"):

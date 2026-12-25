@@ -15,6 +15,7 @@ function compileComponent(name) {
 }
 const outputText = compileComponent("data-source-connections")
 const pickerCode = compileComponent("connection-resource-selector")
+const timezoneModule = { browserTimezone: () => "America/Halifax", TimezoneSelect: () => null }
 const connectorTypes = [
   "google_analytics", "google_search_console", "google_ads", "google_business_profile",
   "hubspot", "stripe", "shopify", "square", "woocommerce", "lightspeed", "lightspeed_x",
@@ -56,6 +57,7 @@ function harness(sourceType = "meta_ads", connectionOverrides = {}, propsOverrid
   const parentHooks = [], rowHooks = [], calls = []
   const loaded = { exports: {} }
   const dependencies = {
+    "@/components/timezone-select": timezoneModule,
     react: {
       ...React,
       useState(initial) {
@@ -131,6 +133,30 @@ function harness(sourceType = "meta_ads", connectionOverrides = {}, propsOverrid
     statuses: () => elements(render(), node => node.props.role === "status").map(node => node.props.children),
   }
 }
+
+test("sync defaults to the browser zone only without a saved schedule and submits the chosen zone", () => {
+  for (const [config, expected] of [
+    [{ sync_timezone: "UTC", sync_timezone_configured: false }, "America/Halifax"],
+    [{ sync_timezone: "UTC", sync_timezone_configured: true }, "UTC"],
+    [{ sync_timezone: "America/Toronto" }, "America/Toronto"],
+  ]) {
+    let submitted
+    const view = harness("shopify", config, {
+      sources: [{ type: "shopify", status: "available", sync_modes: ["scheduled"] }],
+      onUpdateSchedule(...args) { submitted = args[4] },
+    })
+    const panel = elements(view.render(), node => node.type === "details" && node.props.onToggle)[0]
+    panel.props.onToggle({ currentTarget: { open: true } })
+    const picker = () => elements(view.render(), node => node.type === timezoneModule.TimezoneSelect)[0]
+    const save = () => elements(view.render(), node => node.type === "button" && node.props.children === "Save schedule")[0].props.onClick()
+    assert.equal(picker().props.zone, expected)
+    save()
+    assert.equal(submitted, expected)
+    picker().props.onChange("America/Vancouver")
+    save()
+    assert.equal(submitted, "America/Vancouver")
+  }
+})
 
 test("configured resources are edited in catalog order and the last active object cannot be cleared", () => {
   const changes = []
@@ -423,6 +449,7 @@ function connectionsPage(access, { api = {}, browser = {} } = {}) {
     "@/app/use-decisionate-language": { useDecisionateText: () => ({ t: text => text }) },
     "@/features/dashboard/components/dashboard-page-header": { DashboardPageHeader: () => null },
     "@/features/datasets/components/data-source-connections": { DataSourceConnections: ConnectionList },
+    "@/components/timezone-select": timezoneModule,
     "@/features/datasets/components/data-source-panel": { DataSourcePanel: () => null },
     "@/lib/api": {
       syncDataSourceConnection: async (...args) => {
@@ -463,7 +490,11 @@ test("adding the first connection opens setup and removing the last returns to s
   let records = []
   const { render, Sources, ConnectionList } = connectionsPage({ canConfigureWorkspace: true, canManageWorkspaceData: true, canViewConnections: true }, {
     api: {
-      createDataSourceConnection: async () => { records = [connection]; return connection },
+      createDataSourceConnection: async payload => {
+        assert.equal(payload.sync_timezone, "America/Halifax")
+        records = [connection]
+        return connection
+      },
       deleteDataSourceConnection: async () => { records = [] },
       getDataSourceConnections: async () => records,
     },

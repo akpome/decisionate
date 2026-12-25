@@ -187,6 +187,7 @@ const mergedDatasets = new Map()
 let linkedDashboard
 let joinedDataset
 let businessFixture
+let practiceConnection
 const reference = (dataset_id, metric_key) => ({ dataset_id, metric_key, date_column: "date", aggregation: "sum" })
 const reviewDecision = { id: 7, title: "Add staff at North Shop", action: "Add staff at North Shop", status: "planned", recommendation_context: "{}" }
 const outcome = reference(18, "orders")
@@ -298,6 +299,22 @@ await page.route("**/*", async route => {
   if (api === "/datasets/sources") return json({ sources: registry.sources.map(source => ({
     ...source, status: source.declared_status, environment_configured: true,
   })) })
+  if (api === "/datasets/source-connections") {
+    if (route.request().method() === "POST") {
+      const payload = route.request().postDataJSON()
+      practiceConnection = { id: 71, source_type: payload.source_type, display_name: payload.display_name,
+        configured_config_keys: registry.sources.find(source => source.type === payload.source_type).required_config_keys,
+        source_label: payload.display_name, status: "connected", has_config: true, sync_enabled: true,
+        sync_timezone: payload.sync_timezone, sync_timezone_configured: true, sync_time_of_day: "00:00", sync_interval_hours: 24 }
+      return json(practiceConnection)
+    }
+    return json(practiceConnection ? [practiceConnection] : [])
+  }
+  if (api === "/datasets/source-connections/71/schedule") {
+    const schedule = route.request().postDataJSON()
+    practiceConnection = { ...practiceConnection, sync_timezone: schedule.timezone, sync_time_of_day: schedule.time_of_day }
+    return json(practiceConnection)
+  }
   if (api === "/datasets/join/metadata") return json({
     datasets: url.searchParams.getAll("dataset_ids").map(Number).map(id => ({ ...catalog[id - 1], file_name: catalog[id - 1].dataset_label,
       date_range: records.get(id).range })),
@@ -1442,8 +1459,34 @@ try {
   await shot("decisions", page.getByText("Your decisions", { exact: true }).first())
   })
   await capture("connections", async () => {
-  await goto("/connections")
-  await shot("connections", role("button", /Add/).first())
+    const client = await page.context().newCDPSession(page)
+    try {
+      await client.send("Emulation.setTimezoneOverride", { timezoneId: "America/Halifax" })
+      await goto("/connections")
+      await shot("connections", role("button", /Add/).first())
+      await role("button", "Add PostgreSQL").click()
+      await page.getByText("Automatic sync", { exact: false }).first().click()
+      const zone = role("combobox", "Sync time zone")
+      await zone.waitFor()
+      assert.equal(practiceConnection.sync_timezone, "America/Halifax")
+      assert.equal(await zone.inputValue(), "America/Halifax")
+      await fill("At local time", "08:00")
+      await field("At local time").blur()
+      await shot("connection-timezone", zone)
+      const save = page.waitForRequest(request => request.url().endsWith("/71/schedule"))
+      await role("button", "Save schedule").click()
+      const payload = (await save).postDataJSON()
+      assert.equal(payload.timezone, "America/Halifax")
+      assert.equal(payload.time_of_day, "08:00")
+      await client.send("Emulation.setTimezoneOverride", { timezoneId: "America/Vancouver" })
+      await page.reload()
+      await page.getByText("Automatic sync", { exact: false }).first().click()
+      assert.equal(await zone.inputValue(), "America/Halifax")
+      assert.equal(await field("At local time").inputValue(), "08:00")
+    } finally {
+      await client.detach()
+      practiceConnection = undefined
+    }
   })
   await capture("help", async () => {
   await goto("/help")
