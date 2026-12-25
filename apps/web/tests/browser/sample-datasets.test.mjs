@@ -56,7 +56,7 @@ test("samples only offer direct imports and stay in the workspace that added the
   let release
   try {
     const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
-    await page.clock.setFixedTime(new Date("2028-03-20T12:00:00Z"))
+    await page.clock.setFixedTime(new Date("2028-03-19T23:59:59Z"))
     page.setDefaultTimeout(5_000)
     const base = "https://decisionate.test"
     const uploads = []
@@ -99,12 +99,21 @@ test("samples only offer direct imports and stay in the workspace that added the
     assert.equal(await storefront.getByRole("button").count(), 0)
     assert.deepEqual(uploads.map(({ workspace, name }) => [workspace, name]), [["owner", "square-store-daily.csv"]])
     await page.getByText("Planning and weekly review", { exact: true }).click()
+    // Sunday isn't complete until the next UTC Monday.
+    await samples.getByText("weekly-shop-targets-Monday-2028-03-06-to-Sunday-2028-03-12.csv", { exact: true }).waitFor()
+    await page.getByText("Sample datasets", { exact: true }).click()
+    await page.clock.setFixedTime(new Date("2028-03-20T00:00:00Z"))
+    await page.getByText("Sample datasets", { exact: true }).click()
+    const reportWeek = "Monday-2028-03-13-to-Sunday-2028-03-19"
+    const targets = `weekly-shop-targets-${reportWeek}.csv`
+    await samples.getByText(targets, { exact: true }).waitFor()
     await Promise.all([
       page.waitForRequest(request => request.url().includes("/fixtures/jobs/2")),
-      page.getByRole("button", { name: "Add to workspace weekly-shop-targets.csv" }).click(),
+      page.getByRole("button", { name: "Add to workspace " + targets }).click(),
     ])
     assert.match(uploads[1].csv.trim().split(/\r?\n/).at(-1), /^2028-03-19,/)
-    assert.equal(uploads[1].name, "weekly-shop-targets-2028-03-19.csv")
+    assert.equal(uploads[1].name, targets)
+    assert.match(uploads[1].csv, /^2028-03-13,/m)
 
     await page.evaluate(() => window.switchWorkspace("shared"))
     await page.getByText(/This shared workspace is read-only/).waitFor()
@@ -113,17 +122,18 @@ test("samples only offer direct imports and stay in the workspace that added the
     await Promise.all([page.waitForResponse(response => response.url().includes("/fixtures/jobs/2")), release()])
     assert.equal(await page.getByText(/^Saved:/).count(), 0)
     await page.evaluate(() => window.switchWorkspace("owner"))
-    await page.getByText("Saved: weekly-shop-targets-2028-03-19.csv", { exact: true }).waitFor()
+    await page.getByText("Saved: " + targets, { exact: true }).waitFor()
     await samples.getByText("Planning and weekly review", { exact: true }).click()
-    const weekly = samples.getByText("weekly-shop-targets.csv", { exact: true }).locator("..")
+    const weekly = samples.getByText(targets, { exact: true }).locator("..")
     await weekly.getByText("Added", { exact: true }).waitFor()
 
     for (const file of [
       "weekly-shop-economics-history", "weekly-shop-counter", "weekly-shop-web", "weekly-shop-members",
       "weekly-shop-cash", "attribution-sales", "attribution-spend",
     ]) {
-      await samples.getByRole("button", { name: `Add to workspace ${file}.csv` }).click()
-      await page.getByText(`Saved: ${file}-2028-03-19.csv`, { exact: true }).waitFor()
+      const name = `${file}-${reportWeek}.csv`
+      await samples.getByRole("button", { name: "Add to workspace " + name, exact: true }).click()
+      await page.getByText("Saved: " + name, { exact: true }).waitFor()
       assert.equal(uploads.at(-1).workspace, "owner")
       assert.match(uploads.at(-1).csv, file === "weekly-shop-cash" ? /^2028-03-27,/m : /^2028-03-19,/m)
     }
@@ -132,8 +142,8 @@ test("samples only offer direct imports and stay in the workspace that added the
     await page.getByRole("button", { name: "Add data", exact: true }).waitFor()
     assert.equal(await page.getByText(/This shared workspace is read-only/).count(), 0)
     await samples.getByText("Planning and weekly review", { exact: true }).click()
-    await samples.getByRole("button", { name: "Add to workspace weekly-shop-targets.csv" }).click()
-    await page.getByText("Saved: weekly-shop-targets-2028-03-19.csv", { exact: true }).waitFor()
+    await samples.getByRole("button", { name: "Add to workspace " + targets }).click()
+    await page.getByText("Saved: " + targets, { exact: true }).waitFor()
     assert.equal(uploads.at(-1).workspace, "agency:client:owned")
     await samples.getByText("Shopify + QuickBooks + Stripe + Google Ads", { exact: true }).click()
     await samples.getByRole("button", { name: "Add to workspace maple-shopify-sales.csv" }).click()

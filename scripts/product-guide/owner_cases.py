@@ -108,7 +108,7 @@ CASES = (
         (
             ("Save Performance Insights", "In Business Analysis > Performance Insights, add the newest weekly-shop-targets copy. Select date, orders and net_sales. Set the four completed weeks ending on the report Sunday. Name it Weekly shop performance, preview and Save report."),
             ("Import and set two weekly targets", "Open Weekly Reports > Report setup. Keep only Performance Insights selected and choose Weekly shop performance under Saved reports. Under Weekly target enter 300 for orders and 9300 for net sales. Choose At least for both."),
-            ("Check which week you are reviewing", "In Weekly settings choose UTC. Verify the last completed Monday through Sunday. The sample dates move when imported; if a week has passed, add a fresh copy."),
+            ("Check which week you are reviewing", "In Weekly settings choose UTC. Match both dates to the dataset name, for example Monday-2026-11-23-to-Sunday-2026-11-29. If they differ, import the current sample and update the saved report."),
             ("Read the result without sending it", "Click Preview report. In Report preview find Weekly targets and compare each actual with its target. You do not have to save the report or email anyone to do this exercise."),
         ),
         "The practice week finished with 380 orders against 300 and CAD 11,780 in net sales against CAD 9,300. Both targets were met: 80 orders and CAD 2,480 above target.",
@@ -120,7 +120,7 @@ CASES = (
         "We sold more last week. Why did we keep less money?", "planning",
         ("weekly-shop-economics-history.csv",), "Weekly Reports",
         (
-            ("Set the dates for both comparisons", "Use the latest dated copy. Set From and To to the last complete Monday-Sunday in UTC. Use Both in the same dataset, date, Daily totals, CAD and no grouping."),
+            ("Set the dates for both comparisons", "Use the latest copy. Set From to the Monday date in the name and To to the Sunday date. Use Both in the same dataset, date, Daily totals, CAD and no grouping."),
             ("Save Profitability", "In Business Analysis > Profitability, choose net_sales as revenue. Choose inventory_cost as cost, then Add another cost and choose ad_spend. Confirm, click Compare results, then Save report."),
             ("Save Return on spend", "In Business Analysis > Return on spend, select Combined return. Use net_sales for revenue and ad_spend for spending. Confirm, click Compare results, then Save report."),
             ("Preview the two results together", "In Weekly Reports > Report setup, clear Performance Insights. Select Profitability and Return on spend. Choose the two saved setups, use UTC and click Preview report."),
@@ -134,7 +134,7 @@ CASES = (
         "Are sales outside our paid channels all organic?", "planning",
         ("attribution-sales.csv", "attribution-spend.csv"), "Return on spend",
         (
-            ("Choose the last full week", "Open Business Analysis > Return on spend. Choose Return by channel and Revenue and spending in different datasets. Set CAD and the Monday through Sunday ending on the date in both filenames."),
+            ("Choose the last full week", "Open Business Analysis > Return on spend. Choose Return by channel and Revenue and spending in different datasets. Set CAD. Use the Monday date for From and Sunday date for To. Both files must show these dates."),
             ("Pair sales with spend", "Name the first channel Search. Pair paid_search_revenue from the sales file with search_spend from the spend file. Click Add channel. Name it Social and pair paid_social_revenue with social_spend."),
             ("Include all revenue", "For this sample check Each sale is credited to one channel using the same tracking method. Click Add business-wide revenue total and choose net_sales from the sales file without a filter."),
             ("Compare the records", "Set date and Daily totals for each source. Confirm the record checks. Click Compare results and read Recorded revenue breakdown."),

@@ -387,7 +387,7 @@ GUIDES = {
             ("Sales, costs and conversion", "weekly-shop-economics-history.csv"),
             ("Revenue attribution", "attribution-sales.csv and attribution-spend.csv"),
         ],
-        "sample_note": "Use the newest copies with the same Sunday in their names. Each exercise lists any additional files.",
+        "sample_note": "Look for the file name before the dates. Example: weekly-shop-targets-Monday-2026-11-23-to-Sunday-2026-11-29.csv",
         "slides": [
             ("Test two ways to spend the same CAD 8,000", "Spending Tests > Set up budget", [
                 ("Start the plan", "Open Spending Tests in the sidebar. Click New plan if another plan is open. Enter Workshop test under Plan name, 8000 under Total budget, CAD under Currency and 4 under Planning weeks."),
@@ -459,15 +459,15 @@ GUIDES = {
                 ("Keep practice private", "Use Preview report after completing a setup. Preview does not send an email. Click Save report or Save changes only if you want to activate the workspace's weekly report."),
             ], "Relationships are part of Performance Insights. Use Spending Tests and Business impact separately."),
             ("Prepare the practice week", "Datasets > Sample datasets > Planning and weekly review", [
-                ("Add only what you need", "For each file named in the exercise, click Add to workspace. Wait for Added. Use copies with the same Sunday in their names. The examples use fictional data and CAD."),
-                ("Find the dates", "The date added to the filename is the last completed Sunday in UTC. The report week starts six days earlier. For example, for a file ending 2026-11-29, use 2026-11-23 to 2026-11-29."),
+                ("Match the report week", "In Weekly Reports, choose UTC under Weekly settings. Note the Monday and Sunday dates shown. In Datasets, add only the samples for your exercise with both dates in the name. Wait for Added."),
+                ("Read the name", "Example: weekly-shop-targets-Monday-2026-11-23-to-Sunday-2026-11-29.csv is for November 23 to 29. Use the dates shown in your workspace. They identify the report week, not the file's full history."),
                 ("Use complete records", "If a field is absent, open the file in Datasets, check the numeric fields named in the exercise and select Save column selection. Weekly comparisons need more detail than monthly totals."),
                 ("Refresh old examples", "Imported files do not update themselves. After a new week begins, add fresh copies, rebuild any product match, save comparisons using the new files and select those setups in Weekly Reports."),
             ], "Do not sum the different shop files together. Some describe the same sales from different perspectives."),
             ("Preview a weekly target report", "Business Analysis > Performance Insights", [
                 ("Save Performance Insights", "Add the dated weekly-shop-targets.csv in Performance Insights. Select date, orders and net_sales. Use four completed weeks ending on the report Sunday. Name it Weekly shop performance, preview and Save report."),
                 ("Import the metric setup", "Open Weekly Reports > Report setup. Keep only Performance Insights checked. Under Saved reports choose Weekly shop performance. Set weekly targets: orders At least 300 and net_sales At least CAD 9,300."),
-                ("Run the preview", "In Weekly settings choose UTC under Reporting timezone. Check the last completed Monday-Sunday dates. Click Preview report. In Report preview, read Weekly targets."),
+                ("Run the preview", "In Weekly settings choose UTC under Reporting timezone. Check that both dates in the dataset name match the displayed report week. Click Preview report. In Report preview, read Weekly targets."),
                 ("Check your result", "With All rows, the sample week has 380 orders and CAD 11,780 in net sales. Both targets should show as met. Review daily coverage before drawing conclusions."),
             ], "One dataset is enough. Cross-dataset relationships need a second source; targets and coverage do not."),
             ("Read an unusual day and its recommendation", "Weekly Reports > Report preview", [
@@ -508,7 +508,7 @@ GUIDES = {
             ], "Use the same group of opportunities for every step. Unrelated visits and orders are not a conversion funnel."),
             ("Are more members coming back?", "Business Analysis > Customer retention", [
                 ("Add the member file", "Add weekly-shop-members.csv from Planning and weekly review. Select One purchase dataset and choose its newest dated copy. Choose date, customer_id and order_id for the purchase date, customer and purchase."),
-                ("Allow enough follow-up", "Use the file's first date (55 days before the Sunday in its name) for First recorded purchases from. Set History through to that Sunday. Select 30 days, confirm, click Show results and Save report."),
+                ("Allow enough follow-up", "Set First recorded purchases from to the first purchase date in the data, 55 days before the labeled Sunday. Set History through to the Sunday date in the name. Select 30 days, confirm, click Show results and Save report."),
                 ("Choose Customer retention", "In Weekly Reports > Report setup, select Customer retention and its saved setup. Choose UTC and click Preview report. To reproduce the screenshot, also select the saved Sales conversion setup from the previous exercise."),
                 ("Compare eligible groups", "For buyers whose 30-day window ended that week, 28 of 70 returned (40%), versus 21 of 70 (30%). Seven more returned. The original comparison covers a broader group, so its rate can differ."),
             ], "The member file is a subset of purchases. Do not count new members as lost before they have had 30 days to return."),
@@ -520,13 +520,13 @@ GUIDES = {
             ], "These two files contain distinct orders. In this exercise one order equals one box. The weekly table shows up to five products."),
             ("Will cash fall below our minimum?", "Business Analysis > Cash flow planning", [
                 ("Add the scheduled payments", "Add weekly-shop-cash.csv from Planning and weekly review. Choose Both in the same dataset and its newest copy. Set Expected payment date column to date, money in to expected_revenue and money out to expected_expenses."),
-                ("Start on the first payment date", "Plan starts on the first Monday in the file, eight days after the Sunday in its filename. Set Plan length to 4 weeks, opening cash to 3000 and Currency to CAD."),
+                ("Start on the first payment date", "Use the first payment date in the records for Plan starts, eight days after the Sunday date in the name. Set Plan length to 4 weeks, opening cash to 3000 and Currency to CAD."),
                 ("Set the safety buffer", "Under Cash buffer and what-if changes set Minimum cash to keep to 1500. Leave adjustments and delay at zero. Confirm, click Preview cash plan and Save report."),
                 ("Review the low point", "Select Cash flow planning and the saved plan in Weekly Reports and preview. Closing cash is CAD 4,500, but week two ends at 1,000, which is 500 below the minimum. Check due dates before committing to a payment."),
             ], "The plan retains its original dates and opening cash. Replace an expired plan; the report does not read your bank balance."),
             ("How much revenue is outside the paid channels?", "Business Analysis > Return on spend", [
-                ("Add both files", "In Datasets > Sample datasets > Planning and weekly review, add attribution-sales.csv and attribution-spend.csv. Use copies with the same Sunday. The sales file already includes all sales in net_sales."),
-                ("Choose the last full week", "In Return on spend, choose Return by channel and Revenue and spending in different datasets. Use Monday through the Sunday in the filenames, CAD, date and Daily totals for each source."),
+                ("Add both files", "In Datasets > Sample datasets > Planning and weekly review, add attribution-sales and attribution-spend for one report week. Check both names show matching Monday and Sunday dates. The sales file includes all sales in net_sales."),
+                ("Choose the last full week", "In Return on spend, choose Return by channel and Revenue and spending in different datasets. Use the Monday date in the name for From and the Sunday date for To. Choose CAD, date and Daily totals for both."),
                 ("Pair the two channels", "Name the first Search. Pair paid_search_revenue from sales with search_spend from spend. Click Add channel. Name it Social and pair paid_social_revenue with social_spend."),
                 ("Reconcile with total sales", "Check Each sale is credited to one channel for this sample. Click Add business-wide revenue total. Choose net_sales from sales without a filter. Confirm the record checks and click Compare results."),
             ], "Recorded revenue breakdown: CAD 12,759 less 4,678 for Search and 4,134 for Social leaves 3,947. Only 3,388 is tagged organic search; 559 is untracked."),

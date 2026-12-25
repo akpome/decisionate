@@ -51,7 +51,7 @@ export function SampleDatasets({ datasets, canAdd, busy, addingFile, onAdd }: Sa
                     const AddIcon = adding ? LoaderCircle : Plus
                     return (
                       <li key={file.name} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                        <span className="min-w-0 break-all text-sm">{file.name}</span>
+                        <span className="min-w-0 break-words text-sm">{targetName}</span>
                         {existing ? (
                           <span className="inline-flex min-h-9 min-w-36 items-center justify-center text-sm text-gray-600">{t("Added")}</span>
                         ) : (
@@ -59,7 +59,7 @@ export function SampleDatasets({ datasets, canAdd, busy, addingFile, onAdd }: Sa
                             setWeekReference(new Date())
                             void onAdd(file)
                           }}
-                            aria-label={`${t("Add to workspace")} ${file.name}`} aria-busy={adding}>
+                            aria-label={`${t("Add to workspace")} ${targetName}`} aria-busy={adding}>
                             <AddIcon size={16} className={adding ? "animate-spin motion-reduce:animate-none" : undefined} aria-hidden="true" />
                             {t(adding ? "Adding..." : "Add to workspace")}
                           </button>

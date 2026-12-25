@@ -22,6 +22,7 @@ const library = require(web + "features/support/practice-library.generated.json"
 const registry = require("../../docs/knowledge-base/connector-catalog.json")
 const owner = { owner_user_id: "practice-owner", organization_name: "Decisionate Practice", role: "owner" }
 const windowDates = { start: "2026-11-23", end: "2026-11-29" }
+const practiceWeek = `Monday-${windowDates.start}-to-Sunday-${windowDates.end}`
 const dates = { start: "2024-01-01", end: windowDates.end }
 const files = [
   ["square-store-daily.csv", "date", ["orders", "net_sales"], ["branch"]],
@@ -34,9 +35,9 @@ const files = [
   ["xero-cash-schedule.csv", "expected_payment_date", ["expected_revenue", "expected_expenses"], []],
   ["square-product-lines.csv", "date", ["quantity", "net_sales"], ["sku", "product_name", "currency"]],
   ["shopify-product-lines.csv", "date", ["quantity", "net_sales"], ["sku", "product_name", "currency"]],
-  ["weekly-shop-targets-2026-11-29.csv", "date", ["orders", "net_sales"], []],
-  ["service-budget-allocation-weekly-2026-11-29.csv", "date", ["service_orders", "workshop_spend", "partner_spend"], []],
-  ["repair-shop-overtime-weekly-2026-11-29.csv", "date", ["service_orders", "overtime_spend"], []],
+  [`weekly-shop-targets-${practiceWeek}.csv`, "date", ["orders", "net_sales"], []],
+  [`service-budget-allocation-weekly-${practiceWeek}.csv`, "date", ["service_orders", "workshop_spend", "partner_spend"], []],
+  [`repair-shop-overtime-weekly-${practiceWeek}.csv`, "date", ["service_orders", "overtime_spend"], []],
   ["service-tickets.csv", "date", ["tickets_quantity"], ["team"]],
   ["north-shop-door-counts.csv", "date", ["store_visits"], []],
   ["lightspeed-x-north-orders.csv", "date", ["orders"], []],
@@ -49,12 +50,12 @@ const files = [
   ["paid-search-sales.csv", "date", ["net_sales"], []],
   ["meta-ads-daily.csv", "date_start", ["spend"], []],
   ["google-ads-daily.csv", "date", ["cost"], []],
-  ["weekly-shop-economics-history-2026-11-29.csv", "date", ["orders", "net_sales", "inventory_cost", "ad_spend", "enquiry_leads"], []],
-  ["attribution-sales-2026-11-29.csv", "date", ["net_sales"], []],
-  ["attribution-spend-2026-11-29.csv", "date", ["search_spend", "social_spend"], []],
+  [`weekly-shop-economics-history-${practiceWeek}.csv`, "date", ["orders", "net_sales", "inventory_cost", "ad_spend", "enquiry_leads"], []],
+  [`attribution-sales-${practiceWeek}.csv`, "date", ["net_sales"], []],
+  [`attribution-spend-${practiceWeek}.csv`, "date", ["search_spend", "social_spend"], []],
 ]
 const packs = new Map(library.guides.flatMap(guide => (guide.files ?? []).map(file => [file, guide.id])))
-const sampleFilename = filename => filename.replace(/-2026-11-29(?=\.csv$)/, "")
+const sampleFilename = filename => filename.replace(`-${practiceWeek}.csv`, ".csv")
 const records = new Map(await Promise.all(files.map(async ([filename, date], index) => {
   const raw = await readFile(web + "public" + library.assetBase + sampleFilename(filename), "utf8")
   const { data, meta } = parse(raw, { header: true, skipEmptyLines: true })
@@ -787,7 +788,7 @@ try {
   })
   await capture("weekly", async () => {
   await goto("/business-analysis")
-  await addDataset("weekly-shop-targets-2026-11-29.csv")
+  await addDataset(`weekly-shop-targets-${practiceWeek}.csv`)
   await page.getByRole("checkbox", { name: /^orders/ }).check()
   await page.getByRole("checkbox", { name: /^net sales/ }).check()
   await fill("Report name", "Weekly shop performance")
@@ -816,7 +817,7 @@ try {
   })
   await capture("weekly-combined", async () => {
     await goto("/business-analysis")
-    await addDataset("weekly-shop-economics-history-2026-11-29.csv")
+    await addDataset(`weekly-shop-economics-history-${practiceWeek}.csv`)
     await page.getByRole("checkbox", { name: /^orders/ }).check()
     await page.getByRole("checkbox", { name: /^net sales/ }).check()
     await fill("Report name", "Shop performance - last 4 weeks")
@@ -853,10 +854,10 @@ try {
   })
   await capture("weekly-outlook", async () => {
     await goto("/weekly-reports")
-    await addDataset("weekly-shop-targets-2026-11-29.csv")
+    await addDataset(`weekly-shop-targets-${practiceWeek}.csv`)
     await page.getByRole("checkbox", { name: /^orders/ }).check()
     await role("region", "Forecast and correlation metrics").getByLabel("Outcome / revenue metric to forecast")
-      .selectOption({ label: "orders (weekly-shop-targets-2026-11-29.csv)" })
+      .selectOption({ label: `orders (weekly-shop-targets-${practiceWeek}.csv)` })
     await role("button", "Preview report").click()
     await role("region", "Four-week outlook").getByRole("button", { name: "View forecast details" }).click()
     const forecast = role("region", "orders forecast")
@@ -974,9 +975,9 @@ try {
   })
   await capture("attribution-weekly", async () => {
     await goto("/business-analysis")
-    await addDataset("attribution-sales-2026-11-29.csv")
+    await addDataset(`attribution-sales-${practiceWeek}.csv`)
     await page.getByRole("checkbox", { name: /^net sales/ }).check()
-    await addDataset("attribution-spend-2026-11-29.csv")
+    await addDataset(`attribution-spend-${practiceWeek}.csv`)
     await page.getByRole("checkbox", { name: /^search spend/ }).check()
     await page.getByRole("checkbox", { name: /^social spend/ }).check()
     await fill("Report name", "Shop revenue")
@@ -984,11 +985,11 @@ try {
     await fill("End", windowDates.end)
     await select("Group results by", "weekly")
     const roles = role("region", "Forecast and correlation metrics")
-    await roles.getByLabel("Outcome / revenue metric to forecast").selectOption({ label: "net sales (attribution-sales-2026-11-29.csv)" })
+    await roles.getByLabel("Outcome / revenue metric to forecast").selectOption({ label: `net sales (attribution-sales-${practiceWeek}.csv)` })
     const inputs = roles.getByRole("combobox", { name: "Input / expense metrics" })
     await inputs.click()
     for (const label of ["search spend", "social spend"]) {
-      await roles.getByRole("listbox", { name: "Input / expense metrics" }).getByRole("option", { name: label + " (attribution-spend-2026-11-29.csv)" }).click()
+      await roles.getByRole("listbox", { name: "Input / expense metrics" }).getByRole("option", { name: label + ` (attribution-spend-${practiceWeek}.csv)` }).click()
     }
     await inputs.press("Escape")
     await fill(/^Maximum delay/, "4")
@@ -1284,7 +1285,7 @@ try {
   await role("combobox", "Records contain").selectOption("weekly")
   await shot("forecast-test-setup", field("Plan name"), "start", -90)
   await fill("Option 1 name", "Overtime")
-  await choose("Overtime dataset", "repair-shop-overtime-weekly-2026-11-29.csv")
+  await choose("Overtime dataset", `repair-shop-overtime-weekly-${practiceWeek}.csv`)
   await select("Spending metric", "overtime_spend")
   await shot("forecast-expense", page.getByLabel(/^Spending metric/))
   await page.getByRole("checkbox", { name: /^These spending options/ }).check()
@@ -1311,7 +1312,7 @@ try {
   })
   await capture("budget", async () => {
   await goto("/budget-planner")
-  const budgetFile = "service-budget-allocation-weekly-2026-11-29.csv"
+  const budgetFile = `service-budget-allocation-weekly-${practiceWeek}.csv`
   await fill("Plan name", "Workshop test")
   await fill("Total budget", "8000")
   await fill("Starts on Monday", "2026-12-07")

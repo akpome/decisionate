@@ -132,8 +132,9 @@ records. Do not relabel unknown sales as organic.
 
 Try this in **Datasets > Sample datasets > Planning and weekly review**:
 
-1. Add attribution-sales.csv and attribution-spend.csv with the same Sunday
-   in their names. Use that Monday to Sunday, CAD, date and Daily totals.
+1. Add attribution-sales and attribution-spend for one report week. Match
+   both dates in the names. Set From to the Monday date and To to the
+   Sunday date. Use CAD, date and Daily totals.
 2. In **Business Analysis > Return on spend**, choose **Return by channel**
    and **Revenue and spending in different datasets**. Pair paid_search_revenue
    with search_spend. Click **Add channel** to pair paid_social_revenue with

@@ -63,8 +63,9 @@ snapshot and customer exports before publishing. Use a new workbook filename
 when replacing a published edition so cached downloads stay consistent.
 
 The rolling examples move only their date fields by whole UTC weeks on
-import. The imported name includes the week-ending date so a fresh
-copy can coexist with a prior week. The sample files have no live source
+import. The picker and imported name include the completed report week, e.g.
+weekly-shop-targets-Monday-2026-11-23-to-Sunday-2026-11-29.csv. It is a
+reference week, not the bounds of every file's records. The sample files have no live source
 identifiers or credentials.
 The database scripts should be loaded only into an empty test database; the
 connector itself uses the separate read-only SELECT provided in the script.

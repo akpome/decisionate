@@ -251,7 +251,15 @@ class PracticeExamplesTest(unittest.TestCase):
                 self.assertIn("Click Add to workspace", text)
                 filenames = set(re.findall(r"[\w-]+\.(?:csv|xlsx|json|parquet)\b", text))
                 self.assertTrue(filenames)
-                self.assertTrue(filenames <= set(guide.get("files", []) + guide.get("rolling", [])))
+                catalog = set(guide.get("files", []) + guide.get("rolling", []))
+                for name in filenames - catalog:
+                    # A dated example must map to a rolling template and contain a full week.
+                    match = re.fullmatch(r"([\w-]+)-Monday-([\d-]+)-to-Sunday-([\d-]+)\.csv", name)
+                    self.assertIsNotNone(match, name)
+                    self.assertIn(match[1] + ".csv", guide.get("rolling", []))
+                    monday, sunday = date.fromisoformat(match[2]), date.fromisoformat(match[3])
+                    self.assertEqual(monday.weekday(), 0)
+                    self.assertEqual(sunday, monday + timedelta(days=6))
 
     def test_each_workflow_starts_with_a_current_sidebar_destination(self):
         guides = json.loads(MANIFEST.read_text())["guides"]

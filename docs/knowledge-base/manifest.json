@@ -2219,6 +2219,8 @@
         ],
         "Which sample datasets work with Weekly Reports?": [
           "Which sample datasets work with Weekly Reports?",
+          "What do the Monday and Sunday dates in the sample dataset name mean?",
+          "How do I match sample dataset dates to my weekly report?",
           "How can I practise the weekly analyses with sample data?"
         ],
         "Practise weekly targets with one dataset": [
@@ -2263,6 +2265,7 @@
         "apps/web/features/reports/weekly-tools.tsx",
         "apps/web/features/support/practice-library.generated.json",
         "apps/web/features/datasets/components/sample-datasets.tsx",
+        "apps/web/features/datasets/lib/sample-files.ts",
         "apps/api/app/modules/reports/metric_targets.py",
         "apps/api/app/modules/reports/intelligence.py",
         "apps/api/app/modules/reports/next_steps.py",

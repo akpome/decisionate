@@ -82,6 +82,12 @@ class GuidanceTests(unittest.TestCase):
                 for detail in details:
                     self.assertIn(detail, answer)
 
+    def test_weekly_sample_names_identify_the_full_report_week(self):
+        result = guidance.answer_guidance(GuidanceRequest(question="How do I match sample dataset dates to my weekly report?"))
+        self.assertEqual(result.sources[0].route, "/weekly-reports")
+        for detail in ("weekly-shop-targets-Monday-2026-11-23-to-Sunday-2026-11-29.csv", "UTC", "not the full history"):
+            self.assertIn(detail, " ".join(result.answer.split()))
+
     def test_weekly_guidance_explains_alerts_and_where_to_find_recommendations(self):
         for question, details in (
             ("Is there supposed to be no recommendation for the weekly report?",

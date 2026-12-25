@@ -379,8 +379,19 @@ affects supported unusual-change baselines, not proof that two metrics are relat
 ## Which sample datasets work with Weekly Reports?
 
 Open **Datasets > Sample datasets > Planning and weekly review**. Click **Add to
-workspace** for the files you need. Use copies with the same Sunday in their
-filename and choose UTC for the exercises. The dates shift together each week.
+workspace** for the files you need. Search by the part before .csv in the list
+below. The sample list and new imports show the report week before .csv.
+
+For example, **weekly-shop-targets-Monday-2026-11-23-to-Sunday-2026-11-29.csv**
+is for Monday, November 23 through Sunday, November 29, 2026. In **Weekly
+Reports > Weekly settings**, choose **UTC**. If the report shows November 23
+to November 29, select this copy. If you need a second file, check that it
+also shows **Monday-2026-11-23-to-Sunday-2026-11-29**. Use the dates displayed
+in your report, not the example dates.
+
+The dates identify the latest completed report week, not the full history
+inside the file. After a new week starts, add fresh samples and select them
+in your report. Previously imported copies keep their original names and dates.
 
 - **Performance Insights:** weekly-shop-targets.csv for orders and sales, plus
   weekly-shop-operations.csv for staffing costs.
@@ -431,11 +442,11 @@ without replacing your scheduled report.
    review and click Add to workspace beside weekly-shop-targets.csv. Use the
    newly dated copy; older imports do not move forward with the calendar.
 2. Open Weekly Reports in the sidebar. In Report setup, click Add dataset,
-   search for weekly-shop-targets and select the dated file. Under Date column
+   search for weekly-shop-targets and select the copy for your report week. Under Date column
    select date; leave Dimension column on All rows.
 3. Check orders and net_sales. Under each Weekly target select At least.
    Enter 300 for orders and 9300 for net_sales. Under Weekly settings choose
-   UTC. Confirm the displayed report week ends on the date in the filename.
+   UTC. Check that the Monday and Sunday dates in the name match the displayed report week.
 4. Click Preview report and read Weekly targets. The fictional final week has
    380 orders and CAD 11,780 in net sales, so both targets are met. No second
    file or relationship check is needed. Stop at preview to practise without

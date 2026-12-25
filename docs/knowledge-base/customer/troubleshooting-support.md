@@ -83,7 +83,8 @@ relationships and return on spend, including two sales files and two spending
 files. Customers and sales covers retention, product sales, conversion and
 matching products by SKU or buyers by email. Money and cash covers profitability and cash
 scenarios. Planning and weekly review refreshes dates for Spending Tests and
-Weekly Reports. Imported copies include the week-ending date in their names.
+Weekly Reports. Look for the Monday and Sunday report dates in the sample list
+and in the imported name, for example Monday-2026-11-23-to-Sunday-2026-11-29.
 Connections and source formats shows samples for the catalog, including
 file formats and databases. A practice sample is not a live connector.
 

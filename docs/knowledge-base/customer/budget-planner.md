@@ -95,7 +95,7 @@ already spent, go to Business Analysis and choose Return on spend instead.
 
 ## How do I try Spending Tests with sample data?
 
-1. In the sidebar open **Datasets**, choose **Sample datasets**, then **Planning and weekly review**. Beside `service-budget-allocation-weekly.csv`, choose **Add to workspace**. The imported copy has a week-ending date in its name.
+1. In the sidebar open **Datasets**, choose **Sample datasets**, then **Planning and weekly review**. Find the dated copy of `service-budget-allocation-weekly.csv` and choose **Add to workspace**. The Monday and Sunday dates in its name identify the last complete reporting week, not the future planning period.
 2. Under **Analysis**, open **Spending Tests**. Choose **New plan** to start fresh. In **Set up budget**, name it Workshop test, enter **8000** for Total budget, select **CAD**, set Planning weeks to **4** and choose the next Monday under Starts on Monday. Set **Records contain** once to **Complete weekly totals (Monday dates)**.
 3. Under **Result to improve**, select the dated sample as the Outcome dataset. Choose **service orders** (`service_orders`) for Result metric and **date** for Date column.
 4. Name the two spending options **Workshops** and **Partnerships**. For each, choose the same file and date column. Under Spending metric select **workshop_spend** for Workshops and **partner_spend** for Partnerships.

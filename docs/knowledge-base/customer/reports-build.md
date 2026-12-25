@@ -143,12 +143,13 @@ for comparisons but does not include a forecast chart.
 ## How can I practice revenue attribution in Performance Insights and Weekly Reports?
 
 1. Open **Datasets > Sample datasets > Planning and weekly review**. Add
-   attribution-sales.csv and attribution-spend.csv with the same Sunday in
-   their names. The examples use UTC and fictional daily totals in CAD.
+   the dated copies of attribution-sales.csv and attribution-spend.csv. Match both dates in their names
+   to the report week, for example Monday-2026-11-23-to-Sunday-2026-11-29.
+   The examples use UTC and fictional daily totals in CAD.
 2. In **Business Analysis > Performance Insights**, select net_sales from
    the sales file. Add the spending file and select search_spend and
    social_spend. Use date and Sum for both sources. Choose four complete
-   weeks ending on the file Sunday and group results by week.
+   weeks ending on the Sunday date in the name and group results by week.
 3. Select net_sales as **Outcome / revenue metric to forecast** and both
    expenses as **Input / expense metrics**. Set **Maximum delay** to four
    weeks. Name the report Shop revenue and click **Preview analysis**.
