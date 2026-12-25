@@ -337,6 +337,8 @@ class WeeklyCalculatorTests(unittest.TestCase):
         self.assertFalse(self.compare(setup, {}, date(2025, 2, 3))["ready"])
 
     def test_conversion_steps_use_the_same_week(self):
+        from app.modules.reports.weekly_tools import _summary
+
         setup = definition_adapter.validate_python({"kind": "conversion", "amounts_confirmed": True,
             "source": {"dataset_id": 1, "date_column": "date"}, "date_range": {"start": "2024-01-01", "end": "2024-12-31"},
             "steps": [{"name": "Leads", "metric_key": "leads"}, {"name": "Orders", "metric_key": "orders"}]})

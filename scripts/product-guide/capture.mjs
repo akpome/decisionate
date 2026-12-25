@@ -805,6 +805,9 @@ try {
   await addDataset(`weekly-shop-targets-${practiceWeek}.csv`)
   await page.getByRole("checkbox", { name: /^orders/ }).check()
   await page.getByRole("checkbox", { name: /^net sales/ }).check()
+  await field(/weekly target:.*orders/i).fill("300")
+  await field(/weekly target:.*net sales/i).fill("9300")
+  await shot("weekly", page.getByText("Weekly target (optional)", { exact: true }).first())
   await fill("Report name", "Weekly shop performance")
   await fill("Start", "2026-11-02")
   await fill("End", windowDates.end)
@@ -817,10 +820,6 @@ try {
   await savedMetrics.selectOption({ label: await savedMetrics.locator("option").filter({ hasText: "Weekly shop performance" }).textContent() })
   await page.getByText(/Performance Insights imported/).waitFor()
   await shot("weekly-import", role("heading", "Analyses to include"), "start", -12)
-  await page.locator("summary").filter({ hasText: "Weekly targets" }).click()
-  await field(/weekly target.*orders/i).fill("300")
-  await field(/weekly target.*net sales/i).fill("9300")
-  await shot("weekly", page.getByText("Weekly target (optional)", { exact: true }).first())
   await role("button", "Preview report").click()
   await shot("weekly-preview", role("heading", "Weekly targets"))
   const orderFinding = page.getByRole("article").filter({ has: role("heading", "Unusual daily changes in orders") })
@@ -836,6 +835,8 @@ try {
     await addDataset(`weekly-shop-economics-history-${practiceWeek}.csv`)
     await page.getByRole("checkbox", { name: /^orders/ }).check()
     await page.getByRole("checkbox", { name: /^net sales/ }).check()
+    await field(/weekly target:.*orders/i).fill("300")
+    await field(/weekly target:.*net sales/i).fill("9300")
     await fill("Report name", "Shop performance - last 4 weeks")
     await fill("Start", "2026-11-02")
     await fill("End", windowDates.end)
@@ -858,9 +859,6 @@ try {
       await role("combobox", tool + " saved report").selectOption("practice-" + kind)
     }
     await shot("weekly-combined-selection", role("heading", "Analyses to include"), "start", -12)
-    await page.locator("summary").filter({ hasText: "Weekly targets" }).click()
-    await field(/weekly target.*orders/i).fill("300")
-    await field(/weekly target.*net sales/i).fill("9300")
     await role("button", "Preview report").click()
     const week = page.getByText(/2026-11-23 to 2026-11-29 \/ 3 selected analyses/)
     await week.waitFor()
@@ -955,7 +953,7 @@ try {
         await select("Purchase ID column", "order_id")
       }
       if (name === "conversion") {
-        await fill("From", "2026-01-01")
+        await fill("From", "2026-08-01")
         await fill("To", "2026-09-30")
         await select("Records contain", "daily")
         await select("Show separate results for", "lead_source")
@@ -986,6 +984,10 @@ try {
         await role("button", name === "cash" ? "Preview cash plan" : name === "returns" ? "Calculate return on spend" : name === "profit" ? "Calculate profitability" : "Show results").click({ timeout: 30_000 })
         const figure = page.getByRole("figure").first()
         if (name !== "cash") await figure.locator(".recharts-bar-rectangle path").first().waitFor({ state: "attached", timeout: 30_000 })
+        if (name === "conversion") {
+          await page.getByText(/previous period .*2026-06-01 to 2026-07-31/).waitFor()
+          await shot("conversion-comparison", role("heading", /previous period/), "start", -52)
+        }
         await shot(name + "-results", name === "cash" ? role("button", "Edit report") : figure.locator("figcaption"))
       }
     })

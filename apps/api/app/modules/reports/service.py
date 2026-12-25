@@ -414,7 +414,7 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
         result["metric_target_assessments"] = assess_metric_targets(
             targets, metrics, {identity: catalog["dataset_label"] for identity, catalog in catalogs.items()},
         )
-    if targets := definition.get("weekly_targets"):
+    if weekly_intelligence and (targets := definition.get("weekly_targets")):
         result["weekly_target_assessments"] = assess_weekly_targets(
             targets, metrics, {identity: catalog["dataset_label"] for identity, catalog in catalogs.items()},
         )

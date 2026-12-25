@@ -41,7 +41,7 @@ export function importWeeklyPerformanceReport(current: ReportDefinition, source:
   if (!source.report_id || source.weekly_report || source.definition.impact) throw new Error("Choose a saved Performance Insights report.")
   return weeklyDefinition({
     ...source.definition, name: current.name, business_question: current.business_question,
-    weekly_targets: current.weekly_targets, weekly_tools: current.weekly_tools,
+    weekly_tools: current.weekly_tools,
     reporting_timezone: current.reporting_timezone, compareMetrics: true,
     weekly_performance_report_id: source.report_id,
   }, history || current.date_range)

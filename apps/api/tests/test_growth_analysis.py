@@ -132,6 +132,38 @@ class GrowthCalculationTests(unittest.TestCase):
         self.assertIn("Visitors and Enquiries: 200", result["next_action"])
         self.assertIn("against the current process", result["next_action"])
 
+    def test_conversion_compares_previous_dates_and_weights_groups_by_entrants(self):
+        dataset, current = pipeline()[1]
+        before = current.assign(date=current.date - pd.Timedelta(days=3), customers=[5, 5, 5], channel="A")
+        other = before.assign(channel="B", website_visits=200, customers=0)
+        frame = pd.concat([current.assign(channel="A"), current.assign(channel="B", website_visits=200),
+                           other, before], ignore_index=True)
+        report = calculate_growth({1: (dataset, frame)}, conversion_definition(group_column="channel"))
+        self.assertEqual(report["status"], "ready", report)
+        self.assertIn("2024-12-29 to 2024-12-31", report["headline"])
+        self.assertIn("15 of 900", report["headline"])
+        self.assertIn("up 2.78 percentage points", report["headline"])
+        self.assertEqual([(r["name"], r["previous_rate"], r["rate_change"]) for r in report["rows"]],
+                         [("A", 5, 1.67), ("B", 0, 3.33)])
+
+    def test_conversion_without_usable_history_preserves_current_result(self):
+        dataset, current = pipeline()[1]
+        for prior in (current.iloc[:0], current.iloc[:2], current.assign(customers=99)):
+            records = pd.concat([current, prior.assign(date=prior.date - pd.Timedelta(days=3))], ignore_index=True)
+            report = calculate_growth({1: (dataset, records)}, conversion_definition())
+            self.assertEqual(report["status"], "ready", report)
+            self.assertIn("No comparable result", report["headline"])
+            self.assertNotIn("previous_rate", report["rows"][0])
+            self.assertEqual(report["rows"][0]["rate"], 6.67)
+
+    def test_conversion_compares_whole_months_despite_unequal_days(self):
+        dataset, records = pipeline()[1]
+        records["date"] = pd.date_range("2024-12-01", periods=3, freq="MS")
+        report = calculate_growth({1: (dataset, records)}, conversion_definition(
+            records="monthly", date_range={"start": "2025-02-01", "end": "2025-02-28"}))
+        self.assertIn("2025-01-01 to 2025-01-31", report["headline"])
+        self.assertEqual(report["rows"][0]["rate_change"], 0)
+
     def test_conversion_inconsistent_fractional_or_missing_counts_never_rank(self):
         for counts in ([101, 101, 101], [1.5, 1, 1], [-1, 1, 1], [None, 1, 1]):
             data = pipeline(); data[1][1]["leads"] = counts

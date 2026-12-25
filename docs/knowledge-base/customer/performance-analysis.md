@@ -616,6 +616,20 @@ counts divided by total first-step counts, not an average of group percentages.
 A drop-off identifies where to investigate, not its cause or a guaranteed
 number of recoverable sales. Incomplete groups do not produce an overall conclusion.
 
+### How does the sales conversion comparison work?
+
+Choose **Show results**. The previous period ends the day before your From
+date. It covers the same number of days, or the same number of whole calendar
+months for monthly counts. The same steps and filters apply. **Previous
+conversion** shows the rate for the same group. A move from 20% to 25% is an
+increase of 5 percentage points. If earlier records are missing or invalid,
+the current result stays visible and the report explains why it cannot compare.
+
+Try hubspot-enquiry-cohorts.csv for August 1 to September 30, 2026 with
+enquiry_leads, quoted_leads and closed_orders. Of 1,923 enquiries, 505 became
+sales (26.26%), compared with 532 of 1,988 (26.76%) from June 1 to July 31.
+Check how many enquiries got quotes before changing the offer.
+
 ## When might cash run short?
 
 Choose Cash flow planning and either one combined payment schedule or separate

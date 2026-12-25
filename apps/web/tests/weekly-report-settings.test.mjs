@@ -34,13 +34,13 @@ test("importing Performance Insights copies the metric setup but retains indepen
   const target = { dataset_id: 2, metric_key: "orders", value: 100, direction: "at_least" }
   const history = { start: "2023-12-01", end: "2026-11-29" }
   const current = weeklyDefinition({ name: "Our weekly review", business_question: "What changed?",
-    metrics, weekly_targets: [target], reporting_timezone: "America/Halifax",
+    metrics, weekly_targets: [{ ...target, value: 20 }], reporting_timezone: "America/Halifax",
     weekly_tools: [{ kind: "profit", setup_id: "profit-report" }] }, history)
   const source = { report_id: "performance-report", definition: { name: "November performance", metrics,
     grain: "daily", scope: "multi", date_range: { start: "2026-11-01", end: "2026-11-30" },
     include_relationships: true, seasonal_business: true, relationship_roles: { outcome: metrics[1], inputs: [metrics[0]] },
     lag: { enabled: true, minimum: 1, maximum: 3, direction: "a_leads_b" },
-    metric_targets: [{ ...target, value: 800 }], dimension_filters: [{ dataset_id: 1, column: "shop", values: ["A"] }],
+    weekly_targets: [target], metric_targets: [{ ...target, value: 800 }], dimension_filters: [{ dataset_id: 1, column: "shop", values: ["A"] }],
   } }
   const imported = JSON.parse(JSON.stringify(importWeeklyPerformanceReport(current, source, history)))
   assert.equal(imported.name, current.name)
@@ -52,6 +52,8 @@ test("importing Performance Insights copies the metric setup but retains indepen
   assert.deepEqual(imported.weekly_tools, [{ kind: "profit", setup_id: "profit-report" }])
   assert.deepEqual(imported.weekly_targets, [target])
   assert.equal(imported.metric_targets, undefined)
+  const cleared = importWeeklyPerformanceReport(current, { ...source, definition: { ...source.definition, weekly_targets: undefined } }, history)
+  assert.equal(cleared.weekly_targets?.length ?? 0, 0)
   assert.equal(imported.lag.maximum, 12)
   assert.equal(imported.seasonal_business, true)
   assert.deepEqual(imported.dimension_filters, source.definition.dimension_filters)
@@ -271,8 +273,9 @@ test("weekly route and saved histories stay separate from instant analysis", () 
   assert.doesNotMatch(workspace, /Recent analyses|"\/business-reports\/jobs"/)
   assert.match(workspace, /weekly \? canManage \? "\/weekly-preview-jobs" : "\/weekly-jobs\?include_ai_analysis=true" : "\/jobs"/)
   assert.match(workspace, /weekly && <div[^>]*>\s*<WeeklyTimezone/)
-  assert.match(workspace, /\{!weekly && <div[^>]*>[\s\S]*?type="date"/)
-  assert.match(workspace, /Maximum delay \(\{weekly \? "weeks"/)
+  assert.match(workspace, /const metricSetup = !weekly && [\s\S]*?type="date"/)
+  assert.doesNotMatch(workspace, /Maximum delay \(\{weekly/)
+  assert.match(workspace, /const metricSetup = !weekly &&/)
   assert.match(workspace, /Minimum historical observations/)
   assert.match(workspace, /if \(!weekly && params.has\("weekly"\)\)/)
   assert.doesNotMatch(workspace, /saveWeeklyTemplate|\/weekly-template/)

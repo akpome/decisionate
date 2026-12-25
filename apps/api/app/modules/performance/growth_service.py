@@ -1,5 +1,6 @@
 """Observed repeat purchases, matched sales steps and scheduled cash scenarios."""
 
+from datetime import timedelta
 from types import SimpleNamespace
 
 import numpy as np
@@ -40,7 +41,7 @@ def highlight(label, value, format="count"):
     return {"label": label, "value": value, "format": format}
 
 
-def calculate_growth(frames, definition):
+def calculate_growth(frames, definition, *, compare_conversion=True):
     title = {"retention": "Customer retention", "conversion": "Sales conversion", "cashflow": "Cash flow planning",
              "product_sales": "Product sales"}[definition.kind]
     start = definition.start_date if isinstance(definition, CashFlowDefinition) else definition.date_range.start
@@ -58,7 +59,9 @@ def calculate_growth(frames, definition):
         elif isinstance(definition, ProductSalesDefinition):
             product_sales(frames, definition, result)
         elif isinstance(definition, ConversionDefinition):
-            conversion(frames, definition, result)
+            groups = conversion(frames, definition, result)
+            if compare_conversion and result["status"] == "ready":
+                compare_conversion_period(frames, definition, result, groups)
         else:
             cash_flow(frames, definition, result)
     except HTTPException as error:
@@ -67,6 +70,56 @@ def calculate_growth(frames, definition):
         result.update(status="needs_data", rows=[], highlights=[], chart=None)
         result["next_action"] = str(error.detail)
     return result
+
+
+def compare_conversion_period(frames, definition, result, groups):
+    window = definition.date_range
+    end = window.start - timedelta(days=1)
+    if definition.records == "monthly":
+        months = (window.end.year - window.start.year) * 12 + window.end.month - window.start.month + 1
+        start = (pd.Timestamp(window.start) - pd.DateOffset(months=months)).date()
+    else:
+        start = end - (window.end - window.start)
+    previous = definition.model_copy(update={"date_range": DateRange(start=start, end=end)})
+    # Run exactly the same checks, filters and weighting as the selected period.
+    period = f"{start} to {end}"
+    prior = {"rows": []}
+    try:
+        previous_groups = conversion(frames, previous, prior)
+    except HTTPException as error:
+        if error.status_code != 422:
+            raise
+        result["headline"] += f" No comparable result for the previous period ({period}). {error.detail}"
+        return
+    if prior["status"] != "ready":
+        reason = next((issue for row in prior["rows"] for issue in row["issues"]), prior["next_action"])
+        result["headline"] += f" No comparable result for the previous period ({period}). {reason}"
+        return
+
+    first, last = "step_0", f"step_{len(definition.steps) - 1}"
+
+    def totals(rows):
+        entered = sum(row[first] for row in rows)
+        finished = sum(row[last] for row in rows)
+        return entered, finished, 100 * finished / entered
+
+    entered, finished, before = totals(prior["rows"])
+    _, _, now = totals(result["rows"])
+    delta = round(now - before, 2)
+    if delta:
+        units = "percentage point" if abs(delta) == 1 else "percentage points"
+        movement = f"{'up' if delta > 0 else 'down'} {abs(delta):g} {units}"
+    else:
+        movement = "unchanged to two decimal places"
+    result["headline"] += (f" In the previous period ({period}), {finished:,} of {entered:,} reached that step "
+                           f"({before:.2f}%). Conversion is {movement}.")
+    result["columns"].extend([column("previous_rate", "Previous conversion", "percent"),
+                              column("rate_change", "Change (percentage points)")])
+    # Match the source value, not a display label that could also be a literal group name.
+    for key, row in groups.items():
+        earlier = previous_groups.get(key)
+        row["previous_rate"] = earlier["rate"] if earlier else None
+        row["rate_change"] = round(totals([row])[2] - totals([earlier])[2], 2) if earlier else None
 
 
 def retention_action(returned, eligible, days):
@@ -147,6 +200,7 @@ def conversion(frames, definition, result):
     catalog = metric_catalog(*frames[definition.source.dataset_id])
     result["columns"] = [column("name", "Comparison", "text"), *[column(f"step_{index}", step.name) for index, step in enumerate(definition.steps)],
                          column("rate", "Reached the final step", "percent"), column("lost", "Did not reach the final step")]
+    rows_by_group = {}
     for name, group_filter in groups:
         counts, issues = [], []
         for ref in refs:
@@ -162,6 +216,8 @@ def conversion(frames, definition, result):
         result["rows"].append({"name": name, **{f"step_{index}": value for index, value in enumerate(counts)},
                                "rate": round(100 * counts[-1] / counts[0], 2) if ready else None,
                                "lost": counts[0] - counts[-1] if ready else None, "ready": ready, "issues": issues})
+        key = group_filter["values"][0] if group_filter else None
+        rows_by_group[key] = result["rows"][-1]
     complete = [row for row in result["rows"] if row["ready"]]
     result["limitations"] = ["Steps must refer to the same people or sales opportunities, in order, with each counted once per step and the same follow-up window.",
         "These totals do not match individuals across systems. Repeated sessions, orders and unique customers are not interchangeable counts.",
@@ -178,7 +234,7 @@ def conversion(frames, definition, result):
     biggest = int(np.argmax(losses))
     rate = 100 * totals[-1] / totals[0]
     result["status"] = "ready"
-    result["headline"] = f"{totals[-1]:,} of {totals[0]:,} reached {definition.steps[-1].name} ({rate:.1f}%)."
+    result["headline"] = f"{totals[-1]:,} of {totals[0]:,} reached {definition.steps[-1].name} ({rate:.2f}%)."
     tied = sum(value == losses[biggest] for value in losses) > 1
     result["next_action"] = ("Every recorded entrant reached the final step. Verify the first step includes people who did not buy, then recheck next period." if max(losses) == 0 else
         f"Several steps lost {losses[biggest]:,} each. Check the counts and compare the percentage lost at each tied step before testing one change." if tied else
@@ -190,6 +246,7 @@ def conversion(frames, definition, result):
     if len(groups) == 1:
         result["chart"] = {"label": "People or opportunities at each step", "format": "count",
                             "points": [{"name": step.name, "value": total} for step, total in zip(definition.steps, totals)]}
+    return rows_by_group
 
 
 def cash_flow(frames, definition, result):

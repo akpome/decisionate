@@ -98,14 +98,14 @@ test("optional targets appear only for selected metrics, with distinct report an
   assert.doesNotMatch(render({ metrics: [spend] }), /Weekly target/)
   assert.doesNotMatch(render({ weekly: true, onTargetChange() {} }), /Weekly target/)
   const target = { dataset_id: 1, metric_key: "spend", value: 0, direction: "at_most" }
-  const html = render({ metrics: [spend], weekly: true, metricTargets: [target], onTargetChange() {} })
+  const html = render({ metrics: [spend], weeklyTargets: [target], onTargetChange() {} })
   assert.match(html, /aria-label="Weekly target: spend \(Advertising.csv\)"[^>]*value="0"/)
   assert.match(html, /<option value="at_most" selected="">At most<\/option>/)
   assert.doesNotMatch(html, /Weekly target: revenue/)
   const compare = render({ metrics: [spend], metricTargets: [target], onTargetChange() {} })
   assert.match(compare, /aria-label="Report target: spend \(Advertising.csv\)"[^>]*value="0"/)
-  assert.match(compare, /Targets apply to the full report date range/)
-  assert.doesNotMatch(compare, /Weekly target|Report target: revenue/)
+  assert.match(compare, /Weekly targets apply to each completed week/)
+  assert.doesNotMatch(compare, /Weekly target: revenue|Report target: revenue/)
 })
 
 test("single reports expose only the chosen source's dimension selector while multi reports retain all sources", () => {
@@ -165,7 +165,7 @@ test("the dataset heading has its own top row above search to align with Analysi
 
 test("report settings use the builder width to sit beside datasets rather than waiting for the desktop viewport breakpoint", () => {
   const report = readFileSync(new URL("../features/reports/report-workspace.tsx", import.meta.url), "utf8")
-  assert.match(report, /<form className="@container"[\s\S]*?: metricSetup/)
+  assert.match(report, /<form className="@container"[\s\S]*?\{metricSetup\}/)
   assert.match(report, /@min-\[36rem\]:grid-cols-\[minmax\(0,1fr\)_clamp\(17rem,33%,20rem\)\][\s\S]*?<ReportMetricPicker[\s\S]*?aria-label="Analysis settings"/)
 })
 

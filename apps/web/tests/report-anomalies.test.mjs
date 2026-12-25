@@ -47,8 +47,7 @@ test("anomaly descriptions explain unusual results and make seasonal adjustment 
   assert.match(html, /when there is enough history/)
   for (const value of [undefined, { ...analysis, seasonal_business: false }]) assert.doesNotMatch(render(value), /Expected busy and quiet seasons/)
   const source = readFileSync(new URL("../features/reports/report-workspace.tsx", import.meta.url), "utf8")
-  assert.match(source, /Lead means changes first\. Lag is the time before the other metric changes/)
-  assert.match(source, /Maximum delay sets how far apart to compare the changes/)
+  assert.match(source, /Each input is compared/)
 })
 
 test("every selected metric has its own result without claiming insufficient history means no anomalies", () => {

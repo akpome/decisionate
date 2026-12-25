@@ -74,8 +74,11 @@ saved are still available under Saved reports.
    leave the target unassessed; missing data is not counted as zero.
 
 Save the report to keep its targets and results. Shared reports show the
-saved assessment. Copy selection to Weekly Reports does not copy these targets:
-expand Weekly targets for the selected Performance Insights report and set a goal for the last completed week.
+saved assessment. To track a weekly goal, enter a **Weekly target (optional)**
+under the selected metric in Performance Insights before saving. Choose At
+least or At most. The report target covers the entire analysis; the weekly
+target applies only to a completed week. Weekly Reports imports the weekly
+target when you select this saved report, not the full-period amount.
 
 To practise, open Datasets > Sample datasets > Physical shops and click Add to
 workspace for north-shop-door-counts.csv. Add it to Performance Insights and select

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
-import { ArrowDown, CalendarDays, ChartNoAxesCombined, FileText, Link2, LoaderCircle, Play, Plus, Printer, RefreshCw, Save, Send, Share2, Square, Trash2, X } from "lucide-react"
+import { CalendarDays, ChartNoAxesCombined, FileText, Link2, LoaderCircle, Play, Plus, Printer, RefreshCw, Save, Send, Share2, Square, Trash2, X } from "lucide-react"
 import { ShareEmailModal, type ShareEmailResult } from "@/features/sharing/share-email-modal"
 import { correlationRequest, getMyOrganization, getOrganizationWorkspaces, type WeeklyReportDeliveryResult } from "@/lib/api"
 import { defaultWorkspaceBrand, getWorkspaceBrand, type WorkspaceBrand } from "@/lib/workspace-brand"
@@ -18,8 +18,7 @@ import { isJoinedReportDataset, loadReportCatalogDataset, loadReportCatalogPage,
 import { editableDefinition, reportPreviewDefinition, restoreReportDraft, selectedReportDimensionFilters, selectedMetricTargets, type BusinessReport, type ReportDefinition } from "./types"
 import { ReportDecisions, ReportRelationshipFindings } from "./report-evidence-sections"
 import { defaultReportName, isDefaultReportName, reportDraftName } from "./default-report-name"
-import { reportExcludedPairs, reportPairDirections, reportPairKey, reportTestCount, retainRelationshipRoles, unorderedReportPairKey } from "./pair-directions"
-import { ReportPairDirections } from "./report-pair-directions"
+import { reportExcludedPairs, reportPairDirections, reportTestCount, retainRelationshipRoles, unorderedReportPairKey } from "./pair-directions"
 import { ReportRelationshipRoles } from "./report-relationship-roles"
 import { ReportAnomalies } from "./report-anomalies"
 import { ReportGrouping } from "./report-grouping"
@@ -97,7 +96,6 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   const weeklySendRequest = useRef<string | null>(null)
   const weeklyPreviewBeforeSend = useRef<AnalysisJob | null>(null)
   const catalogRetry = useRef(false)
-  const pairDirectionsRef = useRef<HTMLElement>(null)
   const deletedReports = useRef(new Set<string>())
   const routeController = useRef<AbortController | null>(null)
   const [datasets, setDatasets] = useState<CatalogDataset[]>([])
@@ -115,7 +113,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   const [weeklyDirty, setWeeklyDirty] = useState(false)
   const [saved, setSaved] = useState<SavedReport[]>([])
   const [draftDefinition, setDefinition] = useState<ReportDefinition>(() => weekly ? weeklyDefinition({}) : editableDefinition({ include_relationships: includeRelationships, impact: impactPage ? newImpactStudy() : null }))
-  const targetKey = weekly ? "weekly_targets" : "metric_targets"
+
   const [report, setReport] = useState<BusinessReport | null>(null)
   const [sharing, setSharing] = useState(false)
   const [reportSharing, setReportSharing] = useState<{ key: string; enabled: boolean } | null>(null)
@@ -154,15 +152,12 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   const restoringDatasets = addDatasetsManually && reportDatasets.length < reportDatasetIds.size
   const joinedDatasetIds = new Set(datasets.filter(isJoinedReportDataset).map(dataset => dataset.dataset_id))
   const weeklySelected = weekly && (definition.compareMetrics !== false || Boolean(definition.weekly_tools?.length))
-  const compareMetrics = !weekly || (definition.compareMetrics !== false && definition.metrics.length > 0)
-  const importedPerformance = weekly && compareMetrics && Boolean(definition.weekly_performance_report_id)
-  const joinedSelection = compareMetrics && definition.metrics.some(metric => joinedDatasetIds.has(metric.dataset_id))
+  const joinedSelection = !weekly && definition.metrics.some(metric => joinedDatasetIds.has(metric.dataset_id))
   const roles = retainRelationshipRoles(definition.relationship_roles, definition.metrics)
   const pairCount = roles.outcome ? roles.inputs.length : 0
   const showRelationshipMetrics = !definition.impact && new Set(definition.metrics.map(item => item.dataset_id)).size > 1
   const legacyWeeklyRelationships = weekly && !roles.outcome && definition.include_relationships !== false
-  const showRelationshipSettings = !definition.impact && datasetCount >= 2 && (legacyWeeklyRelationships || pairCount > 0)
-  const relationships = showRelationshipSettings
+  const relationships = !definition.impact && datasetCount >= 2 && (legacyWeeklyRelationships || pairCount > 0)
   const reportRelationships = Boolean(report && !report.impact_analysis && !report.definition.impact && report.definition.scope !== "single" && report.definition.include_relationships !== false)
   const pagePath = reportPagePath(weekly, impactPage)
   const pageTitle = weekly ? "Weekly Reports" : "Business Analysis"
@@ -172,7 +167,6 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   const taskCount = !relationships ? 0 : legacyWeeklyRelationships
     ? reportTestCount(definition.metrics, definition.pair_directions, definition.lag, definition.excluded_pairs)
     : pairCount * definition.lag.maximum
-  const showPairDirections = legacyWeeklyRelationships && definition.pair_directions.length > 0
   const previewIssue = periodIssue || (weekly && !weeklySettings ? "Weekly settings are not available yet." : "")
     || impactSetupIssue(definition, datasets) || reportSetupIssue(definition, weekly, taskCount)
   const previewDisabled = joinedSelection || Boolean(previewIssue) || definition.metrics.length > 25 || !impactReady(definition.impact, definition.metrics) || Boolean(definition.impact && !canEditDecisions) || busy
@@ -224,6 +218,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
     const controller = new AbortController()
     routeController.current = controller
     async function addSelectedDatasets(value: ReportDefinition) {
+      if (weekly) return
       try {
         const hydrated = await hydrateCatalog(userId, workspaceId, [], value, controller.signal)
         if (current) setDatasets(existing => mergeCatalog(existing, hydrated))
@@ -318,12 +313,12 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
           // import the decision assessment or present it as Performance Insights.
           const copied = source.definition.impact
             ? weeklyDefinition({ ...source.definition, impact: null, name: currentWeekly.name,
-              weekly_tools: currentWeekly.weekly_tools, weekly_targets: currentWeekly.weekly_targets,
+              weekly_tools: currentWeekly.weekly_tools, weekly_targets: [],
               reporting_timezone: currentWeekly.reporting_timezone }, weeklyContext?.history_window)
             : importWeeklyPerformanceReport(currentWeekly, source, weeklyContext?.history_window)
           setDefinition(copied); setWeeklyDirty(true)
           void addSelectedDatasets(copied)
-          setMessage("Metric selection imported. Weekly dates and lag settings apply. Review weekly targets, then preview before saving.")
+          setMessage("Metric selection imported. Weekly dates and lag settings apply. Preview the report before saving.")
         } else if (params.get("weekly")) {
           const request = <T,>(path: string, init: RequestInit = {}) => correlationRequest<T>(userId, `/business-reports${path}`, { ...init, signal: controller.signal }, workspaceId)
           const selected = weeklyContext?.definition
@@ -532,12 +527,9 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
       await execute(async () => {
         const source = await request<BusinessReport>(`/${encodeURIComponent(id)}`, { signal })
         const copied = importWeeklyPerformanceReport(definition, source, weeklySettings?.history_window)
-        const hydrated = await hydrateCatalog(userId, workspaceId, datasets, copied, signal)
         signal.throwIfAborted()
         edit({ ...copied, relationship_roles: copied.relationship_roles, weekly_targets: copied.weekly_targets, forecast_outcome: undefined })
-        setDatasets(existing => mergeCatalog(existing, hydrated))
-        setAddedDatasetIds([]); setDateColumns({})
-        setMessage("Performance Insights imported. Weekly dates and lag settings apply. Review weekly targets, then preview before saving.")
+        setMessage("Performance Insights imported. Weekly dates and lag settings apply. Preview the report before saving.")
       })
     } finally { managementAction.current = false }
   }
@@ -559,7 +551,10 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
         ? { include_relationships: true, relationship_roles: assigned, lag: { ...settings.lag, enabled: true, minimum: 1, direction: "a_leads_b" as const }, excluded_pairs: [] }
         : { include_relationships: false, lag: { enabled: false, minimum: 0, maximum: 0, direction: "a_leads_b" as const },
           filters: editableDefinition({}).filters, excluded_pairs: [], source_run_id: null }
-      const targetSettings = weekly ? { weekly_targets } : !settings.impact && metric_targets?.length ? { metric_targets } : {}
+      const targetSettings = weekly ? { weekly_targets } : settings.impact ? {} : {
+        ...(metric_targets?.length ? { metric_targets } : {}),
+        ...(weekly_targets?.length ? { weekly_targets } : {}),
+      }
       const payload = { ...reportSettings, ...roleSettings, ...targetSettings, business_question: selected.business_question.trim() || defaultReportQuestion(settings, weekly), dimension_filters: selectedReportDimensionFilters(settings), included_findings: null,
         pair_directions: weekly && correlate && !relationship_roles ? reportPairDirections(settings.metrics, settings.pair_directions) : [] }
       if (!weekly && payload.impact?.decision_id) {
@@ -745,49 +740,38 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
     <div className="min-w-0"><label htmlFor="report-name" className="block text-xs font-medium text-gray-700">Report name</label><input ref={reportNameInput} id="report-name" aria-describedby="report-name-hint" className={input} required maxLength={120} value={definition.name} onChange={event => edit({ name: event.target.value })} /><p id="report-name-hint" className="mt-1 text-xs text-gray-500">{t("Edit this report name to suit your analysis.")}</p></div>
     <label className="block text-xs font-medium text-gray-700">Business question (optional)<input className={input} maxLength={1000} placeholder={defaultReportQuestion(definition, weekly)} value={definition.business_question} onChange={event => edit({ business_question: event.target.value })} /></label>
   </div>
-  const relationshipSettings = showRelationshipSettings && <section aria-label="Relationship analysis" className="border-y border-gray-100 py-3"><h3 className="text-sm font-medium">{t("Relationship analysis")}</h3>
-    {legacyWeeklyRelationships && <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={relationships} onChange={event => edit({ include_relationships: event.target.checked, source_run_id: null, lag: { ...definition.lag, enabled: event.target.checked } })} />{t("Enable correlation analysis")}</label>}
-    {relationships && <div className={legacyWeeklyRelationships ? "mt-3 space-y-3" : "mt-3 grid items-start gap-3 @min-[36rem]:grid-cols-2"}>
-    <label className="block text-xs text-gray-600">Correlation method<select className={input} value={definition.method} onChange={event => edit({ method: event.target.value as ReportDefinition["method"] })}><option value="spearman">Spearman (rank-based)</option><option value="pearson">Pearson (straight-line)</option></select></label>
-    <label className="block text-xs text-gray-600">{t("Minimum historical observations")}<input className={input} type="number" min={MINIMUM_RELATIONSHIP_OBSERVATIONS} max={MAXIMUM_RELATIONSHIP_OBSERVATIONS} required value={definition.filters.minimum_observations} onChange={event => edit({ filters: { ...definition.filters, minimum_observations: Number(event.target.value) } })} /></label>
-    <section aria-label={t("Delay to check")} className="space-y-3"><h4 className="text-sm font-medium">{t("Delay to check")}</h4><p className="text-xs leading-5 text-gray-600">{t(legacyWeeklyRelationships ? "Lead means changes first. Lag is the time before the other metric changes. Maximum delay sets how far apart to compare the changes, not how long a result is guaranteed to take." : "Each input is compared with the outcome one or more periods later, up to the maximum delay. Timing does not prove cause and effect.")}</p><label className="block text-xs text-gray-600">Maximum delay ({weekly ? "weeks" : { daily: "days", weekly: "weeks", monthly: "months", quarterly: "quarters" }[definition.grain]})<input className={input} type="number" min={legacyWeeklyRelationships ? definition.lag.minimum : 1} max={RELATIONSHIP_DEFAULTS.maximumLag} required value={definition.lag.maximum} onChange={event => edit({ lag: { ...definition.lag, maximum: Number(event.target.value) } })} /></label></section>
-    {showPairDirections && <ReportPairDirections sectionRef={pairDirectionsRef} pairs={definition.pair_directions} excludedPairs={definition.excluded_pairs} datasets={datasets}
-      onChange={(pair, direction) => edit({ pair_directions: definition.pair_directions.map(item => reportPairKey(item) === reportPairKey(pair) ? { ...item, direction } : item) })}
-      onRemove={pair => edit({ excluded_pairs: [...definition.excluded_pairs, pair] })}
-      onRestore={pair => edit({ excluded_pairs: definition.excluded_pairs.filter(item => unorderedReportPairKey(item) !== unorderedReportPairKey(pair)) })} />}
-  </div>}</section>
+  const relationshipSettings = !weekly && relationships && <section aria-label="Relationship analysis" className="border-y border-gray-100 py-3"><h3 className="text-sm font-medium">{t("Relationship analysis")}</h3>
+    <div className="mt-3 grid items-start gap-3 @min-[36rem]:grid-cols-2">
+      <label className="block text-xs text-gray-600">Correlation method<select className={input} value={definition.method} onChange={event => edit({ method: event.target.value as ReportDefinition["method"] })}><option value="spearman">Spearman (rank-based)</option><option value="pearson">Pearson (straight-line)</option></select></label>
+      <label className="block text-xs text-gray-600">{t("Minimum historical observations")}<input className={input} type="number" min={MINIMUM_RELATIONSHIP_OBSERVATIONS} max={MAXIMUM_RELATIONSHIP_OBSERVATIONS} required value={definition.filters.minimum_observations} onChange={event => edit({ filters: { ...definition.filters, minimum_observations: Number(event.target.value) } })} /></label>
+      <section aria-label={t("Delay to check")} className="space-y-3"><h4 className="text-sm font-medium">{t("Delay to check")}</h4><p className="text-xs leading-5 text-gray-600">{t("Each input is compared with the outcome one or more periods later, up to the maximum delay. Timing does not prove cause and effect.")}</p><label className="block text-xs text-gray-600">Maximum delay ({{ daily: "days", weekly: "weeks", monthly: "months", quarterly: "quarters" }[definition.grain]})<input className={input} type="number" min={1} max={RELATIONSHIP_DEFAULTS.maximumLag} required value={definition.lag.maximum} onChange={event => edit({ lag: { ...definition.lag, maximum: Number(event.target.value) } })} /></label></section>
+    </div>
+  </section>
   const catalogFooter = nextOffset !== null && <button type="button" className={button} disabled={busy || catalogBusy || retryingDataset !== null} onClick={() => { setCatalogBusy(true); setCatalogError(false); setCatalogOffset(nextOffset) }}>Load more datasets</button>
-  const metricSetup = compareMetrics && <>
-    <div data-compare-setup={weekly ? undefined : ""} className={importedPerformance ? "min-w-0" : "grid min-w-0 items-start gap-6 border-y border-gray-200 py-5 @min-[36rem]:grid-cols-[minmax(0,1fr)_clamp(17rem,33%,20rem)]"}>
-      <ReportMetricPicker targetsOnly={importedPerformance} userId={userId} workspaceId={workspaceId} selectionDisabled={busy} dimensionFilters={definition.dimension_filters}
+  const metricSetup = !weekly && <>
+    <div data-compare-setup="" className="grid min-w-0 items-start gap-6 border-y border-gray-200 py-5 @min-[36rem]:grid-cols-[minmax(0,1fr)_clamp(17rem,33%,20rem)]">
+      <ReportMetricPicker userId={userId} workspaceId={workspaceId} selectionDisabled={busy} dimensionFilters={definition.dimension_filters}
         onDimensionFilterChange={(identity, filter) => edit({ dimension_filters: [
         ...(definition.dimension_filters || []).filter(item => item.dataset_id !== identity), ...(filter ? [{ dataset_id: identity, ...filter }] : []),
-      ] })} datasetAdder={addDatasetsManually ? <ReportDatasetAdder userId={userId} workspaceId={workspaceId} addedIds={reportDatasetIds} disabled={busy || weekly && (!canManage || !weeklySettings)} onAdd={addReportDataset} /> : undefined}
-        onRemoveDataset={addDatasetsManually ? removeReportDataset : undefined} weekly={weekly} metricTargets={definition[targetKey]} onTargetChange={(metricId, target) => {
-        const retained = (definition[targetKey] || []).filter(item => `${item.dataset_id}:${item.metric_key}` !== metricId)
-        edit({ [targetKey]: target ? [...retained, target] : retained })
-      }} datasets={reportDatasets} metrics={definition.metrics} dateColumns={dateColumns} loading={catalogBusy || restoringDatasets} error={catalogError} onRetry={addDatasetsManually ? undefined : refreshCatalog} onRetryDataset={dataset => void retryDataset(dataset)} retryingDataset={retryingDataset} onToggleMetric={(dataset, key) => {
+      ] })} datasetAdder={addDatasetsManually ? <ReportDatasetAdder userId={userId} workspaceId={workspaceId} addedIds={reportDatasetIds} disabled={busy} onAdd={addReportDataset} /> : undefined}
+        onRemoveDataset={addDatasetsManually ? removeReportDataset : undefined} metricTargets={definition.metric_targets} weeklyTargets={definition.weekly_targets}
+        onTargetChange={(targetKey, metricId, target) => {
+          const retained = (definition[targetKey] || []).filter(item => `${item.dataset_id}:${item.metric_key}` !== metricId)
+          edit({ [targetKey]: target ? [...retained, target] : retained })
+        }} datasets={reportDatasets} metrics={definition.metrics} dateColumns={dateColumns} loading={catalogBusy || restoringDatasets} error={catalogError} onRetry={addDatasetsManually ? undefined : refreshCatalog} onRetryDataset={dataset => void retryDataset(dataset)} retryingDataset={retryingDataset} onToggleMetric={(dataset, key) => {
         if (addDatasetsManually) setAddedDatasetIds(current => current.includes(dataset.dataset_id) ? current : [...current, dataset.dataset_id])
         toggleMetric(dataset, key)
       }} onDateColumnChange={(dataset, column) => {
         setDateColumns(current => ({ ...current, [dataset.dataset_id]: column }))
         edit({ metrics: definition.metrics.map(item => item.dataset_id === dataset.dataset_id ? { ...item, date_column: column } : item) })
       }} footer={catalogFooter} />
-      {!importedPerformance && <section className="report-builder-section gap-4" aria-label="Analysis settings">
+      <section className="report-builder-section gap-4" aria-label="Analysis settings">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <h2 className="text-base font-semibold">{weekly ? "Weekly settings" : "Analysis settings"}</h2>
-          {relationships && showPairDirections && <button type="button" aria-controls="report-metric-pairs"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-[var(--decisionate-brand-primary-ring)] bg-[var(--decisionate-brand-primary-soft)] px-2.5 py-1.5 text-sm font-semibold text-[var(--decisionate-brand-primary-text)] hover:underline disabled:opacity-50"
-            onClick={() => {
-              const section = pairDirectionsRef.current
-              if (!section) return
-              section.scrollIntoView({ block: "start", inline: "nearest" })
-              section.focus({ preventScroll: true })
-            }}><ArrowDown size={15} aria-hidden="true" />{t("Relationship direction")}</button>}
+          <h2 className="text-base font-semibold">Analysis settings</h2>
         </div>
-        {!weekly && <div className="grid shrink-0 grid-cols-2 gap-3"><label className="block text-xs text-gray-600">Start<input className={input} type="date" required max={definition.date_range.end || undefined} value={definition.date_range.start} onChange={event => edit({ date_range: { ...definition.date_range, start: event.target.value } })} /></label><label className="block text-xs text-gray-600">End<input className={input} type="date" required min={definition.date_range.start || undefined} value={definition.date_range.end} onChange={event => edit({ date_range: { ...definition.date_range, end: event.target.value } })} /></label></div>}
+        <div className="grid shrink-0 grid-cols-2 gap-3"><label className="block text-xs text-gray-600">Start<input className={input} type="date" required max={definition.date_range.end || undefined} value={definition.date_range.start} onChange={event => edit({ date_range: { ...definition.date_range, start: event.target.value } })} /></label><label className="block text-xs text-gray-600">End<input className={input} type="date" required min={definition.date_range.start || undefined} value={definition.date_range.end} onChange={event => edit({ date_range: { ...definition.date_range, end: event.target.value } })} /></label></div>
         <div role="group" aria-label="Analysis settings" tabIndex={0} className="report-builder-scroll space-y-4 pr-2 focus-visible:outline-2 focus-visible:outline-blue-600">
-          {weekly ? <div className="space-y-2 border-b border-gray-100 pb-3 text-xs text-gray-600"><p className="text-sm font-medium text-gray-950">Report week: daily detail</p><p>Earlier history: grouped weekly.</p><p>Historical window: up to 3 years before the report week.</p></div> : <label className="block text-xs text-gray-600">Group results by<select className={input} value={definition.grain} onChange={event => edit({ grain: event.target.value })}>{["daily", "weekly", "monthly", "quarterly"].map(value => <option key={value}>{value}</option>)}</select></label>}
+          <label className="block text-xs text-gray-600">Group results by<select className={input} value={definition.grain} onChange={event => edit({ grain: event.target.value })}>{["daily", "weekly", "monthly", "quarterly"].map(value => <option key={value}>{value}</option>)}</select></label>
           <section aria-label="Business context" className="space-y-3 border-b border-gray-100 pb-4">
             <h3 className="text-sm font-medium">{t("Business context")}</h3>
             <label className="flex items-start gap-2 text-sm"><input className="mt-0.5 h-4 w-4 shrink-0" type="checkbox" checked={definition.seasonal_business} onChange={event => edit({ seasonal_business: event.target.checked })} />{t("Business has seasonal activity")}</label>
@@ -797,21 +781,18 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
             <label className="flex items-start gap-2 text-sm"><input className="mt-0.5 h-4 w-4 shrink-0" type="checkbox" checked={definition.include_anomalies !== false} onChange={event => edit({ include_anomalies: event.target.checked })} />{t("Detect unusual changes")}</label>
             <p className="text-xs leading-5 text-gray-600">{t("Checks each selected metric for unusually high or low results compared with its earlier history. A flag is a reason to check, not proof of a problem.")}</p>
           </section>
-          {legacyWeeklyRelationships && relationshipSettings}
         </div>
-      </section>}
+      </section>
     </div>
-    {!importedPerformance && showRelationshipMetrics && <ReportRelationshipRoles metrics={definition.metrics} datasets={datasets} roles={roles} legacyCorrelations={legacyWeeklyRelationships && relationships}
-      onChange={relationship_roles => edit({ relationship_roles, source_run_id: null, ...(weekly ? {
-        lag: { ...definition.lag, maximum: definition.lag.maximum || RELATIONSHIP_DEFAULTS.maximumLag },
-      } : {}) })}>
-      {!legacyWeeklyRelationships && relationshipSettings}
+    {showRelationshipMetrics && <ReportRelationshipRoles metrics={definition.metrics} datasets={datasets} roles={roles}
+      onChange={relationship_roles => edit({ relationship_roles, source_run_id: null })}>
+      {relationshipSettings}
     </ReportRelationshipRoles>}
   </>
   const previewActions = <>
     <div className="space-y-1">
-    {compareMetrics && <p className="shrink-0 text-sm text-gray-600">{definition.metrics.length} {t(definition.metrics.length === 1 ? "metric" : "metrics")} / {datasetCount} {t(datasetCount === 1 ? "dataset" : "datasets")}{relationships && <> / {legacyWeeklyRelationships ? `${taskCount} relationship checks` : `${pairCount} ${t(pairCount === 1 ? "input comparison" : "input comparisons")}`}</>}</p>}
-    {previewIssue && <p id="report-preview-issue" role="status" className="shrink-0 text-sm text-amber-800">{t(previewIssue)}</p>}
+      {!weekly && <p className="shrink-0 text-sm text-gray-600">{definition.metrics.length} {t(definition.metrics.length === 1 ? "metric" : "metrics")} / {datasetCount} {t(datasetCount === 1 ? "dataset" : "datasets")}{relationships && <> / {legacyWeeklyRelationships ? `${taskCount} relationship checks` : `${pairCount} ${t(pairCount === 1 ? "input comparison" : "input comparisons")}`}</>}</p>}
+      {previewIssue && <p id="report-preview-issue" role="status" className="shrink-0 text-sm text-amber-800">{t(previewIssue)}</p>}
     </div>
     {previewButton}
   </>
@@ -938,9 +919,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
             {weekly && <div className="max-w-md border-t border-gray-200 pt-4">
               <WeeklyTimezone zone={definition.reporting_timezone || weeklySettings?.reporting_timezone || "UTC"} settings={weeklySettings} onChange={reporting_timezone => edit({ reporting_timezone })} />
             </div>}
-            {weekly && compareMetrics && !importedPerformance
-              ? <details className="space-y-4"><summary className="cursor-pointer text-sm font-medium">Existing weekly metrics</summary>{metricSetup}</details>
-              : metricSetup}
+            {metricSetup}
             {(!weekly || canManage) && <div className="grid items-center gap-3 border-t border-gray-200 pt-4 sm:grid-cols-[1fr_auto]">
               {previewActions}
             </div>}

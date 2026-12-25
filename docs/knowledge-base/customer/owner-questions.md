@@ -78,11 +78,11 @@ First-time here means first seen in these records. The result does not show whet
 
 1. Open Datasets > Sample datasets > Customers and sales. Click Add to workspace beside hubspot-enquiry-cohorts.csv. Wait for Added.
 2. Open Business Analysis > Sales conversion. Under Sales process dataset select hubspot-enquiry-cohorts.csv. Choose date and Daily counts.
-3. Set From to 2026-01-01 and To to 2026-09-30. Under Show separate results for choose lead_source. Keep All rows under Dimension column.
+3. Set From to 2026-08-01 and To to 2026-09-30. Under Show separate results for choose lead_source. Keep All rows under Dimension column.
 4. Name Step 1 Enquiries and choose enquiry_leads as its count. Name Step 2 Quotes and choose quoted_leads. Click Add step, name it Sales and choose closed_orders.
 5. Confirm the steps cover the same opportunities with the same follow-up time. Click Show results. Compare how many reached each step, not just the final percentage.
 
-Sample answer: Of 8,683 enquiries, 3,849 reached a quote and 2,299 reached a sale. The bigger loss was before the quote: 4,834 enquiries, versus 1,550 quotes that did not become sales.
+Sample answer: From August to September, 505 of 1,923 enquiries became sales (26.26%). In June and July, 532 of 1,988 did (26.76%). Conversion fell 0.50 percentage points. The biggest loss came before the quote: only 850 enquiries reached that step.
 
 Next step: Start by reviewing a few enquiries that never received a quote. Check response time and whether the enquiries were a good fit before changing prices.
 
@@ -91,8 +91,8 @@ The counts locate the drop. They do not identify its cause or prove that every m
 ## Did we hit both our order target and our sales target last week?
 
 1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside weekly-shop-targets.csv. Wait for Added.
-2. In Business Analysis > Performance Insights, add the newest weekly-shop-targets copy. Select date, orders and net_sales. Set the four completed weeks ending on the report Sunday. Name it Weekly shop performance, preview and Save report.
-3. Open Weekly Reports > Report setup. Select Performance Insights and choose Weekly shop performance under Saved reports. Expand Weekly targets. Enter 300 for orders and 9300 for net sales. Choose At least for both.
+2. In Business Analysis > Performance Insights, add the newest weekly-shop-targets copy. Select date, orders and net_sales. Set the four completed weeks ending on the report Sunday. Under Weekly target (optional), enter 300 for orders and 9300 for net sales. Choose At least for both. Name it Weekly shop performance, preview and Save report.
+3. Open Weekly Reports > Report setup. Select Performance Insights and choose Weekly shop performance under Saved reports. The weekly goals come with it.
 4. Choose UTC under Reporting timezone. Match the start of Last completed week to the Monday in the dataset name, for example Monday-2026-11-23. If they differ, add the latest sample and update the saved report.
 5. Click Preview report. In Report preview find Weekly targets and compare each actual with its target. You do not have to save the report or email anyone to do this exercise.
 

@@ -136,6 +136,9 @@ def _comparison(db, user, workspace, setup, report, anchor):
             # Only count customers whose full follow-up period ended during this week.
             period = DateRange(start=period.start - timedelta(days=setup.return_days), end=period.end)
         definition = setup.model_copy(update={"date_range": period})
+        # Weekly Reports already evaluates both weeks separately.
+        if kind == "conversion":
+            return calculate_growth(frames, definition, compare_conversion=False)
         result = (calculate if kind in {"return", "profit"} else calculate_growth)(frames, definition)
         if kind == "retention" and result.get("follow_up_through") and result["follow_up_through"] != window["end"]:
             raise HTTPException(422, f"Refresh purchase history through {window['end']} to compare complete follow-up periods.")
@@ -210,7 +213,10 @@ def _summary(results):
             detail = item["headline"]
             if item["values"] and item["kind"] not in {"cashflow", "forecast"}:
                 row = item["values"][-1 if item["kind"] == "conversion" else 0]
-                detail = f"{row['current']} ({row['label']})."
+                if item["kind"] == "conversion" and row.get("previous") is not None:
+                    detail = f"{row['current']} reached the final step, compared with {row['previous']} the previous week."
+                else:
+                    detail = f"{row['current']} ({row['label']})."
             highlights.append(f"{item['title']}: {detail}")
     if unavailable_titles:
         highlights.append(f"Not assessed: {', '.join(unavailable_titles)}.")

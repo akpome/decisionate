@@ -27,8 +27,8 @@ from the date you saved the comparison.
 
 - **Performance Insights** imports the selected report's metric configuration,
   date columns, filters, outcome and inputs into the weekly setup. The latest
-  completed week replaces the original report dates. Weekly targets are set
-  independently. Changes to the original saved report do not change the
+  completed week replaces the original report dates. The saved weekly targets come
+  with the report. Report targets for the full date range stay in Performance Insights. Changes to the original saved report do not change the
   imported configuration. Clear your choice, then choose the saved report again
   to refresh it. Other saved analysis selections remain unchanged.
 - **Forecasts** is independent. Choose a saved forecast to estimate future
@@ -61,10 +61,9 @@ analysis. With Performance Insights, its data coverage requirements still apply.
    metrics, first choose the datasets and metrics in Business Analysis >
    Performance Insights, preview the analysis and save it with a name.
    Back in Weekly Reports, select Performance Insights and choose that name.
-2. Check the reporting timezone. For a Performance Insights report, expand
-   Weekly targets to set optional goals for the imported metrics. To change
-   date columns, filters or relationships, save a revised Performance Insights
-   report and select it again. In Report details, edit the name or add a
+2. Check the reporting timezone. To change datasets, metrics, filters,
+   relationships or weekly targets, save a revised report in Performance
+   Insights and select it here. In Report details, edit the name or add a
    Business question. If it is blank, the report asks what changed last week
    and what needs attention next.
 3. Select Preview report. In Report preview, check coverage and findings, then
@@ -117,7 +116,7 @@ does not offer new decision creation or email delivery. Detailed metric charts,
 relationship evidence, decision progress and source quality remain available.
 
 A saved business analysis offers Copy selection to Weekly Reports. This is an
-independent copy, not a live link. It can carry the outcome and inputs, but does
+independent copy, not a live link. It can carry the outcome and inputs plus any weekly targets. It does
 not carry report-period targets. A non-weekly maximum delay resets to the
 weekly default of 12 weeks; a three-day lag is not converted to three weeks.
 Preview and save the independent weekly setup before use.
@@ -274,14 +273,18 @@ remain conservative; they are not silently resent.
 
 ## Check weekly targets
 
-In Weekly Reports > Report setup, select Performance Insights, choose a saved report
-and expand **Weekly targets**. Below each
-selected metric, enter a Weekly target (optional) and choose At least (for
-example, at least 100 orders) or At most (for example, at most $2,000 in
-advertising spend). Leave the target blank for metrics you only want to
-monitor. Preview the report,
-then choose Save report (or Save changes) to keep the targets for future weeks. Weekly targets
-are separate from dashboard targets and legacy email settings in Alerts.
+In **Business Analysis > Performance Insights**, select a metric. Under
+**Weekly target (optional)**, enter a number and choose **At least** for a
+minimum, such as 100 orders, or **At most** for a limit, such as $2,000
+in advertising spend. Leave it blank to monitor the metric without a goal.
+A **Report target** covers the full analysis date range. It is never divided
+into weeks or treated as a weekly goal.
+
+Preview and save the Performance Insights report. In Weekly Reports, select
+Performance Insights and choose the saved report. Click **Preview report** to
+see **Weekly targets** in the results. To change a target, save the revised
+Performance Insights report and select it again in Weekly Reports. Preview
+and save the weekly setup to use it for future weeks.
 
 The report and scheduled or one-time weekly email show the actual result and
 whether each configured target was met or missed for the last completed week.
@@ -461,10 +464,11 @@ without replacing your scheduled report.
 2. Click **Performance Insights** beside **Added**, or open Business Analysis >
    Performance Insights and choose the dated weekly-shop-targets file. Select
    date, orders and net_sales. Choose four complete weeks ending on the report
-   Sunday, name it **Weekly shop performance**, preview and click Save report.
+   Sunday. Under **Weekly target (optional)**, set At least 300 for orders and
+   At least 9300 for net_sales. Name it **Weekly shop performance**, preview
+   and click Save report.
 3. In Weekly Reports > Report setup select **Performance Insights**. Under
-   **Saved reports** choose **Weekly shop performance**. Expand **Weekly targets**.
-   Choose At least, enter 300 for orders and 9300 for net_sales, then choose UTC.
+   **Saved reports** choose **Weekly shop performance**. Choose UTC.
    Match the report Monday to the Monday in the file name.
 4. Click Preview report and read Weekly targets. The fictional final week has
    380 orders and CAD 11,780 in net sales, so both targets are met. No second

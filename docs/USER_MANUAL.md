@@ -547,7 +547,7 @@ Weekly reports can contain:
 An owner should:
 
 1. Open **Weekly Reports > Report setup**. New setups start with nothing selected. Saved setups reopen with their previous choices. Check only the analyses you want under **Analyses to include**, then choose one **Saved report** per selection. For example, select only Profitability to see a weekly profit comparison.
-2. Check the reporting timezone. For metrics, save your dataset, date column, filters and measures in **Business Analysis > Performance Insights** first. Select that report in Weekly Reports and expand **Weekly targets** to set optional goals. For forecasts, select **Forecasts** and choose a saved forecast separately.
+2. Check the reporting timezone. For metrics, use **Business Analysis > Performance Insights** to choose the datasets, metrics, analysis settings and optional **Weekly target** for each metric. Preview and save the analysis, then choose it by name in Weekly Reports. Report targets cover the full analysis dates and do not replace weekly goals. For forecasts, select **Forecasts** and choose a saved forecast separately.
 3. Click **Preview report**, check coverage and findings, then choose **Save report** or **Save changes** below the results. Weekly Reports uses the last completed week, not the source report's dates.
 4. No additional recipient setup is needed for normal owner delivery when the data is sufficient. Saving is not an immediate send and does not resume an explicitly paused schedule.
 5. Open **Scheduled email** to manage the schedule, add recipients or test email delivery.

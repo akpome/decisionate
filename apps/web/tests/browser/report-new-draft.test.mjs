@@ -183,6 +183,7 @@ test("New report starts a separate draft for either dataset count in the same bu
       const expenseWarning = roles.locator("p").filter({ hasText: /^Only include expenses/ })
       const ordersTarget = page.getByLabel("Report target: Orders (Orders.csv)", { exact: true })
       await ordersTarget.fill("65")
+      await page.getByRole("spinbutton", { name: "Weekly target: Orders (Orders.csv)" }).fill("250")
       const adTarget = page.getByLabel("Report target: Ad spend (Ad spend.csv)", { exact: true })
       await adTarget.fill("100")
       assert.ok(await inputs.isDisabled())
@@ -246,7 +247,7 @@ test("New report starts a separate draft for either dataset count in the same bu
         { dataset_id: 1, metric_key: "value", value: 65, direction: "at_least" },
         ...(scope === "multi" ? [{ dataset_id: 3, metric_key: "value", value: 0, direction: "at_most" }] : []),
       ])
-      assert.equal(submitted.weekly_targets, undefined)
+      assert.deepEqual(submitted.weekly_targets, [{ dataset_id: 1, metric_key: "value", value: 250, direction: "at_least" }])
       const targetResults = page.getByRole("region", { name: "Metric targets", exact: true })
       assert.ok(await targetResults.getByText(scope === "multi" ? "2/3 periods with usable results" : "Target missed", { exact: true }).isVisible())
       if (scope === "multi") assert.ok(await targetResults.getByText("Target met", { exact: true }).isVisible())
@@ -449,6 +450,7 @@ test("Weekly Reports restores metrics and targets, and adds a saved forecast ind
     const savedPerformance = { report_id: "saved-performance", name: "November performance", created_at: "2026-11-20T12:00:00Z",
       definition: { name: "November performance", grain: "daily", scope: "multi", metrics: importedMetrics,
         date_range: { start: "2026-11-01", end: "2026-11-20" }, include_relationships: true,
+        weekly_targets: [{ dataset_id: 1, metric_key: "value", value: 250, direction: "at_least" }],
         metric_targets: [{ dataset_id: 1, metric_key: "value", value: 1000, direction: "at_least" }],
         relationship_roles: { outcome: { dataset_id: 1, metric_key: "value" }, inputs: [{ dataset_id: 2, metric_key: "value" }] },
       } }
@@ -511,22 +513,16 @@ test("Weekly Reports restores metrics and targets, and adds a saved forecast ind
 
     savedDefinition = { name: "Weekly business review", date_range: history, grain: "weekly", scope: "multi", include_relationships: false,
       metrics: datasets.slice(0, 2).map(item => ({ dataset_id: item.dataset_id, metric_key: "value", date_column: "alternate_date", aggregation: "sum" })),
-      weekly_targets: [{ dataset_id: 1, metric_key: "value", value: 250, direction: "at_least" }],
+      weekly_targets: [{ dataset_id: 1, metric_key: "value", value: 175, direction: "at_least" }],
     }
     catalogReads.length = 0
     await page.reload()
-    await page.locator("summary").filter({ hasText: "Existing weekly metrics" }).click()
-    const target = page.getByRole("spinbutton", { name: "Weekly target: Orders (Orders.csv)" })
-    await target.waitFor()
-    await page.getByRole("checkbox", { name: /^Ad spend/ }).waitFor()
-    assert.equal(await target.inputValue(), "250")
-    assert.equal(await page.locator("#report-date-column-1").inputValue(), "alternate_date")
-    assert.deepEqual(catalogReads, ["1", "2"])
-    assert.equal(await page.getByRole("button", { name: "Remove dataset: Other.csv" }).count(), 0)
-    await addDataset.click()
-    const picker = page.getByRole("dialog", { name: "Add dataset" })
-    assert.equal(await picker.getByRole("button", { name: /Orders\.csv/ }).isDisabled(), true)
-    await picker.getByRole("button", { name: "Close", exact: true }).click()
+    await page.locator("#weekly-metrics").waitFor()
+    const target = page.getByRole("spinbutton", { name: /Weekly target/ })
+    const settings = page.getByRole("group", { name: "Analysis settings" })
+    assert.equal(await target.count(), 0)
+    assert.equal(await settings.count(), 0)
+    assert.equal(await addDataset.count(), 0)
     const relationshipSettings = page.getByRole("region", { name: "Relationship analysis" })
     assert.equal(await relationshipSettings.count(), 0)
     const savedSelector = page.getByRole("combobox", { name: "Performance Insights saved report" })
@@ -537,8 +533,8 @@ test("Weekly Reports restores metrics and targets, and adds a saved forecast ind
     assert.equal(await savedSelector.inputValue(), "saved-performance")
     assert.equal(await addDataset.count(), 0)
     assert.equal(await page.getByRole("heading", { name: "Datasets and metrics" }).count(), 0)
-    await page.locator("summary").filter({ hasText: "Weekly targets" }).click()
-    assert.equal(await target.inputValue(), "250")
+    assert.equal(await target.count(), 0)
+    assert.equal(await settings.count(), 0)
     const toggle = page.getByRole("checkbox", { name: "Forecasts", exact: true })
     assert.equal(await toggle.isChecked(), false)
     await toggle.check()
@@ -555,6 +551,8 @@ test("Weekly Reports restores metrics and targets, and adds a saved forecast ind
     assert.ok(await page.getByRole("region", { name: "Weekly targets" }).getByText("Target met").isVisible())
     assert.equal(submitted.forecast_outcome, undefined)
     assert.equal(submitted.weekly_performance_report_id, "saved-performance")
+    assert.deepEqual(submitted.weekly_targets, savedPerformance.definition.weekly_targets)
+    assert.deepEqual(catalogReads, [])
     assert.deepEqual(submitted.date_range, history)
     assert.equal("metric_targets" in submitted, false)
     assert.deepEqual(submitted.relationship_roles, { outcome: { dataset_id: 1, metric_key: "value" }, inputs: [{ dataset_id: 2, metric_key: "value" }] })
@@ -566,10 +564,10 @@ test("Weekly Reports restores metrics and targets, and adds a saved forecast ind
     await page.goto(`${base}/weekly-reports`)
     await page.waitForFunction(() => document.getElementById("weekly-metrics")?.value === "saved-performance")
     assert.equal(await addDataset.count(), 0)
-    await page.locator("summary").filter({ hasText: "Weekly targets" }).click()
 
     assert.equal(await relationshipSettings.count(), 0)
-    assert.equal(await target.inputValue(), "250")
+    assert.equal(await target.count(), 0)
+    assert.equal(await settings.count(), 0)
     assert.ok(await page.getByRole("button", { name: "Preview report" }).isEnabled())
     assert.deepEqual(mutations, ["POST"])
     assert.deepEqual(errors, [])

@@ -541,7 +541,7 @@ class PracticeExamplesTest(unittest.TestCase):
                 customer_column="customer_id", order_column="order_id", return_days=60,
                 date_range=dict(DATE_RANGE, start="2025-01-01"))),
             ("customers", "hubspot-enquiry-cohorts.csv", dict(kind="conversion", source=SOURCE,
-                date_range=dict(DATE_RANGE, end="2026-09-30"), group_column="lead_source",
+                date_range=dict(start="2026-08-01", end="2026-09-30"), group_column="lead_source",
                 steps=[dict(name=key, metric_key=key) for key in ("enquiry_leads", "quoted_leads", "closed_orders")])),
             ("finance", "xero-cash-schedule.csv", dict(kind="cashflow",
                 source=dict(SOURCE, date_column="expected_payment_date"),
@@ -569,7 +569,10 @@ class PracticeExamplesTest(unittest.TestCase):
                     self.assertEqual([h["value"] for h in result["highlights"]], [213, 111, 52.11, 20])
                 elif payload["kind"] == "conversion":
                     self.assertEqual([sum(r[f"step_{i}"] for r in result["rows"]) for i in range(3)],
-                                     [8683, 3849, 2299])
+                                     [1923, 850, 505])
+                    self.assertIn("2026-06-01 to 2026-07-31", result["headline"])
+                    self.assertIn("532 of 1,988", result["headline"])
+                    self.assertIn("down 0.5 percentage points", result["headline"])
                 elif filename == "sales-by-channel.csv":
                     rows = {r["name"]: r for r in result["rows"]}
                     self.assertEqual(round(rows["Search campaign"]["return_per_dollar"], 2), 4.42)

@@ -39,8 +39,7 @@ export function filterReportDatasets(datasets: CatalogDataset[], search: string)
   })
 }
 
-export function ReportMetricPicker({ targetsOnly = false, datasets, metrics, dateColumns, onToggleMetric, onDateColumnChange, loading = false, error = false, onRetry, onRetryDataset, retryingDataset = null, footer, datasetAdder, onRemoveDataset, selectionDisabled = false, userId, workspaceId, dimensionFilters = [], onDimensionFilterChange, lockedMetric, metricTargets = [], weekly = false, onTargetChange }: {
-  targetsOnly?: boolean
+export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMetric, onDateColumnChange, loading = false, error = false, onRetry, onRetryDataset, retryingDataset = null, footer, datasetAdder, onRemoveDataset, selectionDisabled = false, userId, workspaceId, dimensionFilters = [], onDimensionFilterChange, lockedMetric, metricTargets = [], weeklyTargets = [], onTargetChange }: {
   datasets: CatalogDataset[]
   metrics: MetricRef[]
   dateColumns: Record<number, string>
@@ -61,8 +60,8 @@ export function ReportMetricPicker({ targetsOnly = false, datasets, metrics, dat
   onDimensionFilterChange?: (datasetId: number, filter: DimensionFilter | undefined) => void
   lockedMetric?: { dataset_id: number; metric_key: string } | null
   metricTargets?: ReportMetricTarget[]
-  weekly?: boolean
-  onTargetChange?: (metricId: string, value?: ReportMetricTarget) => void
+  weeklyTargets?: ReportMetricTarget[]
+  onTargetChange?: (key: "metric_targets" | "weekly_targets", metricId: string, value?: ReportMetricTarget) => void
 }) {
   const { t } = useDecisionateText()
   const [search, setSearch] = useState("")
@@ -71,7 +70,7 @@ export function ReportMetricPicker({ targetsOnly = false, datasets, metrics, dat
   const visible = useMemo(() => filterReportDatasets(eligible, deferredSearch), [eligible, deferredSearch])
   const selected = useMemo(() => new Set(metrics.map(metricIdentity)), [metrics])
   const targets = new Map(metricTargets.map(target => [metricIdentity(target), target]))
-  const targetLabel = t(weekly ? "Weekly target" : "Report target")
+  const weeklyGoals = new Map(weeklyTargets.map(target => [metricIdentity(target), target]))
   const counts = useMemo(() => {
     const result = new Map<number, number>()
     for (const metric of metrics) result.set(metric.dataset_id, (result.get(metric.dataset_id) || 0) + 1)
@@ -80,10 +79,12 @@ export function ReportMetricPicker({ targetsOnly = false, datasets, metrics, dat
   const issueText = (issue: CatalogMetricIssue) => t(issueLabels[issue.code] || "Metric unavailable for this analysis.")
   const heading = <h2 className="text-base font-semibold">{t("Datasets and metrics")}</h2>
 
-  function targetFields(dataset: CatalogDataset, metric: CatalogDataset["metrics"][number]) {
+  function targetFields(weekly: boolean, dataset: CatalogDataset, metric: CatalogDataset["metrics"][number]) {
     if (!onTargetChange) return null
     const metricId = metricIdentity(metric)
-    const target = targets.get(metricId)
+    const target = (weekly ? weeklyGoals : targets).get(metricId)
+    const targetLabel = t(weekly ? "Weekly target" : "Report target")
+    const updateTarget = (value?: ReportMetricTarget) => onTargetChange(weekly ? "weekly_targets" : "metric_targets", metricId, value)
     const targetInput = "min-h-9 w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 text-sm disabled:opacity-50"
     return <div className="max-w-sm space-y-1">
       <span className="text-xs text-gray-600">{t(weekly ? "Weekly target (optional)" : "Report target (optional)")}</span>
@@ -91,31 +92,16 @@ export function ReportMetricPicker({ targetsOnly = false, datasets, metrics, dat
         <input aria-label={`${targetLabel}: ${metric.label} (${dataset.dataset_label})`} className={targetInput} type="number" step="any"
           value={target?.value ?? ""} disabled={selectionDisabled} onChange={event => {
             const { valueAsNumber, validity } = event.currentTarget
-            if (Number.isFinite(valueAsNumber)) onTargetChange(metricId, { dataset_id: metric.dataset_id, metric_key: metric.metric_key, value: valueAsNumber, direction: target?.direction ?? "at_least" })
-            else if (!validity.badInput) onTargetChange(metricId)
+            if (Number.isFinite(valueAsNumber)) updateTarget({ dataset_id: metric.dataset_id, metric_key: metric.metric_key, value: valueAsNumber, direction: target?.direction ?? "at_least" })
+            else if (!validity.badInput) updateTarget()
           }} />
-        <select aria-label={`${t("Target direction")}: ${metric.label} (${dataset.dataset_label})`} className={targetInput} value={target?.direction ?? "at_least"}
+        <select aria-label={`${t(weekly ? "Weekly target direction" : "Target direction")}: ${metric.label} (${dataset.dataset_label})`} className={targetInput} value={target?.direction ?? "at_least"}
           disabled={!target || selectionDisabled} onChange={event => {
-            if (target) onTargetChange(metricId, { ...target, direction: event.target.value === "at_most" ? "at_most" : "at_least" })
+            if (target) updateTarget({ ...target, direction: event.target.value === "at_most" ? "at_most" : "at_least" })
           }}><option value="at_least">{t("At least")}</option><option value="at_most">{t("At most")}</option></select>
       </div>
     </div>
   }
-
-  if (targetsOnly) return <details className="min-w-0 border-t border-gray-200 py-3">
-    <summary className="cursor-pointer text-sm font-medium">Weekly targets ({targets.size})</summary>
-    <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {metrics.map(ref => {
-        const dataset = datasets.find(item => item.dataset_id === ref.dataset_id)
-        const metric = dataset?.metrics.find(item => item.metric_key === ref.metric_key)
-        return <div key={metricIdentity(ref)} className="min-w-0 space-y-1 text-sm">
-          <p className="break-words font-medium">{metric?.label || ref.metric_key}</p>
-          <p className="break-words text-xs text-gray-600">{dataset?.dataset_label || ref.dataset_id}</p>
-          {dataset && metric ? targetFields(dataset, metric) : <p role="status">{loading ? "Loading..." : "Metric unavailable"}</p>}
-        </div>
-      })}
-    </div>
-  </details>
 
   return <section aria-label={t("Datasets and metrics")} className="report-builder-section">
     <div className="mb-4 shrink-0 space-y-4">
@@ -123,7 +109,7 @@ export function ReportMetricPicker({ targetsOnly = false, datasets, metrics, dat
         {heading}
         {datasetAdder}
       </div> : heading}
-      {onTargetChange && !weekly && metrics.length > 0 && <p className="text-xs text-gray-600">{t("Targets apply to the full report date range, not to each chart period.")}</p>}
+      {onTargetChange && metrics.length > 0 && <p className="text-xs text-gray-600">{t("Report targets cover the selected dates. Weekly targets apply to each completed week in Weekly Reports.")}</p>}
       {!datasetAdder && <div className="w-full max-w-sm">
         <label className="block text-xs font-medium text-gray-600" htmlFor="report-metric-search">{t("Search datasets and metrics")}</label>
         <div className="relative mt-1 flex items-center">
@@ -176,7 +162,10 @@ export function ReportMetricPicker({ targetsOnly = false, datasets, metrics, dat
                     <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" title={lockedMetric && metricIdentity(lockedMetric) === metricId ? "Outcome metric from the decision" : undefined} disabled={Boolean(lockedMetric && metricIdentity(lockedMetric) === metricId) || !checked && (!usableDate || metrics.length >= 25)} checked={checked} onChange={() => onToggleMetric(dataset, metric.metric_key)} />
                     <span className="min-w-0 break-words">{metric.label}<span className="block text-xs text-gray-500">{metric.currency || metric.unit} / {metric.aggregation}</span></span>
                   </label>
-                  {checked && onTargetChange && <div className="pl-7">{targetFields(dataset, metric)}</div>}
+                  {checked && onTargetChange && <div className="space-y-2 pl-7">
+                    {targetFields(false, dataset, metric)}
+                    {targetFields(true, dataset, metric)}
+                  </div>}
                 </div>
               })}
             </div> : <p className="mt-2 text-sm font-medium text-gray-700">{t("No report-ready metrics.")}</p>}

@@ -131,6 +131,8 @@ class ReportDefinition(AnalysisCreate):
     relationship_roles: ReportRelationshipRoles | None = Field(default=None, exclude_if=lambda value: value is None)
     forecast_outcome: ReportMetricKey | None = Field(default=None, exclude_if=lambda value: value is None)
     metric_targets: list[ReportMetricTarget] = Field(default_factory=list, max_length=25, exclude_if=lambda value: not value)
+    # Stored with Performance Insights for import, assessed only for a completed week.
+    weekly_targets: list[ReportMetricTarget] = Field(default_factory=list, max_length=25, exclude_if=lambda value: not value)
     impact: ImpactStudy | None = None
 
     @model_validator(mode="after")
@@ -140,6 +142,7 @@ class ReportDefinition(AnalysisCreate):
         if len(identities) != len(self.metrics):
             raise ValueError("Select each dataset metric only once")
         check_metric_targets(self.metric_targets, identities)
+        check_metric_targets(self.weekly_targets, identities)
         datasets = {item.dataset_id for item in self.metrics}
         filtered = [item.dataset_id for item in self.dimension_filters]
         if len(set(filtered)) != len(filtered) or not set(filtered).issubset(datasets):
@@ -152,7 +155,7 @@ class ReportDefinition(AnalysisCreate):
         elif len(datasets) < 2:
             raise ValueError("Select metrics from at least two datasets")
         if self.impact:
-            if self.metric_targets:
+            if self.metric_targets or self.weekly_targets:
                 raise ValueError("Report metric targets are only available in Performance Insights")
             if self.scope != "multi":
                 raise ValueError("Business impact needs an outcome and a comparison from different datasets")

@@ -664,6 +664,20 @@ class BusinessReportWorkflowTests(unittest.TestCase):
             self.assertNotIn("metric_targets", settings)
             self.assertFalse(settings.get("weekly_targets"))
 
+    def test_performance_insights_stores_weekly_targets_without_scoring_them_over_the_report_dates(self):
+        target = {"dataset_id": 1, "metric_key": "spend", "direction": "at_most", "value": 100}
+        payload = definition(scope="single", metrics=definition()["metrics"][:1], weekly_targets=[target],
+                             include_anomalies=False, include_ai_analysis=False)
+        saved = self.client.post("/api/v2/business-reports", json=payload)
+        self.assertEqual(saved.status_code, 201, saved.text)
+        self.assertEqual(saved.json()["definition"]["weekly_targets"], [target])
+        self.assertFalse(saved.json().get("weekly_target_assessments"))
+        identity = saved.json()["report_id"]
+        self.assertEqual(self.client.post(f"/api/v2/business-reports/{identity}/weekly").status_code, 200)
+        with self.Session() as db:
+            settings = json.loads(db.query(WeeklyReportPreference).one().weekly_report_definition)
+            self.assertEqual(settings["weekly_targets"], [target])
+
     def test_report_targets_reject_unselected_metrics_duplicates_and_wrong_units_of_time(self):
         target = {"dataset_id": 1, "metric_key": "spend", "direction": "at_most", "value": 0}
         payload = definition()

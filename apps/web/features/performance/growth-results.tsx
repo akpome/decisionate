@@ -22,7 +22,7 @@ export function GrowthResults({ result }: { result: GrowthResult }) {
     if (value == null) return "Not yet available"
     if (typeof value !== "number") return String(value)
     if (style === "money") return money(value, currency)
-    if (style === "percent") return `${value.toFixed(1)}%`
+    if (style === "percent") return `${value.toFixed(result.definition.kind === "conversion" ? 2 : 1)}%`
     return value.toLocaleString("en")
   }
   const chart = result.chart, points = chart?.points || [], shown = points.slice(0, 12)

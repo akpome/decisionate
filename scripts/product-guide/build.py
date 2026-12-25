@@ -28,7 +28,7 @@ from practice_data import MONDAY_ANCHOR, samples
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v4"
 GUIDE_REVISION = 15
-GUIDE_REVISIONS = {"start-here": 83, "commerce": 38, "storefront": 32, "source-formats": 21, "customers": 41, "finance": 22, "planning": 50}
+GUIDE_REVISIONS = {"start-here": 84, "commerce": 38, "storefront": 32, "source-formats": 21, "customers": 42, "finance": 22, "planning": 51}
 SCREENS = Path(__file__).with_name("screens")
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
@@ -112,6 +112,10 @@ def practice_readme(case, rows, extras):
             "", f"### {filename}", f"{len(records):,} rows; {min(dates)} to {max(dates)} ({date_key}).",
             f"Fields: {', '.join(records[0])}.",
         ]
+        if filename == "hubspot-enquiry-cohorts.csv":
+            content.append("Sales conversion: use August 1 to September 30, 2026. Keep June and July for the preceding 61 days.")
+        if filename == "weekly-shop-targets.csv":
+            content.append("In Performance Insights, set Weekly target to At least 300 orders and 9300 net sales before saving. Select that report in Weekly Reports.")
         if filename == "shopify-product-sku-aliases.csv":
             content.append("This file uses WEB-01 for P-01 and repeats the sales in shopify-product-lines.csv. Use one Shopify export only.")
     if extras:
@@ -369,7 +373,7 @@ def make_owner_deck(logo, entries):
 
 def owner_workbook(logo, entries):
     deck, article = make_owner_deck(logo, entries)
-    document = publish_pdf(deck, "decisionate-owner-questions-r20")
+    document = publish_pdf(deck, "decisionate-owner-questions-r21")
     OWNER_ARTICLE.write_text(article, encoding="utf-8")
     return dict(title=OWNER_TITLE, summary=OWNER_SUMMARY, **document)
 
@@ -398,20 +402,6 @@ def main(guides_only=False, owner_only=False, business_only=False, chapters=None
     if not guides_only and (not chapters or "planning" in chapters):
         for filename, records in rolling.items():
             (ASSETS / filename).write_bytes(csv_bytes(records))
-    if chapters:
-        # Preserve the published binaries and links for the unaffected chapters.
-        manifest = json.loads(MANIFEST.read_text())
-        for entry in manifest["guides"]:
-            case = entry["id"]
-            if case == "start-here" or case in chapters:
-                guide = GUIDES[case]
-                document = publish_pdf(make_deck(case, guide, logo, catalog), f"decisionate-{case}-r{GUIDE_REVISIONS[case]}")
-                entry.update(title=guide["title"], summary=guide["summary"], **document)
-                if case == "planning":
-                    entry["rolling"] = guide["rolling"]
-        manifest["ownerWorkbook"] = owner_workbook(logo, manifest["guides"])
-        MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-        return
     files_by_pack = {}
     for case, rows in packs.items():
         extras = extra_formats(rows["service-tickets.csv"]) if case == "source-formats" else {}
@@ -422,6 +412,22 @@ def main(guides_only=False, owner_only=False, business_only=False, chapters=None
         }
     if any(name not in files_by_pack[case] for case, name in SOURCE_FILES.values()):
         raise ValueError("A catalog source refers to a file missing from its practice pack.")
+    if chapters:
+        # Preserve the published binaries and links for the unaffected chapters.
+        manifest = json.loads(MANIFEST.read_text())
+        for entry in manifest["guides"]:
+            case = entry["id"]
+            if case == "start-here" or case in chapters:
+                guide = GUIDES[case]
+                document = publish_pdf(make_deck(case, guide, logo, catalog), f"decisionate-{case}-r{GUIDE_REVISIONS[case]}")
+                entry.update(title=guide["title"], summary=guide["summary"], **document)
+                if not guides_only and case in files_by_pack:
+                    (ASSETS / entry["samples"]).write_bytes(zip_files(files_by_pack[case]))
+                if case == "planning":
+                    entry["rolling"] = guide["rolling"]
+        manifest["ownerWorkbook"] = owner_workbook(logo, manifest["guides"])
+        MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        return
     entries = []
     for case, guide in GUIDES.items():
         revision = GUIDE_REVISIONS.get(case, GUIDE_REVISION)
