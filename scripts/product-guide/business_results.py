@@ -97,37 +97,31 @@ def answer(case, result):
         return (f"Direction requests rose from {directions['previous_value']:,.0f} to {directions['value']:,.0f} "
                 f"({directions['change_percent']:+.1f}%). Orders fell from {orders['previous_value']:,.0f} to {orders['value']:,.0f} (down "
                 f"{abs(orders['change_percent']):.1f}%). More profile activity did not coincide with more orders.")
-    if case.definition.get("forecast_outcome"):
-        forecast = result["outcome_forecast"]
-        points = forecast["points"]
-        value = currency(forecast['forecast_average']) if case.id == "maple-forecast" else f"{forecast['forecast_average']:,.0f} orders"
-        summary = f"Four-week forecast averages {value} per week. "
-        if len(points) != 4:
-            raise ValueError(f"Unexpected forecast horizon: {case.id}")
+    if case.definition.get("relationship_roles"):
         # The relationship coefficients and model rows describe historical
         # prediction, not revenue assigned to an advertiser.
         findings = result.get("findings", [])
         if not findings:
             raise ValueError(f"No relationship evidence: {case.id}")
         if case.id == "maple-forecast":
-            model = forecast["regression"]
+            model = result["input_analysis"]["regression"]
             if model["status"] != "ready":
                 raise ValueError(f"Regression not ready: {model}")
             names = {"maple-google-search.csv": "Search", "maple-google-shopping.csv": "Shopping"}
             breakdown = model.get("revenue_breakdown", {})
             if breakdown.get("status") != "ready":
                 raise ValueError(f"Revenue breakdown not ready: {breakdown}")
-            return summary + f"Past sales ({breakdown['matched_periods']} matched weeks): " + modeled_sales_summary(
+            return f"Past sales ({breakdown['matched_periods']} matched weeks): " + modeled_sales_summary(
                 {**breakdown, "metrics": [row["metric"] for row in model["inputs"]]}, names)
         finding, = findings
-        return summary + (f"LIA spend and later orders have r = {finding['coefficient']:.2f}, lag {finding['lag']} week(s). "
+        return (f"LIA spend and later orders have r = {finding['coefficient']:.2f}, lag {finding['lag']} week(s). "
                           f"Timing validation: {finding['timing_validation']['status']}.")
     raise ValueError(f"Missing answer for {case.id}")
 
 
 def next_step(case, result):
     if case.id == "maple-forecast":
-        shift = result["outcome_forecast"]["regression"]["spending_shift"]
+        shift = result["input_analysis"]["regression"]["spending_shift"]
         if shift["status"] == "ready":
             return (f"Test moving {currency(shift['amount'])} per week from Shopping (down {shift['decrease']['percent']:.1f}%) to Search "
                     f"(up {shift['increase']['percent']:.1f}%). The model estimates {currency(shift['outcome_change'])} more weekly sales after the delay; check actual contribution before continuing.")

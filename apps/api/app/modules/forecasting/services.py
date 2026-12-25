@@ -783,6 +783,8 @@ def generate_forecast(
     actor_user_id: str | None = None,
     seasonal_business: bool = False,
     date_column: str | None = None,
+    *,
+    projection_only: bool = False,
 ):
     if not isinstance(
         dataframe,
@@ -939,9 +941,13 @@ def generate_forecast(
 
     forecasts, forecast_periods, model_quality, seasonality = build_calendar_forecast(
         working_dataframe, date_column, value_column, aggregation, seasonal_business,
+        horizon={"daily": 7, "weekly": 4}.get(aggregation, 3) if projection_only else 3,
     )
     if partial_buckets:
         seasonality["warnings"].append("Edge periods not fully spanned by the observed date range were excluded from training. Projections start after the last retained historical period.")
+    if projection_only:
+        return {"forecast": forecasts, "forecast_periods": forecast_periods, "model_quality": model_quality,
+                "seasonality": seasonality, "historical": working_dataframe[[date_column, value_column]].tail(12)}
     summary = build_forecast_summary(
         values,
         forecasts,

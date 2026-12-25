@@ -193,7 +193,7 @@ test("deliberate weekly timing is retained", () => {
   assert.equal(value.pair_directions[0].direction, "a_leads_b")
 })
 
-test("weekly outlook preserves the outcome and selected inputs without converting a daily lag to weeks", () => {
+test("weekly input analysis preserves the outcome and selected inputs without converting a daily lag to weeks", () => {
   const outcome = { dataset_id: 2, metric_key: "orders" }
   const input = { dataset_id: 1, metric_key: "spend" }
   const source = { grain: "daily", metrics, include_relationships: true, lag: { enabled: true, minimum: 1, maximum: 3, direction: "a_leads_b" },
@@ -207,11 +207,15 @@ test("weekly outlook preserves the outcome and selected inputs without convertin
   assert.equal(value.pair_directions.length, 0)
   const saved = weeklyDefinition({ ...value, lag: { ...value.lag, maximum: 4 } })
   assert.equal(weeklyPreviewDefinition(saved).lag.maximum, 4)
-  const forecastOnly = weeklyPreviewDefinition({ ...saved, metrics: metrics.slice(1) })
-  assert.equal(forecastOnly.scope, "single")
-  assert.equal(forecastOnly.include_relationships, false)
-  assert.equal(forecastOnly.relationship_roles, undefined)
-  assert.deepEqual(JSON.parse(JSON.stringify(forecastOnly.forecast_outcome)), outcome)
+  const outcomeOnly = weeklyPreviewDefinition({ ...saved, metrics: metrics.slice(1) })
+  assert.equal(outcomeOnly.scope, "single")
+  assert.equal(outcomeOnly.include_relationships, false)
+  assert.equal(outcomeOnly.relationship_roles, undefined)
+  assert.equal(outcomeOnly.forecast_outcome, undefined)
+  assert.equal(value.forecast_outcome, undefined)
+  const standalone = weeklyPreviewDefinition({ ...saved, compareMetrics: false, weekly_tools: [{ kind: "forecast", setup_id: "orders" }] })
+  assert.equal(standalone.metrics.length, 0)
+  assert.deepEqual(JSON.parse(JSON.stringify(standalone.weekly_tools)), [{ kind: "forecast", setup_id: "orders" }])
 })
 
 test("legacy decision deep links go to Business Impact before loading weekly settings or starting an assessment", () => {

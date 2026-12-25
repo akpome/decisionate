@@ -534,7 +534,7 @@ def weekly_target_lines(report):
 
 
 def weekly_forecast_lines(report):
-    forecast = report.get("outcome_forecast")
+    forecast = report.get("input_analysis") or report.get("outcome_forecast")
     if not forecast:
         return []
     metric = forecast["metric"]
@@ -550,9 +550,11 @@ def weekly_forecast_lines(report):
             return ""
         return f" 95% model range: {amount(part['lower'], metric)} to {amount(part['upper'], metric)}."
 
-    lines = [f"{metric['label']}: {amount(forecast['forecast_average'], metric)} per week for four weeks starting "
-             f"{forecast['points'][0]['period']}; recent average {amount(forecast['recent_average'], metric)} per week. "
-             "The baseline does not assume any changes to spending or operations."]
+    lines = []
+    if "outcome_forecast" in report:  # Archived reports only.
+        lines = [f"{metric['label']}: {amount(forecast['forecast_average'], metric)} per week for four weeks starting "
+                 f"{forecast['points'][0]['period']}; recent average {amount(forecast['recent_average'], metric)} per week. "
+                 "The baseline does not assume any changes to spending or operations."]
     model = forecast.get("regression") or {}
     if model.get("status") == "insufficient":
         lines.append(f"No reliable input contributions: {model['reason']}")
@@ -610,7 +612,7 @@ def weekly_forecast_lines(report):
         before, change = scenario["input_reference"], scenario["input_change"]
         lines.append(f"Candidate test: {'increase' if change > 0 else 'decrease'} {item['label']} ({item['dataset_label']}) "
                      f"from {amount(before, item)} to {amount(before + change, item)} per week. Hold other inputs steady "
-                     f"and check actual results after {candidate['lag']} week(s). This is not included in the baseline forecast.")
+                     f"and check actual results after {candidate['lag']} week(s). This is a test, not a guaranteed result.")
     return lines
 
 
@@ -645,7 +647,7 @@ def weekly_intelligence_email_sections(digest):
     forecast = weekly_forecast_lines(digest.cross_dataset_report)
     return [("This week", [intelligence["summary"]]),
             *([("Weekly targets", targets)] if targets else []),
-            *([("Four-week outlook", forecast)] if forecast else []),
+            *([("Input contributions" if digest.cross_dataset_report.get("input_analysis") else "Four-week outlook", forecast)] if forecast else []),
             *sections,
             *([("Selected data", filters)] if filters else []),
             ("Priority findings", [item["observation"] for item in findings] or ["No supported priority changes to highlight."]),

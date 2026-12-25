@@ -123,8 +123,8 @@ def generate(db, payload, user, workspace, progress=None):
         elif not payload.include_relationships:
             context = ("business report metric summaries and unusual changes only; relationship analysis was not requested. "
                        "Do not infer correlations or delays between metrics")
-        if result.get("outcome_forecast"):
-            context += (". The report displays its calculated forecast evidence and any limitations separately. "
+        if result.get("input_analysis"):
+            context += (". The report displays its historical input evidence and any limitations separately. "
                         "Use them as context without repeating the figures. Input shares measure predictive value, "
                         "not attributed sales, causal lift or profit. Never multiply shares by revenue. "
                         "A revenue_breakdown with basis modeled_components describes the full modeled expense terms and the balance not attributed to selected expenses, reconciled to recorded revenue. Older saved breakdowns use a spending reference instead. "

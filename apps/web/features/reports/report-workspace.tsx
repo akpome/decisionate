@@ -157,7 +157,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   const joinedSelection = compareMetrics && definition.metrics.some(metric => joinedDatasetIds.has(metric.dataset_id))
   const roles = retainRelationshipRoles(definition.relationship_roles, definition.metrics)
   const pairCount = roles.outcome ? roles.inputs.length : 0
-  const showForecastMetrics = !definition.impact && definition.metrics.length > 0
+  const showRelationshipMetrics = !definition.impact && new Set(definition.metrics.map(item => item.dataset_id)).size > 1
   const legacyWeeklyRelationships = weekly && !roles.outcome && definition.include_relationships !== false
   const showRelationshipSettings = !definition.impact && datasetCount >= 2 && (legacyWeeklyRelationships || pairCount > 0)
   const relationships = showRelationshipSettings
@@ -552,7 +552,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
         : { include_relationships: false, lag: { enabled: false, minimum: 0, maximum: 0, direction: "a_leads_b" as const },
           filters: editableDefinition({}).filters, excluded_pairs: [], source_run_id: null }
       const targetSettings = weekly ? { weekly_targets } : !settings.impact && metric_targets?.length ? { metric_targets } : {}
-      const payload = { ...reportSettings, ...roleSettings, ...(!settings.impact && assigned?.outcome ? { forecast_outcome: assigned.outcome } : {}), ...targetSettings, business_question: selected.business_question.trim() || defaultReportQuestion(settings, weekly), dimension_filters: selectedReportDimensionFilters(settings), included_findings: null,
+      const payload = { ...reportSettings, ...roleSettings, ...targetSettings, business_question: selected.business_question.trim() || defaultReportQuestion(settings, weekly), dimension_filters: selectedReportDimensionFilters(settings), included_findings: null,
         pair_directions: weekly && correlate && !relationship_roles ? reportPairDirections(settings.metrics, settings.pair_directions) : [] }
       if (!weekly && payload.impact?.decision_id) {
         const context = await request<DecisionReviewContext>(`/review-decisions/${payload.impact.decision_id}`, { signal })
@@ -921,7 +921,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
               </div>
             </section>
           </div>
-          {showForecastMetrics && <ReportRelationshipRoles metrics={definition.metrics} datasets={datasets} roles={roles} grain={definition.grain} legacyCorrelations={legacyWeeklyRelationships && relationships}
+          {showRelationshipMetrics && <ReportRelationshipRoles metrics={definition.metrics} datasets={datasets} roles={roles} legacyCorrelations={legacyWeeklyRelationships && relationships}
             onChange={relationship_roles => edit({ relationship_roles, source_run_id: null, ...(weekly ? {
               lag: { ...definition.lag, maximum: definition.lag.maximum || RELATIONSHIP_DEFAULTS.maximumLag },
             } : {}) })}>
@@ -959,8 +959,8 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
           <ImpactChart analysis={report.impact_analysis} />
         </ImpactResult>}
         {report.intelligence ? <WeeklyIntelligenceReport report={report} snapshot={<MetricTrends report={report} />} busy={busy}
-          outlook={report.outcome_forecast && <ReportTakeaways report={report} forecastOnly />}
-          forecast={report.outcome_forecast && <OutcomeForecast forecast={report.outcome_forecast} includeActions={!report.action_plan && report.intelligence.include_forecast_actions} />}
+          outlook={(report.input_analysis || report.outcome_forecast) && <ReportTakeaways report={report} forecastOnly />}
+          forecast={(report.input_analysis || report.outcome_forecast) && <OutcomeForecast forecast={(report.input_analysis || report.outcome_forecast)!} includeActions={!report.action_plan && report.intelligence.include_forecast_actions} />}
           onReview={canEditDecisions && canSave ? findingId => void openDecisionDraft(undefined, findingId) : undefined} /> : <>
         <SupportingEvidence collapsed={!weekly && Boolean(report.impact_analysis)}>
         <ReportOverview report={report} />
@@ -979,7 +979,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
           setUpdatingPair(unorderedReportPairKey(pair))
           void calculate(next).finally(() => setUpdatingPair(null))
         }} />}
-        {report.outcome_forecast && <OutcomeForecast forecast={report.outcome_forecast} includeActions={!report.action_plan} />}
+        {(report.input_analysis || report.outcome_forecast) && <OutcomeForecast forecast={(report.input_analysis || report.outcome_forecast)!} includeActions={!report.action_plan} />}
         <details className="space-y-2 border-t border-gray-200 pt-5"><summary className="cursor-pointer text-sm font-medium">More about the evidence</summary><p className="text-xs text-gray-500">Calculated from your selected data{reportRelationships && <> / Earlier relationships: {report.history_window.start} to {report.history_window.end}</>}</p><Statements statements={report.impact_analysis?.limitations || report.limitations} /></details>
         </SupportingEvidence>
         {report.impact_analysis && <ReportDecisions report={report} businessAnalysis={!weekly} composer={composer} onOpenDraft={canEditDecisions && canSave ? openDecisionDraft : undefined} busy={busy} />}

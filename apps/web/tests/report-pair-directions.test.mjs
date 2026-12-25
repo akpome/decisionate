@@ -248,7 +248,7 @@ test("the builder keeps legacy weekly pair controls and shares the prominent met
   assert.ok(relationshipSettings.indexOf("Maximum delay") < relationshipSettings.indexOf("<ReportPairDirections"))
   assert.match(relationshipSettings, /Minimum historical observations[^\n]+<input[^>]*min=\{MINIMUM_RELATIONSHIP_OBSERVATIONS\}/)
   assert.doesNotMatch(relationshipSettings, /Minimum matching/)
-  assert.match(source, /showForecastMetrics && <ReportRelationshipRoles[^]*?\{!legacyWeeklyRelationships && relationshipSettings\}\s*<\/ReportRelationshipRoles>/)
+  assert.match(source, /showRelationshipMetrics && <ReportRelationshipRoles[^]*?\{!legacyWeeklyRelationships && relationshipSettings\}\s*<\/ReportRelationshipRoles>/)
   assert.match(settings, /legacyWeeklyRelationships && relationshipSettings/)
   assert.doesNotMatch(source, /Include AI interpretation|checked=\{definition\.lag\.enabled\}|definition\.lag\.enabled &&/)
   assert.equal((settings.match(/report-builder-scroll/g) || []).length, 1)

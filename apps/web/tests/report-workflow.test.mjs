@@ -69,7 +69,7 @@ test("an optional question receives a valid purpose without changing user wordin
   assert.equal(reportMetadataIssue(value), "")
   assert.match(defaultReportQuestion(value, false), /move before the outcome/)
   assert.match(defaultReportQuestion({ ...value, scope: "single", relationship_roles: undefined }, false), /What changed/)
-  assert.match(defaultReportQuestion(definition({ relationship_roles: { outcome: sales, inputs: [] } }), false), /outlook for the selected outcome/)
+  assert.match(defaultReportQuestion(definition({ relationship_roles: { outcome: sales, inputs: [] } }), false), /selected outcome/)
   assert.match(defaultReportQuestion(value, true), /last week/)
   assert.match(reportMetadataIssue({ ...value, business_question: "Why?" }), /more detail/)
   assert.match(reportMetadataIssue({ ...value, name: " " }), /report name/)
@@ -120,7 +120,7 @@ test("forecast summary separates revenue outlook, predictive shares and a qualif
   assert.match(forecastCopy.forecastTakeaways({ ...forecast, regression: { status: "insufficient", reason: "Not enough shared history." } }, 2).contributions, /No reliable input shares: Not enough shared history/)
   assert.match(forecastCopy.forecastTakeaways({ ...forecast, regression: { status: "ready", inputs: [inputs[0]] } }, 2).nextStep, /No input change qualified/)
   const unavailable = forecastCopy.forecastTakeaways({ metric, status: "unavailable", reason: "Choose daily or weekly grouping." }, 2)
-  assert.match(unavailable.outlook, /No forecast for Net sales: Choose daily or weekly grouping/)
+  assert.match(unavailable.outlook, /Choose daily or weekly grouping/)
   assert.equal(unavailable.nextStep, null)
 })
 test("revenue breakdown displays recorded totals and the unallocated balance separately from predictive percentages", () => {

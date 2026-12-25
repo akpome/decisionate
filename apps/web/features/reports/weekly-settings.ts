@@ -56,7 +56,7 @@ export function weeklyPreviewDefinition(value: ReportDefinition, history?: Weekl
   const provenance = weekly_performance_report_id && base.metrics.length ? { weekly_performance_report_id } : {}
   if (!outcome || base.impact) return { ...base, ...provenance }
   const correlate = base.scope === "multi" && inputs.length > 0
-  return { ...base, ...provenance, forecast_outcome: outcome, include_relationships: correlate, pair_directions: [], excluded_pairs: [],
+  return { ...base, ...provenance, include_relationships: correlate, pair_directions: [], excluded_pairs: [],
     lag: correlate ? { ...base.lag, enabled: true, minimum: 1, direction: "a_leads_b" }
       : { enabled: false, minimum: 0, maximum: 0, direction: "a_leads_b" },
     ...(correlate ? { relationship_roles: { outcome, inputs } } : {}) }

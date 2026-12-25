@@ -7,9 +7,9 @@ import { TriangleAlert, X } from "lucide-react"
 import { useId, type ReactNode } from "react"
 import { retainRelationshipRoles, type ReportMetricKey, type RelationshipRoles } from "./pair-directions"
 
-export function ReportRelationshipRoles({ metrics, datasets, roles, grain, legacyCorrelations = false, children, onChange }: {
+export function ReportRelationshipRoles({ metrics, datasets, roles, legacyCorrelations = false, children, onChange }: {
   metrics: ReportMetricKey[]; datasets: CatalogDataset[]
-  grain: string; legacyCorrelations?: boolean; children?: ReactNode
+  legacyCorrelations?: boolean; children?: ReactNode
   roles?: RelationshipRoles; onChange: (roles: RelationshipRoles) => void
 }) {
   const { t } = useDecisionateText()
@@ -30,10 +30,10 @@ export function ReportRelationshipRoles({ metrics, datasets, roles, grain, legac
     onChange({ outcome, inputs: chosenInputs.includes(value) ? inputs.filter(item => metricIdentity(item) !== value) : [...inputs, reference(option.metric)] })
   }
 
-  return <section aria-label={t("Forecast and correlation metrics")} className="@container min-w-0 space-y-4">
-    <h2 className="text-base font-semibold">{t("Forecast and correlation metrics")}</h2>
+  return <section aria-label={t("Outcome and input metrics")} className="@container min-w-0 space-y-4">
+    <h2 className="text-base font-semibold">{t("Outcome and input metrics")}</h2>
     <div className="grid min-w-0 items-start gap-3 @min-[30rem]:grid-cols-2">
-      <label className="block text-xs font-medium text-gray-600">{t("Outcome / revenue metric to forecast")}
+      <label className="block text-xs font-medium text-gray-600">{t("Outcome / revenue metric")}
         <select className="mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 text-sm font-normal text-gray-950" value={outcome ? metricIdentity(outcome) : ""}
           onChange={event => {
             const next = metrics.find(metric => metricIdentity(metric) === event.target.value)
@@ -62,9 +62,8 @@ export function ReportRelationshipRoles({ metrics, datasets, roles, grain, legac
         </ul>}
       </div>
     </div>
-    <p role="status" className="text-sm text-gray-600">{t(!outcome ? legacyCorrelations ? "Saved relationship settings are still in use." : "No forecast or correlation selected."
-      : grain === "daily" ? "Forecast: next 7 days." : grain === "weekly" ? "Forecast: next 4 weeks."
-      : "No forecast for this grouping. Choose daily or weekly for a forecast.")}{outcome && " "}{outcome && t(inputs.length ? "Correlation is on." : "No inputs selected for correlation.")}</p>
+    <p role="status" className="text-sm text-gray-600">{t(!outcome ? legacyCorrelations ? "Saved relationship settings are still in use." : "No correlation selected."
+      : inputs.length ? "Correlation is on." : "Choose an input from another dataset to check for a relationship.")}</p>
     {children}
   </section>
 }

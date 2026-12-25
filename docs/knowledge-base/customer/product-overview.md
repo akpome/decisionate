@@ -3,7 +3,7 @@
 Decisionate brings selected evidence from business datasets together so a team
 can understand changes, choose an action, record its result and retain the
 lesson. Performance Insights reviews trends and targets, flags unusual results,
-forecasts outcomes and tests relationships with relevant inputs. Business impact analysis estimates the impact of a recorded action using an
+and tests relationships with relevant inputs. Business impact analysis estimates the impact of a recorded action using an
 unaffected comparison and before-and-after history, when the evidence passes
 the required checks. Correlation alone does not establish cause and effect;
 an impact estimate depends on the comparison and stated business assumptions.
@@ -57,7 +57,7 @@ Business impact is a tool within Business Analysis. Its former standalone URL
 redirects to that tool. It was previously labeled Assess a decision.
 Business Analysis appears under the Analysis sidebar group; the group name is unchanged.
 Weekly Reports replaces Weekly Review and Weekly Business Review in navigation.
-Performance Insights (formerly Compare metrics) is the trend, forecasting and correlation tool; Business impact analysis is the
+Performance Insights (formerly Compare metrics) is the trend and correlation tool; Business impact analysis is the
 business-impact workflow. Existing analysis/report URLs and saved snapshots
 remain valid; these names do not merge the two workflows or their settings.
 
@@ -140,7 +140,7 @@ regularly:
   business has changed. To test a proposed payment delay instead, use Cash flow planning.
 - [Weekly Reports](/weekly-reports): "What needs my attention every week?"
   Under Analyses to include, choose Performance Insights for last week's totals,
-  optional targets, unusual changes and an optional four-week outlook. Add saved
+  optional targets and unusual changes. Select Forecasts independently for a saved forecast. Add saved
   analyses such as Profitability and Return on spend, or use those without
   Performance Insights. Preview and save the report to monitor results each week.
 - [Relationships](/relationships): "I want to revisit the same pair of numbers."

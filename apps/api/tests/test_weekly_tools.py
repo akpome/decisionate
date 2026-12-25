@@ -77,6 +77,64 @@ class WeeklyToolWorkflowTests(unittest.TestCase):
         self.assertIn("140.00", row["previous"])
         self.assertTrue(any("not proven organic revenue" in note for note in returns["notes"]))
 
+    def test_saved_forecast_only_refreshes_through_sunday_and_ignores_attached_test(self):
+        from app.modules.forecasting.models import SavedForecast
+        from tests.test_saved_forecasts import FORECAST, SETUP
+        end = pd.Timestamp(weekly_context()["window"]["end"])
+        frame = pd.DataFrame({"date": pd.date_range(end=end + pd.Timedelta(days=7), periods=28*7),
+                              "orders": [3] * (27*7) + [10000] * 7})
+        with self.Session() as db:
+            SavedForecast.__table__.create(db.connection(), checkfirst=True)
+            for identity, workspace in [("orders", "owner"), ("other", "other")]:
+                db.add(SavedForecast(id=identity, user_id=workspace, workspace_id=workspace, name="Orders",
+                                     source_ids="[1]", snapshot=json.dumps({"forecast": FORECAST, "setup": SETUP,
+                                     "spending_test": {"secret": "old experiment"}})))
+            db.commit()
+        payload = {**self.payload, "weekly_tools": [{"kind": "forecast", "setup_id": "orders"}]}
+        with patch("app.modules.forecasting.router.load_forecast_dataframe", return_value=frame):
+            job, preview = self.draft_preview(payload=payload)
+        report = preview["result"]
+        self.assertNotIn("outcome_forecast", report)
+        section, = report["weekly_results"]
+        self.assertTrue(section["ready"], section)
+        self.assertEqual(len(section["values"]), 4)
+        self.assertEqual(section["values"][0]["label"], str((end + pd.Timedelta(days=1)).date()))
+        self.assertAlmostEqual(section["chart"]["points"][0]["value"], 21.)
+        self.assertEqual(section["chart"]["history"][-1]["period"], str((end - pd.Timedelta(days=6)).date()))
+        self.assertNotIn("old experiment", json.dumps(section))
+        for source in ("other", "missing"):
+            response = self.client.post(f"{API}/weekly-preview-jobs", json={
+                **payload, "weekly_tools": [{"kind": "forecast", "setup_id": source}]})
+            self.assertEqual(response.status_code, 404, response.text)
+        saved = self.client.post(f"{API}/jobs/{job}/save-weekly")
+        self.assertEqual(saved.status_code, 201, saved.text)
+        self.assertEqual(saved.json()["report"]["weekly_results"], [section])
+
+        # Delivery reads fresh rows. Do not reuse the saved snapshot or preview.
+        frame.loc[:, "orders"] = 6
+        queued = self.client.post(f"{API}/weekly-owner-jobs?preview_job_id={job}&include_ai_analysis=false")
+        self.assertEqual(queued.status_code, 202, queued.text)
+        with patch("app.modules.forecasting.router.load_forecast_dataframe", return_value=frame), patch.object(
+                alerts, "send_weekly_report_email", return_value={"recipients": ["owner@example.test"], "delivered_count": 1}) as send:
+            analysis_worker.execute_job(queued.json()["job_id"])
+        delivery = self.client.get(f"{API}/jobs/{queued.json()['job_id']}")
+        self.assertEqual(delivery.json()["status"], "succeeded", delivery.text)
+        send.assert_called_once()
+        digest = send.call_args.args[0]
+        for render in (build_weekly_report_email_text, build_weekly_report_email_html):
+            message = render(digest)
+            self.assertIn("Forecasts", message)
+            self.assertIn("42.00", message)
+            self.assertNotIn("old experiment", message)
+        frame.drop(frame.index[-14:], inplace=True)
+        with patch("app.modules.forecasting.router.load_forecast_dataframe", return_value=frame):
+            _, preview = self.draft_preview(payload={**payload, "weekly_tools": self.tools[:1] + payload["weekly_tools"]})
+        results = preview["result"]["weekly_results"]
+        self.assertTrue(results[0]["ready"])
+        self.assertFalse(results[1]["ready"])
+        self.assertEqual(results[1]["values"], [])
+        self.assertNotIn("chart", results[1])
+
     def test_tools_only_preview_save_send_and_archive(self):
         job, preview = self.draft_preview(payload=self.payload)
         report = preview["result"]

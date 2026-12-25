@@ -19,7 +19,7 @@ from .decision_drafts import is_report_decision_draft
 from .metric_targets import assess_metric_targets, assess_weekly_targets
 from .next_steps import action_plan, metric_step
 from .relationships import compute_report_pair, direction_lookup, normalize_pair_directions, report_pairs, report_test_count
-from .outcome_forecast import HORIZONS, MAX_INPUTS, build_outcome_forecast, forecast_window
+from .outcome_forecast import HORIZONS, MAX_INPUTS, build_input_analysis, forecast_window
 from .spending_shift import is_expense_total
 from .revenue_breakdown import is_revenue_total
 from .schemas import MINIMUM_REPORT_OBSERVATIONS
@@ -322,28 +322,28 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
             left, right, historical, relationship_definition, row, "b_leads_a" if row["lead_metric"] == right["id"] else "a_leads_b") if reliable and direction_established else {
                 "status": "unavailable", "message": "A dependable leader has not been established." if not direction_established else "The relationship did not pass the report's reliability checks."}
     findings.sort(key=lambda item: (item["eligible"], abs(item["coefficient"] or 0)), reverse=True)
-    outcome_forecast = None
-    forecast_metadata, forecast_series = dict(metadata), {}
-    forecast_outcome = definition.get("forecast_outcome") or roles.get("outcome")
-    if forecast_outcome and not definition.get("impact"):
-        outcome_id = metric_id(forecast_outcome)
+    input_analysis = None
+    input_metadata, input_series = dict(metadata), {}
+    selected_outcome = roles.get("outcome") if roles.get("inputs") else None
+    if selected_outcome and not definition.get("impact"):
+        outcome_id = metric_id(selected_outcome)
         input_ids = [metric_id(item) for item in roles.get("inputs", [])]
-        forecast_history = None
+        model_history = None
         if analysis_grain in HORIZONS:
-            forecast_history = forecast_window(window["end"], analysis_grain, history_anchor or datetime.now(ZoneInfo(zone)).date())
+            model_history = forecast_window(window["end"], analysis_grain, history_anchor or datetime.now(ZoneInfo(zone)).date())
             needed = {outcome_id, *input_ids} if len(input_ids) <= MAX_INPUTS else {outcome_id}
-            prepare_forecast = prepare_complete_weeks if weekly_intelligence else prepare_report_series
-            forecast_series = prepare_forecast(frames, [item for item in usable if metric_id(item) in needed],
-                                               {**actual_definition, "date_range": forecast_history, "grain": analysis_grain})
+            prepare_inputs = prepare_complete_weeks if weekly_intelligence else prepare_report_series
+            input_series = prepare_inputs(frames, [item for item in usable if metric_id(item) in needed],
+                                               {**actual_definition, "date_range": model_history, "grain": analysis_grain})
         for key in input_ids:
             if key in metadata:
                 metric = metadata[key]
-                forecast_metadata[key] = {**metric, "expense_total": is_expense_total(metric, frame_policy(frames[metric["dataset_id"]][1]))}
+                input_metadata[key] = {**metric, "expense_total": is_expense_total(metric, frame_policy(frames[metric["dataset_id"]][1]))}
         if outcome_id in metadata:
             metric = metadata[outcome_id]
-            forecast_metadata[outcome_id] = {**metric, "revenue_total": is_revenue_total(metric, frame_policy(frames[metric["dataset_id"]][1]))}
-        outcome_forecast = build_outcome_forecast(forecast_series, outcome_id, input_ids, forecast_metadata,
-                                                 {**actual_definition, "grain": analysis_grain, "date_range": window}, forecast_history,
+            input_metadata[outcome_id] = {**metric, "revenue_total": is_revenue_total(metric, frame_policy(frames[metric["dataset_id"]][1]))}
+        input_analysis = build_input_analysis(input_series, outcome_id, input_ids, input_metadata,
+                                                 {**actual_definition, "grain": analysis_grain, "date_range": window}, model_history,
                                                  require_complete_weeks=weekly_intelligence)
     # Older impact snapshots may still contain correlation finding selections.
     requested = definition.get("included_findings") if relationships else None
@@ -398,7 +398,7 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
             **({"anomaly_analysis": anomalies} if anomalies is not None else {}),
             **({"weekly_anomaly_analysis": weekly_anomalies} if weekly_anomalies is not None else {}),
             "impact_analysis": impact,
-            **({"outcome_forecast": outcome_forecast} if outcome_forecast is not None else {}),
+            **({"input_analysis": input_analysis} if input_analysis is not None else {}),
             "observations": observations, "contrasts": contrasts[:5], "recommendations": actions, "warnings": warnings,
             "limitations": impact["limitations"] if impact else ["Missing observations remain unavailable and are not zero-filled.",
                             "An unusual change is not proof of its cause. Check source quality and business context.",
@@ -431,7 +431,7 @@ def build_report(frames, definition, *, unavailable=None, history_anchor=None, i
                     "warnings": [f"{catalog['dataset_label']}: latest available observation is {latest or 'unavailable'}; the report week ends {window['end']}."]
                     if not latest or latest < window["end"] else []})
     if not impact:
-        plan = action_plan(result, forecast_metadata, forecast_series, unavailable=bool(unavailable),
+        plan = action_plan(result, input_metadata, input_series, unavailable=bool(unavailable),
                            history=historical, relationship_definition=relationship_definition)
         result["action_plan"] = plan
         result["recommendations"] = list(plan.values())[:5] or [metric_step(m) for m in (movements or metrics)[:3]]
@@ -452,12 +452,9 @@ def report_analysis_facts(report):
     facts["relationship_analysis"] = "not_requested" if report["definition"].get("include_relationships") is False or report["definition"].get("scope") == "single" or is_impact_report(report) else "included"
     if roles := report["definition"].get("relationship_roles"):
         facts["relationship_roles"] = roles
-    if forecast := report.get("outcome_forecast"):
-        outlook = {key: forecast[key] for key in ("metric", "status", "grain", "reason", "history_end",
-                  "forecast_average", "recent_average") if key in forecast}
-        if points := forecast.get("points"):
-            outlook.update(periods=len(points), first_period=points[0]["period"], last_period=points[-1]["period"])
-        if model := forecast.get("regression"):
+    if analysis := report.get("input_analysis"):
+        outlook = {key: analysis[key] for key in ("metric", "status", "grain", "reason", "history_end") if key in analysis}
+        if model := analysis.get("regression"):
             outlook["input_model"] = {key: model[key] for key in ("status", "reason", "error_reduction_percent",
                                       "validation_periods", "revenue_breakdown") if key in model}
             if model["status"] == "ready":
@@ -467,7 +464,7 @@ def report_analysis_facts(report):
                     {"metric": item["metric"], "lag": item["lag"], "predictive_share_percent": item["share"],
                      **({"candidate_test": item["scenario"]} if "scenario" in item else {})}
                     for item in model["inputs"][:MAX_INPUTS]]
-        facts["outcome_forecast"] = outlook
+        facts["input_analysis"] = outlook
     facts["findings"] = [] if is_impact_report(report) else [
         {key: value for key, value in item.items() if key != "evidence"}
         for item in report["findings"] if item["id"] in report["included_findings"]][:10]
@@ -500,8 +497,6 @@ def report_summary(report):
         return " ".join(item.get("business_summary") or relationship_summary(item, report.get("analysis_grain", report["grain"])) for item in findings[:2])
     if any(report.get(key, {}).get("anomaly_count") for key in ("anomaly_analysis", "weekly_anomaly_analysis")):
         return "Some selected results changed unusually. Check the unusual changes below before deciding what to do."
-    if (report.get("outcome_forecast") or {}).get("status") == "ready":
-        return "No historical change or relationship met the checks for this summary. The forecast is a separate projection, not an observed change."
     return "There is not enough comparable history to explain these results yet. Check the dates and missing-data notes below."
 
 

@@ -230,7 +230,7 @@ def weekly_history_range():
 
 
 class WeeklyTool(StrictModel):
-    kind: Literal["return", "profit", "product_sales", "retention", "conversion", "cashflow"]
+    kind: Literal["return", "profit", "product_sales", "retention", "conversion", "cashflow", "forecast"]
     setup_id: str = Field(min_length=1, max_length=120)
     # Set by the server at preview. Clients cannot choose the authorized sources.
     source_ids: list[int] = Field(default_factory=list, max_length=200)
@@ -239,7 +239,7 @@ class WeeklyTool(StrictModel):
 
 class WeeklyReportSettings(ReportDefinition):
     metrics: list[MetricRef] = Field(default_factory=list, max_length=25)
-    weekly_tools: list[WeeklyTool] = Field(default_factory=list, max_length=6, exclude_if=lambda value: not value)
+    weekly_tools: list[WeeklyTool] = Field(default_factory=list, max_length=7, exclude_if=lambda value: not value)
     # Provenance only: the imported metrics are copied into this independent weekly
     # definition. Source access is checked against the actual metric references.
     weekly_performance_report_id: str | None = Field(default=None, min_length=1, max_length=120, exclude_if=lambda value: value is None)
@@ -261,7 +261,7 @@ class WeeklyReportSettings(ReportDefinition):
             if not self.weekly_tools or self.impact:
                 raise ValueError("Choose a metric or a saved analysis for the weekly report")
             if self.dimension_filters or self.metric_targets or self.forecast_outcome or self.relationship_roles:
-                raise ValueError("Metric filters, targets and forecasts require Performance Insights")
+                raise ValueError("Metric filters and targets require Performance Insights")
             self.scope = "multi"
             self.include_relationships = self.include_anomalies = False
             self.lag = LagPolicy()

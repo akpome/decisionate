@@ -1,4 +1,4 @@
-"""Calendar forecasts and held-out tests of multiple lagged report inputs."""
+"""Held-out tests of multiple lagged report inputs."""
 
 from datetime import date, timedelta
 
@@ -6,7 +6,6 @@ import numpy as np
 import pandas as pd
 from statsmodels.regression.linear_model import OLS
 
-from app.modules.forecasting.services import build_calendar_forecast
 from app.modules.datasets.services.seasonal_baseline import historical_start
 from .spending_shift import spending_shift
 from .revenue_breakdown import revenue_breakdown
@@ -22,7 +21,7 @@ def forecast_window(report_end, grain, today):
     end = min(date.fromisoformat(report_end), today - timedelta(days=1))
     start = date.fromisoformat(str(historical_start(end)))
     if grain == "weekly":
-        # Only closed Monday-Sunday buckets can train a weekly forecast.
+        # Use completed Monday-Sunday weeks for the historical comparison.
         end -= timedelta(days=(end.weekday() + 1) % 7)
         start += timedelta(days=(-start.weekday()) % 7)
     return {"start": str(start), "end": str(end)}
@@ -34,13 +33,13 @@ def metric_summary(identity, metadata):
             "dataset_label": item.get("dataset_label"), "currency": item.get("currency"), "unit": item.get("unit")}
 
 
-def build_outcome_forecast(series, outcome_id, input_ids, metadata, definition, window, *, require_complete_weeks=False):
+def build_input_analysis(series, outcome_id, input_ids, metadata, definition, window, *, require_complete_weeks=False):
     grain = definition["grain"]
     result = {"metric": metric_summary(outcome_id, metadata), "grain": grain, "status": "unavailable"}
     if grain not in HORIZONS:
-        return {**result, "reason": "Choose daily or weekly grouping to forecast the outcome."}
+        return {**result, "reason": "Choose daily or weekly grouping to assess inputs."}
     if outcome_id not in series:
-        return {**result, "reason": "The selected outcome is not available for forecasting."}
+        return {**result, "reason": "The selected outcome is not available for input analysis."}
     dates = pd.date_range(window["start"], window["end"], freq=FREQUENCIES[grain])
     aligned = pd.DataFrame({key: pd.to_numeric(points.set_index("period").value, errors="coerce")
                             for key, points in series.items()}).reindex(dates).replace([np.inf, -np.inf], np.nan)
@@ -55,23 +54,9 @@ def build_outcome_forecast(series, outcome_id, input_ids, metadata, definition, 
     history = observed.iloc[start[-1] + 1:] if len(start) else observed
     if len(history) < minimum:
         if require_complete_weeks:
-            return {**result, "reason": f"The forecast needs {minimum} consecutive weeks with usable measurements on all seven days. Include recorded zero-activity days where applicable."}
-        return {**result, "reason": f"The forecast needs at least {minimum} consecutive completed {('days' if grain == 'daily' else 'weeks')} with outcome measurements."}
-    try:
-        forecasts, periods, quality, _ = build_calendar_forecast(
-            history.rename("value").rename_axis("period").reset_index(), "period", "value", grain,
-            definition.get("seasonal_business", False), horizon=horizon,
-        )
-        if len(forecasts) != horizon or not np.isfinite(forecasts).all():
-            return {**result, "reason": "A usable forecast could not be calculated for this outcome."}
-    except (ValueError, np.linalg.LinAlgError, FloatingPointError, OverflowError):
-        return {**result, "reason": "A usable forecast could not be calculated for this outcome."}
-
-    result.update(status="ready", history_end=str(history.index[-1].date()), observations=len(history),
-                  validation_periods=quality["validation_periods"],
-                  history=[{"period": str(period.date()), "value": float(value)} for period, value in history.iloc[-horizon * 4:].items()],
-                  points=[{"period": period, "value": value} for period, value in zip(periods, forecasts)],
-                  recent_average=float(np.mean(history.iloc[-horizon:])), forecast_average=float(np.mean(forecasts)))
+            return {**result, "reason": f"Input analysis needs {minimum} consecutive weeks with usable measurements on all seven days. Include recorded zero-activity days where applicable."}
+        return {**result, "reason": f"Input analysis needs at least {minimum} consecutive completed {('days' if grain == 'daily' else 'weeks')} with outcome measurements."}
+    result.update(status="ready", history_end=str(history.index[-1].date()), observations=len(history))
     expenses = [key for key in input_ids if metadata.get(key, {}).get("expense_total")]
     revenue_window = definition.get("date_range") if metadata.get(outcome_id, {}).get("revenue_total") and expenses else None
     if len(input_ids) >= 2 or revenue_window:

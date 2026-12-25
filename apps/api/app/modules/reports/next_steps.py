@@ -111,11 +111,11 @@ def higher_is_better(metric, target):
 
 
 def input_step(report, metadata, targets, series, groups, history, relationship_definition):
-    forecast = report.get("outcome_forecast") or {}
+    analysis = report.get("input_analysis") or {}
     inputs = (report["definition"].get("relationship_roles") or {}).get("inputs", [])
-    if not inputs or not forecast:
+    if not inputs or not analysis:
         return None
-    outcome = forecast["metric"]
+    outcome = analysis["metric"]
     findings = [f for f in report["findings"] if f["id"] in report["included_findings"]]
     if not findings:
         return None
@@ -123,16 +123,16 @@ def input_step(report, metadata, targets, series, groups, history, relationship_
     source = metadata[finding["metric_a"]["id"]]
     coefficient = finding["coefficient"] if finding["eligible"] else None
     check = relationship_check(source, outcome, coefficient, finding["observations"])
-    if forecast["status"] != "ready":
-        return f"{check} {forecast['reason']}"
-    grain = forecast["grain"]
+    if analysis["status"] != "ready":
+        return f"{check} {analysis['reason']}"
+    grain = analysis["grain"]
     unit = "week" if grain == "weekly" else "day"
     if not higher_is_better(metadata[outcome["id"]], targets.get(outcome["id"])):
         return check
     input_ids = [f"{item['dataset_id']}:{item['metric_key']}" for item in inputs]
     excluded = flagged_periods(groups, {outcome["id"], *input_ids}, grain)
     if len(inputs) > 1:
-        model = forecast.get("regression") or {}
+        model = analysis.get("regression") or {}
         shift = model.get("spending_shift") or {}
         if model.get("status") != "ready":
             return f"{model.get('reason', '')} {check}".strip()
@@ -140,7 +140,7 @@ def input_step(report, metadata, targets, series, groups, history, relationship_
             return "Review all selected input comparisons before testing a change. Do not infer a spending split from a subset."
         retry = None
         if excluded and (shift.get("status") == "ready" or any(item.get("scenario") for item in model["inputs"])):
-            retry = refit_input_model(forecast, input_ids, metadata, series, relationship_definition, excluded)
+            retry = refit_input_model(analysis, input_ids, metadata, series, relationship_definition, excluded)
             if retry.get("status") != "ready":
                 return REVIEW_UNUSUAL
         note = RETAINED_SUPPORT if retry is not None else ""
@@ -191,7 +191,7 @@ def input_step(report, metadata, targets, series, groups, history, relationship_
             or finding["lead_metric"] != source["id"] or source["id"] in targets or source["id"] not in series
             or not source.get("expense_total") or not source.get("currency") or source["currency"] in {"XXX", "XTS"}):
         return check
-    end = pd.Timestamp(forecast["history_end"])
+    end = pd.Timestamp(analysis["history_end"])
     periods = pd.date_range(end=end, periods=16 if unit == "week" else 28, freq="W-MON" if unit == "week" else "D")
     values = series[source["id"]].set_index("period").value.reindex(periods)
     if values.isna().any():
@@ -223,18 +223,12 @@ def action_plan(report, metadata, series, *, history, relationship_definition, u
     missed = [key for key, item in targets.items() if item["status"] == "missed"]
     steps = {key: metric_step(metrics[key], targets.get(key), unusual.get(key))
              for key in dict.fromkeys([*missing, *missed, *unusual, *targets]) if key in metrics}
-    forecast = report.get("outcome_forecast") or {}
-    key = forecast.get("metric", {}).get("id")
+    analysis = report.get("input_analysis") or {}
+    key = analysis.get("metric", {}).get("id")
     if key in metrics and not (missing or unavailable) and report["status"] == "ready":
         step = input_step(report, metadata, targets, series, groups, history, relationship_definition)
         if step:
             steps = {key: (steps[key] + " " if key in missed or key in unusual else "") + step, **{k: v for k, v in steps.items() if k != key}}
-        elif forecast["status"] == "ready" and key not in steps:
-            unit = "week" if forecast["grain"] == "weekly" else "day"
-            first = forecast["points"][0]
-            steps[key] = (f"Compare actual {label(metrics[key])} for the {unit} starting {first['period']} "
-                          f"with the forecast of {amount(first['value'], metrics[key])} as it closes. "
-                          "Check any gap against your records before changing the plan.")
-        elif forecast["status"] == "unavailable":
-            steps.setdefault(key, forecast["reason"])
+        elif analysis["status"] == "unavailable":
+            steps.setdefault(key, analysis["reason"])
     return steps

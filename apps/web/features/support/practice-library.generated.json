@@ -6,14 +6,14 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "pdf": "decisionate-start-here-r79.pdf",
-      "pageCount": 192
+      "pdf": "decisionate-start-here-r80.pdf",
+      "pageCount": 195
     },
     {
       "id": "storefront",
       "title": "Physical shops",
       "summary": "Dashboards, local visibility, unusual changes, forecasts and the impact of a staffing change.",
-      "pdf": "decisionate-storefront-r30.pdf",
+      "pdf": "decisionate-storefront-r31.pdf",
       "pageCount": 32,
       "samples": "decisionate-storefront-samples.zip",
       "files": [
@@ -30,7 +30,7 @@
       "id": "commerce",
       "title": "Online and mixed sales",
       "summary": "Single- and multi-dataset reporting, timing, alerts for unusual changes and return on spend.",
-      "pdf": "decisionate-commerce-r35.pdf",
+      "pdf": "decisionate-commerce-r36.pdf",
       "pageCount": 26,
       "samples": "decisionate-commerce-samples.zip",
       "files": [
@@ -49,7 +49,7 @@
       "id": "customers",
       "title": "Customers and sales",
       "summary": "Repeat purchases, sales conversion, dataset merges, monthly joins and identity matching.",
-      "pdf": "decisionate-customers-r39.pdf",
+      "pdf": "decisionate-customers-r40.pdf",
       "pageCount": 42,
       "samples": "decisionate-customers-samples.zip",
       "files": [
@@ -67,7 +67,7 @@
       "id": "finance",
       "title": "Money and cash",
       "summary": "Product or service profitability, costs, payments and cash scenarios.",
-      "pdf": "decisionate-finance-r19.pdf",
+      "pdf": "decisionate-finance-r20.pdf",
       "pageCount": 12,
       "samples": "decisionate-finance-samples.zip",
       "files": [
@@ -83,12 +83,13 @@
       "id": "planning",
       "title": "Planning and weekly review",
       "summary": "Compare recorded sales with modeled revenue, test spending and build a weekly report covering performance, costs, customers and cash.",
-      "pdf": "decisionate-planning-r46.pdf",
-      "pageCount": 68,
+      "pdf": "decisionate-planning-r47.pdf",
+      "pageCount": 71,
       "rolling": [
         "service-budget-allocation-weekly.csv",
         "repair-shop-overtime-weekly.csv",
         "weekly-shop-targets.csv",
+        "weekly-shop-forecast.csv",
         "weekly-shop-operations.csv",
         "weekly-shop-economics-history.csv",
         "weekly-shop-members.csv",
@@ -103,7 +104,7 @@
       "id": "source-formats",
       "title": "Connections and source formats",
       "summary": "Every catalog source, file import formats and a safe database practice query.",
-      "pdf": "decisionate-source-formats-r19.pdf",
+      "pdf": "decisionate-source-formats-r20.pdf",
       "pageCount": 15,
       "samples": "decisionate-source-formats-samples.zip",
       "files": [
@@ -232,7 +233,7 @@
   "ownerWorkbook": {
     "title": "Everyday business questions",
     "summary": "Nine decisions for a shop or service business. Work through the numbers, then choose a practical next step.",
-    "pdf": "decisionate-owner-questions-r16.pdf",
+    "pdf": "decisionate-owner-questions-r17.pdf",
     "pageCount": 20
   },
   "businessPacks": [
@@ -248,7 +249,7 @@
         "maple-google-shopping.csv"
       ],
       "samples": "decisionate-online-retail-samples-r1.zip",
-      "pdf": "decisionate-online-retail-r9.pdf",
+      "pdf": "decisionate-online-retail-r10.pdf",
       "pageCount": 19
     },
     {
@@ -262,7 +263,7 @@
         "cedar-google-ads.csv"
       ],
       "samples": "decisionate-local-retail-samples-r1.zip",
-      "pdf": "decisionate-local-retail-r9.pdf",
+      "pdf": "decisionate-local-retail-r10.pdf",
       "pageCount": 14
     },
     {
@@ -277,7 +278,7 @@
         "harbour-xero-cash-schedule.csv"
       ],
       "samples": "decisionate-service-retail-samples-r1.zip",
-      "pdf": "decisionate-service-retail-r9.pdf",
+      "pdf": "decisionate-service-retail-r10.pdf",
       "pageCount": 16
     }
   ]

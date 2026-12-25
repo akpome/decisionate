@@ -12,16 +12,21 @@ from app.modules.performance.growth_schemas import definition_adapter, reference
 from .weekly import report_source_ids
 
 LABELS = {"return": "Return on spend", "profit": "Profitability", "product_sales": "Product sales",
-          "retention": "Customer retention", "conversion": "Sales conversion", "cashflow": "Cash flow planning"}
+          "retention": "Customer retention", "conversion": "Sales conversion", "cashflow": "Cash flow planning",
+          "forecast": "Forecasts"}
 
 
 def resolve_selection(db, user, workspace, tool):
     """Bind the saved setup to this workspace and pin its sources for the job and history."""
-    from app.modules.performance.router import allowed_analysis
-
     kind, key = tool["kind"], tool["setup_id"]
     if kind not in LABELS:
         raise HTTPException(422, "Choose a supported weekly analysis.")
+    if kind == "forecast":
+        from app.modules.forecasting.saved import weekly_setup
+        setup = weekly_setup(db, key, user, workspace)
+        return {"kind": kind, "setup_id": key, "source_ids": [setup["dataset_id"]], "revision": digest(setup)}, setup
+    from app.modules.performance.router import allowed_analysis
+
     record = allowed_analysis(db, key, user, workspace)
     setup = definition_adapter.validate_json(record.definition)
     if setup.kind != kind or not setup.amounts_confirmed:
@@ -203,7 +208,7 @@ def _summary(results):
             unavailable_titles.append(item["title"])
         elif len(highlights) < 3:
             detail = item["headline"]
-            if item["values"] and item["kind"] != "cashflow":
+            if item["values"] and item["kind"] not in {"cashflow", "forecast"}:
                 row = item["values"][-1 if item["kind"] == "conversion" else 0]
                 detail = f"{row['current']} ({row['label']})."
             highlights.append(f"{item['title']}: {detail}")
@@ -226,6 +231,9 @@ def attach_weekly_tools(digest_report, template, db, user, workspace, analysis_d
                 selected, setup = resolve_selection(db, user, workspace, tool)
                 if selected != tool:
                     section = unavailable("This setup changed. Preview and save the weekly report again.")
+                elif kind == "forecast":
+                    from .weekly_forecast import project
+                    section = project(db, user, workspace, setup, report["window"]["end"])
                 else:
                     section = _comparison(db, user, workspace, setup, report, anchor)
             except HTTPException as error:

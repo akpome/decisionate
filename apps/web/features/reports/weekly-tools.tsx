@@ -9,14 +9,15 @@ import { reportHistoryQuery } from "./report-navigation"
 
 type Saved = { name: string; created_at: string }
 type History = {
+  forecasts?: (Saved & { forecast_id: string })[]
   analyses?: (Saved & { analysis_id: string })[]
   next_offset: number | null
 }
 type Choice = Saved & { id: string }
 type Workspace = { userId: string; workspaceId?: string }
 type Kind = WeeklyTool["kind"] | "metrics"
-const labels = { ...toolLabels, metrics: "Performance Insights" }
-const kinds = Object.keys(toolLabels) as WeeklyTool["kind"][]
+const labels = { ...toolLabels, forecast: "Forecasts", metrics: "Performance Insights" }
+const kinds = ["forecast", ...Object.keys(toolLabels)] as WeeklyTool["kind"][]
 
 async function choices({ userId, workspaceId }: Workspace, kind: Kind, signal: AbortSignal) {
   if (kind === "metrics") {
@@ -27,9 +28,13 @@ async function choices({ userId, workspaceId }: Workspace, kind: Kind, signal: A
   const results: Choice[] = []
   let offset: number | null = 0
   while (offset !== null) {
-    const path = "/performance-analyses?kind=" + kind + "&offset="
+    const path = kind === "forecast" ? "/saved-forecasts?offset=" : "/performance-analyses?kind=" + kind + "&offset="
     const page: History = await correlationRequest<History>(userId, path + offset, { signal }, workspaceId)
-    for (const item of page.analyses || []) results.push({ ...item, id: item.analysis_id })
+    if (kind === "forecast") {
+      for (const item of page.forecasts || []) results.push({ ...item, id: item.forecast_id })
+    } else {
+      for (const item of page.analyses || []) results.push({ ...item, id: item.analysis_id })
+    }
     offset = page.next_offset !== null && page.next_offset > offset ? page.next_offset : null
   }
   return results
@@ -42,7 +47,7 @@ function SavedSetup({ userId, workspaceId, kind, setup_id, onChange }: Workspace
   const [failed, setFailed] = useState(false)
   const [reload, setReload] = useState(0)
   const metrics = kind === "metrics"
-  const path = metrics ? "/business-analysis" : performancePath(kind)
+  const path = metrics ? "/business-analysis" : kind === "forecast" ? "/forecasts" : performancePath(kind)
   useEffect(() => {
     const controller = new AbortController()
     choices({ userId, workspaceId }, kind, controller.signal)

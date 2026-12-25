@@ -104,7 +104,7 @@ class WeeklyReportSettingsTests(unittest.TestCase):
         archive = self.client.get(f"/api/v2/business-reports/{archive_id}")
         self.assertEqual(archive.json()["weekly_target_assessments"], assessment)
 
-    def test_weekly_outlook_roles_regression_and_targets_survive_preview_save_and_delivery(self):
+    def test_weekly_input_roles_regression_and_targets_survive_preview_save_and_delivery(self):
         with self.Session() as db:
             db.add(AppUser(id="owner", email="owner@example.test"))
             db.add(Organization(name="Owner workspace", owner_user_id="owner"))
@@ -128,10 +128,10 @@ class WeeklyReportSettingsTests(unittest.TestCase):
         identity, result = self.draft_preview(metrics=metrics, forecast_outcome=outcome, weekly_targets=[target],
             relationship_roles={"outcome": outcome, "inputs": input_roles}, include_anomalies=False, lag={"enabled": True, "maximum": 4})
         preview = result["result"]
-        forecast = preview["outcome_forecast"]
+        forecast = preview["input_analysis"]
         self.assertEqual((preview["grain"], forecast["grain"], forecast["status"]), ("daily", "weekly", "ready"))
-        self.assertEqual(len(forecast["points"]), 4)
-        self.assertEqual(forecast["points"][0]["period"], str(date.fromisoformat(end) + timedelta(days=1)))
+        self.assertNotIn("outcome_forecast", preview)
+        self.assertNotIn("points", forecast)
         self.assertEqual(forecast["regression"]["status"], "ready")
         self.assertEqual(len(forecast["regression"]["inputs"]), 2)
         breakdown = forecast["regression"]["revenue_breakdown"]
@@ -150,7 +150,7 @@ class WeeklyReportSettingsTests(unittest.TestCase):
         saved = self.client.post(f"/api/v2/business-reports/jobs/{identity}/save-weekly")
         self.assertEqual(saved.status_code, 201, saved.text)
         self.assertEqual(saved.json()["settings"]["definition"]["relationship_roles"]["inputs"], input_roles)
-        self.assertEqual(saved.json()["report"]["outcome_forecast"], forecast)
+        self.assertEqual(saved.json()["report"]["input_analysis"], forecast)
         queued = self.client.post(f"/api/v2/business-reports/weekly-owner-jobs?preview_job_id={identity}&include_ai_analysis=false")
         self.assertEqual(queued.status_code, 202, queued.text)
         with patch.object(alerts, "load_dataframe_from_dataset", side_effect=lambda dataset: self.frames[dataset.id][1].copy()), \
@@ -158,10 +158,10 @@ class WeeklyReportSettingsTests(unittest.TestCase):
             analysis_worker.execute_job(queued.json()["job_id"])
         send.assert_called_once()
         digest = send.call_args.args[0]
-        self.assertEqual(digest.cross_dataset_report["outcome_forecast"], forecast)
+        self.assertEqual(digest.cross_dataset_report["input_analysis"], forecast)
         for render in (build_weekly_report_email_text, build_weekly_report_email_html):
             text = render(digest)
-            self.assertIn("Four-week outlook", text)
+            self.assertNotIn("Four-week outlook", text)
             self.assertIn("Predictive contributions", text)
             self.assertIn("Modeled revenue breakdown", text)
             self.assertIn("95% model range:", text)
@@ -183,8 +183,8 @@ class WeeklyReportSettingsTests(unittest.TestCase):
         result = preview["result"]
         self.assertFalse(result["definition"]["include_relationships"])
         self.assertEqual(result["definition"]["scope"], "single")
-        self.assertEqual(result["outcome_forecast"]["status"], "unavailable")
-        self.assertIn("seven days", result["outcome_forecast"]["reason"])
+        self.assertNotIn("outcome_forecast", result)
+        self.assertNotIn("input_analysis", result)
 
     def test_one_dataset_previews_saves_and_queues_owner_delivery(self):
         with self.Session() as db:

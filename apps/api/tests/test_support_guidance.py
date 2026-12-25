@@ -186,7 +186,7 @@ class GuidanceTests(unittest.TestCase):
                     ("Cash flow planning", ("expected receipts and payments", "weekly balances", "does not verify your bank balance")),
                     ("Spending Tests", ("104 complete matching weeks", "same total budget", "does not rate past ad returns")),
                     ("Forecasts", ("usable dated history", "continues patterns", "Check the warnings")),
-                    ("Weekly Reports", ("optional targets", "last week's totals", "optional four-week outlook")),
+                    ("Weekly Reports", ("optional targets", "last week's totals", "Select Forecasts")),
                     ("Relationships", ("two dated metrics from different datasets", "coefficient and observed delay", "enough matching data")),
                 ):
                     entry = next(part for part in result.answer.split("\n- ") if re.match(rf"\[{re.escape(tool)}\]\(/[^)]+\):", part))
@@ -199,7 +199,7 @@ class GuidanceTests(unittest.TestCase):
             ("decide where to spend next month", "/budget-planner", ("Result to improve", "Choose Preview budget", "104 complete matching weeks")),
             ("see if a change I made helped", "/business-analysis/impact", ("Decision to review", "unaffected", "Analyze business impact")),
             ("check if a late payment leaves me short of cash", "/business-analysis/cash-flow", ("Receipts arrive later", "Compare the adjusted plan", "not a prediction")),
-            ("compare sales and advertising over time", "/business-analysis", ("Add dataset", "Outcome / revenue metric to forecast", "Input / expense metrics", "Preview analysis")),
+            ("compare sales and advertising over time", "/business-analysis", ("Add dataset", "Outcome / revenue metric", "Input / expense metrics", "Preview analysis")),
             ("see which products leave the most money after costs", "/business-analysis/profitability", ("Show separate results for", "revenue minus the selected costs")),
             ("see how soon customers buy again", "/business-analysis/retention", ("Purchase ID column", "30, 60 or 90 days", "Too early to tell")),
             ("see where potential sales are lost", "/business-analysis/conversion", ("Sales conversion", "step", "where to investigate")),
@@ -245,7 +245,7 @@ class GuidanceTests(unittest.TestCase):
             ("Entity Matching", "/datasets/entity-matching", "Match customer or product identities", "Entity Matching"),
             ("Business Analysis", "/business-analysis", "Build an analysis", "Preview analysis"),
             ("Performance Insights", "/business-analysis", "Build an analysis", "Preview analysis"),
-            ("Multi-dataset report", "/business-analysis", "Build an analysis", "Outcome / revenue metric to forecast"),
+            ("Multi-dataset report", "/business-analysis", "Build an analysis", "Outcome / revenue metric"),
             ("Single dataset report", "/business-analysis/dataset", "Analyze one dataset", "Preview analysis"),
             ("Relationship analysis", "/business-analysis", "Set up relationship analysis", "Input / expense metrics"),
             ("Business impact", "/business-analysis/impact", "Where is Business impact and how do I use it?", "Analyze business impact"),

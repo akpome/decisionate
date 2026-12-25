@@ -153,9 +153,6 @@ def build_intelligence(report):
             "summary": "", "narrative_source": "rules", "findings": findings, "default_finding_count": 5,
             "investigations": investigations if selected_roles else investigations[:MAX_INVESTIGATIONS], "recommendations": recommendations,
             "decisions": [], "quality": list(dict.fromkeys(quality)), "sources": sources,
-            "forecast_status": ("The outlook starts after the report week; it was not used to score that week."
-                                if report.get("outcome_forecast", {}).get("status") == "ready"
-                                else "No saved pre-period forecast was supplied; forecast deviation was not calculated."),
             "prioritization": "Source checks and selected outcome, target and anomaly reviews come first. Other week-to-week movements are ranked by percentage size, not profit impact."}
 
 

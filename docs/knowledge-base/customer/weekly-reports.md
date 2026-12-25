@@ -10,7 +10,7 @@ setup and Report preview; Business Analysis uses Build analysis and Analysis pre
 
 1. Open **Weekly Reports > Report setup > Analyses to include**. Performance
    Insights is selected by default. Keep it for targets, unusual changes,
-   forecasts and relationships, or clear it to run other analyses on their own.
+   and relationships, or clear it to run other analyses on their own.
 2. Select the analyses you need. Under **Saved reports**, choose a saved
    Performance Insights report and one saved report for each other selected
    analysis. Use **Open tool** to create and save a report in the same workspace,
@@ -30,6 +30,9 @@ from the date you saved the comparison.
   independently. Changes to the original saved report do not change the
   imported configuration; select Choose saved report and import it again
   to refresh it. Other saved analysis selections remain unchanged.
+- **Forecasts** is independent. Choose a saved forecast to estimate future
+  values without importing Performance Insights. The saved settings are
+  applied to updated records, not the old projections.
 - **Return on spend**, **Profitability**, **Product sales** and **Sales
   conversion** compare the last completed Monday-Sunday week with the week
   before. Use records detailed enough for weekly reporting, not monthly totals.
@@ -62,9 +65,8 @@ analysis. With Performance Insights, its data coverage requirements still apply.
    removes it from the setup, not from your workspace. One dataset is enough
    to monitor its metrics and targets. Add a second dataset when you want to
    check relationships across sources.
-2. Check the reporting timezone, seasonal setting and weekly targets. To include
-   an outlook, choose the outcome and optional inputs under Forecast and
-   correlation metrics. In Report details, edit the name or add a
+2. Check the reporting timezone, seasonal setting and weekly targets. For relationships,
+   choose an outcome and inputs under Outcome and input metrics. In Report details, edit the name or add a
    Business question. If it is blank, the report asks what changed last week
    and what needs attention next.
 3. Select Preview report. In Report preview, check coverage and findings, then
@@ -124,24 +126,36 @@ Preview and save the independent weekly setup before use.
 
 ## How do I forecast an outcome in Weekly Reports?
 
-1. Open Weekly Reports > Report setup and check the metrics under Datasets and
-   metrics. Below your datasets, find Forecast and correlation metrics. Under
-   Outcome / revenue metric to forecast, choose the result you want to project,
-   such as orders. One dataset is enough for a forecast.
-2. To test relationships, use Input / expense metrics to select metrics from
-   other datasets. Only choose expenses you have a clear reason to expect will
-   directly affect that outcome. Once an input is selected, set Maximum delay
-   in weeks under Relationship analysis. Each selected input is compared with
-   the later outcome. Removing all inputs keeps the forecast but stops these
-   tests.
-3. Click Preview report and read Four-week outlook. Open View forecast details
-   for observed and projected values. The chart uses week-start dates, and
-   the tooltip shows each full week. The dashed line starts at the first
-   projected week. The forecast begins after the last
-   completed Monday-Sunday week in your reporting timezone. It needs at least
-   16 consecutive weeks, including the report week, with a usable measurement
-   on every day. Record zero-activity days as zeros instead of leaving gaps.
-4. If two or more inputs have enough separate predictive value, the report
+1. In **Forecasts**, choose the dataset, date, metric, grouping and calculation.
+   For example, choose orders, Weekly and Sum to estimate weekly order totals.
+   Use a history range that can include new records. Review the chart, then
+   click **Save forecast**, enter a name and choose **Save forecast only**.
+2. Open **Weekly Reports > Report setup**. Under **Analyses to include**, check
+   **Forecasts**. Clear **Performance Insights** for a forecast-only report,
+   or keep it for actual results, targets and input comparisons.
+3. Under **Saved reports**, choose the forecast by name. If it is missing,
+   use **Open tool** to save it in this workspace, then reload the list.
+   Importing Performance Insights never selects a forecast.
+4. Choose **Preview report**. The Forecasts table shows estimates by period
+   starting date. A weekly setup projects four weeks, daily projects seven
+   days, and monthly or quarterly projects three periods. These estimates
+   are not actual results or weekly target assessments.
+5. Select **Save report** or **Save changes** to include this section in
+   future previews and scheduled emails. Each run refreshes the saved setup
+   using available history through the report Sunday, excluding unfinished
+   months or quarters. The original saved forecast stays unchanged. Any
+   attached spending test stays in Forecasts.
+
+If the last complete period is missing, refresh the source or check the saved
+date range and filters. A missing or deleted setup must be replaced. If you
+only want actuals, clear Forecasts and preview again. For input evidence,
+select **Performance Insights** and choose an outcome and relevant inputs.
+
+## How do I review spending evidence in Weekly Reports?
+
+Use Performance Insights, not the Forecasts checkbox. Choose a recorded revenue outcome and relevant expenses from separate sources under Outcome and input metrics. Preview and open View input details.
+
+If two or more inputs have enough separate predictive value, the report
    shows modeled contribution percentages and may suggest a small test. A
    same-budget spending test names the expense to cut, the expense to raise
    and the weekly amount to move. These are predictions, not sales attribution
@@ -155,10 +169,8 @@ Preview and save the independent weekly setup before use.
    modeled amounts are hidden when the calculation basis,
    the delays or the time grouping change, or either week has incomplete
    matched coverage. Recorded returns can still be compared.
-5. Choose Save report (or Save changes) to keep the outlook settings for subsequent weekly
-   reports. The email includes the outlook when configured. It includes spending
-   suggestions only when recommendations are enabled and the evidence supports
-   them. This does not change weekly targets or delivery settings.
+
+Spending suggestions only appear when recommendations are enabled and the evidence supports them.
 
 ## How do I act on a weekly recommendation?
 
@@ -362,7 +374,7 @@ the current preferences and ask support to review delivery history first.
 ## Can I monitor weekly metrics without correlation?
 
 Yes. Choose metrics from one or several datasets and leave Input / expense
-metrics empty. You can still choose an outcome to forecast. Older weekly
+metrics empty. Select Forecasts separately for projections. Older weekly
 setups that used relationship pairs keep those settings until you turn them
 off or select an outcome and save the new setup. The selected metrics
 still receive weekly values, previous-week comparisons and daily and whole-week
@@ -451,12 +463,12 @@ without replacing your scheduled report.
    380 orders and CAD 11,780 in net sales, so both targets are met. No second
    file or relationship check is needed. Stop at preview to practise without
    replacing a workspace's saved weekly report or changing email delivery.
-5. To practise forecasting with the same file, return to Report setup and
-   select orders under Outcome / revenue metric to forecast. Leave Input /
-   expense metrics empty and click Preview report. In Four-week outlook,
-   click View forecast details and open Forecast values to see one projected
-   order total per week. The weekly target and forecast answer different
-   questions: what happened in the completed week, and what may happen next.
+5. To add a forecast, import the dated **weekly-shop-forecast.csv** from
+   Planning and weekly review. It contains weekly totals, not extra sales.
+   In Forecasts select date, orders, Weekly and Sum. Save the forecast as
+   Shop orders. In Weekly Reports select Forecasts, choose Shop orders and
+   preview. The last recorded week had 380 orders. The next four estimates
+   start after that Sunday. Do not add those weekly totals to the daily totals.
 
 ## Why did saving my weekly report not send an email?
 

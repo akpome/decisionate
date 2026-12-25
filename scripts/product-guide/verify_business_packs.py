@@ -100,7 +100,7 @@ class ConnectedBusinessPacksTest(unittest.TestCase):
                                 self.assertGreater(self.frames[entry["id"]][name]["cost"].min(), 0)
                             self.assertEqual([round(row["amount"], 2) for row in breakdown["expenses"]], [21319.55, 6683.10])
                     if case.id == "maple-forecast":
-                        model = result["outcome_forecast"]["regression"]
+                        model = result["input_analysis"]["regression"]
                         self.assertEqual(model["status"], "ready")
                         self.assertEqual(model["spending_shift"]["status"], "ready")
                         self.assertAlmostEqual(sum(m["share"] for m in model["inputs"]), 100)

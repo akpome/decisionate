@@ -13,17 +13,11 @@ More next steps preserves additional actions. Interpretation
 source and cautions keeps provider/fallback details and risks available.
 These are evidence-based suggestions, not measured profit or proof of causation.
 
-If you chose an outcome, read Forecast outlook under What matters. It compares
-the projected average per day or week with the preceding period average, without
-assuming a spending change. Input contributions shows each tested input's share
+If you chose an outcome and inputs, choose View input details. Input contributions shows each tested input's share
 of predictive value when the evidence supports it. It does not divide revenue
 among channels. If no reliable shares are available, the report explains why.
 When the evidence supports a test, Next steps describes the change to try and
-when to check the outcome. A test is not part of the baseline forecast.
-Choose View forecast details for the chart and underlying evidence. For
-weekly forecasts, the axis shows the start date and the tooltip shows the
-full week. The solid curve switches to dashes at the first projected week,
-including on shared reports.
+when to check the outcome. For future estimates, open Forecasts. Weekly Reports can include a saved forecast separately.
 
 Decisions and outcomes appears beside this review flow. Create decision opens
 the decision form on the Business Analysis result with the report evidence; it does not implement the action or
@@ -33,14 +27,13 @@ calculation from a saved report. Saving, deciding and emailing remain separate a
 
 ## How much revenue is not attributed to the selected expenses?
 
-Choose a recorded revenue total as the Outcome / revenue metric to forecast,
+Choose a recorded revenue total as the Outcome / revenue metric,
 and one or more separate, directly relevant spending totals as Input / expense
-metrics. Preview the report and open View forecast details. When validated
+metrics. Preview the report and open View input details. When validated
 regression evidence is sufficient, Modeled revenue breakdown shows recorded
 revenue for the complete matched reporting periods, each expense's full modeled
 revenue contribution, and revenue not attributed to selected expenses.
-Amounts and percentages reconcile to that recorded revenue, not to the separate
-forecast. Missing periods are excluded and coverage is shown.
+Amounts and percentages reconcile to that recorded revenue, not to a future sales estimate. Missing periods are excluded and coverage is shown.
 
 The model uses each expense's observed historical delay. Multiply the fitted
 expense coefficient by the earlier recorded spending matched to the reporting
@@ -101,7 +94,7 @@ wasted. A negative relationship alone does not justify a cut either.
 ## Why does a report suggest testing a 10% or 5% increase?
 
 In Business Analysis > Performance Insights, choose daily or weekly grouping.
-Select an Outcome / revenue metric to forecast and one relevant spending
+Select an Outcome / revenue metric and one relevant spending
 total under Input / expense metrics. Select Preview analysis and read Next
 steps. Weekly Reports uses the same checks with weekly spending.
 
@@ -115,7 +108,7 @@ or existing targets can rule out a test.
 If the selected outcome or spending metric has flagged periods, the report
 checks that the same positive relationship and delay are still supported
 without those periods in the timing history. Flags on unrelated metrics do
-not block this check. The forecast, totals and anomaly table keep the original
+not block this check. The totals and anomaly table keep the original
 records. If the test depends on the flagged periods, or recent spending is
 unusual, check the source records before changing spending.
 
@@ -134,10 +127,10 @@ expanding. Decisionate does not change your spending.
 
 Open Business Analysis > Performance Insights. Add the outcome dataset and the
 sources for at least two separate expenses. Select the metrics and dates, then
-choose daily or weekly grouping. Under Outcome / revenue metric to forecast,
+choose daily or weekly grouping. Under Outcome / revenue metric,
 choose the result you want to increase. Select the spending totals under
 Input / expense metrics and choose Preview analysis. Read Next steps and
-look for Same-budget spending test. View forecast details shows the model evidence.
+look for Same-budget spending test. View input details shows the model evidence.
 
 The model looks for an expense with both a higher predictive share and a
 consistently better estimated response per unit of spending than the expense
@@ -236,8 +229,6 @@ The comparison chart uses the same chart styles as the dashboard. Use Chart
 type above the chart to choose Line, Bar or Area. The legend identifies each
 dataset and metric by color. Use the full-screen icon at the top right of the
 chart to expand the current view. Close it with the X button or Escape.
-The forecast also opens full screen; its projected values stay dashed so they
-can be distinguished from observations.
 
 It opens in Indexed when there is a shared positive baseline. If there is no
 shared positive baseline, the report opens in Actual automatically and explains

@@ -80,14 +80,14 @@ class BusinessReportEngineTests(unittest.TestCase):
         self.assertEqual({metric["dataset_id"] for metric in report["metrics"]}, {1, 2, 3, 4})
         self.assertEqual({(item["metric_a"]["dataset_id"], item["metric_b"]["dataset_id"], item["lag"], item["lead_metric"])
                           for item in report["findings"]}, {(1, 2, 2, "1:spend"), (3, 2, 3, "3:expense")})
-        forecast = report["outcome_forecast"]
+        forecast = report["input_analysis"]
         self.assertEqual(forecast["metric"]["id"], "2:net_sales")
-        self.assertEqual([forecast["points"][i]["period"] for i in (0, -1)], ["2026-03-30", "2026-04-05"])
+        self.assertNotIn("outcome_forecast", report)
+        self.assertNotIn("points", forecast)
         regression = forecast["regression"]
         from app.modules.reports.service import report_analysis_facts
-        brief = report_analysis_facts(report)["outcome_forecast"]
-        self.assertEqual((brief["periods"], brief["first_period"], brief["forecast_average"]),
-                         (7, forecast["points"][0]["period"], forecast["forecast_average"]))
+        brief = report_analysis_facts(report)["input_analysis"]
+        self.assertNotIn("forecast_average", brief)
         self.assertNotIn("points", brief)
         self.assertNotIn("history", brief)
         self.assertEqual([row["predictive_share_percent"] for row in brief["input_model"]["inputs"]],
@@ -114,7 +114,7 @@ class BusinessReportEngineTests(unittest.TestCase):
         for item, expected_coefficient in zip(regression["inputs"], (3, 2)):
             self.assertAlmostEqual(item["scenario"]["outcome_change"] / item["scenario"]["input_change"], expected_coefficient)
         from app.modules.reports.public import public_report
-        self.assertEqual(public_report(report)["outcome_forecast"], forecast)
+        self.assertEqual(public_report(report)["input_analysis"], forecast)
 
     def test_metric_roles_validate_assignments_in_both_report_modes(self):
         outcome = {"dataset_id": 2, "metric_key": "net_sales"}
@@ -141,7 +141,7 @@ class BusinessReportEngineTests(unittest.TestCase):
         self.assertNotIn("outcome_forecast", build_report(self.frames, definition()))
         self.assertEqual(build_report(self.frames, definition())["findings"][0]["lag"], 0)
 
-    def test_single_metric_forecast_uses_only_completed_weeks_through_report_end(self):
+    def test_legacy_single_metric_selection_no_longer_projects_values(self):
         from app.modules.reports.service import report_analysis_facts
         dataset, _ = self.frames[2]
         dates = pd.date_range("2025-01-06", "2025-07-10")
@@ -150,18 +150,10 @@ class BusinessReportEngineTests(unittest.TestCase):
                           grain="weekly", forecast_outcome={"dataset_id": 2, "metric_key": "net_sales"},
                           date_range={"start": "2025-06-30", "end": "2025-07-09"})
         result = build_report({2: (dataset, frame)}, args)
-        forecast = result["outcome_forecast"]
         self.assertEqual(result["findings"], [])
-        self.assertEqual(forecast["status"], "ready")
-        self.assertEqual(forecast["history_end"], "2025-06-30")
-        self.assertEqual(forecast["points"], [{"period": f"2025-07-{day}", "value": 28.} for day in ("07", "14", "21", "28")])
-        self.assertNotIn("regression", forecast)
-        self.assertNotIn("input_model", report_analysis_facts(result)["outcome_forecast"])
-        frame.loc[dates > "2025-07-06", "net_sales"] = 1000
-        self.assertEqual(build_report({2: (dataset, frame)}, args)["outcome_forecast"], forecast)
-        monthly = build_report({2: (dataset, frame)}, {**args, "grain": "monthly"})
-        self.assertEqual(monthly["outcome_forecast"]["status"], "unavailable")
-        self.assertEqual(report_analysis_facts(monthly)["outcome_forecast"], monthly["outcome_forecast"])
+        self.assertNotIn("outcome_forecast", result)
+        self.assertNotIn("input_analysis", result)
+        self.assertNotIn("outcome_forecast", report_analysis_facts(result))
 
     def test_combined_report_keeps_metric_and_anomaly_results_without_running_correlation(self):
         from app.modules.reports.relationships import report_test_count

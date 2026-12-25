@@ -96,8 +96,8 @@ GUIDES = {
             ("Compare local visibility with store orders", REPORT, [
                 ("Choose the sources", "Click Add dataset and select google-business-profile.csv. Repeat for lightspeed-x-north-orders.csv."),
                 ("Choose the metrics", "Set Date column to date on both. Select directions_clicks from Business Profile and orders from Lightspeed."),
-                ("Set the roles and run it", "Set 2026-01-01 to 2026-11-29 and weekly grouping. Below the datasets, choose orders under Outcome / revenue metric to forecast. Open Input / expense metrics and select directions_clicks. Click Preview analysis."),
-                ("Read the relationship", "Check the matched periods, coefficient and observed delay. To keep the forecast without correlation, click Build analysis and use X beside the selected directions_clicks. Preview again."),
+                ("Set the roles and run it", "Set 2026-01-01 to 2026-11-29 and weekly grouping. Below the datasets, choose orders under Outcome / revenue metric. Open Input / expense metrics and select directions_clicks. Click Preview analysis."),
+                ("Read the relationship", "Check the matched periods, coefficient and observed delay. To see totals without testing a relationship, click Build analysis and remove the selected inputs."),
             ], "Direction clicks are not recorded visits, orders or proof that the profile caused purchases."),
             ("Forecast seasonal shop orders", "Forecasts > Forecast setup", [
                 ("Choose the metric", "Under Dataset, select square-store-daily.csv. Under Metric, select Orders. Under Date column, select date."),
@@ -114,7 +114,7 @@ GUIDES = {
             ("Prepare a staffing report", REPORT, [
                 ("Add staffing and orders", "Click Add dataset for north-shop-staff-hours.csv and select staff_hours_quantity. Add north-shop-staffing-orders.csv and select orders. For both files select date under Date column."),
                 ("Use only dates before the change", "Name it Shop staffing check. In Analysis settings set Start to 2024-01-01, End to 2026-03-01 and Group results by to weekly."),
-                ("Set input and outcome", "Below the datasets, select orders under Outcome / revenue metric to forecast. Open Input / expense metrics and select staff hours. In Relationship analysis, set Maximum delay (weeks) to 4. Click Preview analysis."),
+                ("Set input and outcome", "Below the datasets, select orders under Outcome / revenue metric. Open Input / expense metrics and select staff hours. In Relationship analysis, set Maximum delay (weeks) to 4. Click Preview analysis."),
                 ("Keep the evidence", "In Analysis preview look for the one-week observed delay and supported timing evidence. Click Save report. Keep Lake Shop out of this report; it is the comparison for the next exercise."),
             ], "This example separates what changed (staffing), what you measure (orders) and what stayed unchanged (Lake Shop)."),
             ("Create a staffing decision from the report", "Business Analysis > Performance Insights > Saved reports", [
@@ -156,28 +156,28 @@ GUIDES = {
                 ("Choose the sources", "Click New report if another analysis is open. Click Add dataset and choose search-console-daily.csv. Click Add dataset again and select google-analytics-daily.csv."),
                 ("Map the metrics", "On the Search Console dataset, check clicks. On Google Analytics, check sessions. Set Date column to date for both."),
                 ("Enter the question and dates", "Under Business question, enter: Did search clicks and site visits move together?\nIn Analysis settings, set Start to 2026-01-01 and End to 2026-11-29."),
-                ("Run and read", "Under Group results by, select weekly. Below the datasets, choose sessions under Outcome / revenue metric to forecast and clicks under Input / expense metrics. Click Preview analysis, then Save report."),
+                ("Run and read", "Under Group results by, select weekly. Below the datasets, choose sessions under Outcome / revenue metric and clicks under Input / expense metrics. Click Preview analysis, then Save report."),
             ], "Search clicks and web sessions are not the same thing and cannot be used as a matched sales funnel."),
-            ("Read the outcome forecast and input evidence", REPORT, [
+            ("Read the evidence for the selected input", REPORT, [
                 ("Continue the search and traffic report", "Use the preview from Compare search interest and web traffic. If closed, reopen the saved report with clicks and sessions."),
-                ("Find the forecast", "Under What matters, read Forecast outlook, then click View forecast details. Open Forecast values for the four projected weeks. Read the relationship and Next steps."),
-                ("Read the contribution result", "Only clicks was selected as an input, so no contribution percentages are calculated. The chart projects sessions, not the effect of a spending change."),
-            ], "The next exercise changes the horizon. Use the separate two-expense example for spending recommendations."),
-            ("Change the forecast from weekly to daily", REPORT, [
+                ("Find the result", "Under What matters, read Input contributions and the next step. Choose View input details to see what the comparison supports."),
+                ("Read the evidence", "Clicks is the only input. With one input, look at timing and strength instead of expecting percentages that split the result between expenses."),
+            ], "To estimate future sessions, use Forecasts. The next exercise changes the time grouping of past results."),
+            ("Compare daily and weekly timing", REPORT, [
                 ("Return to the same report", "Click Build analysis in the search and traffic preview. Keep sessions as outcome and clicks as input."),
                 ("Change the grouping", "In Analysis settings, under Group results by select daily. Check Maximum delay in days. Click Preview analysis."),
-                ("Read the new dates", "Click View forecast details and open Forecast values. The forecast now covers seven days instead of four weeks."),
+                ("Compare timing", "Read the matched days and observed delay in Relationship analysis. Check whether the pattern holds when you change how dates are grouped."),
             ], "A daily delay is measured in days, not weeks. The earlier saved weekly report stays unchanged until saved again."),
             ("Test a model with two expenses", "Help & Support > Step-by-step product guides > Guides by business and connected tools", [
                 ("Use a separate practice business", "Open the Shopify + QuickBooks + Stripe + Google Ads guide. Find Which Google Ads spend could we test to improve Shopify revenue?"),
                 ("Import the required files", "Follow that question's import step in Datasets. Use maple-shopify-sales.csv, maple-google-search.csv and maple-google-shopping.csv. Do not use the clicks and sessions report for a spending test."),
                 ("Build and run the new comparison", "Follow the linked guide's date, metric and timing settings. Select Shopify net_sales as outcome and both Google cost metrics as inputs before clicking Preview analysis."),
-                ("Read the supported evidence", "Open View forecast details. Modeled revenue breakdown shows full modeled expense contributions and revenue not attributed to selected expenses. Predictive shares are separate; neither measures organic sales."),
+                ("Read the supported evidence", "Open View input details. Modeled revenue breakdown shows full modeled expense contributions and revenue not attributed to selected expenses. Predictive shares are separate; neither measures organic sales."),
             ], "The connected-business guide contains the worked answer for these exact files and settings."),
             ("Change the outcome or start a fresh report", "Business Analysis > Performance Insights", [
                 ("Open the comparison", "Under Saved reports, choose the saved search and web traffic report, or repeat Compare search interest and web traffic first."),
-                ("Test the opposite timing", "Click Build analysis. Below the datasets, choose clicks under Outcome / revenue metric to forecast. Open Input / expense metrics and select sessions. Click Preview analysis and compare the coefficient and observed delay."),
-                ("Compare without testing timing", "Click Build analysis. Click X beside each selected input below Input / expense metrics, then click Preview analysis. Totals, trends and the selected outcome forecast remain available."),
+                ("Test the opposite timing", "Click Build analysis. Below the datasets, choose clicks under Outcome / revenue metric. Open Input / expense metrics and select sessions. Click Preview analysis and compare the coefficient and observed delay."),
+                ("Compare without testing timing", "Click Build analysis. Click X beside each selected input below Input / expense metrics, then click Preview analysis. Totals, trends and the selected outcome remain available."),
                 ("Start over without deleting a report", "Click New report. Confirm only if you want to discard unsaved inputs. Choose the new dataset(s) in Build analysis."),
             ], "Save a result you want to keep before starting over. New report does not delete an already saved report."),
             ("Check a relationship between two metrics", "Relationships", [
@@ -377,13 +377,14 @@ GUIDES = {
     "planning": {
         "title": "Planning and weekly review",
         "summary": "Compare recorded sales with modeled revenue, test spending and build a weekly report covering performance, costs, customers and cash.",
-        "rolling": ["service-budget-allocation-weekly.csv", "repair-shop-overtime-weekly.csv", "weekly-shop-targets.csv", "weekly-shop-operations.csv",
+        "rolling": ["service-budget-allocation-weekly.csv", "repair-shop-overtime-weekly.csv", "weekly-shop-targets.csv", "weekly-shop-forecast.csv", "weekly-shop-operations.csv",
                     "weekly-shop-economics-history.csv", "weekly-shop-members.csv", "weekly-shop-counter.csv", "weekly-shop-web.csv", "weekly-shop-cash.csv",
                     "attribution-sales.csv", "attribution-spend.csv"],
         "sample_setup": [
             ("Spending Tests", "service-budget-allocation-weekly.csv"),
             ("Forecast: test extra spending", "repair-shop-overtime-weekly.csv"),
-            ("Weekly targets and forecast", "weekly-shop-targets.csv"),
+            ("Weekly targets", "weekly-shop-targets.csv"),
+            ("Weekly order forecast", "weekly-shop-forecast.csv"),
             ("Sales, costs and conversion", "weekly-shop-economics-history.csv"),
             ("Revenue attribution", "attribution-sales.csv and attribution-spend.csv"),
         ],
@@ -453,8 +454,8 @@ GUIDES = {
                 ("Save and follow up", "Click Create decision. You stay on Forecasts. Use Open decision to review the recorded action later."),
             ], "Use Spending Tests for a fixed split. For expected payments and bills, open Business Analysis > Cash flow planning."),
             ("Choose your weekly analyses", "Weekly Reports > Report setup", [
-                ("Start with a business question", "Under Analyses to include, keep Performance Insights for targets, unusual changes, forecasts or relationships. Clear it if you only want the other analyses. Choose at least one analysis."),
-                ("Choose saved reports", "Under Saved reports choose a Performance Insights report, or leave it unselected and use Add dataset. Each of the six other analyses needs its own saved report in this workspace."),
+                ("Start with a business question", "Under Analyses to include, keep Performance Insights for targets, unusual changes or relationships. Clear it if you only want the other analyses. Choose at least one analysis."),
+                ("Choose saved reports", "Under Saved reports choose a Performance Insights report, or leave it unselected and use Add dataset. Select Forecasts separately for projections. Each of the seven other analyses needs its own saved report in this workspace."),
                 ("Select a practice path", "For Performance Insights begin with Prepare the practice week and Preview a weekly target report. For a report without Performance Insights, follow Did higher sales leave more money?"),
                 ("Keep practice private", "Use Preview report after completing a setup. Preview does not send an email. Click Save report or Save changes only if you want to activate the workspace's weekly report."),
             ], "Relationships are part of Performance Insights. Use Spending Tests and Business impact separately."),
@@ -476,12 +477,17 @@ GUIDES = {
                 ("Follow Next step", "Check that day's order count against the original records. If it is correct, look for a promotion or local event. Do not change spending because of this alert alone."),
                 ("Compare weeks separately", "Expand Supporting evidence. It shows 380 orders this week versus 351 the previous week. Expand Daily and whole-week anomaly checks to see both assessments."),
             ], "Keep Detect unusual changes on and Business has seasonal activity off for these sample figures. The date changes with the latest sample."),
+            ("Save an order forecast for Weekly Reports", "Forecasts > Forecast setup", [
+                ("Add the weekly totals", "In Datasets > Sample datasets > Planning and weekly review, add the newest weekly-shop-forecast.csv. Each row is one completed week, dated Monday. Do not add these orders to the daily targets file."),
+                ("Choose orders", "Open Forecasts. Select the dated weekly-shop-forecast file, date and orders. Set Group by to Weekly and Aggregate to Sum. Use all available history."),
+                ("Check and save", "Review Forecast Trend. The last completed week has 380 orders. Click Save forecast, enter Shop orders as the Forecast name and click Save forecast only."),
+            ], "Saving keeps the original forecast in Forecasts. Weekly Reports uses its settings to make a fresh estimate."),
             ("Forecast the next four weeks in Weekly Reports", "Weekly Reports > Report setup", [
-                ("Reuse the weekly target setup", "Keep the dated weekly-shop-targets file and orders selected. Below the selected datasets find Forecast and correlation metrics."),
-                ("Select one outcome", "Under Outcome / revenue metric to forecast, choose orders from the dated file. Leave Input / expense metrics empty. No relationship analysis will run."),
-                ("Read the forecast", "Click Preview report. Read Four-week outlook, then click View forecast details and open Forecast values for the four week-start dates and values."),
-                ("Optionally test a related input", "In Report setup click Add dataset and choose the matching weekly-shop-operations file. Select date and check staffing_cost. Add it under Input / expense metrics, set Maximum delay (weeks) and preview again."),
-            ], "This forecast counts orders. For a breakdown in dollars, try the separate revenue exercise with the two attribution files."),
+                ("Select Forecasts", "Under Analyses to include, check Forecasts. Clear Performance Insights to see the forecast on its own, or leave it on to keep your weekly targets."),
+                ("Choose the saved report", "Under Saved reports, select Shop orders next to Forecasts. For the practice files choose UTC under Weekly settings. Check the dates against your newest file."),
+                ("Read the forecast", "Click Preview report. Find Forecasts. Check the four dated estimates. The first begins on the Monday after the report closes."),
+                ("Keep this selection", "Choose Save report or Save changes to refresh the forecast in future reports. A spending test is not included."),
+            ], "Performance Insights compares past results. Forecasts estimates future ones. You can choose either or both."),
             ("Did higher sales leave more money?", "Business Analysis > Profitability", [
                 ("Add one file for both comparisons", "Use weekly-shop-economics-history.csv from Planning and weekly review. For both tools choose Both in the same dataset, the newest file, date, Daily totals and CAD. Use the report week's Monday to Sunday."),
                 ("Save the first comparison", "In Profitability choose net_sales as Revenue column and inventory_cost as Cost column. Click Add another cost and choose ad_spend. Leave grouping off. Confirm, click Compare results and Save report."),
@@ -538,9 +544,9 @@ GUIDES = {
             ], "Recorded sales use channel labels. The model uses spending history, not those labels. Check the delays and 95% model ranges. Neither balance measures organic sales."),
             ("Bring a revenue breakdown into Weekly Reports", "Business Analysis > Performance Insights", [
                 ("Use the attribution files", "In Performance Insights, add net_sales from attribution-sales and search_spend and social_spend from attribution-spend. Use date and Sum. Group results by Weekly for four full weeks ending on the file Sunday."),
-                ("Set the roles", "Choose net_sales as Outcome / revenue metric to forecast. Choose both spending columns as Input / expense metrics. Set Maximum delay to 4 weeks. Name the report Shop revenue and click Preview analysis."),
-                ("Review and save", "Check CAD 51,050 in sales. Open View forecast details for Modeled revenue breakdown. Predictive shares describe how inputs help predictions, not shares of sales. Click Save report."),
-                ("Recalculate one week", "In Weekly Reports > Report setup select only Performance Insights. Under Saved reports select Shop revenue. Use UTC, then Preview report. Check CAD 12,759 in sales and open View forecast details."),
+                ("Set the roles", "Choose net_sales as Outcome / revenue metric. Choose both spending columns as Input / expense metrics. Set Maximum delay to 4 weeks. Name the report Shop revenue and click Preview analysis."),
+                ("Review and save", "Check CAD 51,050 in sales. Open View input details for Modeled revenue breakdown. Predictive shares describe how inputs help predictions, not shares of sales. Click Save report."),
+                ("Recalculate one week", "In Weekly Reports > Report setup select only Performance Insights. Under Saved reports select Shop revenue. Use UTC, then Preview report. Check CAD 12,759 in sales and open View input details."),
             ], "For the report week: Search about CAD 3,121; Social CAD 3,686; not attributed CAD 5,952. A missing estimate does not mean zero revenue."),
             ("When an analysis is missing", "Weekly Reports > Report setup", [
                 ("Check the selection", "Choose at least one analysis and its saved report. With no saved Performance Insights report selected, choose at least one metric under Datasets and metrics. Reload the list after saving a new report."),
@@ -626,7 +632,7 @@ WORKFLOW_SCREENS = {
     "Forecast seasonal shop orders": [("forecast-setup", "Set the North Shop forecast and seasonal activity"), ("store-forecast-chart", "Review the projected North Shop orders")],
     "Review sales from one source": [("sales-report", "Select Shopify orders and net sales"), ("sales-report-result", "Review the Shopify report preview")],
     "Compare search interest and web traffic": [("report-pair", "Select the input and outcome metrics")],
-    "Read the outcome forecast and input evidence": [("report-outlook", "Read the forecast outlook and next step"), ("report-forecast", "Weekly outcome forecast from the sample report")],
+    "Read the evidence for the selected input": [("report-outlook", "Find the input evidence and next step"), ("report-forecast", "Read the timing evidence for sessions")],
     "Check a relationship between two metrics": [("relationships", "Select the outcome on the Relationships page")],
     "Compare recorded revenue per dollar": [("returns", "Map sales and spending columns"),
                                             ("returns-results", "Read recorded revenue for each dollar spent")],
@@ -681,7 +687,8 @@ WORKFLOW_SCREENS = {
     "Are more members coming back?": [("weekly-customers", "Read conversion and repeat purchases separately")],
     "Will cash fall below our minimum?": [("weekly-cash", "Check the lowest planned balance, not just closing cash")],
     "Read an unusual day and its recommendation": [("weekly-anomaly", "Read the alert, next step and separate weekly totals")],
-    "Forecast the next four weeks in Weekly Reports": [("weekly-outlook", "Check the next four weeks of projected orders")],
+    "Save an order forecast for Weekly Reports": [("weekly-forecast-save", "Name the forecast before adding it to a report")],
+    "Forecast the next four weeks in Weekly Reports": [("weekly-forecast-selection", "Select Forecasts and choose Shop orders"), ("weekly-outlook", "Check four estimates against recorded orders")],
     "How much revenue is outside the paid channels?": [("attribution-recorded", "Reconcile the two paid channels with total sales")],
     "Why is the modeled balance different?": [("attribution-modeled", "See full modeled contributions to recorded revenue")],
     "Bring a revenue breakdown into Weekly Reports": [("attribution-performance", "Review all four weeks of modeled contributions"),

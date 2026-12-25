@@ -106,6 +106,7 @@ test("samples only offer direct imports and stay in the workspace that added the
     await page.getByText("Sample datasets", { exact: true }).click()
     const reportWeek = "Monday-2028-03-13-to-Sunday-2028-03-19"
     const targets = `weekly-shop-targets-${reportWeek}.csv`
+    await samples.getByText(`weekly-shop-forecast-${reportWeek}.csv`, { exact: true }).waitFor()
     await samples.getByText(targets, { exact: true }).waitFor()
     await Promise.all([
       page.waitForRequest(request => request.url().includes("/fixtures/jobs/2")),

@@ -107,6 +107,22 @@ def main(fixture):
         return jsonable_encoder({**details, "product_date_coverage": product_date_coverage(dataset, history)})
     if kind == "relationship":
         return build_dataset_relationship(list(inputs.values()), DatasetRelationshipRequest.model_validate(definition).model_dump())
+    if kind == "weekly-forecast":
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        from app.modules.reports.weekly_tools import attach_weekly_tools
+        (dataset, frame), = inputs.values()
+        tool = dict(kind="forecast", setup_id="orders", source_ids=[dataset.id])
+        end = MONDAY_ANCHOR - timedelta(days=1)
+        report = dict(definition=dict(weekly_tools=[tool], metrics=[], reporting_timezone="UTC"),
+                      weekly_report=True, window=dict(start=str(end - timedelta(days=6)), end=str(end)),
+                      intelligence=dict(reporting_timezone="UTC"), recommendations=[], metrics=[], findings=[])
+        with (patch("app.modules.reports.weekly_tools.resolve_selection", return_value=(tool, definition)),
+              patch("app.modules.reports.weekly_forecast.authorize_datasets", return_value={dataset.id: dataset}),
+              patch("app.modules.forecasting.router.load_forecast_dataframe", return_value=frame)):
+            attach_weekly_tools(SimpleNamespace(cross_dataset_report=report), report["definition"], None,
+                                "practice", "practice", MONDAY_ANCHOR, True)
+            return report
     if kind == "forecast":
         (dataset, frame), = inputs.values()
         dimension_filter = definition.pop("dimension_filter", None)
@@ -139,7 +155,7 @@ def main(fixture):
     result["generated_at"] = "2026-11-30T12:00:00Z"
     if kind == "weekly":
         result["intelligence"] = build_intelligence(result)
-        if definition.get("weekly_tools"):
+        if any(tool["kind"] != "forecast" for tool in definition.get("weekly_tools", [])):
             add_shop_comparisons(result, shop_files())
     return result
 

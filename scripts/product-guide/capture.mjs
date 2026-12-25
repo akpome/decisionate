@@ -53,6 +53,7 @@ const files = [
   [`weekly-shop-economics-history-${practiceWeek}.csv`, "date", ["orders", "net_sales", "inventory_cost", "ad_spend", "enquiry_leads"], []],
   [`attribution-sales-${practiceWeek}.csv`, "date", ["net_sales"], []],
   [`attribution-spend-${practiceWeek}.csv`, "date", ["search_spend", "social_spend"], []],
+  [`weekly-shop-forecast-${practiceWeek}.csv`, "date", ["orders", "net_sales"], []],
 ]
 const packs = new Map(library.guides.flatMap(guide => (guide.files ?? []).map(file => [file, guide.id])))
 const sampleFilename = filename => filename.replace(`-${practiceWeek}.csv`, ".csv")
@@ -407,7 +408,7 @@ await page.route("**/*", async route => {
   }
   if (api.endsWith("/performance-analyses/linked-products/98/coverage") && linkedDashboard) return json(linkedDashboard.product_date_coverage)
   if (api.endsWith("/budget-plans")) return json({ plans: [], next_offset: null })
-  if (["/forecasting/1", "/forecasting/13"].includes(api)) {
+  if (["/forecasting/1", "/forecasting/29", "/forecasting/13"].includes(api)) {
     const id = Number(api.split("/").at(-1))
     const item = catalog[id - 1]
     const dimension_filter = route.request().method() === "POST" ? route.request().postDataJSON() : null
@@ -428,8 +429,8 @@ await page.route("**/*", async route => {
       const { name, preview_token, spending_job_id } = route.request().postDataJSON()
       const preview = forecastPreviews.get(preview_token)
       const spending = jobResults.get(spending_job_id)?.result
-      if (!preview || !spending) return route.fulfill({ status: 409, json: { detail: "Complete the practice spending test first." } })
-      const entry = { forecast_id: "repair-shop-outlook", name, created_at: "2026-11-30T12:00:00Z" }
+      if (!preview || (spending_job_id && !spending)) return route.fulfill({ status: 409, json: { detail: "Complete the practice spending test first." } })
+      const entry = { forecast_id: name === "Shop orders" ? "orders" : "repair-shop-outlook", name, created_at: "2026-11-30T12:00:00Z" }
       savedForecast = { ...entry, ...preview, spending_test: spending, source_names: { 13: catalog[12].dataset_label } }
       return json(entry)
     }
@@ -462,7 +463,17 @@ await page.route("**/*", async route => {
     })
     const job_id = crypto.randomUUID()
     try {
-      const result = calculate(linkedProducts ? "linked-dashboard" : kind, definition, inputs)
+      const forecastOnly = kind === "weekly" && !definition.metrics.length && definition.weekly_tools?.some(item => item.kind === "forecast")
+      const result = forecastOnly ? calculate("weekly-forecast", {
+        dataset_id: 29, metric: "orders", date_column: "date", aggregation: "weekly", aggregation_type: "sum",
+        start_date: null, period_filter: "all", seasonal_business: false, dimension_filter: null,
+      }, [{ id: 29, file: "weekly-shop-forecast.csv", pack: null }])
+        : calculate(linkedProducts ? "linked-dashboard" : kind, definition, inputs)
+      if (forecastOnly) {
+        assert.ok(result.weekly_results[0].ready, JSON.stringify(result.weekly_results))
+        result.definition = definition
+        result.generated_at = "2026-11-30T12:00:00Z"
+      }
       if (service === "business-reports") result.analysis_job_id = job_id
       jobResults.set(job_id, { job_id, status: "succeeded", kind: kind === "weekly" ? "weekly_preview" : kind, phase: "completed", result })
       return json({ job_id, status: "queued", kind })
@@ -534,7 +545,7 @@ try {
       jobResults.set(id, { job_id: id, status: "succeeded", kind: report ? "report" : "performance", phase: "completed", result: fixture.result })
       await goto(fixture.route + "?job=" + id)
       const kind = fixture.result.definition.kind
-      const forecast = fixture.result.outcome_forecast
+      const forecast = fixture.result.input_analysis
       const anchor = forecast ? page.locator("#report-outcome-forecast h3")
         : kind === "profit" ? page.getByText("Money left after selected costs", { exact: true })
         : kind === "return" ? page.getByText("Revenue for each 1 CAD spent", { exact: true })
@@ -569,7 +580,7 @@ try {
       }
       if (fixture.id === "cedar-forecast") {
         await role("tab", "Build analysis").click()
-        await shot("cedar-forecast-setup", page.getByText("Forecast and correlation metrics", { exact: true }))
+        await shot("cedar-forecast-setup", page.getByText("Outcome and input metrics", { exact: true }))
       }
     }
     businessFixture = undefined
@@ -666,18 +677,17 @@ try {
   await fill("Start", "2026-01-01")
   await fill("End", "2026-11-29")
   await select("Group results by", "weekly")
-  const roles = role("region", "Forecast and correlation metrics")
-  await roles.getByLabel("Outcome / revenue metric to forecast").selectOption({ label: "sessions (google-analytics-daily.csv)" })
+  const roles = role("region", "Outcome and input metrics")
+  await roles.getByLabel("Outcome / revenue metric").selectOption({ label: "sessions (google-analytics-daily.csv)" })
   const inputs = roles.getByRole("combobox", { name: "Input / expense metrics" })
   await inputs.click()
   await roles.getByRole("listbox", { name: "Input / expense metrics" }).getByRole("option", { name: "clicks (search-console-daily.csv)" }).click()
   await inputs.press("Escape")
-  await shot("report-pair", roles.getByLabel("Outcome / revenue metric to forecast"))
+  await shot("report-pair", roles.getByLabel("Outcome / revenue metric"))
   await role("button", "Preview analysis").click({ timeout: 30_000 })
-  const outcomeChart = role("figure", "sessions forecast chart")
-  await outcomeChart.locator(".recharts-surface").first().waitFor({ state: "visible", timeout: 30_000 })
-  await shot("report-outlook", role("region", "Report takeaways").getByText("Forecast outlook:", { exact: true }))
-  await shot("report-forecast", outcomeChart)
+  await shot("report-outlook", role("region", "Report takeaways").getByText("Input contributions:", { exact: true }))
+  await role("button", "View input details").click()
+  await shot("report-forecast", role("region", "sessions: input analysis"))
   for (const [file, metricLabel, first, last, group, name] of [
     ["service-tickets.csv", "tickets quantity", "2024-01-01", "2024-01-07", "daily", "file-format-report"],
     ["shopify-daily.csv", "orders", "2026-01-01", "2026-11-29", "weekly", "sales-report"],
@@ -853,20 +863,30 @@ try {
     savedPerformanceReports.clear()
   })
   await capture("weekly-outlook", async () => {
+    await goto("/forecasts?dataset=29")
+    await role("combobox", "Select forecast metric").selectOption("orders", { timeout: 30_000 })
+    await select("Group by", "weekly")
+    await role("heading", "Forecast Trend").waitFor({ timeout: 30_000 })
+    const saver = role("region", "Save forecast")
+    await saver.getByRole("button", { name: "Save forecast", exact: true }).click()
+    await fill("Forecast name", "Shop orders")
+    await shot("weekly-forecast-save", field("Forecast name"))
+    await saver.getByRole("button", { name: "Save forecast only", exact: true }).click()
+    await saver.getByText("Forecast saved.").waitFor()
+    assert.equal(savedForecast.forecast.dataset_id, 29)
     await goto("/weekly-reports")
-    await addDataset(`weekly-shop-targets-${practiceWeek}.csv`)
-    await page.getByRole("checkbox", { name: /^orders/ }).check()
-    await role("region", "Forecast and correlation metrics").getByLabel("Outcome / revenue metric to forecast")
-      .selectOption({ label: `orders (weekly-shop-targets-${practiceWeek}.csv)` })
+    await role("checkbox", "Performance Insights").uncheck()
+    await role("checkbox", "Forecasts").check()
+    await role("combobox", "Forecasts saved report").selectOption("orders")
+    await shot("weekly-forecast-selection", role("heading", "Analyses to include"), "start", -18)
     await role("button", "Preview report").click()
-    await role("region", "Four-week outlook").getByRole("button", { name: "View forecast details" }).click()
-    const forecast = role("region", "orders forecast")
-    await forecast.getByText("Forecast values", { exact: true }).click()
+    const forecast = role("region", "Forecasts")
+    await forecast.locator("svg.recharts-surface").first().waitFor()
     assert.equal(await forecast.getByRole("row").count(), 5)
     const viewport = page.viewportSize()
     try {
       await page.setViewportSize({ ...viewport, height: 740 })
-      await shot("weekly-outlook", forecast)
+      await shot("weekly-outlook", forecast, "start", -15)
     } finally {
       await page.setViewportSize(viewport)
     }
@@ -984,8 +1004,8 @@ try {
     await fill("Start", "2026-11-02")
     await fill("End", windowDates.end)
     await select("Group results by", "weekly")
-    const roles = role("region", "Forecast and correlation metrics")
-    await roles.getByLabel("Outcome / revenue metric to forecast").selectOption({ label: `net sales (attribution-sales-${practiceWeek}.csv)` })
+    const roles = role("region", "Outcome and input metrics")
+    await roles.getByLabel("Outcome / revenue metric").selectOption({ label: `net sales (attribution-sales-${practiceWeek}.csv)` })
     const inputs = roles.getByRole("combobox", { name: "Input / expense metrics" })
     await inputs.click()
     for (const label of ["search spend", "social spend"]) {
@@ -994,7 +1014,7 @@ try {
     await inputs.press("Escape")
     await fill(/^Maximum delay/, "4")
     await role("button", "Preview analysis").click()
-    await role("button", "View forecast details").click()
+    await role("button", "View input details").click()
     await shot("attribution-performance", role("region", "Modeled revenue breakdown"), "start")
     await role("button", "Save report").click()
     await role("button", "Saved report").waitFor()
@@ -1002,7 +1022,7 @@ try {
     await role("combobox", "Performance Insights saved report").selectOption({ label: await role("combobox", "Performance Insights saved report").locator("option").filter({ hasText: "Shop revenue" }).textContent() })
     await page.getByText(/Performance Insights imported/).waitFor()
     await role("button", "Preview report").click()
-    await role("region", "Four-week outlook").getByRole("button", { name: "View forecast details" }).click()
+    await role("region", "Input analysis").getByRole("button", { name: "View input details" }).click()
     await shot("attribution-weekly", role("region", "Modeled revenue breakdown"), "start")
     savedPerformanceReports.clear()
   })

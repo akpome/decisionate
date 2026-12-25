@@ -4,6 +4,15 @@ Forecasts estimates future values using observed source history. It is separate
 from Business Analysis, which reviews evidence and relationships over historical periods.
 A projection is not a commitment that the business will achieve that outcome.
 
+## Can I include a saved forecast in Weekly Reports?
+
+Yes. Select Save forecast, enter a name and choose Save forecast only. In
+Weekly Reports > Report setup, check Forecasts under Analyses to include and
+choose your saved forecast under Saved reports. Performance Insights is optional
+and does not make projections. Preview and save the weekly setup. Each report
+uses updated history without changing the original forecast or including an
+attached spending test. See [Weekly Reports](/weekly-reports).
+
 ## Generate a forecast
 
 1. Open Forecasts in the sidebar. In Forecast setup, choose a Dataset and a

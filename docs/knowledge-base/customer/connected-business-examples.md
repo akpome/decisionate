@@ -83,11 +83,11 @@ Collections are assumed same-day in this exercise. Actual payouts can also diffe
 Use Shopify + QuickBooks + Stripe + Google Ads in Sample datasets. Add: maple-shopify-sales.csv, maple-google-search.csv, maple-google-shopping.csv.
 
 1. Business Analysis > Performance Insights > Build analysis. Add maple-shopify-sales.csv / net_sales, maple-google-search.csv / cost and maple-google-shopping.csv / cost. For each use date and All rows.
-2. Under Outcome / revenue metric to forecast choose Shopify net_sales. Under Input / expense metrics select both cost metrics. Include only spending that could directly affect the outcome.
+2. Under Outcome / revenue metric choose Shopify net_sales. Under Input / expense metrics select both cost metrics. Include only spending that could directly affect the outcome.
 3. Set Start to 2024-12-16, End to 2026-12-13 and Group results by to weekly. Choose Spearman (rank-based), minimum 30 observations and maximum delay 4 weeks. Leave seasonal adjustment off. Click Preview analysis.
-4. Open View forecast details. Modeled revenue breakdown shows each expense's full historical contribution and the remaining revenue, not organic sales. Review Next steps.
+4. Open View input details. Modeled revenue breakdown shows each expense's full historical contribution and the remaining revenue, not organic sales. Review Next steps.
 
-Sample answer: Four-week forecast averages CAD 10,651.32 per week. Past sales (103 matched weeks): Search CAD 650,763 (59.5%); Shopping CAD 208,830 (19.1%); not attributed CAD 234,681 (21.4%).
+Sample answer: Past sales (103 matched weeks): Search CAD 650,763 (59.5%); Shopping CAD 208,830 (19.1%); not attributed CAD 234,681 (21.4%).
 
 Next step: Test moving CAD 18.00 per week from Shopping (down 4.8%) to Search (up 3.8%). The model estimates CAD 115.85 more weekly sales after the delay; check actual contribution before continuing.
 
@@ -156,11 +156,11 @@ Only the costs listed here are deducted; real accounts may have other expenses, 
 Use Lightspeed + QuickBooks + Google Business Profile + Google Ads (LIA) in Sample datasets. Add: cedar-lightspeed-sales.csv, cedar-google-ads.csv.
 
 1. Business Analysis > Performance Insights > Build analysis. Add cedar-lightspeed-sales.csv / orders and cedar-google-ads.csv / cost, both with date.
-2. For the Ads dataset choose campaign_name under Dimension column, then Local inventory only. Assign Lightspeed orders as Outcome / revenue metric to forecast and Google Ads cost as Input / expense metrics.
+2. For the Ads dataset choose campaign_name under Dimension column, then Local inventory only. Assign Lightspeed orders as Outcome / revenue metric and Google Ads cost as Input / expense metrics.
 3. Set Start to 2024-12-16, End to 2026-12-13 and Group results by to weekly. Choose Spearman (rank-based), minimum 30 observations and maximum delay 4 weeks. Leave seasonal adjustment off. Click Preview analysis.
-4. Read the forecast and the relationship's strength, delay and timing validation. With one input, the report does not calculate a multi-input attribution split.
+4. Read the relationship's strength, delay and timing validation. With one input, the report does not calculate a multi-input attribution split.
 
-Sample answer: Four-week forecast averages 283 orders per week. LIA spend and later orders have r = 0.88, lag 1 week(s). Timing validation: supported.
+Sample answer: LIA spend and later orders have r = 0.88, lag 1 week(s). Timing validation: supported.
 
 Next step: The report suggests a 10% LIA spend test, from CAD 447.50 to CAD 492.25 per week. Check anomalous weeks first. Keep other inputs steady, allow one week for the delay, then compare four weeks of orders and margin with an unchanged group.
 

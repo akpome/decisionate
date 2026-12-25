@@ -681,6 +681,15 @@ class PracticeExamplesTest(unittest.TestCase):
             frames = shop_files()
             daily = frames[1][1]
             targets = uploaded(None, "weekly-shop-targets.csv")[1]
+            totals = uploaded(None, "weekly-shop-forecast.csv")[1]
+            self.assertEqual(totals.date.tolist(), targets.date.iloc[::7].tolist())
+            self.assertEqual(totals.orders.tolist(), targets.orders.to_numpy().reshape(-1, 7).sum(axis=1).tolist())
+            self.assertEqual(totals.orders.iloc[-1], 380)
+            refreshed = totals.copy()
+            refreshed["date"] = (pd.to_datetime(totals.date) + shift).dt.strftime("%Y-%m-%d")
+            forecast = generate_forecast(refreshed, metric="orders", date_column="date",
+                                         aggregation="weekly", aggregation_type="sum", projection_only=True)
+            self.assertEqual(forecast["forecast_periods"], [str(anchor + timedelta(weeks=i)) for i in range(4)])
             self.assertEqual(len(daily), 148 * 7)
             for column in ("date", "net_sales", "orders"):
                 self.assertEqual(daily[column].tolist(), targets[column].tolist())
@@ -753,7 +762,7 @@ class PracticeExamplesTest(unittest.TestCase):
                     name="Shop revenue", business_question="Which expenses precede sales?",
                     metrics=[dict(ref, date_column="date", aggregation="sum") for ref in (outcome, *inputs)],
                     grain="weekly", date_range=dict(start=str(anchor - timedelta(weeks=4)), end=str(anchor - timedelta(days=1))),
-                    forecast_outcome=outcome, relationship_roles=dict(outcome=outcome, inputs=inputs),
+                    relationship_roles=dict(outcome=outcome, inputs=inputs),
                     lag=dict(enabled=True, maximum=4), include_anomalies=False,
                 ).model_dump(mode="json")
                 window = weekly_context(anchor, "UTC")["window"]
@@ -762,8 +771,8 @@ class PracticeExamplesTest(unittest.TestCase):
                 preview = build_report(frames, weekly, history_anchor=anchor, summary_grain="daily",
                                        relationship_history_end=str(anchor - timedelta(days=8)),
                                        include_whole_week=True, weekly_intelligence=True)
-                self.assertEqual(saved["outcome_forecast"]["regression"]["revenue_breakdown"]["observed"], 51050)
-                for result in (combined["revenue_breakdown"], preview["outcome_forecast"]["regression"]["revenue_breakdown"]):
+                self.assertEqual(saved["input_analysis"]["regression"]["revenue_breakdown"]["observed"], 51050)
+                for result in (combined["revenue_breakdown"], preview["input_analysis"]["regression"]["revenue_breakdown"]):
                     self.assertEqual(result["status"], "ready", result)
                     self.assertEqual(result["window"], window)
                     self.assertEqual(result["basis"], "modeled_components")

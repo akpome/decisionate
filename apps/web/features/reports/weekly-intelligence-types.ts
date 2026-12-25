@@ -19,7 +19,7 @@ export type WeeklyIntelligence = {
     baseline: number | null; target: string | null; recorded_value: number | null; recorded_at: string | null
     observed_value: number | null; currency?: string | null; monitoring_period: Window | null
     review_date: string | null; assessment: string; recorded_outcome: string | null; limitation: string }[]
-  quality: string[]; forecast_status: string; include_forecast_actions?: boolean
+  quality: string[]; forecast_status?: string; include_forecast_actions?: boolean
   sources: { dataset_id: number; dataset_label: string; date_column: string; latest_observation: string | null
     last_synced_at?: string | null; connection_status?: string; warnings: string[] }[]
 }

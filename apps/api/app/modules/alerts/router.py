@@ -674,7 +674,7 @@ def build_weekly_report_digest(
         if db is not None:
             attach_ingestion_quality(cross_report, db, workspace_id)
         cross_report["intelligence"] = build_intelligence(cross_report)
-        if cross_report.get("outcome_forecast"):
+        if cross_report.get("input_analysis"):
             cross_report["intelligence"]["include_forecast_actions"] = preference.include_recommendations
         if db is not None:
             attach_continuity(cross_report, db, workspace_id)
@@ -867,7 +867,7 @@ def build_weekly_cross_dataset_report(frames, preference, template=None, unavail
         selected_pairs = {"|".join(key.split("|")[:2]) for key in selection}
         result["included_findings"] = [item["id"] for item in result["findings"] if "|".join(item["id"].split("|")[:2]) in selected_pairs]
         if len(result["included_findings"]) != len(result["findings"]):
-            result.get("action_plan", {}).pop((result.get("outcome_forecast") or {}).get("metric", {}).get("id"), None)
+            result.get("action_plan", {}).pop((result.get("input_analysis") or {}).get("metric", {}).get("id"), None)
     else:
         result["included_findings"] = [item["id"] for item in result["findings"]
                                        if item["eligible"] and abs(item["coefficient"] or 0) >= .3][:5]

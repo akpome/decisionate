@@ -53,7 +53,7 @@ class WeeklyIntelligenceTests(unittest.TestCase):
         self.assertEqual(len(intelligence["findings"]), 2)
         self.assertIn("not_established", [item["status"] for item in intelligence["investigations"]])
         self.assertLessEqual(len(intelligence["summary"].split()), 250)
-        self.assertIn("not calculated", intelligence["forecast_status"])
+        self.assertNotIn("forecast_status", intelligence)
         findings = {item["id"] for item in intelligence["findings"]}
         for action in intelligence["recommendations"]:
             self.assertIn(action["finding_id"], findings)

@@ -205,7 +205,7 @@ def report(name, metrics, *, period=WEEK, outcome=None, inputs=(), filters=(), g
     if outcome:
         def ref(metric):
             return {key: metric[key] for key in ("dataset_id", "metric_key")}
-        definition.update(forecast_outcome=ref(outcome), relationship_roles=dict(outcome=ref(outcome), inputs=[ref(i) for i in inputs]),
+        definition.update(relationship_roles=dict(outcome=ref(outcome), inputs=[ref(i) for i in inputs]),
                           lag=dict(enabled=True, maximum=4))
     return definition
 
@@ -257,9 +257,9 @@ CASES = (
          (ONLINE[0], ONLINE[3], ONLINE[4]), report("Search and Shopping spend response", [source(1, "net_sales"), source(2, "cost"), source(3, "cost")],
           period=HISTORY, outcome=source(1, "net_sales"), inputs=(source(2, "cost"), source(3, "cost"))),
          (("Select the three datasets", "Business Analysis > Performance Insights > Build analysis. Add maple-shopify-sales.csv / net_sales, maple-google-search.csv / cost and maple-google-shopping.csv / cost. For each use date and All rows."),
-          ("Assign roles", "Under Outcome / revenue metric to forecast choose Shopify net_sales. Under Input / expense metrics select both cost metrics. Include only spending that could directly affect the outcome."),
+          ("Assign roles", "Under Outcome / revenue metric choose Shopify net_sales. Under Input / expense metrics select both cost metrics. Include only spending that could directly affect the outcome."),
           ("Check timing", FULL + " Choose Spearman (rank-based), minimum 30 observations and maximum delay 4 weeks. Leave seasonal adjustment off. Click Preview analysis."),
-          ("Review forecast and evidence", "Open View forecast details. Modeled revenue breakdown shows each expense's full historical contribution and the remaining revenue, not organic sales. Review Next steps.")),
+          ("Review input evidence", "Open View input details. Modeled revenue breakdown shows each expense's full historical contribution and the remaining revenue, not organic sales. Review Next steps.")),
          "Use the supported historical input evidence to select a small, measured test, not to claim that a share of sales belongs to an ad. Compare actual net sales and costs after the lag.",
          "The regression describes predictive evidence, not a causal or transaction-level attribution. The synthetic histories deliberately contain lagged responses."),
     Case("cedar-profile", "More Google direction requests, but did more people buy in store?", PACKS[1].id, "/business-analysis",
@@ -291,9 +291,9 @@ CASES = (
          (LOCAL[0], LOCAL[3]), report("Local inventory spend versus till orders", [source(1, "orders"), source(2, "cost")], period=HISTORY,
           outcome=source(1, "orders"), inputs=(source(2, "cost"),), filters=(dict(dataset_id=2, column="campaign_name", values=["Local inventory"]),)),
          (("Add store and campaign data", "Business Analysis > Performance Insights > Build analysis. Add cedar-lightspeed-sales.csv / orders and cedar-google-ads.csv / cost, both with date."),
-          ("Isolate the LIA campaign", "For the Ads dataset choose campaign_name under Dimension column, then Local inventory only. Assign Lightspeed orders as Outcome / revenue metric to forecast and Google Ads cost as Input / expense metrics."),
+          ("Isolate the LIA campaign", "For the Ads dataset choose campaign_name under Dimension column, then Local inventory only. Assign Lightspeed orders as Outcome / revenue metric and Google Ads cost as Input / expense metrics."),
           ("Set timing", FULL + " Choose Spearman (rank-based), minimum 30 observations and maximum delay 4 weeks. Leave seasonal adjustment off. Click Preview analysis."),
-          ("Review the response", "Read the forecast and the relationship's strength, delay and timing validation. With one input, the report does not calculate a multi-input attribution split.")),
+          ("Review the response", "Read the relationship's strength, delay and timing validation. With one input, the report does not calculate a multi-input attribution split.")),
          "If the relationship is supported, consider a small 5% test on the isolated campaign, track orders over the observed delay, and check the added margin covers extra spend. Otherwise investigate first.",
          "Profile actions, clicks and orders do not identify which customers visited or purchased because of LIA."),
     Case("harbour-ads", "What does Meta report for each dollar spent on studio advertising?", PACKS[2].id, "/business-analysis/returns",

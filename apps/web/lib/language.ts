@@ -903,6 +903,8 @@ const frenchLandingTranslations: Record<string, string> = {
   "Correlation metrics": "Indicateurs de corrélation",
   "Outcome metric": "Indicateur de résultat",
   "Choose an outcome metric": "Choisir un indicateur de résultat",
+  "Outcome and input metrics": "Indicateurs de résultat et de dépenses",
+  "Outcome / revenue metric": "Indicateur de résultat / revenu",
   "Forecast and correlation metrics": "Indicateurs de prévision et de corrélation",
   "Outcome / revenue metric to forecast": "Indicateur de résultat / de revenu à prévoir",
   "Choose or search metrics": "Choisissez ou recherchez des indicateurs",

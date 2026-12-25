@@ -1,5 +1,6 @@
 "use client"
 
+import { ForecastChart } from "@/features/dashboard/components/forecast-chart"
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
@@ -74,16 +75,23 @@ function Finding({ item, report, actions, onReview, busy }: { item: Intelligence
 
 function WeeklyResults({ report }: { report: BusinessReport }) {
   return report.weekly_results?.map(item => {
-    const comparison = item.kind !== "cashflow"
+    const projection = item.kind === "forecast"
+    const comparison = item.kind !== "cashflow" && !projection
     return <section key={item.kind} aria-label={item.title} className={section}>
       <h3 className={heading}>{item.title}</h3>
       <p className={item.ready ? "break-words text-sm" : "break-words border-l-2 border-amber-500 pl-3 text-sm text-amber-900"}>
         {!item.ready && <strong>Not assessed. </strong>}{item.headline}
       </p>
+      {item.chart && <div className="h-72 min-w-0">
+        <ForecastChart data={[
+          ...item.chart.history.map(({ period, value }) => ({ period, historicalValue: value, forecastValue: null })),
+          ...item.chart.points.map(({ period, value }) => ({ period, historicalValue: null, forecastValue: value })),
+        ]} weekly={item.chart.weekly} fillHeight formatValue={value => formatReportValue(value)} />
+      </div>}
       {item.values.length > 0 && <table className="w-full table-fixed break-words text-left text-sm">
         <thead className="bg-gray-50"><tr>
-          <th scope="col" className="p-2">Measure</th>
-          <th scope="col" className="p-2">{comparison ? "Report week" : "Scheduled scenario"}</th>
+          <th scope="col" className="p-2">{projection ? "Period starting" : "Measure"}</th>
+          <th scope="col" className="p-2">{comparison ? "Report week" : projection ? "Forecast" : "Scheduled scenario"}</th>
           {comparison && <th scope="col" className="p-2">Previous week</th>}
         </tr></thead>
         <tbody>{item.values.map((row, index) => <tr key={index} className="border-b border-gray-100">
@@ -183,7 +191,7 @@ export function WeeklyIntelligenceReport({ report, snapshot, outlook, forecast, 
       <Notes values={intelligence.quality} />
       <details className="space-y-3"><summary className="cursor-pointer text-sm font-medium">Source records and analytical limits</summary>
         {intelligence.sources.map(source => <div key={`${source.dataset_id}:${source.date_column}`} className="space-y-1 text-sm"><p className="break-words font-medium">{source.dataset_label}</p><p>Date column: {source.date_column} / Latest record: {source.latest_observation || "Unavailable"}</p><p>Last successful connector sync: {source.last_synced_at || "Not verified"}</p></div>)}
-        <p className="text-sm text-gray-600">{intelligence.forecast_status}</p><Notes values={report.limitations} />
+        {intelligence.forecast_status && <p className="text-sm text-gray-600">{intelligence.forecast_status}</p>}<Notes values={report.limitations} />
       </details>
     </section>
   </div>

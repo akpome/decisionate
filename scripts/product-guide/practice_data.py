@@ -314,5 +314,9 @@ def samples():
             "service-tickets.csv": [dict(date=row["date"], team="Service desk", tickets_quantity=row["orders"]) for row in comparison[:90]],
         },
     }, {"service-budget-allocation-weekly.csv": budget, "repair-shop-overtime-weekly.csv": repair_shop_overtime(),
+        "weekly-shop-forecast.csv": [
+            dict(date=weekly[i]["date"], orders=sum(day["orders"] for day in weekly[i:i+7]),
+                 net_sales=money(sum(float(day["net_sales"]) for day in weekly[i:i+7])), currency="CAD")
+            for i in range(0, len(weekly), 7)],
         "weekly-shop-targets.csv": weekly, "weekly-shop-operations.csv": operations,
         **weekly_shop(weekly), **attribution_shop()}

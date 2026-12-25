@@ -4,7 +4,7 @@ from unittest import TestCase
 import numpy as np
 import pandas as pd
 
-from app.modules.reports.outcome_forecast import assess_inputs, build_outcome_forecast, forecast_window
+from app.modules.reports.outcome_forecast import assess_inputs, build_input_analysis, forecast_window
 from app.modules.reports.revenue_breakdown import is_revenue_total
 from app.modules.reports.spending_shift import is_expense_total, spending_shift
 
@@ -190,7 +190,7 @@ class OutcomeForecastTests(TestCase):
             self.assertNotIn("inputs", result)
 
 
-    def test_forecast_excludes_current_day_and_rejects_gap_in_recent_history(self):
+    def test_input_analysis_excludes_current_day_and_rejects_gap_in_recent_history(self):
         today = date(2026, 12, 15)
         daily = forecast_window("2026-12-31", "daily", today)
         self.assertEqual(daily["end"], "2026-12-14")
@@ -198,8 +198,8 @@ class OutcomeForecastTests(TestCase):
         periods = pd.date_range("2026-10-01", daily["end"])
         series = {"1:orders": pd.DataFrame({"period": periods, "value": np.arange(len(periods), dtype=float)})}
         args = ("1:orders", [], {}, {"grain": "daily"}, daily)
-        self.assertEqual(build_outcome_forecast(series, *args)["status"], "ready")
+        self.assertEqual(build_input_analysis(series, *args)["status"], "ready")
         series["1:orders"].loc[series["1:orders"].period == "2026-12-06", "value"] = np.nan
-        result = build_outcome_forecast(series, *args)
+        result = build_input_analysis(series, *args)
         self.assertEqual(result["status"], "unavailable")
         self.assertIn("28 consecutive", result["reason"])

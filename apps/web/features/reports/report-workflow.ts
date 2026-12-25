@@ -5,8 +5,8 @@ import { retainRelationshipRoles } from "./pair-directions"
 export function defaultReportQuestion(definition: ReportDefinition, weekly: boolean) {
   if (weekly) return "What changed last week, and what needs attention next?"
   const { outcome, inputs } = retainRelationshipRoles(definition.relationship_roles, definition.metrics)
-  if (outcome && inputs.length) return "Which inputs tend to move before the outcome, and what does the forecast show?"
-  if (outcome) return "What is the outlook for the selected outcome?"
+  if (outcome && inputs.length) return "Which inputs tend to move before the outcome, and by how long?"
+  if (outcome) return "How has the selected outcome changed?"
   return "What changed in the selected metrics, and what needs attention?"
 }
 

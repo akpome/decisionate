@@ -1,7 +1,7 @@
 import type { CorrelationDefinition, CorrelationMetric } from "@/features/relationships/types"
 import type { AIAnalysis, DatasetDimensionFilter } from "@/lib/api"
 import { reportExcludedPairs, reportPairDirections, retainRelationshipRoles, type RelationshipRoles, type ReportMetricKey, type ReportMetricPair, type ReportPairDirection } from "./pair-directions"
-import type { ReportOutcomeForecast } from "./report-outcome-forecast"
+import type { ReportInputAnalysis, ReportOutcomeForecast } from "./report-outcome-forecast"
 import { MINIMUM_RELATIONSHIP_OBSERVATIONS, RELATIONSHIP_DEFAULTS } from "@/features/relationships/defaults"
 import type { ImpactAnalysis, ImpactStudy } from "./impact-types"
 
@@ -17,11 +17,12 @@ export type WeeklyTargetAssessment = TargetAssessment & {
 export type MetricTargetAssessment = TargetAssessment & {
   observed_periods: number; expected_periods: number; reason: "incomplete_period" | "metric_unavailable" | "currency_unavailable" | null
 }
-export type WeeklyTool = { kind: import("@/features/performance/types").ToolKind; setup_id: string }
+export type WeeklyTool = { kind: import("@/features/performance/types").ToolKind | "forecast"; setup_id: string }
 export type WeeklyResult = {
   // Sent snapshots can still contain retired analyses.
   kind: WeeklyTool["kind"] | "spending" | "impact"; title: string; ready: boolean; headline: string; notes: string[]
   values: { label: string; current: string; previous?: string | null }[]
+  chart?: { history: { period: string; value: number }[]; points: { period: string; value: number }[]; weekly: boolean }
   action?: string; decision_id?: number
 }
 export type ReportDefinition = CorrelationDefinition & {
@@ -86,6 +87,7 @@ export type BusinessReport = {
   action_plan?: Record<string, string>
   decisions: ReportDecision[]; decision_drafts?: ReportDecision[]
   anomaly_analysis?: ReportAnomalyAnalysis
+  input_analysis?: ReportInputAnalysis
   outcome_forecast?: ReportOutcomeForecast
   weekly_anomaly_analysis?: ReportAnomalyAnalysis
   impact_analysis?: ImpactAnalysis | null

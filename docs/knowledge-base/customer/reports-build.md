@@ -23,9 +23,9 @@ To compare more sources, repeat Add dataset and select their metrics.
 
 Set the report dates and grouping, then preview before saving. With metrics
 from only one dataset, correlation is hidden and no relationship tests run.
-After selecting metrics and dates, continue down to Forecast and correlation metrics.
-Leave the outcome blank for totals and trends, or choose an outcome for a daily
-or weekly forecast. To add correlation, select an input from another dataset.
+After selecting metrics and dates, continue down to Outcome and input metrics.
+For totals and trends, leave the outcome blank. To test relationships, choose
+an outcome and at least one input from another dataset.
 Relationship analysis then appears directly below your selections.
 Remove dataset clears that source's choices without deleting the dataset. Anomaly detection has Detect unusual changes
 checked by default; clear it to skip the detection calculations.
@@ -88,7 +88,7 @@ least. Preview analysis shows 1,200 visits and Target met under Metric targets.
 1. Open Business Analysis > Performance Insights. Use
    Add dataset to add at least two original datasets, then choose dated metrics,
    the date range and grouping. Both sources need usable data in matching periods.
-2. Below the datasets and settings, find Forecast and correlation metrics. Under Outcome / revenue metric to forecast, choose a result such
+2. Below the datasets and settings, find Outcome and input metrics. Under Outcome / revenue metric, choose a result such
    as Shopify orders. Open the Input / expense metrics dropdown, search or browse,
    and select one or more measures from other datasets, such as Meta spend and
    Google Ads cost. Only include expenses you have a clear reason to expect will
@@ -105,26 +105,22 @@ least. Preview analysis shows 1,200 visits and Target met under Metric targets.
    proof that an input caused the outcome.
 
 To compare trends without testing relationships, leave Input / expense metrics empty.
-You still get totals, charts and any enabled unusual-change checks. With an outcome
-selected, the forecast is included even with no inputs or only one dataset.
+You still get totals, charts and any enabled unusual-change checks.
 
 ## How do I forecast an outcome in Performance Insights?
 
-1. Open Business Analysis > Performance Insights. In Build analysis, add a dataset,
-   select its result under Datasets and metrics, and check the Date column.
-2. Set Start and End in Analysis settings. Under Group results by, choose daily
-   for the next seven days or weekly for the next four weeks. Continue down to
-   Forecast and correlation metrics and select Outcome / revenue metric to forecast. The forecast starts
-   after the last complete day or Monday-Sunday week through the report end date.
-3. Select Preview analysis. Read Forecast outlook in What matters and the first
-   recommendation in Next steps. Choose View forecast details for the chart named after the outcome, such as
-   Orders forecast. The solid line is observed data. The dashed line is the
-   baseline projection without changes to your inputs. Open Forecast values to
-   see the dates and figures. A historical report forecasts from its own end date.
-4. To test potential inputs, choose one or more Input / expense metrics from
+Use **Forecasts** in the sidebar for future estimates. Performance Insights
+compares past results. Choosing an outcome does not generate a forecast.
+To include estimates in Weekly Reports, save the forecast in **Forecasts**,
+then select **Forecasts** under **Analyses to include** and choose that saved
+report. You do not need to select Performance Insights.
+
+## How do I review what changed before sales changed?
+
+1. Select the recorded outcome under **Outcome / revenue metric**.
+2. To test potential inputs, choose one or more Input / expense metrics from
    other datasets and set Maximum delay under Relationship analysis. Preview
-   again. With multiple inputs, read Modeled input contributions below the
-   forecast when available. Percentages describe relative predictive value on
+   again. With multiple inputs, open View input details and read Modeled input contributions when available. Percentages describe relative predictive value on
    later dates, not the share of sales caused by each input. When supported, Candidate test compares a small input
    change with the model's estimated outcome holding the other inputs steady.
    Treat this as a test idea, not as a budget instruction or profit estimate.
@@ -133,12 +129,12 @@ selected, the forecast is included even with no inputs or only one dataset.
    of each selected expense and the remaining
    unallocated revenue. This is separate from relative predictive shares.
 
-The forecast uses up to three years of selected, filtered outcome history and
+Input analysis uses up to three years of selected, filtered outcome history and
 needs at least 28 consecutive daily or 16 consecutive weekly measurements.
 The report does not fill missing measurements with zeros. With too little shared
 history, inputs that move too closely together, or weak later predictions,
 it withholds contribution percentages. Grouping by month or quarter still works
-for comparisons but does not include a forecast chart.
+for comparisons but not for modeled input shares.
 
 ## How can I practice revenue attribution in Performance Insights and Weekly Reports?
 
@@ -150,10 +146,10 @@ for comparisons but does not include a forecast chart.
    the sales file. Add the spending file and select search_spend and
    social_spend. Use date and Sum for both sources. Choose four complete
    weeks ending on the Sunday date in the name and group results by week.
-3. Select net_sales as **Outcome / revenue metric to forecast** and both
+3. Select net_sales as **Outcome / revenue metric** and both
    expenses as **Input / expense metrics**. Set **Maximum delay** to four
    weeks. Name the report Shop revenue and click **Preview analysis**.
-   Check CAD 51,050 of recorded sales. Open **View forecast details** and
+   Check CAD 51,050 of recorded sales. Open **View input details** and
    read **Modeled revenue breakdown**, not the predictive percentages.
    Click **Save report**.
 4. Open **Weekly Reports > Report setup**. Select only Performance Insights
@@ -162,7 +158,7 @@ for comparisons but does not include a forecast chart.
    all four saved weeks. Expect CAD 12,759 in sales, about CAD 3,121 associated
    with search spending, CAD 3,686 with social spending and CAD 5,952 unallocated.
    These full modeled components reconcile to recorded sales. None is a
-   forecast or a count of sales tagged to a channel.
+   sales estimate or a count of sales tagged to a channel.
 
 For the same example in Return on spend, compare the modeled balance with
 the recorded balance using the sales file's own channel columns. If a week
@@ -171,7 +167,7 @@ has passed, add fresh copies of both files and select them in the setup.
 ## Where did correlation settings go? Is Reports a decision review?
 
 With metrics from two or more datasets, assign an outcome and at least one input
-in Forecast and correlation metrics below the datasets. Relationship analysis then shows the correlation
+in Outcome and input metrics below the datasets. Relationship analysis then shows the correlation
 method, minimum historical observations and maximum delay. Leave the input roles
 unassigned to review metrics without
 correlation. Choose **Business
@@ -433,7 +429,7 @@ Records after the action are not used to choose the adjustment. A supported year
 pattern cannot bypass missing-data, false-alarm, business-context or stability checks.
 With shorter history, the report explicitly says that separate yearly differences
 could not be checked reliably. Existing seasonal settings do not force or disable
-this automatic impact-baseline choice; other report and forecast settings are unchanged.
+this automatic impact-baseline choice; other report settings are unchanged.
 
 The report answers whether the change appears to have helped, worked against the
 goal, or remains unclear. It shows the estimated difference and a range, checks
@@ -486,8 +482,8 @@ are unchanged.
    seasonal activity is under the separate Business context section, above
    Anomaly detection, and remains selectable when detection is off. It affects
    anomaly checks when they run; it does not adjust correlations or prove matching seasonality.
-6. Continue down to Forecast and correlation metrics. Choose one
-   Outcome / revenue metric to forecast for daily or weekly grouping. To test relationships,
+6. Continue down to Outcome and input metrics. Choose one
+   Outcome / revenue metric for daily or weekly grouping. To test relationships,
    use the Input / expense metrics dropdown to select measures from other datasets and set Maximum delay in
    Relationship analysis directly below. Without both roles, you can preview trends and totals without correlation.
 7. Choose Preview analysis. Review the results and any missing-data warnings

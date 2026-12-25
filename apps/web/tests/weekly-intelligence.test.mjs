@@ -14,6 +14,7 @@ function load(path, imports = {}) {
   return loaded.exports
 }
 const { WeeklyIntelligenceReport } = load("../features/reports/weekly-intelligence.tsx", {
+  "@/features/dashboard/components/forecast-chart": { ForecastChart: () => null },
   "next/link": ({ children, ...props }) => React.createElement("a", props, children),
   "./types": { formatReportValue: value => value === null ? "Unavailable" : new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(value) },
   "@/features/datasets/components/dimension-filter": { dimensionFilterLabel: value => `${value.column}: ${value.values.join(", ")}` },

@@ -62,11 +62,9 @@ test("New report starts a separate draft for either dataset count in the same bu
         dimension_filters: [{ dataset_id: 1, column: "branch", values: ["North"] }],
       }
       function report(definition, identity) {
-        const forecast = definition.forecast_outcome ? { grain: "daily", status: "ready",
+        const input_analysis = definition.relationship_roles ? { grain: "daily", status: "ready",
           metric: { id: "1:value", label: "Orders", unit: "count", dataset_label: "Orders.csv" },
-          history_end: "2026-11-29", observations: 35, validation_periods: 7, recent_average: 24, forecast_average: 28,
-          history: [{ period: "2026-11-28", value: 23 }, { period: "2026-11-29", value: 25 }],
-          points: Array.from({ length: 7 }, (_, index) => ({ period: `2026-12-0${index + 1}`, value: 25 + index })),
+          history_end: "2026-11-29", observations: 35,
           regression: definition.relationship_roles ? { status: "ready", error_reduction_percent: 18.2, validation_periods: 14, observations: 80,
             spending_shift: { status: "ready", amount: 5, currency: "CAD", outcome_change: 1.5,
               decrease: { id: "3:value", before: 200, after: 195, percent: 2.5, lag: 1 },
@@ -92,7 +90,7 @@ test("New report starts a separate draft for either dataset count in the same bu
         return { definition, ...identity, name: definition.name, business_question: definition.business_question,
           status: "ready", generated_at: "2026-12-04T15:00:00Z", grain: definition.grain,
           window, previous_window: window, history_window: window, dataset_count: definition.metrics.length,
-          outcome_forecast: forecast, metrics, metric_target_assessments, decisions: [], findings: [], included_findings: [], observations: [], contrasts: [], warnings: [], recommendations: [], limitations: [] }
+          input_analysis, metrics, metric_target_assessments, decisions: [], findings: [], included_findings: [], observations: [], contrasts: [], warnings: [], recommendations: [], limitations: [] }
       }
       let submitted, documents = 0
       await page.route(`${base}/**`, route => {
@@ -178,9 +176,9 @@ test("New report starts a separate draft for either dataset count in the same bu
       }
       const result = page.getByRole("heading", { name: firstName, exact: true })
       const analysisSettings = page.getByRole("region", { name: "Analysis settings" })
-      const roles = page.getByRole("region", { name: "Forecast and correlation metrics" })
+      const roles = page.getByRole("region", { name: "Outcome and input metrics" })
       const relationshipSettings = roles.getByRole("region", { name: "Relationship analysis" })
-      const outcome = roles.getByLabel("Outcome / revenue metric to forecast")
+      const outcome = roles.getByLabel("Outcome / revenue metric")
       const inputs = roles.getByRole("combobox", { name: "Input / expense metrics" })
       const expenseWarning = roles.locator("p").filter({ hasText: /^Only include expenses/ })
       const ordersTarget = page.getByLabel("Report target: Orders (Orders.csv)", { exact: true })
@@ -196,15 +194,7 @@ test("New report starts a separate draft for either dataset count in the same bu
       if (scope === "single") {
         await page.getByRole("button", { name: "Remove dataset: Ad spend.csv" }).click()
         assert.equal(await correlation.count(), 0)
-        await outcome.selectOption("1:value")
-        assert.ok(await inputs.isDisabled())
-        assert.equal(await expenseWarning.count(), 0)
-        assert.ok(await roles.getByRole("status").getByText(/Forecast: next 7 days/).isVisible())
-        await page.getByLabel("Group results by").selectOption("weekly")
-        await roles.getByText(/Forecast: next 4 weeks/).waitFor()
-        await page.getByLabel("Group results by").selectOption("monthly")
-        await roles.getByText(/No forecast for this grouping/).waitFor()
-        await page.getByLabel("Group results by").selectOption("daily")
+        assert.equal(await roles.count(), 0)
         assert.equal(await relationshipSettings.count(), 0)
       } else {
         await adTarget.clear()
@@ -221,7 +211,7 @@ test("New report starts a separate draft for either dataset count in the same bu
         assert.equal(submitted.include_relationships, false)
         assert.equal(submitted.lag.enabled, false)
         assert.equal(submitted.relationship_roles, undefined)
-        assert.deepEqual(submitted.forecast_outcome, { dataset_id: 1, metric_key: "value" })
+        assert.equal(submitted.forecast_outcome, undefined)
         await page.getByRole("tab", { name: "Build analysis" }).click()
         assert.equal(await ordersTarget.inputValue(), "65")
         assert.equal(await outcome.inputValue(), "1:value")
@@ -263,7 +253,7 @@ test("New report starts a separate draft for either dataset count in the same bu
       assert.equal(submitted.scope, scope)
       assert.equal(submitted.include_relationships, scope === "multi")
       assert.equal(submitted.lag.enabled, scope === "multi")
-      assert.deepEqual(submitted.forecast_outcome, { dataset_id: 1, metric_key: "value" })
+      assert.equal(submitted.forecast_outcome, undefined)
       const trend = page.getByRole("figure", { name: scope === "multi" ? "Actual metric comparison" : "Indexed metric comparison" })
       await trend.locator("path.recharts-line-curve").first().waitFor()
       if (scope === "multi") assert.ok(await trend.getByRole("button", { name: "Indexed", exact: true }).isDisabled())
@@ -288,19 +278,12 @@ test("New report starts a separate draft for either dataset count in the same bu
       assert.ok(await expand.evaluate(node => document.activeElement === node))
       assert.equal(await chartType.inputValue(), "area")
       await chartType.selectOption("line")
-      const forecast = page.getByRole("region", { name: "Orders forecast", exact: true })
-      await forecast.getByRole("heading", { name: "Orders forecast" }).waitFor()
       const takeaways = page.getByRole("region", { name: "Report takeaways" })
-      assert.ok(await takeaways.getByText(/forecast for Orders is 28 per day for the 7 days/).isVisible())
-      await takeaways.getByRole("button", { name: "View forecast details" }).click()
-      assert.ok(await forecast.evaluate(node => document.activeElement === node))
-      const chart = forecast.getByRole("figure", { name: "Orders forecast chart" })
-      await chart.locator("path.forecast-curve-forecastValue[stroke-dasharray='6 4']").waitFor()
-      assert.ok((await chart.getByRole("application").boundingBox()).height > 0)
-      assert.ok(await chart.getByRole("button", { name: "View Orders forecast full screen" }).isVisible())
-      await forecast.getByText("Forecast values", { exact: true }).click()
-      assert.equal(await forecast.getByRole("row").count(), 8)
+      assert.equal(await page.getByRole("region", { name: "Orders forecast", exact: true }).count(), 0)
       if (scope === "multi") {
+        const forecast = page.getByRole("region", { name: "Orders: input analysis", exact: true })
+        await takeaways.getByRole("button", { name: "View input details" }).click()
+        await forecast.waitFor()
         assert.match(await takeaways.innerText(), /Ad spend: 64.0%; Email spend: 36.0%/)
         assert.match(await takeaways.getByRole("listitem").first().innerText(), /both expenses can directly affect the outcome/)
         assert.match(await takeaways.getByRole("listitem").first().innerText(), /reduce Email spend by 2.5%.*increase Ad spend by 5.0%/)
@@ -394,7 +377,7 @@ test("Weekly Reports can run saved analyses independently of Performance Insight
     const check = name => page.getByRole("checkbox", { name, exact: true })
     const preview = page.getByRole("button", { name: "Preview report" })
     await check("Performance Insights").waitFor()
-    assert.equal(await page.getByRole("region", { name: "Weekly analyses" }).getByRole("checkbox").count(), 7)
+    assert.equal(await page.getByRole("region", { name: "Weekly analyses" }).getByRole("checkbox").count(), 8)
     assert.equal(await check("Spending Tests").count(), 0)
     assert.equal(await check("Business impact").count(), 0)
     const performance = page.getByRole("combobox", { name: "Performance Insights saved report" })
@@ -436,7 +419,7 @@ test("Weekly Reports can run saved analyses independently of Performance Insight
   } finally { await browser.close() }
 })
 
-test("Weekly Reports restores metrics and targets, and previews a four-week forecast with input roles", { timeout: 40_000 }, async () => {
+test("Weekly Reports restores metrics and targets, and adds a saved forecast independently of input roles", { timeout: 40_000 }, async () => {
   const bundle = await bundleReportWorkspace()
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   try {
@@ -467,6 +450,8 @@ test("Weekly Reports restores metrics and targets, and previews a four-week fore
       if (url.pathname === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle.outputFiles[0].text })
       if (url.pathname === "/api/organizations/me") return route.fulfill({ json: null })
       if (url.pathname === api && url.searchParams.get("analysis_type") === "metrics") return route.fulfill({ json: [savedPerformance] })
+      if (url.pathname.endsWith("/saved-forecasts")) return route.fulfill({ json: {
+        forecasts: [{ forecast_id: "orders", name: "Shop orders", created_at: "2026-11-29T12:00:00Z" }], next_offset: null } })
       if (url.pathname === api + "/saved-performance") return route.fulfill({ json: savedPerformance })
       if (url.pathname === "/api/organizations/workspaces" || url.pathname === api) return route.fulfill({ json: [] })
       if (url.pathname === `${api}/weekly-settings`) return route.fulfill({ json: { definition: savedDefinition, enabled: true, reporting_timezone: "UTC", window, history_window: history } })
@@ -481,9 +466,11 @@ test("Weekly Reports restores metrics and targets, and previews a four-week fore
           dataset_count: 2, metrics: [], decisions: [], findings: [], observations: [], contrasts: [], recommendations: [], limitations: [],
           intelligence: { summary: "Completed week", findings: [], recommendations: [], investigations: [], decisions: [], sources: [],
             quality: [], default_finding_count: 5, as_of: "2026-11-30T12:00:00Z", reporting_timezone: "UTC" },
-          outcome_forecast: { status: "ready", grain: "weekly", metric: { id: "1:value", label: "Orders", dataset_label: "Orders.csv" },
-            recent_average: 250, forecast_average: 270, history_end: "2026-11-23", history: [{ period: "2026-11-23", value: 250 }],
-            points: ["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21"].map(period => ({ period, value: 270 })) },
+          weekly_results: submitted.weekly_tools?.map(tool => ({ kind: tool.kind, title: "Forecasts", ready: true,
+            headline: "Orders: estimated weekly results starting 2026-11-30.", notes: [],
+            chart: { weekly: true, history: [{ period: "2026-11-23", value: 250 }],
+              points: ["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21"].map(period => ({ period, value: 270 })) },
+            values: [{ label: "2026-11-30", current: "270" }] })),
           weekly_target_assessments: [{ ...submitted.weekly_targets[0], metric_id: "1:value", label: "Orders", dataset_label: "Orders.csv",
             currency: null, actual: 270, status: "met", observed_days: 7, gap: 20, reason: null }],
         },
@@ -542,26 +529,27 @@ test("Weekly Reports restores metrics and targets, and previews a four-week fore
     assert.equal(await target.inputValue(), "250")
     assert.equal(await page.locator("#report-date-column-1").inputValue(), "alternate_date")
     assert.equal(await page.getByRole("heading", { name: "Saved reports", exact: true }).count(), 1)
-    const roles = page.getByRole("region", { name: "Forecast and correlation metrics" })
-    assert.equal(await roles.getByLabel("Outcome / revenue metric to forecast").inputValue(), "1:value")
-    assert.ok(await roles.getByText("Forecast: next 4 weeks.", { exact: false }).isVisible())
+    const roles = page.getByRole("region", { name: "Outcome and input metrics" })
+    assert.equal(await roles.getByLabel("Outcome / revenue metric").inputValue(), "1:value")
+    const toggle = page.getByRole("checkbox", { name: "Forecasts", exact: true })
+    assert.equal(await toggle.isChecked(), false)
+    await toggle.check()
+    await page.getByLabel("Forecasts saved report").selectOption("orders")
     await relationshipSettings.waitFor()
     assert.equal(await page.getByLabel("Enable correlation analysis").count(), 0)
     await relationshipSettings.getByLabel("Maximum delay (weeks)").fill("4")
     await page.getByRole("button", { name: "Preview report" }).click()
-    const outlook = page.getByRole("region", { name: "Four-week outlook" })
-    await outlook.getByText(/forecast for Orders is 270 per week/).waitFor()
+    const outlook = page.getByRole("region", { name: "Forecasts", exact: true })
+    await outlook.getByText(/Orders: estimated weekly results/).waitFor()
+    await outlook.locator("svg.recharts-surface").first().waitFor()
+    assert.deepEqual(submitted.weekly_tools, [{ kind: "forecast", setup_id: "orders" }])
     assert.ok(await page.getByRole("region", { name: "Weekly targets" }).getByText("Target met").isVisible())
-    assert.deepEqual(submitted.forecast_outcome, { dataset_id: 1, metric_key: "value" })
+    assert.equal(submitted.forecast_outcome, undefined)
     assert.equal(submitted.weekly_performance_report_id, "saved-performance")
     assert.deepEqual(submitted.date_range, history)
     assert.equal("metric_targets" in submitted, false)
-    assert.deepEqual(submitted.relationship_roles, { outcome: submitted.forecast_outcome, inputs: [{ dataset_id: 2, metric_key: "value" }] })
+    assert.deepEqual(submitted.relationship_roles, { outcome: { dataset_id: 1, metric_key: "value" }, inputs: [{ dataset_id: 2, metric_key: "value" }] })
     assert.deepEqual(submitted.lag, { enabled: true, minimum: 1, maximum: 4, direction: "a_leads_b" })
-    const details = page.getByRole("region", { name: "Orders forecast" })
-    await details.waitFor()
-    await outlook.getByRole("button", { name: "View forecast details" }).click()
-    assert.ok(await details.evaluate(node => document.activeElement === node))
     savedDefinition = submitted
     await page.goto(`${base}/weekly-reports`)
     await page.waitForFunction(() => document.getElementById("weekly-metrics")?.value === "saved-performance")

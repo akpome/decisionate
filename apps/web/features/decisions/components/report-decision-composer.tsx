@@ -16,7 +16,7 @@ export function ReportDecisionComposer({ report, userId, workspaceId, onCreated,
   const impact = report.impact_analysis
   const hasTargets = !impact && metrics.length >= 2
   const [automatic, setAutomatic] = useState(false)
-  const primary = impact?.outcome?.id || report.outcome_forecast?.metric.id
+  const primary = impact?.outcome?.id || report.input_analysis?.metric.id || report.outcome_forecast?.metric.id
   const [outcome, setOutcome] = useState(metrics.find(m => m.id === primary)?.id || metrics[0]?.id || "")
   const evidence = impact?.headline || report.business_question || report.name
   if (!report.report_id || !metrics.length) return null

@@ -66,6 +66,17 @@ def _find(db, forecast_id, workspace, *, for_update=False):
     return row
 
 
+def weekly_setup(db, forecast_id, user, workspace):
+    row = _find(db, forecast_id, workspace)
+    _check_sources(db, row, user, workspace)
+    snapshot = read_payload(row.snapshot)
+    source = snapshot["forecast"]
+    series = source["forecast"]
+    # Never replay a projection, recommendation or attached spending test.
+    return {**snapshot["setup"], "dataset_id": source["dataset_id"], "metric": series["value_column"],
+            "date_column": series["date_column"], "dimension_filter": source.get("dimension_filter")}
+
+
 def _metadata(row):
     return {"forecast_id": row.id, "name": row.name, "created_at": row.created_at.isoformat() + "Z"}
 
