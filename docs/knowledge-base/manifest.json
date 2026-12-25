@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "Decisionate",
   "language": "en",
-  "reviewed_on": "2026-12-24",
+  "reviewed_on": "2026-12-25",
   "verification_scope": "Current source and selected regression contracts; no production configuration or provider-account certification",
   "default_export_audience": "customer",
   "guide_groups": [
@@ -464,6 +464,7 @@
         "How do I use Profitability?": "/business-analysis/profitability",
         "How do I use Product sales?": "/business-analysis/product-sales",
         "How do I use Customer retention?": "/business-analysis/retention",
+        "How do I save Customer retention when it is too early to tell?": "/business-analysis/retention",
         "Where did customers buy again across sources?": "/business-analysis/retention",
         "How do I use Sales conversion?": "/business-analysis/conversion",
         "How do I use Cash flow planning?": "/business-analysis/cash-flow",
@@ -602,6 +603,11 @@
         "Are customers coming back?": [
           "Are my customers coming back to buy again?",
           "How does the repeat purchase time window work?"
+        ],
+        "How do I save Customer retention when it is too early to tell?": [
+          "How do I save Customer retention when it is too early to tell?",
+          "Where is the save button for Customer retention?",
+          "How do I practise with new-shop-purchases.csv?"
         ],
         "How do I use Sales conversion?": [
           "How do I use Sales conversion?",
@@ -2222,6 +2228,10 @@
           "What do the Monday and Sunday dates in the sample dataset name mean?",
           "How do I match sample dataset dates to my weekly report?",
           "How can I practise the weekly analyses with sample data?"
+        ],
+        "How can orders rise while sales conversion falls?": [
+          "How can orders rise while sales conversion falls?",
+          "How do I compare sales conversion with last week in Weekly Reports?"
         ],
         "Practise weekly targets with one dataset": [
           "How do I test weekly targets with the sample dataset?",

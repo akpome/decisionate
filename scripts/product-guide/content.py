@@ -11,7 +11,7 @@ GUIDES = {
         "slides": [
             ("Choose a practice exercise", "Help & Support > Step-by-step product guides > Browse chapter guides", [
                 ("Open a chapter", "Use Physical shops for store comparisons or Online and mixed sales for reports, relationships and recorded advertising returns."),
-                ("Pick what to practise", "Customers and sales covers merging sales rows, matching shoppers and products, and sales conversion. Money and cash covers margins and payments."),
+                ("Pick what to practise", "Customers and sales shows how to save a repeat-purchase report, compare sales conversion, merge sales rows and match customers or products. Money and cash covers margins and payments."),
                 ("Plan or monitor", "Use Planning and weekly review for spending tests, weekly targets and saved analyses. Search this PDF for Choose your weekly analyses. Use Connections and source formats for connection practice."),
                 ("Find the files", "Start with the chapter's Add the sample datasets page. Follow a multi-page exercise in order. Check the example for additional files."),
             ], "To rename a saved report, forecast, plan or relationship, open it, click Edit name, then Save name. Results and linked decisions stay intact."),
@@ -214,20 +214,27 @@ GUIDES = {
     },
     "customers": {
         "title": "Customers and sales",
-        "summary": "Repeat purchases, sales conversion, dataset merges, monthly joins and identity matching.",
+        "summary": "Save and revisit a repeat-purchase report, compare sales conversion with the previous period, and merge, join or match records.",
         "sample_setup": [
-            ("Customer retention", "square-customer-purchases.csv"),
+            ("Customer retention: first 30 days", "new-shop-purchases.csv"),
+            ("Customer retention: 60 days", "square-customer-purchases.csv"),
             ("Repeat buying across two sources", "store-member-purchases.csv and web-member-purchases.csv"),
-            ("Sales conversion", "hubspot-enquiry-cohorts.csv or salesforce-referral-cohorts.csv"),
+            ("Sales conversion", "hubspot-enquiry-cohorts.csv"),
             ("Product matching, merge or join", "square-product-lines.csv and shopify-product-lines.csv"),
             ("Merge with a different SKU", "square-product-lines.csv and shopify-product-sku-aliases.csv"),
         ],
         "slides": [
+            ("Save a report before customers have had time to return", "Business Analysis > Customer retention", [
+                ("Choose the new shop", "Select One purchase dataset and choose new-shop-purchases.csv. Set Purchase date column to date, Customer ID column to customer_id and Purchase ID column to order_id."),
+                ("Review only the first ten days", "Set First recorded purchases from to 2026-09-01, History through to 2026-09-10 and Time to buy again to 30 days. Confirm the completed purchases and click Show results."),
+                ("Save the report", "All 10 shoppers appear under Too early to tell. Below the table, enter New shop repeat buyers under Report name and click Save report. The missing rate does not mean nobody will come back."),
+                ("See who returned", "With New shop repeat buyers selected under Saved reports, click Edit report. Change only History through to 2026-10-11. Confirm, click Show results, then Save changes. Five of ten returned within 30 days (50%)."),
+            ], "Six shoppers bought again. The purchase on day 30 counts; the one on day 31 falls outside this 30-day measure."),
             ("Count customers who bought again", "Business Analysis > Customer retention", [
-                ("Choose the purchases", "Under Purchase records select One purchase dataset. Under Purchase dataset select square-customer-purchases.csv. Choose date under Purchase date column."),
+                ("Choose the purchases", "Click New report if another result is open. Under Purchase records select One purchase dataset. Choose square-customer-purchases.csv and select date under Purchase date column."),
                 ("Identify customers and orders", "Choose customer_id as Customer ID column and order_id as Purchase ID column."),
                 ("Set follow-up and run", "Set First recorded purchases from to 2025-01-01 and History through to 2026-11-29. Choose 60 days for Time to buy again."),
-                ("Read the result", "Confirm the completed purchases and click Show results. Each bar shows the repeat rate for a first-purchase month on a 0% to 100% scale. Read Too early to tell in the table. Enter a Report name and click Save report, even if all customers are still waiting."),
+                ("Read the result", "Confirm the completed purchases and click Show results. Of 213 shoppers who had 60 days to return, 111 bought again (52.11%). Another 20 are too recent to judge. Enter a Report name and click Save report."),
             ], "First purchase means first seen in the available history, not necessarily first-ever."),
             ("Find where sales enquiries drop off", "Business Analysis > Sales conversion", [
                 ("Choose the sales process", "Select hubspot-enquiry-cohorts.csv. Use date for Date column and Daily counts under Records contain."),
@@ -385,7 +392,8 @@ GUIDES = {
             ("Forecast: test extra spending", "repair-shop-overtime-weekly.csv"),
             ("Performance Insights: weekly targets", "weekly-shop-targets.csv"),
             ("Forecasts in Business Analysis", "weekly-shop-forecast.csv"),
-            ("Saved reports: sales and costs", "weekly-shop-economics-history.csv"),
+            ("Sales, costs and conversion", "weekly-shop-economics-history.csv"),
+            ("Customer retention", "weekly-shop-members.csv"),
             ("Revenue attribution", "attribution-sales.csv and attribution-spend.csv"),
         ],
         "sample_note": "The Monday in each dated name starts the report week. Example: weekly-shop-targets-Monday-2026-11-23.csv",
@@ -463,14 +471,14 @@ GUIDES = {
                 ("Find your week", "Add the dated samples for your exercise. Use files with the same Monday in their names. Once you choose the saved reports in Weekly Reports, set Reporting timezone to UTC and check the displayed Monday."),
                 ("Read the name", "For example, weekly-shop-targets-Monday-2026-11-23.csv is for November 23 through Sunday, November 29. The date identifies the report week, not the file's full history. Use your report's dates."),
                 ("Use complete records", "If a field is absent, open the file in Datasets, check the numeric fields named in the exercise and select Save column selection. Weekly comparisons need more detail than monthly totals."),
-                ("Refresh old examples", "Imported files do not update themselves. After a new week begins, add fresh copies, rebuild any product match, save comparisons using the new files and select those setups in Weekly Reports."),
+                ("Refresh old examples", "Imported files do not update themselves. After a new week begins, add fresh copies, rebuild any product match, save reports using the new files and select those reports in Weekly Reports."),
             ], "Do not sum the different shop files together. Some describe the same sales from different perspectives."),
             ("Preview a weekly target report", "Business Analysis > Performance Insights", [
                 ("Save Performance Insights", "Add weekly-shop-targets in Sample datasets. Click Performance Insights beside Added. Choose date, orders and net_sales. Use four weeks ending on the report Sunday. Under Weekly target (optional), set At least 300 for orders and 9300 for net_sales. Name it Weekly shop performance, preview and Save report."),
                 ("Choose the saved report", "Open Weekly Reports > Report setup. Select Performance Insights. Under Saved reports choose Weekly shop performance. This imports your weekly targets. To change them, save a revised report in Performance Insights and select it here."),
                 ("Run the preview", "Choose UTC under Reporting timezone. Check that the week starts on the Monday in the dataset name. Click Preview report. In Report preview, read Weekly targets."),
                 ("Check your result", "With All rows, the sample week has 380 orders and CAD 11,780 in net sales. Both targets should show as met. Review daily coverage before drawing conclusions."),
-            ], "One dataset is enough. Cross-dataset relationships need a second source; targets and coverage do not."),
+            ], "Set goals in Performance Insights. Report target covers all four weeks. Weekly target applies to one completed week."),
             ("Read an unusual day and its recommendation", "Weekly Reports > Report preview", [
                 ("Find the alert", "After previewing the weekly shop sample, go to What deserves attention. Under Unusual daily changes in orders, read Why it was flagged."),
                 ("Read the daily figures", "The sample recorded 78 orders against a historical daily range of 23.81 to 70.44. That is 7.56 above the upper end. This range is not your weekly target."),
@@ -510,7 +518,7 @@ GUIDES = {
                 ("Set the sample and week", "Add weekly-shop-economics-history.csv if needed. In Sales process dataset choose its newest copy. Select date and Daily counts, and the report week's Monday and Sunday. Do not group or filter records."),
                 ("Map two steps", "Name Step 1 Enquiries and choose enquiry_leads. Name Step 2 Orders and choose orders. These sample orders come from the same day's enquiries. Confirm the steps, click Show results and compare the previous week. Click Save report."),
                 ("Show the weekly result", "In Weekly Reports > Report setup, select Sales conversion, choose its saved setup, set UTC and click Preview report. You can run this alone by clearing the other analyses."),
-                ("Read counts and percentages", "380 of 1,400 enquiries became orders, compared with 351 of 1,260. Volume rose but conversion slipped from 27.86% to 27.14%. Check where the 1,020 remaining enquiries stopped."),
+                ("Read counts and percentages", "380 of 1,400 enquiries became orders, compared with 351 of 1,260. Orders rose by 29, but enquiries grew faster. The share that became orders fell from 27.86% to 27.14%."),
             ], "Use the same group of opportunities for every step. Unrelated visits and orders are not a conversion funnel."),
             ("Are more members coming back?", "Business Analysis > Customer retention", [
                 ("Add the member file", "Add weekly-shop-members.csv from Planning and weekly review. Select One purchase dataset and choose its newest dated copy. Choose date, customer_id and order_id for the purchase date, customer and purchase."),
@@ -640,6 +648,10 @@ WORKFLOW_SCREENS = {
                                                      ("returns-channel-results", "Read the separate Google Ads and Meta Ads returns"),
                                                      ("returns-recorded-breakdown", "Reconcile credited sales to the recorded total")],
     "Use two sales files and two spending files": [("returns-combined", "Read one return for the selected sales and spending")],
+    "Save a report before customers have had time to return": [
+        ("retention-waiting", "Save the report while all 10 shoppers are still waiting"),
+        ("retention-follow-up", "Why only 5 of 10 shoppers count as repeat buyers"),
+    ],
     "Count customers who bought again": [("retention", "Map dates, customer IDs and purchase IDs"),
                                          ("retention-results", "Check the repeat rate and follow-up window")],
     "Find where sales enquiries drop off": [("conversion", "Map counts to the sales steps"),
@@ -681,7 +693,8 @@ WORKFLOW_SCREENS = {
     "Choose your weekly analyses": [("weekly-blank", "Begin with no analyses selected")],
     "Preview a weekly target report": [("weekly", "Set weekly targets in Performance Insights before saving"), ("weekly-import", "Choose the saved report in Weekly Reports"),
                                        ("weekly-preview", "Read the targets against the actual week")],
-    "Did higher sales leave more money?": [("weekly-tools", "Choose the two comparisons saved in this exercise"), ("weekly-tool-results", "Compare money left and sales per dollar spent")],
+    "Did higher sales leave more money?": [("weekly-tools", "Choose the two reports saved in this exercise"), ("weekly-tool-results", "Compare money left and sales per dollar spent")],
+    "Did more enquiries turn into orders?": [("weekly-conversion", "Why orders rose but conversion fell")],
     "Import four weeks of performance into the weekly review": [("weekly-combined-source", "Read the four-week totals in Performance Insights"),
                                                                   ("weekly-combined-selection", "Select the three saved reports together"),
                                                                   ("weekly-combined-results", "Review the latest completed week, not the original four weeks"),
@@ -702,6 +715,21 @@ WORKFLOW_SCREENS = {
 
 # Plain-language explanations accompany the actual results screenshots.
 WORKFLOW_EXPLANATIONS = {
+    "retention-waiting": [
+        ("What the 10 means", "Ten shoppers made a first purchase from September 1 to 10. On September 10, all ten were still within their first 30 days."),
+        ("Not yet available", "A blank rate is not 0%. Wait for the full 30 days before judging repeat purchases."),
+        ("Keep this setup", "Enter New shop repeat buyers under Report name, then click Save report below the table."),
+    ],
+    "retention-follow-up": [
+        ("Keep the same 30 days", "Extend History through to October 11. Now all 10 shoppers have had 30 days to return."),
+        ("Check two purchases", "SHOP-05 returned on day 30, so it counts. SHOP-10 returned on day 31, just outside the 30 days."),
+        ("Save the new result", "Five of ten returned in time: 50%. Click Save changes to update this report instead of creating a second one."),
+    ],
+    "weekly-conversion": [
+        ("29 more orders", "Orders rose from 351 to 380. Enquiries rose from 1,260 to 1,400."),
+        ("A smaller share bought", "Divide orders by enquiries for each week. The share fell from 27.86% to 27.14% because enquiries grew faster than orders."),
+        ("What to check", "Review a few enquiries that did not become orders. Check whether they received a reply before changing the sales process."),
+    ],
     "budget-results": [
         ("Move CAD 751.33", "Put CAD 4,599.40 into Workshops and CAD 3,400.60 into Partnerships. Keep the four-week budget at CAD 8,000."),
         ("Aim for about 228 extra orders", "The estimate rises from about 4,329 to 4,557 orders. The range of 225 to 232 extra orders reflects past data; actual results may differ."),

@@ -28,7 +28,7 @@ from practice_data import MONDAY_ANCHOR, samples
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v4"
 GUIDE_REVISION = 15
-GUIDE_REVISIONS = {"start-here": 85, "commerce": 39, "storefront": 33, "source-formats": 21, "customers": 43, "finance": 23, "planning": 52}
+GUIDE_REVISIONS = {"start-here": 86, "commerce": 39, "storefront": 33, "source-formats": 21, "customers": 44, "finance": 23, "planning": 53}
 SCREENS = Path(__file__).with_name("screens")
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
@@ -114,8 +114,8 @@ def practice_readme(case, rows, extras):
         ]
         if filename == "hubspot-enquiry-cohorts.csv":
             content.append("Sales conversion: use August 1 to September 30, 2026. Keep June and July for the preceding 61 days.")
-        if filename == "weekly-shop-targets.csv":
-            content.append("In Performance Insights, set Weekly target to At least 300 orders and 9300 net sales before saving. Select that report in Weekly Reports.")
+        if filename == "new-shop-purchases.csv":
+            content.append("Customer retention: use 30 days and September 1 to 10, 2026. Choose Show results, name the report and click Save report. Edit it and extend History through to October 11, 2026. Five of ten returned within 30 days (50%).")
         if filename == "shopify-product-sku-aliases.csv":
             content.append("This file uses WEB-01 for P-01 and repeats the sales in shopify-product-lines.csv. Use one Shopify export only.")
     if extras:
@@ -373,7 +373,7 @@ def make_owner_deck(logo, entries):
 
 def owner_workbook(logo, entries):
     deck, article = make_owner_deck(logo, entries)
-    document = publish_pdf(deck, "decisionate-owner-questions-r22")
+    document = publish_pdf(deck, "decisionate-owner-questions-r23")
     OWNER_ARTICLE.write_text(article, encoding="utf-8")
     return dict(title=OWNER_TITLE, summary=OWNER_SUMMARY, **document)
 
@@ -412,6 +412,16 @@ def main(guides_only=False, owner_only=False, business_only=False, chapters=None
         }
     if any(name not in files_by_pack[case] for case, name in SOURCE_FILES.values()):
         raise ValueError("A catalog source refers to a file missing from its practice pack.")
+
+    def publish_samples(case, entry):
+        files = files_by_pack[case]
+        archive = f"decisionate-{case}-samples.zip"
+        entry.update(samples=archive, files=[name for name in files if name != "README.md"])
+        if not guides_only:
+            (ASSETS / archive).write_bytes(zip_files(files))
+            for name in entry["files"]:
+                (ASSETS / name).write_bytes(files[name])
+
     if chapters:
         # Preserve the published binaries and links for the unaffected chapters.
         manifest = json.loads(MANIFEST.read_text())
@@ -421,8 +431,8 @@ def main(guides_only=False, owner_only=False, business_only=False, chapters=None
                 guide = GUIDES[case]
                 document = publish_pdf(make_deck(case, guide, logo, catalog), f"decisionate-{case}-r{GUIDE_REVISIONS[case]}")
                 entry.update(title=guide["title"], summary=guide["summary"], **document)
-                if not guides_only and case in files_by_pack:
-                    (ASSETS / entry["samples"]).write_bytes(zip_files(files_by_pack[case]))
+                if case in files_by_pack:
+                    publish_samples(case, entry)
                 if case == "planning":
                     entry["rolling"] = guide["rolling"]
         manifest["ownerWorkbook"] = owner_workbook(logo, manifest["guides"])
@@ -434,13 +444,7 @@ def main(guides_only=False, owner_only=False, business_only=False, chapters=None
         document = publish_pdf(make_deck(case, guide, logo, catalog), f"decisionate-{case}-r{revision}")
         entry = dict(id=case, title=guide["title"], summary=guide["summary"], **document)
         if case in files_by_pack:
-            archive = f"decisionate-{case}-samples.zip"
-            sample_names = [name for name in files_by_pack[case] if name != "README.md"]
-            entry.update(samples=archive, files=sample_names)
-            if not guides_only:
-                (ASSETS / archive).write_bytes(zip_files(files_by_pack[case]))
-                for name in sample_names:
-                    (ASSETS / name).write_bytes(files_by_pack[case][name])
+            publish_samples(case, entry)
         if "rolling" in guide:
             entry["rolling"] = guide["rolling"]
         entries.append(entry)

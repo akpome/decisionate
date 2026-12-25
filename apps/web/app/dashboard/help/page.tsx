@@ -102,11 +102,11 @@ const faqItems = [
   },
   {
     question: "How can I tell whether customers are coming back?",
-    answer: "Open Business Analysis and choose Customer retention. Use One purchase dataset for a single source, or Customers matched across sources to see where buyers made their next purchase. For a saved customer match, choose the purchase ID from each source. Choose the dates and give customers 30, 60 or 90 days to return. Only customers with enough follow-up enter the repeat-purchase rate. The first purchase means first in the available history, not necessarily first-ever. Customer identifiers are not shown in the result.",
+    answer: "Open Business Analysis and choose Customer retention. Use One purchase dataset for a single source, or Customers matched across sources to see where buyers made their next purchase. For a saved customer match, choose the purchase ID from each source. Give customers 30, 60 or 90 days to return and click Show results. Only customers who have had the full time to return count toward the rate. You can name and save the report below the results even if everyone is still waiting.",
   },
   {
     question: "Where are potential sales being lost?",
-    answer: "Use Sales conversion within Business Analysis. Select counts for the same group at two to five steps, such as Enquiries, Quotes and Sales. Each person or opportunity must be counted once per step under the same follow-up window. The result shows how many reach the final step and the largest drop-off. It does not automatically match people across systems or prove why they stopped. Independent sessions, orders and customer totals are not interchangeable.",
+    answer: "Use Sales conversion within Business Analysis. Select counts for the same group at two to five steps, such as Enquiries, Quotes and Sales. Count each person or opportunity once per step over the same follow-up period. Click Show results to see where the most people stopped and how the final rate compares with the previous period, when available. The report does not automatically match people across systems or prove why they stopped.",
   },
   {
     question: "Can I plan when cash might run short?",
@@ -531,7 +531,8 @@ const referenceChapters: ReferenceChapter[] = [
           "Choose Customer retention and a completed-purchase dataset. Select its purchase-date column, customer ID and unique purchase ID. Optionally filter by a dimension such as store. Exclude cancelled purchases and confirm coverage.",
           "Set First recorded purchases from, History through and Time to buy again: 30, 60 or 90 days. A purchase with several line items counts once when its purchase ID is the same.",
           "Choose Show results. The bars show repeat-purchase percentages by first-purchase month, from 0% to 100%. Check the underlying counts in the table. Only customers with the full follow-up period count in the rate. Too early to tell does not mean a customer is lost. These are first purchases in the available records, not necessarily first-ever purchases.",
-          "Under the results, enter a Report name and click Save report. Even if all customers are still waiting, you can save the report. Run it again with more purchase history to see a repeat rate.",
+          "Under the results, enter a Report name and click Save report. Even if all customers are still waiting, you can save the report. Later, choose it under Saved reports, click Edit report and extend History through. Confirm the records, click Show results, then Save changes.",
+          "Try new-shop-purchases.csv in Datasets > Sample datasets > Customers and sales. Use date, customer_id and order_id. Choose 30 days and September 1 to 10, 2026. All 10 shoppers are still waiting. Extend History through to October 11, 2026: 5 of 10 returned within 30 days (50%).",
         ],
       },
       {
@@ -539,7 +540,7 @@ const referenceChapters: ReferenceChapter[] = [
         steps: [
           "Choose Sales conversion and one dataset. Select the dates and add two to five ordered count columns, such as Enquiries, Quotes and Sales. Under Show separate results for, choose a channel, store or other category column for individual results, or All records combined for one overall result.",
           "Confirm that the steps count the same people or opportunities once at each step and use the same follow-up period. Unrelated totals of website visits and orders are not automatically a valid sales journey.",
-          "Preview the final-step rate and the largest drop-off. A later step larger than an earlier one needs correcting; it is not forced into a percentage. A drop-off points to an area to investigate, not its cause or guaranteed recoverable sales. Review the result before saving.",
+          "Click Show results. Compare the final rate with Previous conversion and check the largest drop-off. If a later step has a higher count than an earlier one, review the records. Click Save report to keep the analysis.",
           "Sales conversion compares the selected dates with the immediately preceding period of the same length. Monthly counts use whole months. A rise from 20% to 25% is 5 percentage points. Missing or invalid earlier data is not counted as zero.",
           "For one complete group, each bar shows the count at a sales step. For multiple groups, the bars show the percentage reaching the final step for each complete group. Use the counts in the table to understand a drop-off.",
         ],
@@ -682,7 +683,7 @@ const referenceChapters: ReferenceChapter[] = [
         steps: [
           "Choose the saved report from Saved reports and use Delete saved report when your workspace permissions allow it.",
           "Read the confirmation before deleting. Linked decisions and datasets are kept. Deleting a saved snapshot does not remove independent weekly settings or change delivery.",
-          "To clear weekly settings and pause delivery while retaining snapshots, use Remove weekly settings on the Weekly Reports page.",
+          "To pause delivery and clear the setup while keeping snapshots, open Report options in Weekly Reports and choose Remove weekly report setup.",
         ],
       },
     ],

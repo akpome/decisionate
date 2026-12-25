@@ -535,6 +535,26 @@ class PracticeExamplesTest(unittest.TestCase):
             self.assertAlmostEqual(actual[field], expected[field], places=2)
         self.assertEqual(actual["return_per_dollar"], expected["return_per_dollar"])
 
+    def test_new_shop_retention_before_and_after_follow_up(self):
+        name = "new-shop-purchases.csv"
+        guide = next(g for g in json.loads(MANIFEST.read_text())["guides"] if g["id"] == "customers")
+        self.assertIn(name, guide["files"])
+        with ZipFile(ASSETS / guide["samples"]) as archive:
+            self.assertEqual(archive.read(name), (ASSETS / name).read_bytes())
+        frames = {1: uploaded(None, name)}
+        for end, status, expected in [
+            ("2026-09-10", "needs_data", [0, 0, None, 10]),
+            ("2026-10-11", "ready", [10, 5, 50, 0]),
+        ]:
+            with self.subTest(end=end):
+                setup = definition_adapter.validate_python(dict(
+                    kind="retention", source=SOURCE, customer_column="customer_id", order_column="order_id",
+                    date_range=dict(start="2026-09-01", end=end), return_days=30, amounts_confirmed=True,
+                ))
+                result = calculate_growth(frames, setup)
+                self.assertEqual(result["status"], status)
+                self.assertEqual([item["value"] for item in result["highlights"]], expected)
+
     def test_finance_sales_and_customer_examples(self):
         cases = [
             ("customers", "square-customer-purchases.csv", dict(kind="retention", source=SOURCE,
@@ -711,6 +731,11 @@ class PracticeExamplesTest(unittest.TestCase):
             self.assertIn("5.24 per dollar (CAD 11,780.00 sales / CAD 2,250.00 spent)", results["return"][0]["current"])
             self.assertIn("6.80 per dollar (CAD 10,881.00 sales / CAD 1,600.00 spent)", results["return"][0]["previous"])
             self.assertEqual([results["conversion"][-1][week] for week in ("current", "previous")], ["27.14%", "27.86%"])
+            setup = definition_adapter.validate_python(shop_setups(anchor)["conversion"])
+            standalone = calculate_growth({1: frames[1]}, setup)
+            self.assertIn("380 of 1,400", standalone["headline"])
+            self.assertIn("351 of 1,260", standalone["headline"])
+            self.assertEqual(standalone["rows"][0]["rate_change"], -0.71)
             self.assertEqual([results["retention"][0][week] for week in ("current", "previous")],
                              ["28 of 70 (40.0%)", "21 of 70 (30.0%)"])
             self.assertEqual([row["current"] for row in results["cashflow"]], ["CAD 4,500.00", "CAD 1,000.00", "CAD 500.00"])

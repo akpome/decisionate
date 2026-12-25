@@ -101,6 +101,20 @@ def service():
     return funnel, sorted(purchases, key=lambda row: row["date"]), physical, online
 
 
+def new_shop_purchases():
+    """The same ten first-time shoppers before and after 30 days of follow-up."""
+    # Day 30 counts as a repeat purchase, day 31 does not.
+    return_days = {1: 10, 2: 15, 3: 20, 4: 25, 5: 30, 10: 31}
+    purchases = []
+    for number in range(1, 11):
+        first = date(2026, 9, number)
+        customer = f"SHOP-{number:02}"
+        purchases.append(dict(date=first, customer_id=customer, order_id=f"{customer}-A", orders=1))
+        if number in return_days:
+            purchases.append(dict(date=first + return_days[number] * DAY, customer_id=customer, order_id=f"{customer}-B", orders=1))
+    return sorted(purchases, key=lambda row: row["date"])
+
+
 def finance():
     rng = Random(701)
     profit, receipts, bills, paid, stripe = [], [], [], [], []
@@ -288,6 +302,7 @@ def samples():
         },
         "customers": {
             "square-customer-purchases.csv": purchases,
+            "new-shop-purchases.csv": new_shop_purchases(),
             "store-member-purchases.csv": [r for r in member_purchases if r["order_id"].endswith("-1")],
             "web-member-purchases.csv": [r for r in member_purchases if r["order_id"].endswith("-2")],
             "hubspot-enquiry-cohorts.csv": funnel,

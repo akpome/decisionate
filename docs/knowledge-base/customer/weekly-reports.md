@@ -427,9 +427,11 @@ To practice importing multiple saved reports, use weekly-shop-economics-history.
 
 1. In Business Analysis > Performance Insights choose its newest dated copy,
    the date column, orders and net_sales. Choose four completed weeks ending
-   on the report Sunday, group by weekly, name the report Shop performance -
-   last 4 weeks, preview and Save report. The sample totals are 1,410 orders
-   and CAD 43,710 in sales.
+   on the report Sunday and group by weekly. Under **Weekly target (optional)**,
+   set At least 300 for orders and 9300 for net_sales. Leave **Report target**
+   blank: that field covers all four weeks. Name the report Shop performance -
+   last 4 weeks, click Preview analysis, then Save report. The sample totals
+   are 1,410 orders and CAD 43,710 in sales.
 2. In Profitability and Return on spend choose Both in the same dataset,
    the latest copy, date, Daily totals and CAD. Set From to the Monday in
    the name and To to the following Sunday. In Profitability, keep All records
@@ -440,7 +442,9 @@ To practice importing multiple saved reports, use weekly-shop-economics-history.
    click Show results, then Save report.
 3. In Weekly Reports > Report setup select Performance Insights, Profitability
    and Return on spend. Under Saved reports choose all three reports. Choose
-   UTC, then Preview report.
+   UTC, then Preview report. To change the metrics or weekly targets, edit
+   and save the report in Performance Insights, then clear and reselect it
+   under Saved reports in Weekly Reports.
 4. The weekly review shows 380 orders, CAD 11,780 in sales, CAD 3,450 left
    after the selected costs, and CAD 5.24 in sales per dollar spent. The
    four-week report remains unchanged. Save report or Save changes only
@@ -455,6 +459,24 @@ product guides > Browse chapter guides > Planning and weekly review**. Save
 each added analysis in its own tool before selecting it in **Weekly Reports >
 Report setup > Analyses to include**. Use **Preview report** to practise
 without replacing your scheduled report.
+
+## How can orders rise while sales conversion falls?
+
+1. In Business Analysis > Sales conversion, choose the latest
+   weekly-shop-economics-history.csv from Planning and weekly review. Select
+   date and Daily counts. Use the Monday in its name through the following
+   Sunday. Leave all records combined.
+2. Name the steps Enquiries and Orders. Select enquiry_leads for the first
+   count and orders for the second. Confirm the records and click **Show results**.
+   The tool also checks the previous Monday through Sunday. Click **Save report**.
+3. In Weekly Reports, select Sales conversion and choose that saved report.
+   Set the reporting timezone to UTC and click **Preview report**. You can
+   use Sales conversion on its own without adding Performance Insights.
+
+The shop received 1,400 enquiries and 380 orders (27.14%), compared with 1,260
+enquiries and 351 orders (27.86%) the week before. That is 29 more orders,
+but enquiries grew faster than orders. Check a sample of enquiries that did
+not turn into orders before changing your follow-up process.
 
 ## Practise weekly targets with one dataset
 

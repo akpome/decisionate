@@ -54,6 +54,7 @@ const files = [
   [`attribution-sales-${practiceWeek}.csv`, "date", ["net_sales"], []],
   [`attribution-spend-${practiceWeek}.csv`, "date", ["search_spend", "social_spend"], []],
   [`weekly-shop-forecast-${practiceWeek}.csv`, "date", ["orders", "net_sales"], []],
+  ["new-shop-purchases.csv", "date", ["orders"], ["customer_id", "order_id"]],
 ]
 const packs = new Map(library.guides.flatMap(guide => (guide.files ?? []).map(file => [file, guide.id])))
 const sampleFilename = filename => filename.replace(`-${practiceWeek}.csv`, ".csv")
@@ -395,6 +396,12 @@ await page.route("**/*", async route => {
       values, next_offset: null,
     } : { columns: item.columns, date_columns: item.date_columns, metrics: item.metrics.map(row => ({ ...row, column: row.metric_key })), numeric_columns: item.numeric_columns })
   }
+  const analysisSave = api.match(/\/performance-analyses\/jobs\/([^/]+)\/save$/)
+  if (analysisSave && route.request().method() === "POST") {
+    const result = jobResults.get(analysisSave[1])?.result
+    assert.ok(result, "Save must refer to a calculated practice analysis.")
+    return json({ ...result, name: route.request().postDataJSON().name, analysis_id: "practice-" + analysisSave[1] })
+  }
   if (api.endsWith("/performance-analyses")) {
     const kind = url.searchParams.get("kind")
     const tool = { profit: "Profitability", return: "Return on spend", conversion: "Sales conversion",
@@ -585,9 +592,9 @@ try {
     }
     businessFixture = undefined
   })
-  const planningOnly = process.argv.includes("sample-planning")
-  await capture(planningOnly ? "sample-planning" : "library", async () => {
-    for (const chapter of library.guides.filter(guide => planningOnly ? guide.id === "planning" : guide.id !== "start-here")) {
+  for (const chapter of library.guides.filter(guide => guide.id !== "start-here")) {
+    const group = "sample-" + chapter.id
+    await capture(process.argv.includes(group) ? group : "library", async () => {
       await goto("/datasets")
       await page.getByText("Sample datasets", { exact: true }).click()
       await page.getByText(chapter.title, { exact: true }).click()
@@ -596,8 +603,8 @@ try {
         await shot("sample-planning", page.getByText(chapter.title, { exact: true }), "start", -30)
         await page.setViewportSize({ width: 1200, height: 680 })
       } else await shot("sample-" + chapter.id, role("button", "Add to workspace " + chapter.files[0]))
-    }
-  })
+    })
+  }
   await capture("dashboard", async () => {
   await goto("/dashboards")
   await shot("dashboard-library", page.getByText("General Business Overview", { exact: true }).first())
@@ -992,6 +999,62 @@ try {
       }
     })
   }
+
+  await capture("retention-follow-up", async () => {
+    await goto("/business-analysis/retention")
+    await choose("Purchase dataset", "new-shop-purchases.csv")
+    await select("Customer ID column", "customer_id")
+    await select("Purchase ID column", "order_id")
+    await fill("First recorded purchases from", "2026-09-01")
+    await fill("History through", "2026-09-10")
+    await select("Time to buy again", "30")
+    await page.getByRole("checkbox").last().check()
+    await role("button", "Show results").click()
+    await fill("Report name", "New shop repeat buyers")
+    const save = role("button", "Save report")
+    assert.ok(await save.isEnabled())
+    await shot("retention-waiting", save)
+    await save.click()
+    await page.getByText("Saved", { exact: true }).waitFor()
+    await role("button", "Edit report").click()
+    await fill("History through", "2026-10-11")
+    await page.getByRole("checkbox").last().check()
+    await role("button", "Show results").click()
+    await page.getByText("5 of 10 customers bought again within 30 days.", { exact: true }).waitFor()
+    const update = role("button", "Save changes")
+    assert.ok(await update.isEnabled())
+    const viewport = page.viewportSize()
+    try {
+      await page.setViewportSize({ ...viewport, height: 840 })
+      await shot("retention-follow-up", update)
+    } finally {
+      await page.setViewportSize(viewport)
+    }
+  })
+
+  await capture("weekly-conversion", async () => {
+    await goto("/business-analysis/conversion")
+    await choose("Sales process dataset", `weekly-shop-economics-history-${practiceWeek}.csv`)
+    await fill("From", windowDates.start)
+    await fill("To", windowDates.end)
+    await select("Records contain", "daily")
+    await fill("Step 1", "Enquiries")
+    await select("Count for step 1", "enquiry_leads")
+    await fill("Step 2", "Orders")
+    await select("Count for step 2", "orders")
+    await page.getByRole("checkbox").last().check()
+    await role("button", "Show results").click()
+    const headline = role("heading", /previous period/)
+    await headline.waitFor()
+    assert.match(await headline.innerText(), /380 of 1,400.*2026-11-16 to 2026-11-22.*351 of 1,260/s)
+    const viewport = page.viewportSize()
+    try {
+      await page.setViewportSize({ ...viewport, height: 880 })
+      await shot("weekly-conversion", role("button", "Save report"))
+    } finally {
+      await page.setViewportSize(viewport)
+    }
+  })
 
   await capture("attribution", async () => {
     for (const [label, result] of Object.entries(calculate("attribution", {}, []))) {

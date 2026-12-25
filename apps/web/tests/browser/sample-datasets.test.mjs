@@ -146,6 +146,12 @@ test("samples only offer direct imports and stay in the workspace that added the
       assert.match(uploads.at(-1).csv, file === "weekly-shop-cash" ? /^2028-03-27,/m : /^2028-03-19,/m)
     }
 
+    await samples.getByText("Customers and sales", { exact: true }).click()
+    await samples.getByRole("button", { name: "Add to workspace new-shop-purchases.csv" }).click()
+    await page.getByText("Saved: new-shop-purchases.csv", { exact: true }).waitFor()
+    assert.match(uploads.at(-1).csv, /^2026-09-01,SHOP-01,/m)
+    assert.match(uploads.at(-1).csv, /^2026-10-11,SHOP-10,/m)
+
     await page.evaluate(() => window.switchWorkspace("agency:client:owned"))
     await page.getByRole("button", { name: "Add data", exact: true }).waitFor()
     assert.equal(await shortcut.count(), 0)

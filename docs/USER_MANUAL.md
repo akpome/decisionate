@@ -407,6 +407,20 @@ Reliability depends on the amount and quality of historical data, validation ava
 For a report with dates you choose, open **Business Analysis > Performance Insights**.
 For a recurring report about last week, open **Weekly Reports**.
 
+In **Return on spend** and **Profitability**, click **Show results** to see
+your selected dates. To compare the last two completed weeks, click **Save
+report** and select it in **Weekly Reports**. **Sales conversion** already
+compares your chosen period with the previous period of the same length when
+the records support it.
+
+In **Customer retention**, you can save a report even when all customers
+are marked **Too early to tell**. Below the results, enter a **Report name**
+and click **Save report**. Once more purchases are available, choose the
+report under **Saved reports**, click **Edit report**, extend **History
+through**, confirm the records and choose **Show results**. Use **Save
+changes** to update the same report. Try this with **new-shop-purchases.csv**
+in **Datasets > Sample datasets > Customers and sales**.
+
 Reports combine dataset facts, analysis, recommendations, risks, and relevant decision-learning context into a structured review.
 
 Use reports to:

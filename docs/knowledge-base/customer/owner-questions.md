@@ -66,7 +66,7 @@ Delaying a receipt moves it to a later date; it is not a lost sale. This scenari
 2. Open Business Analysis > Customer retention. Under Purchase records choose One purchase dataset. Under Purchase dataset select square-customer-purchases.csv.
 3. Choose date for Purchase date column, customer_id for Customer ID column and order_id for Purchase ID column.
 4. Set First recorded purchases from to 2025-01-01, History through to 2026-11-29 and Time to buy again to 60 days. Leave the dimension filter on All rows.
-5. Confirm that the records are completed purchases and are not duplicated. Click Show results. Read Customers with enough follow-up, Bought again and Too early to tell.
+5. Confirm that the purchases are complete and not duplicated. Click Show results. Check Too early to tell. Below the table, enter a Report name and click Save report. You can save even when everyone is still waiting.
 
 Sample answer: 111 of 213 buyers with a full 60 days to return bought again (52.11%). Another 20 are too recent to judge. Counting them as lost would make repeat buying look worse.
 
@@ -80,7 +80,7 @@ First-time here means first seen in these records. The result does not show whet
 2. Open Business Analysis > Sales conversion. Under Sales process dataset select hubspot-enquiry-cohorts.csv. Choose date and Daily counts.
 3. Set From to 2026-08-01 and To to 2026-09-30. Under Show separate results for choose lead_source. Keep All rows under Dimension column.
 4. Name Step 1 Enquiries and choose enquiry_leads as its count. Name Step 2 Quotes and choose quoted_leads. Click Add step, name it Sales and choose closed_orders.
-5. Confirm the steps cover the same opportunities with the same follow-up time. Click Show results. Compare how many reached each step, not just the final percentage.
+5. Confirm the steps cover the same opportunities with the same follow-up time. Click Show results. Compare the final rate with Previous conversion, then check how many reached each step. Click Save report to keep it.
 
 Sample answer: From August to September, 505 of 1,923 enquiries became sales (26.26%). In June and July, 532 of 1,988 did (26.76%). Conversion fell 0.50 percentage points. The biggest loss came before the quote: only 850 enquiries reached that step.
 
@@ -92,7 +92,7 @@ The counts locate the drop. They do not identify its cause or prove that every m
 
 1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside weekly-shop-targets.csv. Wait for Added.
 2. In Business Analysis > Performance Insights, add the newest weekly-shop-targets copy. Select date, orders and net_sales. Set the four completed weeks ending on the report Sunday. Under Weekly target (optional), enter 300 for orders and 9300 for net sales. Choose At least for both. Name it Weekly shop performance, preview and Save report.
-3. Open Weekly Reports > Report setup. Select Performance Insights and choose Weekly shop performance under Saved reports. The weekly goals come with it.
+3. Open Weekly Reports > Report setup. Select Performance Insights and choose Weekly shop performance under Saved reports. To change a goal, edit it in Performance Insights, save and select that report again.
 4. Choose UTC under Reporting timezone. Match the start of Last completed week to the Monday in the dataset name, for example Monday-2026-11-23. If they differ, add the latest sample and update the saved report.
 5. Click Preview report. In Report preview find Weekly targets and compare each actual with its target. You do not have to save the report or email anyone to do this exercise.
 

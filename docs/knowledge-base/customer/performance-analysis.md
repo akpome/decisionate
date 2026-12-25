@@ -249,8 +249,11 @@ choose it in the Analysis tool dropdown on a smaller screen) to check repeat pur
 4. Choose Show results. The bars show repeat-purchase rates for first-purchase
    months with enough follow-up, on a 0% to 100% scale. Read the counts and
    customers marked Too early to tell in the table below.
-5. Choose Create decision on the results to record a follow-up action, such as
-   testing a reminder before the next purchase.
+5. Below the results, enter a **Report name** and choose **Save report**.
+   You can save even if all customers are still waiting. If no purchases
+   qualify, check the dates and filters before trying again.
+6. Once a repeat rate is available, choose Create decision to record a
+   follow-up action, such as testing a reminder before the next purchase.
 
 Only customers with the complete follow-up window enter the rate. The first
 purchase means first in the available filtered records, not necessarily
@@ -258,6 +261,29 @@ first-ever. Compare 30, 60 or 90 days to see how much repeat buying happened
 by each cutoff. For example, use those results to choose a reminder timing to
 test, then record it as a decision. The retention report does not pick an
 optimal send date, send reminders or predict which customers will leave.
+
+## How do I save Customer retention when it is too early to tell?
+
+Try this with **new-shop-purchases.csv** in Datasets > Sample datasets >
+Customers and sales. Click **Add to workspace**. The file includes later
+purchases, so you can practise both steps now.
+
+1. Open Business Analysis > Customer retention. Choose One purchase dataset
+   and select new-shop-purchases.csv. Use **date** for Purchase date column,
+   **customer_id** for Customer ID column and **order_id** for Purchase ID column.
+2. Set **First recorded purchases from** to 2026-09-01, **History through**
+   to 2026-09-10 and **Time to buy again** to 30 days. Confirm the records
+   and click **Show results**. All 10 customers are under **Too early to tell**.
+   A rate is not yet available. That does not mean 0% returned.
+3. Below the table, enter **New shop repeat buyers** under **Report name**.
+   Click **Save report**. To return later, choose that name under **Saved reports**.
+4. Click **Edit report**, extend **History through** to 2026-10-11 and leave
+   the 30-day limit unchanged. Confirm, click **Show results**, then **Save changes**.
+   This updates the same report.
+
+Five of ten shoppers returned within 30 days (50%). Six bought again in total.
+The purchase on day 30 counts; the one on day 31 does not. With your own
+records, check that the later purchases are in the dataset before rerunning.
 
 ## Where did customers buy again across sources?
 
@@ -304,8 +330,10 @@ potential sales stop progressing.
    step shows counts. With multiple groups, Reached the final step shows each
    complete group's percentage from 0% to 100%. Check the counts in the table
    to see where the largest number of people did not continue.
-5. Choose Create decision on the results to record an improvement to test at
-   the step you identified.
+5. Check **Previous conversion** for the immediately preceding period of the
+   same length. If earlier records are incomplete, do not treat a missing
+   comparison as zero. Use **Save report** to keep the result or Create
+   decision to record an improvement to test at the step you identified.
 
 Use counts, not percentages or unrelated totals from different populations.
 A drop-off shows where to investigate, not why it happened or how many sales

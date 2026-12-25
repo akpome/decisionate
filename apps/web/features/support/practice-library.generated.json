@@ -6,8 +6,8 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "pdf": "decisionate-start-here-r85.pdf",
-      "pageCount": 198
+      "pdf": "decisionate-start-here-r86.pdf",
+      "pageCount": 202
     },
     {
       "id": "storefront",
@@ -48,12 +48,13 @@
     {
       "id": "customers",
       "title": "Customers and sales",
-      "summary": "Repeat purchases, sales conversion, dataset merges, monthly joins and identity matching.",
-      "pdf": "decisionate-customers-r43.pdf",
-      "pageCount": 43,
+      "summary": "Save and revisit a repeat-purchase report, compare sales conversion with the previous period, and merge, join or match records.",
+      "pdf": "decisionate-customers-r44.pdf",
+      "pageCount": 46,
       "samples": "decisionate-customers-samples.zip",
       "files": [
         "square-customer-purchases.csv",
+        "new-shop-purchases.csv",
         "store-member-purchases.csv",
         "web-member-purchases.csv",
         "hubspot-enquiry-cohorts.csv",
@@ -83,8 +84,8 @@
       "id": "planning",
       "title": "Planning and weekly review",
       "summary": "Compare recorded sales with modeled revenue, test spending and build a weekly report covering performance, costs, customers and cash.",
-      "pdf": "decisionate-planning-r52.pdf",
-      "pageCount": 73,
+      "pdf": "decisionate-planning-r53.pdf",
+      "pageCount": 74,
       "rolling": [
         "service-budget-allocation-weekly.csv",
         "repair-shop-overtime-weekly.csv",
@@ -233,7 +234,7 @@
   "ownerWorkbook": {
     "title": "Everyday business questions",
     "summary": "Nine decisions for a shop or service business. Work through the numbers, then choose a practical next step.",
-    "pdf": "decisionate-owner-questions-r22.pdf",
+    "pdf": "decisionate-owner-questions-r23.pdf",
     "pageCount": 20
   },
   "businessPacks": [
