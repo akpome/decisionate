@@ -30,7 +30,8 @@ export function weeklyDefinition(value: Partial<ReportDefinition>, history?: Wee
     ...(value.reporting_timezone ? { reporting_timezone: value.reporting_timezone } : {}),
     ...(value.weekly_performance_report_id ? { weekly_performance_report_id: value.weekly_performance_report_id } : {}),
     ...(tools.length ? { weekly_tools: tools.map(({ kind, setup_id }) => ({ kind, setup_id })) } : {}),
-    ...(value.compareMetrics === false || (value.compareMetrics === undefined && tools.length && !value.metrics?.length)
+    // Saved weekly setups can predate the saved Performance Insights selector.
+    ...(value.compareMetrics === false || (value.compareMetrics === undefined && !value.metrics?.length)
       ? { compareMetrics: false } : {}) }
 }
 

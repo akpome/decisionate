@@ -40,8 +40,8 @@ async function choices({ userId, workspaceId }: Workspace, kind: Kind, signal: A
   return results
 }
 
-function SavedSetup({ userId, workspaceId, kind, setup_id, onChange }: Workspace & {
-  kind: Kind; setup_id: string; onChange: (id: string) => void
+function SavedSetup({ userId, workspaceId, kind, setup_id, existingMetrics, onChange }: Workspace & {
+  kind: Kind; setup_id: string; existingMetrics?: boolean; onChange: (id: string) => void
 }) {
   const [items, setItems] = useState<Choice[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -59,10 +59,10 @@ function SavedSetup({ userId, workspaceId, kind, setup_id, onChange }: Workspace
   const placeholder = failed ? "Could not load reports" : !items ? "Loading..." : items.length ? "Choose saved report" : "No saved reports"
   return <div className="grid min-w-0 items-center gap-2 text-sm sm:grid-cols-[11rem_minmax(0,1fr)_auto]">
     <label htmlFor={"weekly-" + kind} className="font-medium">{labels[kind]}</label>
-    <select id={"weekly-" + kind} aria-label={labels[kind] + " saved report"} required={!metrics} value={setup_id}
-      disabled={!items?.length && (!metrics || !setup_id)} onChange={event => onChange(event.target.value)}
+    <select id={"weekly-" + kind} aria-label={labels[kind] + " saved report"} required={!existingMetrics} value={setup_id}
+      disabled={!items?.length} onChange={event => onChange(event.target.value)}
       className="h-10 w-full min-w-0 truncate rounded-md border border-gray-300 bg-white px-3 disabled:text-gray-600">
-      <option value="">{placeholder}</option>
+      <option value="" disabled={Boolean(existingMetrics)}>{existingMetrics ? "Existing weekly metrics" : placeholder}</option>
       {setup_id && (!items || missing) && <option value={setup_id}>{items ? "Saved report unavailable" : failed ? "Could not load report" : "Loading saved report..."}</option>}
       {items?.map(item => <option key={item.id} value={item.id}>{item.name} / Saved {new Date(item.created_at).toLocaleString()}</option>)}
     </select>
@@ -97,6 +97,7 @@ export function WeeklyTools({ userId, workspaceId, definition, edit, onImportPer
       <h3 className="text-sm font-semibold">Saved reports</h3>
       {definition.compareMetrics !== false && <SavedSetup key="metrics" userId={userId} workspaceId={workspaceId}
         kind="metrics" setup_id={definition.weekly_performance_report_id || ""}
+        existingMetrics={!definition.weekly_performance_report_id && definition.metrics.length > 0}
         onChange={onImportPerformance} />}
       {tools.map(tool => <SavedSetup key={tool.kind} userId={userId} workspaceId={workspaceId} {...tool}
         onChange={setup_id => edit({ weekly_tools: tools.map(item => item.kind === tool.kind ? { ...item, setup_id } : item) })} />)}

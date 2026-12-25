@@ -153,7 +153,9 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
   const reportDatasets = addDatasetsManually ? datasets.filter(dataset => reportDatasetIds.has(dataset.dataset_id)) : datasets
   const restoringDatasets = addDatasetsManually && reportDatasets.length < reportDatasetIds.size
   const joinedDatasetIds = new Set(datasets.filter(isJoinedReportDataset).map(dataset => dataset.dataset_id))
-  const compareMetrics = !weekly || definition.compareMetrics !== false
+  const weeklySelected = weekly && (definition.compareMetrics !== false || Boolean(definition.weekly_tools?.length))
+  const compareMetrics = !weekly || (definition.compareMetrics !== false && definition.metrics.length > 0)
+  const importedPerformance = weekly && compareMetrics && Boolean(definition.weekly_performance_report_id)
   const joinedSelection = compareMetrics && definition.metrics.some(metric => joinedDatasetIds.has(metric.dataset_id))
   const roles = retainRelationshipRoles(definition.relationship_roles, definition.metrics)
   const pairCount = roles.outcome ? roles.inputs.length : 0
@@ -516,7 +518,13 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
 
   async function importPerformance(id: string) {
     if (!canManage || busy || managementAction.current) return
-    if (!id) { edit({ weekly_performance_report_id: undefined }); return }
+    if (!id) {
+      edit({ ...weeklyDefinition({ name: definition.name, business_question: definition.business_question,
+        reporting_timezone: definition.reporting_timezone, weekly_tools: definition.weekly_tools }, weeklySettings?.history_window),
+        compareMetrics: true, weekly_performance_report_id: undefined, weekly_targets: [], relationship_roles: undefined })
+      setAddedDatasetIds([]); setDateColumns({})
+      return
+    }
     const signal = routeController.current?.signal
     if (!signal || signal.aborted) return
     managementAction.current = true
@@ -748,6 +756,58 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
       onRemove={pair => edit({ excluded_pairs: [...definition.excluded_pairs, pair] })}
       onRestore={pair => edit({ excluded_pairs: definition.excluded_pairs.filter(item => unorderedReportPairKey(item) !== unorderedReportPairKey(pair)) })} />}
   </div>}</section>
+  const catalogFooter = nextOffset !== null && <button type="button" className={button} disabled={busy || catalogBusy || retryingDataset !== null} onClick={() => { setCatalogBusy(true); setCatalogError(false); setCatalogOffset(nextOffset) }}>Load more datasets</button>
+  const metricSetup = compareMetrics && <>
+    <div data-compare-setup={weekly ? undefined : ""} className={importedPerformance ? "min-w-0" : "grid min-w-0 items-start gap-6 border-y border-gray-200 py-5 @min-[36rem]:grid-cols-[minmax(0,1fr)_clamp(17rem,33%,20rem)]"}>
+      <ReportMetricPicker targetsOnly={importedPerformance} userId={userId} workspaceId={workspaceId} selectionDisabled={busy} dimensionFilters={definition.dimension_filters}
+        onDimensionFilterChange={(identity, filter) => edit({ dimension_filters: [
+        ...(definition.dimension_filters || []).filter(item => item.dataset_id !== identity), ...(filter ? [{ dataset_id: identity, ...filter }] : []),
+      ] })} datasetAdder={addDatasetsManually ? <ReportDatasetAdder userId={userId} workspaceId={workspaceId} addedIds={reportDatasetIds} disabled={busy || weekly && (!canManage || !weeklySettings)} onAdd={addReportDataset} /> : undefined}
+        onRemoveDataset={addDatasetsManually ? removeReportDataset : undefined} weekly={weekly} metricTargets={definition[targetKey]} onTargetChange={(metricId, target) => {
+        const retained = (definition[targetKey] || []).filter(item => `${item.dataset_id}:${item.metric_key}` !== metricId)
+        edit({ [targetKey]: target ? [...retained, target] : retained })
+      }} datasets={reportDatasets} metrics={definition.metrics} dateColumns={dateColumns} loading={catalogBusy || restoringDatasets} error={catalogError} onRetry={addDatasetsManually ? undefined : refreshCatalog} onRetryDataset={dataset => void retryDataset(dataset)} retryingDataset={retryingDataset} onToggleMetric={(dataset, key) => {
+        if (addDatasetsManually) setAddedDatasetIds(current => current.includes(dataset.dataset_id) ? current : [...current, dataset.dataset_id])
+        toggleMetric(dataset, key)
+      }} onDateColumnChange={(dataset, column) => {
+        setDateColumns(current => ({ ...current, [dataset.dataset_id]: column }))
+        edit({ metrics: definition.metrics.map(item => item.dataset_id === dataset.dataset_id ? { ...item, date_column: column } : item) })
+      }} footer={catalogFooter} />
+      {!importedPerformance && <section className="report-builder-section gap-4" aria-label="Analysis settings">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <h2 className="text-base font-semibold">{weekly ? "Weekly settings" : "Analysis settings"}</h2>
+          {relationships && showPairDirections && <button type="button" aria-controls="report-metric-pairs"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-[var(--decisionate-brand-primary-ring)] bg-[var(--decisionate-brand-primary-soft)] px-2.5 py-1.5 text-sm font-semibold text-[var(--decisionate-brand-primary-text)] hover:underline disabled:opacity-50"
+            onClick={() => {
+              const section = pairDirectionsRef.current
+              if (!section) return
+              section.scrollIntoView({ block: "start", inline: "nearest" })
+              section.focus({ preventScroll: true })
+            }}><ArrowDown size={15} aria-hidden="true" />{t("Relationship direction")}</button>}
+        </div>
+        {!weekly && <div className="grid shrink-0 grid-cols-2 gap-3"><label className="block text-xs text-gray-600">Start<input className={input} type="date" required max={definition.date_range.end || undefined} value={definition.date_range.start} onChange={event => edit({ date_range: { ...definition.date_range, start: event.target.value } })} /></label><label className="block text-xs text-gray-600">End<input className={input} type="date" required min={definition.date_range.start || undefined} value={definition.date_range.end} onChange={event => edit({ date_range: { ...definition.date_range, end: event.target.value } })} /></label></div>}
+        <div role="group" aria-label="Analysis settings" tabIndex={0} className="report-builder-scroll space-y-4 pr-2 focus-visible:outline-2 focus-visible:outline-blue-600">
+          {weekly ? <div className="space-y-2 border-b border-gray-100 pb-3 text-xs text-gray-600"><p className="text-sm font-medium text-gray-950">Report week: daily detail</p><p>Earlier history: grouped weekly.</p><p>Historical window: up to 3 years before the report week.</p></div> : <label className="block text-xs text-gray-600">Group results by<select className={input} value={definition.grain} onChange={event => edit({ grain: event.target.value })}>{["daily", "weekly", "monthly", "quarterly"].map(value => <option key={value}>{value}</option>)}</select></label>}
+          <section aria-label="Business context" className="space-y-3 border-b border-gray-100 pb-4">
+            <h3 className="text-sm font-medium">{t("Business context")}</h3>
+            <label className="flex items-start gap-2 text-sm"><input className="mt-0.5 h-4 w-4 shrink-0" type="checkbox" checked={definition.seasonal_business} onChange={event => edit({ seasonal_business: event.target.checked })} />{t("Business has seasonal activity")}</label>
+          </section>
+          <section aria-label="Anomaly detection" className="space-y-3">
+            <h3 className="text-sm font-medium">{t("Anomaly detection")}</h3>
+            <label className="flex items-start gap-2 text-sm"><input className="mt-0.5 h-4 w-4 shrink-0" type="checkbox" checked={definition.include_anomalies !== false} onChange={event => edit({ include_anomalies: event.target.checked })} />{t("Detect unusual changes")}</label>
+            <p className="text-xs leading-5 text-gray-600">{t("Checks each selected metric for unusually high or low results compared with its earlier history. A flag is a reason to check, not proof of a problem.")}</p>
+          </section>
+          {legacyWeeklyRelationships && relationshipSettings}
+        </div>
+      </section>}
+    </div>
+    {!importedPerformance && showRelationshipMetrics && <ReportRelationshipRoles metrics={definition.metrics} datasets={datasets} roles={roles} legacyCorrelations={legacyWeeklyRelationships && relationships}
+      onChange={relationship_roles => edit({ relationship_roles, source_run_id: null, ...(weekly ? {
+        lag: { ...definition.lag, maximum: definition.lag.maximum || RELATIONSHIP_DEFAULTS.maximumLag },
+      } : {}) })}>
+      {!legacyWeeklyRelationships && relationshipSettings}
+    </ReportRelationshipRoles>}
+  </>
   const previewActions = <>
     <div className="space-y-1">
     {compareMetrics && <p className="shrink-0 text-sm text-gray-600">{definition.metrics.length} {t(definition.metrics.length === 1 ? "metric" : "metrics")} / {datasetCount} {t(datasetCount === 1 ? "dataset" : "datasets")}{relationships && <> / {legacyWeeklyRelationships ? `${taskCount} relationship checks` : `${pairCount} ${t(pairCount === 1 ? "input comparison" : "input comparisons")}`}</>}</p>}
@@ -755,7 +815,6 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
     </div>
     {previewButton}
   </>
-  const catalogFooter = nextOffset !== null && <button type="button" className={button} disabled={busy || catalogBusy || retryingDataset !== null} onClick={() => { setCatalogBusy(true); setCatalogError(false); setCatalogOffset(nextOffset) }}>Load more datasets</button>
   if (loading) return <div className="min-w-0 w-full space-y-5"><h1 className="text-2xl font-semibold">{t(pageTitle)}</h1><p role="status" className="py-8 text-sm text-gray-600">{t(weekly ? "Loading weekly reports..." : "Loading analysis...")}</p></div>
   const composer = !weekly && canEditDecisions && canSave && report?.report_id && composingReport === report.report_id
     ? <ReportDecisionComposer key={report.report_id} report={report} userId={userId} workspaceId={workspaceId}
@@ -875,66 +934,21 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
             onChange={edit} onStudyChange={editImpact} onRetry={refreshCatalog} onRetryDataset={dataset => void retryDataset(dataset)} /> : <>
           {!weekly && reportDetails}
           {weekly && <WeeklyTools userId={userId} workspaceId={workspaceId} definition={definition} edit={edit} onImportPerformance={id => void importPerformance(id)} />}
-          {!compareMetrics ? <div className="max-w-md border-t border-gray-200 pt-4">
-            <WeeklyTimezone zone={definition.reporting_timezone || weeklySettings?.reporting_timezone || "UTC"} settings={weeklySettings} onChange={reporting_timezone => edit({ reporting_timezone })} />
-          </div> : <>
-          <div data-compare-setup={weekly ? undefined : ""} className="grid min-w-0 items-start gap-6 border-y border-gray-200 py-5 @min-[36rem]:grid-cols-[minmax(0,1fr)_clamp(17rem,33%,20rem)]">
-            <ReportMetricPicker userId={userId} workspaceId={workspaceId} selectionDisabled={busy} dimensionFilters={definition.dimension_filters}
-              onDimensionFilterChange={(identity, filter) => edit({ dimension_filters: [
-              ...(definition.dimension_filters || []).filter(item => item.dataset_id !== identity), ...(filter ? [{ dataset_id: identity, ...filter }] : []),
-            ] })} datasetAdder={addDatasetsManually ? <ReportDatasetAdder userId={userId} workspaceId={workspaceId} addedIds={reportDatasetIds} disabled={busy || weekly && (!canManage || !weeklySettings)} onAdd={addReportDataset} /> : undefined}
-              onRemoveDataset={addDatasetsManually ? removeReportDataset : undefined} weekly={weekly} metricTargets={definition[targetKey]} onTargetChange={(metricId, target) => {
-              const retained = (definition[targetKey] || []).filter(item => `${item.dataset_id}:${item.metric_key}` !== metricId)
-              edit({ [targetKey]: target ? [...retained, target] : retained })
-            }} datasets={reportDatasets} metrics={definition.metrics} dateColumns={dateColumns} loading={catalogBusy || restoringDatasets} error={catalogError} onRetry={addDatasetsManually ? undefined : refreshCatalog} onRetryDataset={dataset => void retryDataset(dataset)} retryingDataset={retryingDataset} onToggleMetric={(dataset, key) => {
-              if (addDatasetsManually) setAddedDatasetIds(current => current.includes(dataset.dataset_id) ? current : [...current, dataset.dataset_id])
-              toggleMetric(dataset, key)
-            }} onDateColumnChange={(dataset, column) => {
-              setDateColumns(current => ({ ...current, [dataset.dataset_id]: column }))
-              edit({ metrics: definition.metrics.map(item => item.dataset_id === dataset.dataset_id ? { ...item, date_column: column } : item) })
-            }} footer={catalogFooter} />
-            <section className="report-builder-section gap-4" aria-label="Analysis settings">
-              <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <h2 className="text-base font-semibold">{weekly ? "Weekly settings" : "Analysis settings"}</h2>
-                {relationships && showPairDirections && <button type="button" aria-controls="report-metric-pairs"
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-[var(--decisionate-brand-primary-ring)] bg-[var(--decisionate-brand-primary-soft)] px-2.5 py-1.5 text-sm font-semibold text-[var(--decisionate-brand-primary-text)] hover:underline disabled:opacity-50"
-                  onClick={() => {
-                    const section = pairDirectionsRef.current
-                    if (!section) return
-                    section.scrollIntoView({ block: "start", inline: "nearest" })
-                    section.focus({ preventScroll: true })
-                  }}><ArrowDown size={15} aria-hidden="true" />{t("Relationship direction")}</button>}
-              </div>
-              {weekly ? <WeeklyTimezone zone={definition.reporting_timezone || weeklySettings?.reporting_timezone || "UTC"} settings={weeklySettings} onChange={reporting_timezone => edit({ reporting_timezone })} /> : <div className="grid shrink-0 grid-cols-2 gap-3"><label className="block text-xs text-gray-600">Start<input className={input} type="date" required max={definition.date_range.end || undefined} value={definition.date_range.start} onChange={event => edit({ date_range: { ...definition.date_range, start: event.target.value } })} /></label><label className="block text-xs text-gray-600">End<input className={input} type="date" required min={definition.date_range.start || undefined} value={definition.date_range.end} onChange={event => edit({ date_range: { ...definition.date_range, end: event.target.value } })} /></label></div>}
-              <div role="group" aria-label="Analysis settings" tabIndex={0} className="report-builder-scroll space-y-4 pr-2 focus-visible:outline-2 focus-visible:outline-blue-600">
-                {weekly ? <div className="space-y-2 border-b border-gray-100 pb-3 text-xs text-gray-600"><p className="text-sm font-medium text-gray-950">Report week: daily detail</p><p>Earlier history: grouped weekly.</p><p>Historical window: up to 3 years before the report week.</p></div> : <label className="block text-xs text-gray-600">Group results by<select className={input} value={definition.grain} onChange={event => edit({ grain: event.target.value })}>{["daily", "weekly", "monthly", "quarterly"].map(value => <option key={value}>{value}</option>)}</select></label>}
-                <section aria-label="Business context" className="space-y-3 border-b border-gray-100 pb-4">
-                  <h3 className="text-sm font-medium">{t("Business context")}</h3>
-                  <label className="flex items-start gap-2 text-sm"><input className="mt-0.5 h-4 w-4 shrink-0" type="checkbox" checked={definition.seasonal_business} onChange={event => edit({ seasonal_business: event.target.checked })} />{t("Business has seasonal activity")}</label>
-                </section>
-                <section aria-label="Anomaly detection" className="space-y-3">
-                  <h3 className="text-sm font-medium">{t("Anomaly detection")}</h3>
-                  <label className="flex items-start gap-2 text-sm"><input className="mt-0.5 h-4 w-4 shrink-0" type="checkbox" checked={definition.include_anomalies !== false} onChange={event => edit({ include_anomalies: event.target.checked })} />{t("Detect unusual changes")}</label>
-                  <p className="text-xs leading-5 text-gray-600">{t("Checks each selected metric for unusually high or low results compared with its earlier history. A flag is a reason to check, not proof of a problem.")}</p>
-                </section>
-                {legacyWeeklyRelationships && relationshipSettings}
-              </div>
-            </section>
-          </div>
-          {showRelationshipMetrics && <ReportRelationshipRoles metrics={definition.metrics} datasets={datasets} roles={roles} legacyCorrelations={legacyWeeklyRelationships && relationships}
-            onChange={relationship_roles => edit({ relationship_roles, source_run_id: null, ...(weekly ? {
-              lag: { ...definition.lag, maximum: definition.lag.maximum || RELATIONSHIP_DEFAULTS.maximumLag },
-            } : {}) })}>
-            {!legacyWeeklyRelationships && relationshipSettings}
-          </ReportRelationshipRoles>}
-          </>}
-          {(!weekly || canManage) && <div className="grid items-center gap-3 border-t border-gray-200 pt-4 sm:grid-cols-[1fr_auto]">
-            {previewActions}
-          </div>}
-          {weekly && <details className="space-y-4 border-b border-gray-200 pb-5"><summary className="cursor-pointer text-sm font-medium">Report details</summary>{reportDetails}</details>}
+          {(!weekly || weeklySelected) && <>
+            {weekly && <div className="max-w-md border-t border-gray-200 pt-4">
+              <WeeklyTimezone zone={definition.reporting_timezone || weeklySettings?.reporting_timezone || "UTC"} settings={weeklySettings} onChange={reporting_timezone => edit({ reporting_timezone })} />
+            </div>}
+            {weekly && compareMetrics && !importedPerformance
+              ? <details className="space-y-4"><summary className="cursor-pointer text-sm font-medium">Existing weekly metrics</summary>{metricSetup}</details>
+              : metricSetup}
+            {(!weekly || canManage) && <div className="grid items-center gap-3 border-t border-gray-200 pt-4 sm:grid-cols-[1fr_auto]">
+              {previewActions}
+            </div>}
+            {weekly && <details className="space-y-4 border-b border-gray-200 pb-5"><summary className="cursor-pointer text-sm font-medium">Report details</summary>{reportDetails}</details>}
+            </>}
           </>}
         </fieldset>
-        {weekly && !canManage && <button type="submit" className={primaryButton} disabled={previewDisabled}><Play size={16} />Preview weekly report</button>}
+        {weeklySelected && !canManage && <button type="submit" className={primaryButton} disabled={previewDisabled}><Play size={16} />Preview weekly report</button>}
       </form>
     </section>
 

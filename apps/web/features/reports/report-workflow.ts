@@ -22,6 +22,7 @@ export function reportSetupIssue(definition: ReportDefinition, weekly: boolean, 
   if (weekly) {
     if (definition.weekly_tools?.some(tool => !tool.setup_id)) return "Choose a saved report for each selected analysis."
     if (definition.compareMetrics === false) return definition.weekly_tools?.length ? reportMetadataIssue(definition) : "Choose at least one analysis."
+    if (!definition.metrics.length) return "Choose a saved Performance Insights report."
   }
   if (!definition.metrics.length) return "Choose at least one metric to report on."
   const datasets = new Set(definition.metrics.map(metric => metric.dataset_id))

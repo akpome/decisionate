@@ -22,6 +22,14 @@ const { weeklyDefinition, weeklyPreviewDefinition, importWeeklyPerformanceReport
 const metrics = [{ dataset_id: 1, metric_key: "spend", date_column: "date", aggregation: "sum" }, { dataset_id: 2, metric_key: "orders", date_column: "created", aggregation: "sum" }]
 const direction = { metric_a: metrics[0], metric_b: metrics[1], direction: "a_leads_b" }
 
+test("new weekly reports start empty while saved metrics remain selected", () => {
+  for (const draft of [{}, { metrics: [] }, { weekly_tools: [{ kind: "forecast", setup_id: "orders" }] }]) {
+    assert.equal(weeklyDefinition(draft).compareMetrics, false)
+  }
+  assert.notEqual(weeklyDefinition({ metrics }).compareMetrics, false)
+  assert.equal(weeklyDefinition({ metrics, compareMetrics: false }).compareMetrics, false)
+})
+
 test("importing Performance Insights copies the metric setup but retains independent weekly settings", () => {
   const target = { dataset_id: 2, metric_key: "orders", value: 100, direction: "at_least" }
   const history = { start: "2023-12-01", end: "2026-11-29" }
@@ -262,7 +270,8 @@ test("weekly route and saved histories stay separate from instant analysis", () 
   assert.match(workspace, /reportHistoryQuery\(weekly, impactPage\)/)
   assert.doesNotMatch(workspace, /Recent analyses|"\/business-reports\/jobs"/)
   assert.match(workspace, /weekly \? canManage \? "\/weekly-preview-jobs" : "\/weekly-jobs\?include_ai_analysis=true" : "\/jobs"/)
-  assert.match(workspace, /weekly \? <WeeklyTimezone[\s\S]*?\/\> : <div[^>]*>[\s\S]*?type="date"/)
+  assert.match(workspace, /weekly && <div[^>]*>\s*<WeeklyTimezone/)
+  assert.match(workspace, /\{!weekly && <div[^>]*>[\s\S]*?type="date"/)
   assert.match(workspace, /Maximum delay \(\{weekly \? "weeks"/)
   assert.match(workspace, /Minimum historical observations/)
   assert.match(workspace, /if \(!weekly && params.has\("weekly"\)\)/)

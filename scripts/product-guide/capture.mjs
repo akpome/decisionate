@@ -772,7 +772,12 @@ try {
   })
   await capture("weekly-tools", async () => {
     await goto("/weekly-reports")
-    await role("checkbox", "Performance Insights").uncheck()
+    await role("checkbox", "Profitability").waitFor()
+    assert.equal(await role("region", "Weekly analyses").locator("input:checked").count(), 0)
+    assert.equal(await role("button", "Add dataset").count(), 0)
+    assert.equal(await role("button", "Preview report").count(), 0)
+    await shot("weekly-blank", role("heading", "Weekly Reports"), "start", -12)
+
     for (const [tool, kind] of [["Profitability", "profit"], ["Return on spend", "return"]]) {
       await role("checkbox", tool).check()
       await role("combobox", tool + " saved report").selectOption("practice-" + kind)
@@ -783,7 +788,6 @@ try {
     await page.setViewportSize({ width: 1200, height: 655 })
     await shot("weekly-tool-results", role("heading", "Profitability"), "start")
     await goto("/weekly-reports")
-    await role("checkbox", "Performance Insights").uncheck()
     for (const [tool, kind] of [["Sales conversion", "conversion"], ["Customer retention", "retention"], ["Cash flow planning", "cashflow"]]) {
       await role("checkbox", tool).check()
       await role("combobox", tool + " saved report").selectOption("practice-" + kind)
@@ -808,10 +812,12 @@ try {
   await role("button", "Save report").click()
   await role("button", "Saved report").waitFor()
   await goto("/weekly-reports")
+  await role("checkbox", "Performance Insights").check()
   const savedMetrics = role("combobox", "Performance Insights saved report")
   await savedMetrics.selectOption({ label: await savedMetrics.locator("option").filter({ hasText: "Weekly shop performance" }).textContent() })
   await page.getByText(/Performance Insights imported/).waitFor()
   await shot("weekly-import", role("heading", "Analyses to include"), "start", -12)
+  await page.locator("summary").filter({ hasText: "Weekly targets" }).click()
   await field(/weekly target.*orders/i).fill("300")
   await field(/weekly target.*net sales/i).fill("9300")
   await shot("weekly", page.getByText("Weekly target (optional)", { exact: true }).first())
@@ -843,6 +849,7 @@ try {
     await role("button", "Save report").click()
     await role("button", "Saved report").waitFor()
     await goto("/weekly-reports")
+    await role("checkbox", "Performance Insights").check()
     const savedMetrics = role("combobox", "Performance Insights saved report")
     await savedMetrics.selectOption({ label: await savedMetrics.locator("option").filter({ hasText: "Shop performance - last 4 weeks" }).textContent() })
     await page.getByText(/Performance Insights imported/).waitFor()
@@ -851,6 +858,7 @@ try {
       await role("combobox", tool + " saved report").selectOption("practice-" + kind)
     }
     await shot("weekly-combined-selection", role("heading", "Analyses to include"), "start", -12)
+    await page.locator("summary").filter({ hasText: "Weekly targets" }).click()
     await field(/weekly target.*orders/i).fill("300")
     await field(/weekly target.*net sales/i).fill("9300")
     await role("button", "Preview report").click()
@@ -875,7 +883,7 @@ try {
     await saver.getByText("Forecast saved.").waitFor()
     assert.equal(savedForecast.forecast.dataset_id, 29)
     await goto("/weekly-reports")
-    await role("checkbox", "Performance Insights").uncheck()
+
     await role("checkbox", "Forecasts").check()
     await role("combobox", "Forecasts saved report").selectOption("orders")
     await shot("weekly-forecast-selection", role("heading", "Analyses to include"), "start", -18)
@@ -1019,6 +1027,7 @@ try {
     await role("button", "Save report").click()
     await role("button", "Saved report").waitFor()
     await goto("/weekly-reports")
+    await role("checkbox", "Performance Insights").check()
     await role("combobox", "Performance Insights saved report").selectOption({ label: await role("combobox", "Performance Insights saved report").locator("option").filter({ hasText: "Shop revenue" }).textContent() })
     await page.getByText(/Performance Insights imported/).waitFor()
     await role("button", "Preview report").click()

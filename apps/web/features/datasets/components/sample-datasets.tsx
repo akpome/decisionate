@@ -9,6 +9,13 @@ import { canImportSample, sampleWorkspaceFilename, type SampleFile } from "@/fea
 import library from "@/features/support/practice-library.generated.json"
 import type { DatasetSummary } from "@/lib/api"
 
+const practiceTools = new Map([
+  ["weekly-shop-forecast.csv", { label: "Forecasts", path: "/business-analysis/forecasts" }],
+  ["repair-shop-overtime-weekly.csv", { label: "Forecasts", path: "/business-analysis/forecasts" }],
+  ["weekly-shop-targets.csv", { label: "Performance Insights", path: "/business-analysis" }],
+  ["weekly-shop-economics-history.csv", { label: "Performance Insights", path: "/business-analysis" }],
+])
+
 const actionClass = "inline-flex min-h-9 items-center gap-2 rounded-md border border-gray-300 px-3 text-sm font-medium hover:bg-gray-100 disabled:opacity-60"
 const groups = [...library.guides, ...library.businessPacks].flatMap(guide => {
   const files = [
@@ -48,7 +55,7 @@ export function SampleDatasets({ datasets, canAdd, busy, addingFile, onAdd }: Sa
                   {group.files.map(file => {
                     const targetName = weekReference ? sampleWorkspaceFilename(file, weekReference) : file.name
                     const datasetId = imported.get(targetName)
-                    const forecastSample = file.name === "weekly-shop-forecast.csv" || file.name === "repair-shop-overtime-weekly.csv"
+                    const shortcut = practiceTools.get(file.name)
                     const adding = addingFile === targetName
                     const AddIcon = adding ? LoaderCircle : Plus
                     return (
@@ -57,8 +64,8 @@ export function SampleDatasets({ datasets, canAdd, busy, addingFile, onAdd }: Sa
                         {datasetId != null ? (
                           <div className="inline-flex min-h-9 min-w-36 items-center justify-center gap-3 text-sm text-gray-600">
                             <span>{t("Added")}</span>
-                            {forecastSample && <Link className={actionClass} href={`/business-analysis/forecasts?dataset=${datasetId}`}>
-                              <LineChart size={16} aria-hidden="true" />{t("Forecasts")}
+                            {shortcut && <Link className={actionClass} href={`${shortcut.path}?dataset=${datasetId}`}>
+                              <LineChart size={16} aria-hidden="true" />{t(shortcut.label)}
                             </Link>}
                           </div>
                         ) : (

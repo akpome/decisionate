@@ -75,7 +75,7 @@ saved are still available under Saved reports.
 
 Save the report to keep its targets and results. Shared reports show the
 saved assessment. Copy selection to Weekly Reports does not copy these targets:
-set Weekly target separately for the last completed week.
+expand Weekly targets for the selected Performance Insights report and set a goal for the last completed week.
 
 To practise, open Datasets > Sample datasets > Physical shops and click Add to
 workspace for north-shop-door-counts.csv. Add it to Performance Insights and select

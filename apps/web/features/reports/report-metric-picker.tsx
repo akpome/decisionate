@@ -39,7 +39,8 @@ export function filterReportDatasets(datasets: CatalogDataset[], search: string)
   })
 }
 
-export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMetric, onDateColumnChange, loading = false, error = false, onRetry, onRetryDataset, retryingDataset = null, footer, datasetAdder, onRemoveDataset, selectionDisabled = false, userId, workspaceId, dimensionFilters = [], onDimensionFilterChange, lockedMetric, metricTargets = [], weekly = false, onTargetChange }: {
+export function ReportMetricPicker({ targetsOnly = false, datasets, metrics, dateColumns, onToggleMetric, onDateColumnChange, loading = false, error = false, onRetry, onRetryDataset, retryingDataset = null, footer, datasetAdder, onRemoveDataset, selectionDisabled = false, userId, workspaceId, dimensionFilters = [], onDimensionFilterChange, lockedMetric, metricTargets = [], weekly = false, onTargetChange }: {
+  targetsOnly?: boolean
   datasets: CatalogDataset[]
   metrics: MetricRef[]
   dateColumns: Record<number, string>
@@ -78,6 +79,43 @@ export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMet
   }, [metrics])
   const issueText = (issue: CatalogMetricIssue) => t(issueLabels[issue.code] || "Metric unavailable for this analysis.")
   const heading = <h2 className="text-base font-semibold">{t("Datasets and metrics")}</h2>
+
+  function targetFields(dataset: CatalogDataset, metric: CatalogDataset["metrics"][number]) {
+    if (!onTargetChange) return null
+    const metricId = metricIdentity(metric)
+    const target = targets.get(metricId)
+    const targetInput = "min-h-9 w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 text-sm disabled:opacity-50"
+    return <div className="max-w-sm space-y-1">
+      <span className="text-xs text-gray-600">{t(weekly ? "Weekly target (optional)" : "Report target (optional)")}</span>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+        <input aria-label={`${targetLabel}: ${metric.label} (${dataset.dataset_label})`} className={targetInput} type="number" step="any"
+          value={target?.value ?? ""} disabled={selectionDisabled} onChange={event => {
+            const { valueAsNumber, validity } = event.currentTarget
+            if (Number.isFinite(valueAsNumber)) onTargetChange(metricId, { dataset_id: metric.dataset_id, metric_key: metric.metric_key, value: valueAsNumber, direction: target?.direction ?? "at_least" })
+            else if (!validity.badInput) onTargetChange(metricId)
+          }} />
+        <select aria-label={`${t("Target direction")}: ${metric.label} (${dataset.dataset_label})`} className={targetInput} value={target?.direction ?? "at_least"}
+          disabled={!target || selectionDisabled} onChange={event => {
+            if (target) onTargetChange(metricId, { ...target, direction: event.target.value === "at_most" ? "at_most" : "at_least" })
+          }}><option value="at_least">{t("At least")}</option><option value="at_most">{t("At most")}</option></select>
+      </div>
+    </div>
+  }
+
+  if (targetsOnly) return <details className="min-w-0 border-t border-gray-200 py-3">
+    <summary className="cursor-pointer text-sm font-medium">Weekly targets ({targets.size})</summary>
+    <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {metrics.map(ref => {
+        const dataset = datasets.find(item => item.dataset_id === ref.dataset_id)
+        const metric = dataset?.metrics.find(item => item.metric_key === ref.metric_key)
+        return <div key={metricIdentity(ref)} className="min-w-0 space-y-1 text-sm">
+          <p className="break-words font-medium">{metric?.label || ref.metric_key}</p>
+          <p className="break-words text-xs text-gray-600">{dataset?.dataset_label || ref.dataset_id}</p>
+          {dataset && metric ? targetFields(dataset, metric) : <p role="status">{loading ? "Loading..." : "Metric unavailable"}</p>}
+        </div>
+      })}
+    </div>
+  </details>
 
   return <section aria-label={t("Datasets and metrics")} className="report-builder-section">
     <div className="mb-4 shrink-0 space-y-4">
@@ -133,28 +171,12 @@ export function ReportMetricPicker({ datasets, metrics, dateColumns, onToggleMet
               {dataset.metrics.map(metric => {
                 const metricId = metricIdentity(metric)
                 const checked = selected.has(metricId)
-                const target = targets.get(metricId)
-                const targetInput = "min-h-9 w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 text-sm disabled:opacity-50"
                 return <div key={metric.metric_key} className={checked && onTargetChange ? "min-w-0 pb-2" : "min-w-0"}>
                   <label className="flex min-h-11 min-w-0 items-start gap-3 py-2 text-sm">
                     <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" title={lockedMetric && metricIdentity(lockedMetric) === metricId ? "Outcome metric from the decision" : undefined} disabled={Boolean(lockedMetric && metricIdentity(lockedMetric) === metricId) || !checked && (!usableDate || metrics.length >= 25)} checked={checked} onChange={() => onToggleMetric(dataset, metric.metric_key)} />
                     <span className="min-w-0 break-words">{metric.label}<span className="block text-xs text-gray-500">{metric.currency || metric.unit} / {metric.aggregation}</span></span>
                   </label>
-                  {checked && onTargetChange && <div className="max-w-sm space-y-1 pl-7">
-                    <span className="text-xs text-gray-600">{t(weekly ? "Weekly target (optional)" : "Report target (optional)")}</span>
-                    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
-                      <input aria-label={`${targetLabel}: ${metric.label} (${dataset.dataset_label})`} className={targetInput} type="number" step="any"
-                        value={target?.value ?? ""} disabled={selectionDisabled} onChange={event => {
-                          const { valueAsNumber, validity } = event.currentTarget
-                          if (Number.isFinite(valueAsNumber)) onTargetChange(metricId, { dataset_id: metric.dataset_id, metric_key: metric.metric_key, value: valueAsNumber, direction: target?.direction ?? "at_least" })
-                          else if (!validity.badInput) onTargetChange(metricId)
-                        }} />
-                      <select aria-label={`${t("Target direction")}: ${metric.label} (${dataset.dataset_label})`} className={targetInput} value={target?.direction ?? "at_least"}
-                        disabled={!target || selectionDisabled} onChange={event => {
-                          if (target) onTargetChange(metricId, { ...target, direction: event.target.value === "at_most" ? "at_most" : "at_least" })
-                        }}><option value="at_least">{t("At least")}</option><option value="at_most">{t("At most")}</option></select>
-                    </div>
-                  </div>}
+                  {checked && onTargetChange && <div className="pl-7">{targetFields(dataset, metric)}</div>}
                 </div>
               })}
             </div> : <p className="mt-2 text-sm font-medium text-gray-700">{t("No report-ready metrics.")}</p>}

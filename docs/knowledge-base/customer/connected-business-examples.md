@@ -260,6 +260,6 @@ This is a historical practice scenario with fictional opening cash and due dates
 1. First complete one of this guide's questions and leave its result open. Enter a descriptive report name and click Save report below the results. Keep results you want to revisit.
 2. Click Create decision. Enter What will you change?, What result do you want?, Planned start and Review on when available. Include the test cost, success measure and stop condition in the action and expected result.
 3. Open Decisions in the sidebar after the test and review its outcome. Compare actual revenue or orders, expense and contribution with the baseline. An observed improvement is not automatically caused by the test.
-4. Use current data, not these fixed-date files. In Weekly Reports > Report setup select Performance Insights and other needed analyses. Choose their Saved reports from live data. For Performance Insights you can also leave its saved report unselected and use Add dataset. Preview before saving or scheduling.
+4. Use current data, not these fixed-date examples. Save your analyses first. In Weekly Reports > Report setup, select only the analyses you want. Under Saved reports choose one report for each. Performance Insights is optional. Preview before saving or scheduling.
 
 The archived sample files do not advance with the calendar. Use current connected or uploaded records for recurring Weekly Reports.

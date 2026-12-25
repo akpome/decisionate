@@ -6,8 +6,8 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "pdf": "decisionate-start-here-r82.pdf",
-      "pageCount": 196
+      "pdf": "decisionate-start-here-r83.pdf",
+      "pageCount": 197
     },
     {
       "id": "storefront",
@@ -83,8 +83,8 @@
       "id": "planning",
       "title": "Planning and weekly review",
       "summary": "Compare recorded sales with modeled revenue, test spending and build a weekly report covering performance, costs, customers and cash.",
-      "pdf": "decisionate-planning-r49.pdf",
-      "pageCount": 72,
+      "pdf": "decisionate-planning-r50.pdf",
+      "pageCount": 73,
       "rolling": [
         "service-budget-allocation-weekly.csv",
         "repair-shop-overtime-weekly.csv",
@@ -233,7 +233,7 @@
   "ownerWorkbook": {
     "title": "Everyday business questions",
     "summary": "Nine decisions for a shop or service business. Work through the numbers, then choose a practical next step.",
-    "pdf": "decisionate-owner-questions-r19.pdf",
+    "pdf": "decisionate-owner-questions-r20.pdf",
     "pageCount": 20
   },
   "businessPacks": [
@@ -249,7 +249,7 @@
         "maple-google-shopping.csv"
       ],
       "samples": "decisionate-online-retail-samples-r1.zip",
-      "pdf": "decisionate-online-retail-r12.pdf",
+      "pdf": "decisionate-online-retail-r13.pdf",
       "pageCount": 19
     },
     {
@@ -263,7 +263,7 @@
         "cedar-google-ads.csv"
       ],
       "samples": "decisionate-local-retail-samples-r1.zip",
-      "pdf": "decisionate-local-retail-r12.pdf",
+      "pdf": "decisionate-local-retail-r13.pdf",
       "pageCount": 14
     },
     {
@@ -278,7 +278,7 @@
         "harbour-xero-cash-schedule.csv"
       ],
       "samples": "decisionate-service-retail-samples-r1.zip",
-      "pdf": "decisionate-service-retail-r12.pdf",
+      "pdf": "decisionate-service-retail-r13.pdf",
       "pageCount": 16
     }
   ]

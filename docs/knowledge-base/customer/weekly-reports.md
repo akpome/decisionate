@@ -8,18 +8,19 @@ setup and Report preview; Business Analysis uses Build analysis and Analysis pre
 
 ## Which analyses can I include in Weekly Reports?
 
-1. Open **Weekly Reports > Report setup > Analyses to include**. Performance
-   Insights is selected by default. Keep it for targets, unusual changes,
-   and relationships, or clear it to run other analyses on their own.
-2. Select the analyses you need. Under **Saved reports**, choose a saved
-   Performance Insights report and one saved report for each other selected
-   analysis. Use **Open tool** to create and save a report in the same workspace,
-   then reload its list. For Performance Insights, you can also leave the
-   saved report unselected and choose metrics directly under Datasets and metrics.
-3. Check the reporting timezone. Choose **Preview report**, review the results
-   and select **Save report** (or **Save changes** for an existing weekly setup)
-   below the results. For example, to receive only Profitability,
-   clear Performance Insights, select Profitability and choose a saved comparison.
+1. Open **Weekly Reports > Report setup**. A new setup starts with nothing
+   selected. An existing setup opens with its saved selections.
+2. Under **Analyses to include**, check just the analyses you want. Under
+   **Saved reports**, choose one saved report for each selected analysis.
+   For example, select Profitability and choose your saved comparison.
+   You do not need to select Performance Insights as well.
+3. If the list is empty, click **Open tool**. Create and save the report
+   in the same workspace, return to Weekly Reports and reload its list.
+   To remove a section, uncheck the analysis. Unchecking does not delete
+   its saved source report.
+4. Check the reporting timezone. Select **Preview report** and review the
+   results. Choose **Save report** or **Save changes** below the preview
+   to update the workspace's current report. Preview alone does not send email.
 
 The report recalculates from the source records. It does not reuse the figures
 from the date you saved the comparison.
@@ -28,7 +29,7 @@ from the date you saved the comparison.
   date columns, filters, outcome and inputs into the weekly setup. The latest
   completed week replaces the original report dates. Weekly targets are set
   independently. Changes to the original saved report do not change the
-  imported configuration; select Choose saved report and import it again
+  imported configuration. Clear your choice, then choose the saved report again
   to refresh it. Other saved analysis selections remain unchanged.
 - **Forecasts** is independent. Choose a saved forecast to estimate future
   values without importing Performance Insights. The saved settings are
@@ -55,18 +56,15 @@ analysis. With Performance Insights, its data coverage requirements still apply.
 
 ## Configure weekly analysis and sending separately
 
-1. Open Weekly Reports from the sidebar and select Report setup. For
-   metric monitoring, leave Performance Insights selected. Choose its saved
-   report under Saved reports, or leave the selector unselected. Under
-   Datasets and metrics, choose Add dataset, search for a source and select
-   it. Repeat for each new source. Datasets with saved metrics appear
-   automatically when you reopen your setup. Choose the metrics to monitor,
-   then check each Date column and any dimension filters. Remove dataset
-   removes it from the setup, not from your workspace. One dataset is enough
-   to monitor its metrics and targets. Add a second dataset when you want to
-   check relationships across sources.
-2. Check the reporting timezone, seasonal setting and weekly targets. For relationships,
-   choose an outcome and inputs under Outcome and input metrics. In Report details, edit the name or add a
+1. Open Weekly Reports > Report setup. Under Analyses to include, choose the analyses you need. Select
+   one saved report for each under Saved reports. If you want to track
+   metrics, first choose the datasets and metrics in Business Analysis >
+   Performance Insights, preview the analysis and save it with a name.
+   Back in Weekly Reports, select Performance Insights and choose that name.
+2. Check the reporting timezone. For a Performance Insights report, expand
+   Weekly targets to set optional goals for the imported metrics. To change
+   date columns, filters or relationships, save a revised Performance Insights
+   report and select it again. In Report details, edit the name or add a
    Business question. If it is blank, the report asks what changed last week
    and what needs attention next.
 3. Select Preview report. In Report preview, check coverage and findings, then
@@ -119,7 +117,7 @@ does not offer new decision creation or email delivery. Detailed metric charts,
 relationship evidence, decision progress and source quality remain available.
 
 A saved business analysis offers Copy selection to Weekly Reports. This is an
-editable copy, not a live link. It can carry the outcome and inputs, but does
+independent copy, not a live link. It can carry the outcome and inputs, but does
 not carry report-period targets. A non-weekly maximum delay resets to the
 weekly default of 12 weeks; a three-day lag is not converted to three weeks.
 Preview and save the independent weekly setup before use.
@@ -131,8 +129,8 @@ Preview and save the independent weekly setup before use.
    Use a history range that can include new records. Review the chart, then
    click **Save forecast**, enter a name and choose **Save forecast only**.
 2. Open **Weekly Reports > Report setup**. Under **Analyses to include**, check
-   **Forecasts**. Clear **Performance Insights** for a forecast-only report,
-   or keep it for actual results, targets and input comparisons.
+   **Forecasts**. Select only Forecasts to see projections on their own,
+   or add a saved Performance Insights report for actuals and targets.
 3. Under **Saved reports**, choose the forecast by name. If it is missing,
    use **Open tool** to save it in this workspace, then reload the list.
    Importing Performance Insights never selects a forecast.
@@ -149,11 +147,14 @@ Preview and save the independent weekly setup before use.
 If the last complete period is missing, refresh the source or check the saved
 date range and filters. A missing or deleted setup must be replaced. If you
 only want actuals, clear Forecasts and preview again. For input evidence,
-select **Performance Insights** and choose an outcome and relevant inputs.
+select **Performance Insights** and choose a saved report with an outcome and inputs.
 
 ## How do I review spending evidence in Weekly Reports?
 
-Use Performance Insights, not the Forecasts checkbox. Choose a recorded revenue outcome and relevant expenses from separate sources under Outcome and input metrics. Preview and open View input details.
+Start in Business Analysis > Performance Insights. Choose recorded revenue
+as your outcome and the relevant expenses from separate sources as inputs.
+Save the analysis. In Weekly Reports select Performance Insights, choose
+that saved report and click Preview report.
 
 If two or more inputs have enough separate predictive value, the report
    shows modeled contribution percentages and may suggest a small test. A
@@ -273,7 +274,8 @@ remain conservative; they are not silently resent.
 
 ## Check weekly targets
 
-In Weekly Reports > Report setup, select the metrics to track. Below each
+In Weekly Reports > Report setup, select Performance Insights, choose a saved report
+and expand **Weekly targets**. Below each
 selected metric, enter a Weekly target (optional) and choose At least (for
 example, at least 100 orders) or At most (for example, at most $2,000 in
 advertising spend). Leave the target blank for metrics you only want to
@@ -311,8 +313,8 @@ grouped into complete weekly periods, ending on the Sunday before the report
 week; daily points are not mixed into the weekly relationship series.
 There is no manual Start/End or Group by selector on the weekly page. Relationship
 defaults are Spearman, 30 minimum matched weeks, same-period comparison, and a
-maximum directional lag of 12 weeks. The minimum can be changed independently
-within allowed bounds. Lag zero compares the same week. The selected metric's
+maximum directional lag of 12 weeks. Use the saved Performance Insights report
+for relationships. Lag zero compares the same week. The selected metric's
 approved aggregation policy is preserved: weekly grouping does not turn every
 metric into a sum. Per-metric anomaly results include seasonal support and history warnings.
 
@@ -373,19 +375,20 @@ the current preferences and ask support to review delivery history first.
 
 ## Can I monitor weekly metrics without correlation?
 
-Yes. Choose metrics from one or several datasets and leave Input / expense
-metrics empty. Select Forecasts separately for projections. Older weekly
-setups that used relationship pairs keep those settings until you turn them
-off or select an outcome and save the new setup. The selected metrics
-still receive weekly values, previous-week comparisons and daily and whole-week
-unusual-change checks where history supports them. A one-dataset weekly report
-can be emailed when that dataset has usable metrics in the latest completed week.
+Yes. Open Business Analysis > Performance Insights. Choose metrics from one or several datasets
+and leave Input / expense metrics empty. Preview and save your report. Under
+Weekly Reports > Report setup select Performance Insights and choose that
+saved report. Choose Forecasts separately for projections.
+
+Each metric still receives weekly totals, previous-week comparisons and
+unusual-change checks where history supports them. A single dataset is enough
+for email when it has usable metrics in the latest completed week.
 
 Preview report, review the results, then Save report or Save changes to update the workspace's
 single current weekly report. Owner delivery is enabled by default, but saving
 does not send an immediate email and preserves an explicitly paused schedule.
 For an on-demand report or older dates, use Business Analysis.
-For routine delivery, check Scheduled email separately. A seasonal setting
+For regular delivery, check Scheduled email separately. A seasonal setting
 affects supported unusual-change baselines, not proof that two metrics are related.
 
 ## Which sample datasets work with Weekly Reports?
@@ -396,8 +399,8 @@ below. For weekly samples, the Monday in the name is the start of the
 last completed report week in UTC. It is not the full history in the file.
 
 For example, **weekly-shop-targets-Monday-2026-11-23.csv** is for Monday,
-November 23 through Sunday, November 29, 2026. In **Weekly Reports > Weekly
-settings**, choose **UTC**. Match the start of **Last completed week** to the
+November 23 through Sunday, November 29, 2026. In **Weekly Reports**, select an analysis
+and its saved report. Set **Reporting timezone** to **UTC**. Match the start of **Last completed week** to the
 Monday in the name. If you need two files, use the same Monday for both.
 Use the week shown in your report, not the example dates. After a new week starts, add fresh samples and select them
 in your report. Previously imported copies keep their original names and dates.
@@ -455,12 +458,14 @@ without replacing your scheduled report.
 1. In the sidebar open Datasets, then Sample datasets. Open Planning and weekly
    review and click Add to workspace beside weekly-shop-targets.csv. Use the
    newly dated copy; older imports do not move forward with the calendar.
-2. Open Weekly Reports in the sidebar. In Report setup, click Add dataset,
-   search for weekly-shop-targets and select the copy for your report week. Under Date column
-   select date; leave Dimension column on All rows.
-3. Check orders and net_sales. Under each Weekly target select At least.
-   Enter 300 for orders and 9300 for net_sales. Under Weekly settings choose
-   UTC. Check that the displayed report week starts on the Monday in the name.
+2. Click **Performance Insights** beside **Added**, or open Business Analysis >
+   Performance Insights and choose the dated weekly-shop-targets file. Select
+   date, orders and net_sales. Choose four complete weeks ending on the report
+   Sunday, name it **Weekly shop performance**, preview and click Save report.
+3. In Weekly Reports > Report setup select **Performance Insights**. Under
+   **Saved reports** choose **Weekly shop performance**. Expand **Weekly targets**.
+   Choose At least, enter 300 for orders and 9300 for net_sales, then choose UTC.
+   Match the report Monday to the Monday in the file name.
 4. Click Preview report and read Weekly targets. The fictional final week has
    380 orders and CAD 11,780 in net sales, so both targets are met. No second
    file or relationship check is needed. Stop at preview to practise without

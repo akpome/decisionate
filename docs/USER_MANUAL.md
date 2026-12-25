@@ -78,7 +78,7 @@ The dashboard sidebar is organized by purpose.
 - **Business Analysis**: Use Performance Insights, open Forecasts, assess a decision or choose a tool for returns, margins, products, retention, conversion or cash flow.
 - **Spending Tests**: Test a different spending mix without changing the total budget. From Forecasts, you can also test adding spending to one expense.
 - **Relationships**: Investigate how two metrics move together and whether one tends to move earlier.
-- **Weekly Reports**: Monitor selected metrics for the last completed week and review targets.
+- **Weekly Reports**: Choose saved analyses for a weekly review. Performance Insights is optional.
 
 **Data**
 
@@ -546,8 +546,8 @@ Weekly reports can contain:
 
 An owner should:
 
-1. Open **Report setup > Analyses to include**, select Performance Insights and any other needed analysis. Choose the corresponding saved reports under **Saved reports**. Performance Insights imports the selected metrics and settings; alternatively leave its saved report unselected and use Add dataset.
-2. Check the date column and reporting timezone. Use Canada - cities to choose a Canadian city and province, or choose another regional zone or fixed UTC offset. The API calculates the last completed week using that timezone's rules. Add any filters and optional weekly targets. One dataset is enough.
+1. Open **Weekly Reports > Report setup**. New setups start with nothing selected. Saved setups reopen with their previous choices. Check only the analyses you want under **Analyses to include**, then choose one **Saved report** per selection. For example, select only Profitability to see a weekly profit comparison.
+2. Check the reporting timezone. For metrics, save your dataset, date column, filters and measures in **Business Analysis > Performance Insights** first. Select that report in Weekly Reports and expand **Weekly targets** to set optional goals. For forecasts, select **Forecasts** and choose a saved forecast separately.
 3. Click **Preview report**, check coverage and findings, then choose **Save report** or **Save changes** below the results. Weekly Reports uses the last completed week, not the source report's dates.
 4. No additional recipient setup is needed for normal owner delivery when the data is sufficient. Saving is not an immediate send and does not resume an explicitly paused schedule.
 5. Open **Scheduled email** to manage the schedule, add recipients or test email delivery.

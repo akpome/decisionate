@@ -92,8 +92,8 @@ The counts locate the drop. They do not identify its cause or prove that every m
 
 1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside weekly-shop-targets.csv. Wait for Added.
 2. In Business Analysis > Performance Insights, add the newest weekly-shop-targets copy. Select date, orders and net_sales. Set the four completed weeks ending on the report Sunday. Name it Weekly shop performance, preview and Save report.
-3. Open Weekly Reports > Report setup. Keep only Performance Insights selected and choose Weekly shop performance under Saved reports. Under Weekly target enter 300 for orders and 9300 for net sales. Choose At least for both.
-4. In Weekly settings choose UTC. Match the start of Last completed week to the Monday in the dataset name, for example Monday-2026-11-23. If they differ, add the latest sample and update the saved report.
+3. Open Weekly Reports > Report setup. Select Performance Insights and choose Weekly shop performance under Saved reports. Expand Weekly targets. Enter 300 for orders and 9300 for net sales. Choose At least for both.
+4. Choose UTC under Reporting timezone. Match the start of Last completed week to the Monday in the dataset name, for example Monday-2026-11-23. If they differ, add the latest sample and update the saved report.
 5. Click Preview report. In Report preview find Weekly targets and compare each actual with its target. You do not have to save the report or email anyone to do this exercise.
 
 Sample answer: The practice week finished with 380 orders against 300 and CAD 11,780 in net sales against CAD 9,300. Both targets were met: 80 orders and CAD 2,480 above target.
@@ -108,7 +108,7 @@ Previewing does not change delivery settings. Missing days in your own data are 
 2. Use the latest copy. Set From to the Monday in the name and To to the following Sunday. Choose Both in the same dataset, date, Daily totals and CAD.
 3. In Business Analysis > Profitability, keep All records combined under Show separate results for. Choose net_sales as revenue and inventory_cost as cost. Click Add another cost and choose ad_spend. Confirm, click Calculate profitability, then Save report.
 4. In Business Analysis > Return on spend, select Combined return. Use net_sales for revenue and ad_spend for spending. Confirm, click Calculate return on spend, then Save report.
-5. In Weekly Reports > Report setup, clear Performance Insights. Select Profitability and Return on spend. Choose the two saved setups, use UTC and click Preview report.
+5. In Weekly Reports > Report setup, select only Profitability and Return on spend. Choose the two saved setups, use UTC and click Preview report.
 
 Sample answer: Sales rose CAD 899. Inventory cost rose CAD 1,166 and ads cost CAD 650 more. That left CAD 3,450 after these costs, down CAD 917. Sales per ad dollar fell from 6.80 to 5.24.
 

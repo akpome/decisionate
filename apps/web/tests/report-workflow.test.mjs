@@ -64,6 +64,12 @@ test("dimension and relationship limits have actionable messages", () => {
   assert.match(reportSetupIssue(definition(), false, 1001), /Remove some relationship pairs/)
 })
 
+test("a checked Performance Insights section needs its own saved report, even with other saved analyses", () => {
+  const draft = definition({ metrics: [], weekly_tools: [{ kind: "profit", setup_id: "saved-profit" }] })
+  assert.equal(reportSetupIssue({ ...draft, compareMetrics: false }, true, 0), "")
+  assert.equal(reportSetupIssue({ ...draft, compareMetrics: true }, true, 0), "Choose a saved Performance Insights report.")
+})
+
 test("an optional question receives a valid purpose without changing user wording or the original draft", () => {
   const value = definition(), before = JSON.stringify(value)
   assert.equal(reportMetadataIssue(value), "")
@@ -78,7 +84,7 @@ test("an optional question receives a valid purpose without changing user wordin
   assert.match(source, /business_question: selected.business_question.trim\(\) \|\| defaultReportQuestion\(settings, weekly\)/)
   assert.match(source, /if \(analysisSubmission.current \|\| previewDisabled\) return/)
   assert.match(source, /aria-describedby=\{!definition.impact && previewIssue \? "report-preview-issue"/)
-  assert.match(source, /\{!weekly && reportDetails\}[\s\S]*?<ReportMetricPicker/)
+  assert.match(source, /\{!weekly && reportDetails\}[\s\S]*?metricSetup/)
   assert.match(source, /\{weekly && <details [^\n]+>Report details<\/summary>\{reportDetails\}<\/details>\}/)
   assert.match(source, /Business question \(optional\)/)
   assert.doesNotMatch(source, /Business question[^\n]+required/)

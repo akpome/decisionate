@@ -127,6 +127,7 @@ test("samples only offer direct imports and stay in the workspace that added the
     await samples.getByText("Planning and weekly review", { exact: true }).click()
     const weekly = samples.getByText(targets, { exact: true }).locator("..")
     await weekly.getByText("Added", { exact: true }).waitFor()
+    assert.equal(await weekly.getByRole("link", { name: "Performance Insights" }).getAttribute("href"), "/business-analysis?dataset=2")
     const forecastFile = `weekly-shop-forecast-${reportWeek}.csv`
     await samples.getByRole("button", { name: "Add to workspace " + forecastFile }).click()
     await page.getByText("Saved: " + forecastFile, { exact: true }).waitFor()
