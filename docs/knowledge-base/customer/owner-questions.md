@@ -24,7 +24,7 @@ A door counter counts entries, not unique shoppers. These two files cannot tell 
 2. Open Business Analysis > Return on spend. Choose Return by channel and Both in the same dataset. Under Dataset, select sales-by-channel.csv.
 3. Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD. Use date as the Date column and Daily totals for the records.
 4. Choose net_sales for Revenue column and spend for Spending column. Under Show separate results for choose channel, and keep all rows.
-5. Check Each sale is credited to one channel using the same tracking method. Check the dates, currency and single-counting confirmation. Click Compare results and read Revenue / 1 CAD.
+5. Check Each sale is credited to one channel using the same tracking method. Check the dates, currency and single-counting confirmation. Click Calculate return on spend and read Revenue / 1 CAD.
 
 Sample answer: Search returned CAD 4.42 in recorded sales per CAD 1 spent; paid social returned CAD 3.23. For search, CAD 252,061.32 in assigned sales divided by CAD 57,064 in spending gives 4.42.
 
@@ -38,7 +38,7 @@ This is revenue, not profit or proof the ad caused the sale. Total store sales a
 2. Open Business Analysis > Profitability. Choose Both in the same dataset. Under Dataset select quickbooks-product-margin.csv.
 3. Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD. Choose date as the Date column and Daily totals for the records.
 4. Set Revenue column to net_sales and Cost column to inventory_cost. Click Add another cost and select fulfillment_cost for Cost column 2.
-5. Set Show separate results for to product. Keep all rows, confirm the figures and click Compare results. Compare money left as well as margin.
+5. Set Show separate results for to product. Keep all rows, confirm the figures and click Calculate profitability. Compare money left as well as margin.
 
 Sample answer: Repairs left CAD 156,847 after the two selected costs (60.91% of sales); starter kits left CAD 44,028 (20.69%). For repairs: CAD 257,510 in sales minus CAD 100,663 in costs.
 
@@ -93,7 +93,7 @@ The counts locate the drop. They do not identify its cause or prove that every m
 1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside weekly-shop-targets.csv. Wait for Added.
 2. In Business Analysis > Performance Insights, add the newest weekly-shop-targets copy. Select date, orders and net_sales. Set the four completed weeks ending on the report Sunday. Name it Weekly shop performance, preview and Save report.
 3. Open Weekly Reports > Report setup. Keep only Performance Insights selected and choose Weekly shop performance under Saved reports. Under Weekly target enter 300 for orders and 9300 for net sales. Choose At least for both.
-4. In Weekly settings choose UTC. Match both dates to the dataset name, for example Monday-2026-11-23-to-Sunday-2026-11-29. If they differ, import the current sample and update the saved report.
+4. In Weekly settings choose UTC. Match the start of Last completed week to the Monday in the dataset name, for example Monday-2026-11-23. If they differ, add the latest sample and update the saved report.
 5. Click Preview report. In Report preview find Weekly targets and compare each actual with its target. You do not have to save the report or email anyone to do this exercise.
 
 Sample answer: The practice week finished with 380 orders against 300 and CAD 11,780 in net sales against CAD 9,300. Both targets were met: 80 orders and CAD 2,480 above target.
@@ -105,9 +105,9 @@ Previewing does not change delivery settings. Missing days in your own data are 
 ## We sold more last week. Why did we keep less money?
 
 1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside weekly-shop-economics-history.csv. Wait for Added.
-2. Use the latest copy. Set From to the Monday date in the name and To to the Sunday date. Use Both in the same dataset, date, Daily totals, CAD and no grouping.
-3. In Business Analysis > Profitability, choose net_sales as revenue. Choose inventory_cost as cost, then Add another cost and choose ad_spend. Confirm, click Compare results, then Save report.
-4. In Business Analysis > Return on spend, select Combined return. Use net_sales for revenue and ad_spend for spending. Confirm, click Compare results, then Save report.
+2. Use the latest copy. Set From to the Monday in the name and To to the following Sunday. Choose Both in the same dataset, date, Daily totals and CAD.
+3. In Business Analysis > Profitability, keep All records combined under Show separate results for. Choose net_sales as revenue and inventory_cost as cost. Click Add another cost and choose ad_spend. Confirm, click Calculate profitability, then Save report.
+4. In Business Analysis > Return on spend, select Combined return. Use net_sales for revenue and ad_spend for spending. Confirm, click Calculate return on spend, then Save report.
 5. In Weekly Reports > Report setup, clear Performance Insights. Select Profitability and Return on spend. Choose the two saved setups, use UTC and click Preview report.
 
 Sample answer: Sales rose CAD 899. Inventory cost rose CAD 1,166 and ads cost CAD 650 more. That left CAD 3,450 after these costs, down CAD 917. Sales per ad dollar fell from 6.80 to 5.24.
@@ -119,10 +119,10 @@ Total sales per ad dollar do not show which ads caused sales. Preview only in a 
 ## Are sales outside our paid channels all organic?
 
 1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside each file: attribution-sales.csv and attribution-spend.csv. Wait for Added.
-2. Open Business Analysis > Return on spend. Choose Return by channel and Revenue and spending in different datasets. Set CAD. Use the Monday date for From and Sunday date for To. Both files must show these dates.
+2. Open Business Analysis > Return on spend. Choose Return by channel and Revenue and spending in different datasets. Set CAD. Check both files show the same Monday. Use that Monday for From and the following Sunday for To.
 3. Name the first channel Search. Pair paid_search_revenue from the sales file with search_spend from the spend file. Click Add channel. Name it Social and pair paid_social_revenue with social_spend.
 4. For this sample check Each sale is credited to one channel using the same tracking method. Click Add business-wide revenue total and choose net_sales from the sales file without a filter.
-5. Set date and Daily totals for each source. Confirm the record checks. Click Compare results and read Recorded revenue breakdown.
+5. Set date and Daily totals for each source. Confirm the record checks. Click Calculate return on spend and read Recorded revenue breakdown.
 
 Sample answer: No. Of CAD 12,759 in sales, CAD 3,947 was not credited to Search or Social. The records identify CAD 3,388 as organic search. The other CAD 559 has no known source.
 

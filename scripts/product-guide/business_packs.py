@@ -214,7 +214,9 @@ ONLINE = tuple(name for name, _ in PACKS[0].files)
 LOCAL = tuple(name for name, _ in PACKS[1].files)
 SERVICE = tuple(name for name, _ in PACKS[2].files)
 DATES = "Set From to 2026-11-16, To to 2026-12-13, Currency to CAD."
-DETAILS = "For each source, open Dates and filters: use its date column and Daily totals. Confirm the records, then click Compare results."
+DETAILS = "For each source, open Dates and filters: use its date column and Daily totals. Confirm the records, then click "
+RETURN_DETAILS = DETAILS + "Calculate return on spend."
+PROFIT_DETAILS = DETAILS + "Calculate profitability."
 FULL = "Set Start to 2024-12-16, End to 2026-12-13 and Group results by to weekly."
 
 
@@ -224,7 +226,7 @@ CASES = (
            item("Shopping", source(2, "conversions_value"), source(2, "cost"))], return_view="by_channel", platform=True),
          (("Choose Return by channel", "Business Analysis > Return on spend. Choose Return by channel and Revenue and spending in different datasets. " + DATES),
           ("Add Search and Shopping", "Name the first channel Search. Select maple-google-search.csv for both Revenue (conversions_value) and Spending (cost). Click Add channel; name Shopping and repeat with maple-google-shopping.csv."),
-          ("Use platform-reported values", "Leave Each sale is credited to one channel using the same tracking method unchecked. " + DETAILS),
+          ("Use platform-reported values", "Leave Each sale is credited to one channel using the same tracking method unchecked. " + RETURN_DETAILS),
           ("Check the results", "Compare Revenue / 1 CAD for each campaign. Do not count both campaign conversion values as actual store revenue.")),
          "Use the higher recorded ratio as a candidate for a controlled campaign test; verify the actual store margin before scaling.",
          "Google's reported conversion value is not independent, deduplicated Shopify sales or profit."),
@@ -232,7 +234,7 @@ CASES = (
          (ONLINE[0], ONLINE[3], ONLINE[4]), financial("return", [item("Business", source(1, "net_sales"), source(2, "cost"), source(3, "cost"))]),
          (("Choose Combined return", "Business Analysis > Return on spend. Choose Combined return and Revenue and spending in different datasets. " + DATES),
           ("Choose actual revenue once", "Revenue dataset: maple-shopify-sales.csv; Revenue column: net_sales. Do not select the Stripe collections or Google conversion values as extra sales."),
-          ("Add the two spend sources", "Choose maple-google-search.csv / cost. Click Add spending source, then choose maple-google-shopping.csv / cost. " + DETAILS),
+          ("Add the two spend sources", "Choose maple-google-search.csv / cost. Click Add spending source, then choose maple-google-shopping.csv / cost. " + RETURN_DETAILS),
           ("Read the combined ratio", "Read recorded revenue per dollar in the Business row. Modeled revenue breakdown shows full estimated contributions and revenue not attributed to the two expenses. Both campaigns spend every week.")),
          "Track the same 4-week ratio alongside money left after costs; do not allocate Shopify revenue to individual campaigns from this total.",
          "Organic and returning-customer sales are included. This is blended efficiency, not incremental ad return."),
@@ -241,7 +243,7 @@ CASES = (
             source(3, "processing_cost"), source(4, "cost"), source(5, "cost"))]),
          (("Choose different datasets", "Business Analysis > Profitability. Choose Revenue and costs in different datasets. " + DATES),
           ("Set revenue and recorded costs", "Revenue: maple-shopify-sales.csv / net_sales. Cost: maple-quickbooks-costs.csv / total_cost (inventory, fulfillment and operating costs combined). Do not add the individual components again."),
-          ("Include fees and advertising", "Add cost sources: maple-stripe-payments.csv / processing_cost; maple-google-search.csv / cost; maple-google-shopping.csv / cost. " + DETAILS),
+          ("Include fees and advertising", "Add cost sources: maple-stripe-payments.csv / processing_cost; maple-google-search.csv / cost; maple-google-shopping.csv / cost. " + PROFIT_DETAILS),
           ("Read profit after selected costs", "Read Money left and Margin. Keep actual sales in the revenue column once.")),
          "Review whether a small ad test adds enough contribution to pay for its extra ad cost. Reconcile other overhead before treating this as final profit.",
          "The sample costs are non-overlapping; in real QuickBooks records, Stripe fees or ad invoices may already be included."),
@@ -274,7 +276,7 @@ CASES = (
          (LOCAL[0], LOCAL[3]), financial("return", [item("Business", source(1, "net_sales"), source(2, "cost"))]),
          (("Choose Combined return", "Business Analysis > Return on spend. Choose Combined return and Revenue and spending in different datasets. " + DATES),
           ("Use store sales", "Revenue: cedar-lightspeed-sales.csv / net_sales. Use date, Daily totals and All rows."),
-          ("Use the actual campaign spending", "Spending: cedar-google-ads.csv / cost. Use date and Daily totals. Keep All rows to include Search and Local inventory. Confirm the records and click Compare results."),
+          ("Use the actual campaign spending", "Spending: cedar-google-ads.csv / cost. Use date and Daily totals. Keep All rows to include Search and Local inventory. Confirm the records and click Calculate return on spend."),
           ("Read blended efficiency", "Compare recorded store revenue with total ad cost. Do not split store sales across campaigns without separately credited sales.")),
          "If the local inventory campaign is the only campaign in your account, include just that campaign's spend. For a test, compare changes in store sales and margin, not clicks alone.",
          "The exercise uses a named LIA campaign, not a special LIA connector or proof of ad-driven store visits."),
@@ -283,7 +285,7 @@ CASES = (
           source(2, "staffing_cost"), source(2, "operating_cost"), source(3, "cost"))]),
          (("Choose different datasets", "Business Analysis > Profitability. Choose Revenue and costs in different datasets. " + DATES),
           ("Use sales and recorded costs", "Revenue: cedar-lightspeed-sales.csv / net_sales. Add cedar-quickbooks-costs.csv / inventory_cost, staffing_cost and operating_cost as separate Cost sources."),
-          ("Include advertising once", "Click Add cost source and select cedar-google-ads.csv / cost, All rows. " + DETAILS),
+          ("Include advertising once", "Click Add cost source and select cedar-google-ads.csv / cost, All rows. " + PROFIT_DETAILS),
           ("Read margin", "Compare Money left with revenue; do not interpret a high sales-per-ad-dollar ratio as profit.")),
          "Compare money left with the owner's required cash and profit targets; review staffing and stock availability before making cuts. Measure the incremental margin from an ad test.",
          "Only the costs listed here are deducted; real accounts may have other expenses, taxes or adjustments."),
@@ -301,14 +303,14 @@ CASES = (
          (("Choose Return by channel", "Business Analysis > Return on spend. Choose Return by channel and Both in the same dataset. " + DATES),
           ("Choose the Meta file", "Dataset: harbour-meta-ads.csv. Set Revenue column to purchase_revenue, Spending column to spend, Show separate results for to campaign_name."),
           ("Check the basis", "Use date_start, Daily totals and All rows. Leave Each sale is credited to one channel using the same tracking method unchecked; confirm the record checks."),
-          ("Read recorded return", "Click Compare results. Meta's reported purchase value is not Square's total sales.")),
+          ("Read recorded return", "Click Calculate return on spend. Meta's reported purchase value is not Square's total sales.")),
          "Reconcile purchase tracking with actual Square records; test a small extra amount only after checking the margin on additional appointments.",
          "Reported conversion value depends on tracking and attribution; it is not a verified transaction-by-transaction link."),
     Case("harbour-blended", "How much actual Square revenue do we earn per dollar of Meta spend?", PACKS[2].id, "/business-analysis/returns",
          (SERVICE[0], SERVICE[3]), financial("return", [item("Business", source(1, "net_sales"), source(2, "spend", "date_start"))]),
          (("Choose Combined return", "Business Analysis > Return on spend. Choose Combined return and Revenue and spending in different datasets. " + DATES),
           ("Use actual revenue", "Revenue: harbour-square-sales.csv / net_sales; date and Daily totals. Do not also add the Square purchase-detail file."),
-          ("Use advertising cost", "Spending: harbour-meta-ads.csv / spend; use date_start and Daily totals. Confirm the records and click Compare results."),
+          ("Use advertising cost", "Spending: harbour-meta-ads.csv / spend; use date_start and Daily totals. Confirm the records and click Calculate return on spend."),
           ("Read the overall ratio", "The Business row uses all Square sales, including regular clients, and all Meta advertising expenditure.")),
          "Compare this metric with the platform-reported ratio, but do not use their difference to infer untracked ad sales. Check contribution after costs.",
          "This is a blended store-level measure; it cannot assign every Square sale to Meta."),
@@ -317,7 +319,7 @@ CASES = (
           source(3, "spend", "date_start"))]),
          (("Choose different datasets", "Business Analysis > Profitability. Choose Revenue and costs in different datasets. " + DATES),
           ("Select sales and costs", "Revenue: harbour-square-sales.csv / net_sales. Cost: harbour-xero-costs.csv / total_cost, which already includes supplies, staff, processing fees and overhead."),
-          ("Include advertising", "Add harbour-meta-ads.csv / spend as another cost source. Use date_start for Meta and date for other sources; choose Daily totals for all. Confirm and click Compare results."),
+          ("Include advertising", "Add harbour-meta-ads.csv / spend as another cost source. Use date_start for Meta and date for other sources; choose Daily totals for all. Confirm and click Calculate profitability."),
           ("Read margin", "Check the total revenue, total costs and Money left; compare Margin with the return-on-spend report.")),
          "Track the additional appointments and direct costs of any new ad offer; compare extra contribution with its advertising cost and staff capacity.",
          "This sample excludes any costs not explicitly named; high revenue per ad dollar alone is not evidence of profitability."),

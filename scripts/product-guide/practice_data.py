@@ -190,7 +190,7 @@ def weekly_shop(weekly):
             repeat = day + (7 + (i + member) % 17) * DAY
             if repeat <= HISTORY_END and member < (4 if day >= HISTORY_END - 36 * DAY else 3):
                 purchases.append(dict(purchase, date=repeat, order_id=customer + "B"))
-    # The filename is the import reference Sunday. These payments are future dates.
+    # The filename identifies the Monday of the last completed week. These payments are future dates.
     cash = [dict(date=MONDAY_ANCHOR + n * WEEK, expected_revenue=incoming, expected_expenses=outgoing, currency="CAD")
             for n, (incoming, outgoing) in enumerate(((7800, 8500), (9200, 10500), (9600, 7700), (10200, 8600)), 1)]
     return {

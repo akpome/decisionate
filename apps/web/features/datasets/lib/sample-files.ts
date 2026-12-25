@@ -9,11 +9,9 @@ export function canImportSample({ name }: SampleFile) {
 export function sampleWorkspaceFilename(sample: SampleFile, now: Date) {
   if (!sample.rolling) return sample.name
   // Use the same last completed UTC week as the shifted rows.
-  const sunday = new Date(now)
-  sunday.setUTCDate(sunday.getUTCDate() - (sunday.getUTCDay() || 7))
-  const monday = new Date(sunday)
-  monday.setUTCDate(monday.getUTCDate() - 6)
-  const week = `Monday-${monday.toISOString().slice(0, 10)}-to-Sunday-${sunday.toISOString().slice(0, 10)}`
+  const monday = new Date(now)
+  monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() || 7) - 6)
+  const week = `Monday-${monday.toISOString().slice(0, 10)}`
   return sample.name.replace(/\.csv$/, `-${week}.csv`)
 }
 

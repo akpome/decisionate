@@ -22,7 +22,7 @@ const library = require(web + "features/support/practice-library.generated.json"
 const registry = require("../../docs/knowledge-base/connector-catalog.json")
 const owner = { owner_user_id: "practice-owner", organization_name: "Decisionate Practice", role: "owner" }
 const windowDates = { start: "2026-11-23", end: "2026-11-29" }
-const practiceWeek = `Monday-${windowDates.start}-to-Sunday-${windowDates.end}`
+const practiceWeek = `Monday-${windowDates.start}`
 const dates = { start: "2024-01-01", end: windowDates.end }
 const files = [
   ["square-store-daily.csv", "date", ["orders", "net_sales"], ["branch"]],
@@ -975,7 +975,7 @@ try {
       await shot(name, anchor)
       if (["returns", "profit", "retention", "conversion", "cash"].includes(name)) {
         await page.getByRole("checkbox").last().check()
-        await role("button", name === "cash" ? "Preview cash plan" : (name === "returns" || name === "profit") ? "Compare results" : "Show results").click({ timeout: 30_000 })
+        await role("button", name === "cash" ? "Preview cash plan" : name === "returns" ? "Calculate return on spend" : name === "profit" ? "Calculate profitability" : "Show results").click({ timeout: 30_000 })
         const figure = page.getByRole("figure").first()
         if (name !== "cash") await figure.locator(".recharts-bar-rectangle path").first().waitFor({ state: "attached", timeout: 30_000 })
         await shot(name + "-results", name === "cash" ? role("button", "Edit report") : figure.locator("figcaption"))
@@ -1057,7 +1057,7 @@ try {
       await page.setViewportSize({ width: 1360, height: 820 })
       await shot("returns-channel-pairs", comparisons)
       await role("checkbox", "I have checked the following:").check()
-      await role("button", "Compare results").click()
+      await role("button", "Calculate return on spend").click()
       const result = role("region", "All comparison amounts")
       const google = result.getByRole("row", { name: /^Google Ads/ })
       const meta = result.getByRole("row", { name: /^Meta Ads/ })
@@ -1087,7 +1087,7 @@ try {
       await select(`${side} column 2`, columns[1])
     }
     await page.getByRole("checkbox").last().check()
-    await role("button", "Compare results").click()
+    await role("button", "Calculate return on spend").click()
     const headline = role("heading", "Combined sales per dollar spent")
     await headline.waitFor()
     assert.equal(await page.getByRole("table").getByRole("row").count(), 2)

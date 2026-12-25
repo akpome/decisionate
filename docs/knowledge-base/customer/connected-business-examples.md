@@ -24,7 +24,7 @@ Use Shopify + QuickBooks + Stripe + Google Ads in Sample datasets. Add: maple-go
 
 1. Business Analysis > Return on spend. Choose Return by channel and Revenue and spending in different datasets. Set From to 2026-11-16, To to 2026-12-13, Currency to CAD.
 2. Name the first channel Search. Select maple-google-search.csv for both Revenue (conversions_value) and Spending (cost). Click Add channel; name Shopping and repeat with maple-google-shopping.csv.
-3. Leave Each sale is credited to one channel using the same tracking method unchecked. For each source, open Dates and filters: use its date column and Daily totals. Confirm the records, then click Compare results.
+3. Leave Each sale is credited to one channel using the same tracking method unchecked. For each source, open Dates and filters: use its date column and Daily totals. Confirm the records, then click Calculate return on spend.
 4. Compare Revenue / 1 CAD for each campaign. Do not count both campaign conversion values as actual store revenue.
 
 Sample answer: Search: CAD 8,125.00 / CAD 1,905.00 = 4.27 per CAD 1 spent. Shopping: CAD 3,835.00 / CAD 1,502.00 = 2.55 per CAD 1 spent.
@@ -39,7 +39,7 @@ Use Shopify + QuickBooks + Stripe + Google Ads in Sample datasets. Add: maple-sh
 
 1. Business Analysis > Return on spend. Choose Combined return and Revenue and spending in different datasets. Set From to 2026-11-16, To to 2026-12-13, Currency to CAD.
 2. Revenue dataset: maple-shopify-sales.csv; Revenue column: net_sales. Do not select the Stripe collections or Google conversion values as extra sales.
-3. Choose maple-google-search.csv / cost. Click Add spending source, then choose maple-google-shopping.csv / cost. For each source, open Dates and filters: use its date column and Daily totals. Confirm the records, then click Compare results.
+3. Choose maple-google-search.csv / cost. Click Add spending source, then choose maple-google-shopping.csv / cost. For each source, open Dates and filters: use its date column and Daily totals. Confirm the records, then click Calculate return on spend.
 4. Read recorded revenue per dollar in the Business row. Modeled revenue breakdown shows full estimated contributions and revenue not attributed to the two expenses. Both campaigns spend every week.
 
 Sample answer: Business: CAD 41,275.00 / CAD 3,407.00 = 12.11 per CAD 1 spent. Model: Search CAD 21,320 (51.7%); Shopping CAD 6,683 (16.2%); not attributed CAD 13,272 (32.2%).
@@ -54,7 +54,7 @@ Use Shopify + QuickBooks + Stripe + Google Ads in Sample datasets. Add: maple-sh
 
 1. Business Analysis > Profitability. Choose Revenue and costs in different datasets. Set From to 2026-11-16, To to 2026-12-13, Currency to CAD.
 2. Revenue: maple-shopify-sales.csv / net_sales. Cost: maple-quickbooks-costs.csv / total_cost (inventory, fulfillment and operating costs combined). Do not add the individual components again.
-3. Add cost sources: maple-stripe-payments.csv / processing_cost; maple-google-search.csv / cost; maple-google-shopping.csv / cost. For each source, open Dates and filters: use its date column and Daily totals. Confirm the records, then click Compare results.
+3. Add cost sources: maple-stripe-payments.csv / processing_cost; maple-google-search.csv / cost; maple-google-shopping.csv / cost. For each source, open Dates and filters: use its date column and Daily totals. Confirm the records, then click Calculate profitability.
 4. Read Money left and Margin. Keep actual sales in the revenue column once.
 
 Sample answer: CAD 41,275.00 sales minus CAD 28,269.50 selected costs leaves CAD 13,005.50 (31.51% margin).
@@ -127,7 +127,7 @@ Use Lightspeed + QuickBooks + Google Business Profile + Google Ads (LIA) in Samp
 
 1. Business Analysis > Return on spend. Choose Combined return and Revenue and spending in different datasets. Set From to 2026-11-16, To to 2026-12-13, Currency to CAD.
 2. Revenue: cedar-lightspeed-sales.csv / net_sales. Use date, Daily totals and All rows.
-3. Spending: cedar-google-ads.csv / cost. Use date and Daily totals. Keep All rows to include Search and Local inventory. Confirm the records and click Compare results.
+3. Spending: cedar-google-ads.csv / cost. Use date and Daily totals. Keep All rows to include Search and Local inventory. Confirm the records and click Calculate return on spend.
 4. Compare recorded store revenue with total ad cost. Do not split store sales across campaigns without separately credited sales.
 
 Sample answer: Business: CAD 51,912.00 / CAD 2,617.00 = 19.84 per CAD 1 spent. Model: Ads CAD 24,729 (47.6%); not attributed CAD 27,183 (52.4%).
@@ -142,7 +142,7 @@ Use Lightspeed + QuickBooks + Google Business Profile + Google Ads (LIA) in Samp
 
 1. Business Analysis > Profitability. Choose Revenue and costs in different datasets. Set From to 2026-11-16, To to 2026-12-13, Currency to CAD.
 2. Revenue: cedar-lightspeed-sales.csv / net_sales. Add cedar-quickbooks-costs.csv / inventory_cost, staffing_cost and operating_cost as separate Cost sources.
-3. Click Add cost source and select cedar-google-ads.csv / cost, All rows. For each source, open Dates and filters: use its date column and Daily totals. Confirm the records, then click Compare results.
+3. Click Add cost source and select cedar-google-ads.csv / cost, All rows. For each source, open Dates and filters: use its date column and Daily totals. Confirm the records, then click Calculate profitability.
 4. Compare Money left with revenue; do not interpret a high sales-per-ad-dollar ratio as profit.
 
 Sample answer: CAD 51,912.00 sales minus CAD 47,285.00 selected costs leaves CAD 4,627.00 (8.91% margin).
@@ -187,7 +187,7 @@ Use Square + Xero + Meta Ads in Sample datasets. Add: harbour-meta-ads.csv.
 1. Business Analysis > Return on spend. Choose Return by channel and Both in the same dataset. Set From to 2026-11-16, To to 2026-12-13, Currency to CAD.
 2. Dataset: harbour-meta-ads.csv. Set Revenue column to purchase_revenue, Spending column to spend, Show separate results for to campaign_name.
 3. Use date_start, Daily totals and All rows. Leave Each sale is credited to one channel using the same tracking method unchecked; confirm the record checks.
-4. Click Compare results. Meta's reported purchase value is not Square's total sales.
+4. Click Calculate return on spend. Meta's reported purchase value is not Square's total sales.
 
 Sample answer: Studio appointments: CAD 3,250.00 / CAD 1,036.00 = 3.14 per CAD 1 spent.
 
@@ -201,7 +201,7 @@ Use Square + Xero + Meta Ads in Sample datasets. Add: harbour-square-sales.csv, 
 
 1. Business Analysis > Return on spend. Choose Combined return and Revenue and spending in different datasets. Set From to 2026-11-16, To to 2026-12-13, Currency to CAD.
 2. Revenue: harbour-square-sales.csv / net_sales; date and Daily totals. Do not also add the Square purchase-detail file.
-3. Spending: harbour-meta-ads.csv / spend; use date_start and Daily totals. Confirm the records and click Compare results.
+3. Spending: harbour-meta-ads.csv / spend; use date_start and Daily totals. Confirm the records and click Calculate return on spend.
 4. The Business row uses all Square sales, including regular clients, and all Meta advertising expenditure.
 
 Sample answer: Business: CAD 28,445.00 / CAD 1,036.00 = 27.46 per CAD 1 spent. Historical spending does not support a reliable revenue breakdown.
@@ -216,7 +216,7 @@ Use Square + Xero + Meta Ads in Sample datasets. Add: harbour-square-sales.csv, 
 
 1. Business Analysis > Profitability. Choose Revenue and costs in different datasets. Set From to 2026-11-16, To to 2026-12-13, Currency to CAD.
 2. Revenue: harbour-square-sales.csv / net_sales. Cost: harbour-xero-costs.csv / total_cost, which already includes supplies, staff, processing fees and overhead.
-3. Add harbour-meta-ads.csv / spend as another cost source. Use date_start for Meta and date for other sources; choose Daily totals for all. Confirm and click Compare results.
+3. Add harbour-meta-ads.csv / spend as another cost source. Use date_start for Meta and date for other sources; choose Daily totals for all. Confirm and click Calculate profitability.
 4. Check the total revenue, total costs and Money left; compare Margin with the return-on-spend report.
 
 Sample answer: CAD 28,445.00 sales minus CAD 19,248.37 selected costs leaves CAD 9,196.63 (32.33% margin).

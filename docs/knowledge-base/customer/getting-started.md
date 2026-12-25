@@ -63,7 +63,7 @@ select a year of dates or daily grouping. More historical data may be needed.
 2. Use sales credited once under a consistent rule to compare channels. When
    every channel only has the same total store sales, you cannot rank them by
    return. With platform-reported sales, read the results separately.
-3. Compare results. Four dollars of revenue for each dollar spent is not four
+3. Choose Calculate return on spend. Four dollars of revenue for each dollar spent is not four
    dollars of profit. To compare money left after costs, use Profitability with
    revenue and non-overlapping total costs for the same period.
 4. For a future spending split, use Spending Tests with one result and at least

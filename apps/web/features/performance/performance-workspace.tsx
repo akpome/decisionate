@@ -236,6 +236,8 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     ? coverage?.data ? productDateIssue(definition, coverage.data) : coverage?.error || "Loading recorded dates..."
     : ""
   const setupIssue = jobId ? "" : coverageIssue || missingSetup(definition, layout), returns = kind === "return", context = { userId, workspaceId }
+  const runLabel = returns ? "Calculate return on spend" : kind === "profit" ? "Calculate profitability"
+    : kind === "cashflow" ? "Preview cash plan" : "Show results"
   const sourceQuestion = `Where are your revenue and ${returns ? "spending" : "costs"} figures stored?`
   const decisionId = result?.decision_id || savedComparison?.decisionId
   const outcomeOptions = result && !decisionId ? decisionOutcomeOptions(result) : []
@@ -362,7 +364,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 py-5">
           <p id="performance-setup-status" role="status" className="text-sm text-gray-600">{setupIssue}</p>
           {jobId ? <button className={primary} type="button" disabled={busy} onClick={() => void preview()}><Play size={16} />Resume preview</button>
-            : <button className={primary} type="submit" disabled={busy || Boolean(setupIssue)} aria-describedby={setupIssue ? "performance-setup-status" : undefined}><Play size={16} />{isMoneyDefinition(definition) ? "Compare results" : kind === "cashflow" ? "Preview cash plan" : "Show results"}</button>}
+            : <button className={primary} type="submit" disabled={busy || Boolean(setupIssue)} aria-describedby={setupIssue ? "performance-setup-status" : undefined}><Play size={16} />{runLabel}</button>}
         </div>
       </fieldset>
     </form>}

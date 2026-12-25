@@ -85,7 +85,7 @@ class GuidanceTests(unittest.TestCase):
     def test_weekly_sample_names_identify_the_full_report_week(self):
         result = guidance.answer_guidance(GuidanceRequest(question="How do I match sample dataset dates to my weekly report?"))
         self.assertEqual(result.sources[0].route, "/weekly-reports")
-        for detail in ("weekly-shop-targets-Monday-2026-11-23-to-Sunday-2026-11-29.csv", "UTC", "not the full history"):
+        for detail in ("weekly-shop-targets-Monday-2026-11-23.csv", "UTC", "not the full history"):
             self.assertIn(detail, " ".join(result.answer.split()))
 
     def test_weekly_guidance_explains_alerts_and_where_to_find_recommendations(self):
@@ -116,7 +116,7 @@ class GuidanceTests(unittest.TestCase):
         answer = " ".join(result.answer.split())
         for step in ("1. Under How do you want to compare revenue and spend?", "Combined return", "Return by channel",
                      "2. Set From, To and Currency", "Show separate results for", "Click Add channel",
-                     "5. Review Date column", "6. Choose Compare results", "Save report"):
+                     "5. Review Date column", "6. Choose Calculate return on spend", "Save report"):
             self.assertIn(step, answer)
         self.assertFalse(result.contact_support)
         self.assertIn("not profit", result.answer)
@@ -252,7 +252,7 @@ class GuidanceTests(unittest.TestCase):
             ("Saved reports", "/business-analysis", "Save and update", "Save report"),
             ("Anomaly detection", "/business-analysis", "Check for unusual changes", "Detect unusual changes"),
             ("AI interpretation", "/business-analysis", "Request an interpretation", "fresh report preview"),
-            ("Return on spend", "/business-analysis/returns", "How do I use Return on spend?", "Compare results"),
+            ("Return on spend", "/business-analysis/returns", "How do I use Return on spend?", "Calculate return on spend"),
             ("Profitability", "/business-analysis/profitability", "How do I use Profitability?", "money left"),
             ("Customer retention", "/business-analysis/retention", "How do I use Customer retention?", "Time to buy again"),
             ("Sales conversion", "/business-analysis/conversion", "How do I use Sales conversion?", "Add step"),
@@ -341,7 +341,7 @@ class GuidanceTests(unittest.TestCase):
         copy = re.findall(r'\{t\("([^"]+)"\)\}', path.read_text())
         promises = [
             ("Sales are up. Is profit up too?", "/business-analysis/profitability",
-             ("Compare results", "equally long, complete periods", "only if you've included all", "Create decision")),
+             ("Calculate profitability", "equally long, complete periods", "only if you've included all", "Create decision")),
             ("Find where your money goes further.", "/business-analysis",
              ("Choose Return on spend", "Choose Profitability", "choose Channel", "choose Product")),
             ("Catch a tight week before it arrives.", "/business-analysis/cash-flow",
@@ -694,7 +694,7 @@ class GuidanceRouteTests(unittest.TestCase):
             response = self.client.post("/support/chat", json={"question": "how do use the return on spend under business analysis"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["Cache-Control"], "no-store")
-        self.assertIn("6. Choose Compare results", response.json()["answer"])
+        self.assertIn("6. Choose Calculate return on spend", response.json()["answer"])
         self.assertEqual(response.json()["sources"][0]["route"], "/business-analysis/returns")
         self.assertFalse(response.json()["contact_support"])
         limits.assert_called_once_with(AuthContext("user", "workspace"))

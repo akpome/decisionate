@@ -100,11 +100,11 @@ test("samples only offer direct imports and stay in the workspace that added the
     assert.deepEqual(uploads.map(({ workspace, name }) => [workspace, name]), [["owner", "square-store-daily.csv"]])
     await page.getByText("Planning and weekly review", { exact: true }).click()
     // Sunday isn't complete until the next UTC Monday.
-    await samples.getByText("weekly-shop-targets-Monday-2028-03-06-to-Sunday-2028-03-12.csv", { exact: true }).waitFor()
+    await samples.getByText("weekly-shop-targets-Monday-2028-03-06.csv", { exact: true }).waitFor()
     await page.getByText("Sample datasets", { exact: true }).click()
     await page.clock.setFixedTime(new Date("2028-03-20T00:00:00Z"))
     await page.getByText("Sample datasets", { exact: true }).click()
-    const reportWeek = "Monday-2028-03-13-to-Sunday-2028-03-19"
+    const reportWeek = "Monday-2028-03-13"
     const targets = `weekly-shop-targets-${reportWeek}.csv`
     await samples.getByText(`weekly-shop-forecast-${reportWeek}.csv`, { exact: true }).waitFor()
     await samples.getByText(targets, { exact: true }).waitFor()

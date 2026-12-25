@@ -276,7 +276,7 @@ test("editing and resuming a saved preview updates the original comparison", { t
       await assertSelected()
       await page.getByLabel(isCash ? "Cash available at the start" : "To", { exact: true }).fill(isCash ? "2000" : "2026-02-02")
       await page.getByRole("checkbox").last().check()
-      await page.getByRole("button", { name: isCash ? "Preview cash plan" : "Compare results" }).click()
+      await page.getByRole("button", { name: isCash ? "Preview cash plan" : kind === "profit" ? "Calculate profitability" : "Calculate return on spend" }).click()
       await page.getByRole("button", { name: "Save changes" }).waitFor()
       await assertSelected()
       assert.match(page.url(), new RegExp(`comparison=${savedId}&job=${jobId}$`))

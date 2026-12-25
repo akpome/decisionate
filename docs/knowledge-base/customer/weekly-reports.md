@@ -392,17 +392,14 @@ affects supported unusual-change baselines, not proof that two metrics are relat
 
 Open **Datasets > Sample datasets > Planning and weekly review**. Click **Add to
 workspace** for the files you need. Search by the part before .csv in the list
-below. The sample list and new imports show the report week before .csv.
+below. For weekly samples, the Monday in the name is the start of the
+last completed report week in UTC. It is not the full history in the file.
 
-For example, **weekly-shop-targets-Monday-2026-11-23-to-Sunday-2026-11-29.csv**
-is for Monday, November 23 through Sunday, November 29, 2026. In **Weekly
-Reports > Weekly settings**, choose **UTC**. If the report shows November 23
-to November 29, select this copy. If you need a second file, check that it
-also shows **Monday-2026-11-23-to-Sunday-2026-11-29**. Use the dates displayed
-in your report, not the example dates.
-
-The dates identify the latest completed report week, not the full history
-inside the file. After a new week starts, add fresh samples and select them
+For example, **weekly-shop-targets-Monday-2026-11-23.csv** is for Monday,
+November 23 through Sunday, November 29, 2026. In **Weekly Reports > Weekly
+settings**, choose **UTC**. Match the start of **Last completed week** to the
+Monday in the name. If you need two files, use the same Monday for both.
+Use the week shown in your report, not the example dates. After a new week starts, add fresh samples and select them
 in your report. Previously imported copies keep their original names and dates.
 
 - **Performance Insights:** weekly-shop-targets.csv for orders and sales, plus
@@ -427,9 +424,14 @@ To practice importing multiple saved reports, use weekly-shop-economics-history.
    on the report Sunday, group by weekly, name the report Shop performance -
    last 4 weeks, preview and Save report. The sample totals are 1,410 orders
    and CAD 43,710 in sales.
-2. Save Profitability (net_sales minus inventory_cost and ad_spend) and Return
-   on spend (Combined return, net_sales and ad_spend) using the same file and
-   the latest completed week. Use Daily totals and CAD.
+2. In Profitability and Return on spend choose Both in the same dataset,
+   the latest copy, date, Daily totals and CAD. Set From to the Monday in
+   the name and To to the following Sunday. In Profitability, keep All records
+   combined under Show separate results for. Choose net_sales as revenue,
+   inventory_cost as cost and Add another cost for ad_spend. Confirm the
+   checks, click Calculate profitability, then Save report. In Return on
+   spend, choose Combined return, net_sales and ad_spend. Confirm the checks,
+   click Calculate return on spend, then Save report.
 3. In Weekly Reports > Report setup select Performance Insights, Profitability
    and Return on spend. Under Saved reports choose all three reports. Choose
    UTC, then Preview report.
@@ -458,7 +460,7 @@ without replacing your scheduled report.
    select date; leave Dimension column on All rows.
 3. Check orders and net_sales. Under each Weekly target select At least.
    Enter 300 for orders and 9300 for net_sales. Under Weekly settings choose
-   UTC. Check that the Monday and Sunday dates in the name match the displayed report week.
+   UTC. Check that the displayed report week starts on the Monday in the name.
 4. Click Preview report and read Weekly targets. The fictional final week has
    380 orders and CAD 11,780 in net sales, so both targets are met. No second
    file or relationship check is needed. Stop at preview to practise without
