@@ -437,6 +437,30 @@ class GrowthRouteTests(unittest.TestCase):
             cleanup_source(db, 1); db.commit()
             self.assertEqual(db.query(PerformanceAnalysis).count(), 0)
 
+    def test_save_retention_while_waiting_for_the_first_return_window(self):
+        from app.infrastructure import analysis_worker
+        setup = retention_definition(date_range={"start": "2025-04-01", "end": "2025-04-30"})
+        api = "/api/v2/performance-analyses"
+        created = self.client.post(f"{api}/jobs", json=setup.model_dump(mode="json"))
+        self.assertEqual(created.status_code, 202, created.text)
+        job_id = created.json()["job_id"]
+        with patch.object(analysis_worker, "SessionLocal", self.sessions), patch(
+                "app.modules.performance.service.load_dataframe_from_dataset", return_value=purchases()[1][1]):
+            analysis_worker.execute_job(job_id)
+        saved = self.client.post(f"{api}/jobs/{job_id}/save", json={"name": "New customers"})
+        self.assertEqual(saved.status_code, 201, saved.text)
+        reopened = self.client.get(f"{api}/{saved.json()['analysis_id']}").json()
+        self.assertEqual(reopened["name"], "New customers")
+        self.assertEqual(reopened["status"], "needs_data")
+        self.assertIsNone(reopened["rows"][0]["rate"])
+        self.assertGreater(reopened["rows"][0]["waiting"], 0)
+        with patch("app.modules.decisions.router.require_decision_manager"):
+            decision = self.client.post(f"{api}/{saved.json()['analysis_id']}/decision", json={
+                "title": "Review repeat purchases", "action": "Test a follow-up offer.",
+                "expected_outcome": "Encourage repeat purchases.", "review_date": "2027-02-15"})
+        self.assertEqual(decision.status_code, 409, decision.text)
+        self.assertIn("complete return window", decision.text)
+
     def test_retention_decision_keeps_aggregate_evidence_not_customer_identifiers(self):
         payload = retention_definition()
         job_id = self.client.post("/api/v2/performance-analyses/jobs", json=payload.model_dump(mode="json")).json()["job_id"]

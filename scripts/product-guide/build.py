@@ -28,7 +28,7 @@ from practice_data import MONDAY_ANCHOR, samples
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v4"
 GUIDE_REVISION = 15
-GUIDE_REVISIONS = {"start-here": 84, "commerce": 38, "storefront": 32, "source-formats": 21, "customers": 42, "finance": 22, "planning": 51}
+GUIDE_REVISIONS = {"start-here": 85, "commerce": 39, "storefront": 33, "source-formats": 21, "customers": 43, "finance": 23, "planning": 52}
 SCREENS = Path(__file__).with_name("screens")
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
@@ -373,7 +373,7 @@ def make_owner_deck(logo, entries):
 
 def owner_workbook(logo, entries):
     deck, article = make_owner_deck(logo, entries)
-    document = publish_pdf(deck, "decisionate-owner-questions-r21")
+    document = publish_pdf(deck, "decisionate-owner-questions-r22")
     OWNER_ARTICLE.write_text(article, encoding="utf-8")
     return dict(title=OWNER_TITLE, summary=OWNER_SUMMARY, **document)
 

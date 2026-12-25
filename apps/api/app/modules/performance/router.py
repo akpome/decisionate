@@ -94,7 +94,12 @@ def save_preview(job_id, request, db, analysis_id=None, *, name=None):
         sources(db, definition_adapter.validate_json(analysis.definition), user, workspace)
         return response(analysis)
     result = read_payload(job.result) if job.result else {}
-    if job.status != "succeeded" or not any(row.get("ready") for row in result.get("rows", [])):
+    # A valid cohort may still be inside its return window. Save the setup,
+    # without counting pending customers as a measured retention outcome.
+    rows = result.get("rows", [])
+    waiting = (result.get("definition", {}).get("kind") == "retention" and result.get("status") == "needs_data"
+               and any(row.get("waiting", 0) > 0 for row in rows))
+    if job.status != "succeeded" or not (waiting or any(row.get("ready") for row in rows)):
         raise HTTPException(409, "Preview at least one complete result before saving.")
     definition = definition_adapter.validate_python(result["definition"])
     if snapshot(sources(db, definition, user, workspace)) != json.loads(job.sources):
@@ -182,6 +187,8 @@ async def create_performance_decision(analysis_id: str, payload: PerformanceDeci
         "file_name": datasets[item.dataset_id].file_name, "metric_column": item.metric_key, "label": item.metric_key}
         for item in references(definition) if getattr(item, "metric_key", None)}
     result = read_named_report(analysis)
+    if definition.kind == "retention" and result.get("status") == "needs_data":
+        raise HTTPException(409, "Wait for a complete return window before creating a decision from this report.")
     if definition.kind == "product_sales":
         # The source rows and trends stay in the saved comparison payload, not on the decision record.
         result.pop("product_sales", None)

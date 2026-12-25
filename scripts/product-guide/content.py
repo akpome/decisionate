@@ -190,25 +190,25 @@ GUIDES = {
                 ("Choose the result and source", "Select Return by channel, choose Both in the same dataset and select sales-by-channel.csv. Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD."),
                 ("Choose the columns", "Select net_sales as Revenue column, spend as Spending column and channel under Show separate results for. Set Date column to date and Records contain to Daily totals."),
                 ("Check the evidence", "Check Each sale is credited to one channel using the same tracking method. Check I have checked the following only after reviewing the dates, currency, sales and spend."),
-                ("Run and compare", "Click Calculate return on spend. Each bar compares recorded revenue per CAD 1 spent. Read the exact amount beside it and find total revenue and spending in the table. Click Save report to keep it."),
+                ("Run and compare", "Click Show results. Each bar compares recorded revenue per CAD 1 spent. Read the exact amount beside it and find total revenue and spending in the table. Click Save report to keep it."),
             ], "Revenue per dollar is not profit or the amount of sales an ad caused."),
             ("Read the advertising platform's own return", "Business Analysis > Return on spend", [
                 ("Choose the source and dates", "Select Return by channel and Both in the same dataset. Select google-ads-daily.csv. Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD."),
                 ("Choose the columns", "Set Revenue column to conversions_value and Spending column to cost. Choose campaign_name under Show separate results for. Select date and Daily totals."),
-                ("Keep the figures separate", "Leave Each sale is credited to one channel using the same tracking method unchecked. Check I have checked the following and click Calculate return on spend."),
+                ("Keep the figures separate", "Leave Each sale is credited to one channel using the same tracking method unchecked. Check I have checked the following and click Show results."),
                 ("Read the result carefully", "The platform gives its own estimate of revenue. Don't add its return to recorded sales or treat estimates from different platforms as separate sales."),
             ], "The Meta Ads file has spending and traffic, but not assigned sales for this exercise."),
             ("Pair Meta and Google sales with their spend", "Business Analysis > Return on spend", [
                 ("Choose the result and dates", "Click New report if needed. Select Return by channel and Revenue and spending in different datasets. Set From to 2026-01-01, To to 2026-11-29, and Currency to CAD."),
                 ("Name the first pair", "In Channel 1, set Channel name to Meta Ads. Choose meta-ads-daily.csv and spend under Spending. Choose paid-social-sales.csv and net sales under Revenue."),
                 ("Add the second pair", "Click Add channel. Set Channel name to Google Ads. Choose google-ads-daily.csv and cost under Spending. Choose paid-search-sales.csv and net sales under Revenue."),
-                ("Check the inputs and run", "Use date_start for Meta spend, date elsewhere, and Daily totals. Confirm once-credited sales. Add business-wide revenue total: sales-by-channel.csv / net_sales / date, all rows. Confirm and click Calculate return on spend."),
+                ("Check the inputs and run", "Use date_start for Meta spend, date elsewhere, and Daily totals. Confirm once-credited sales. Add business-wide revenue total: sales-by-channel.csv / net_sales / date, all rows. Confirm and click Show results."),
             ], "Use the unfiltered business total, not a channel's own sales. Both paid channels together account for the sample total. Selecting only one leaves the other unallocated."),
             ("Use two sales files and two spending files", "Business Analysis > Return on spend", [
                 ("Choose the layout", "Click New report if a result is open. Select Combined return and Revenue and spending in different datasets. Set From to 2026-01-01, To to 2026-11-29, and Currency to CAD."),
                 ("Add recorded revenue", "Under Revenue dataset choose paid-social-sales.csv; under Revenue column choose net_sales. Click Add revenue source and select paid-search-sales.csv and net_sales."),
                 ("Add the matching costs", "Under Spending dataset choose meta-ads-daily.csv and spend. Click Add spending source and select google-ads-daily.csv and cost. Do not use either platform's sales estimate."),
-                ("Check dates and run", "Open Dates and filters for each source. Choose date_start for Meta, date for the other three, and Daily totals for each. Confirm the records are not counted twice and click Calculate return on spend."),
+                ("Check dates and run", "Open Dates and filters for each source. Choose date_start for Meta, date for the other three, and Daily totals for each. Confirm the records are not counted twice and click Show results."),
             ], "The ratio is recorded. Modeled revenue breakdown uses full fitted contributions from matched earlier spend when supported. A range crossing zero leaves the direction uncertain."),
         ],
     },
@@ -227,7 +227,7 @@ GUIDES = {
                 ("Choose the purchases", "Under Purchase records select One purchase dataset. Under Purchase dataset select square-customer-purchases.csv. Choose date under Purchase date column."),
                 ("Identify customers and orders", "Choose customer_id as Customer ID column and order_id as Purchase ID column."),
                 ("Set follow-up and run", "Set First recorded purchases from to 2025-01-01 and History through to 2026-11-29. Choose 60 days for Time to buy again."),
-                ("Read the result", "Confirm the completed purchases and click Show results. Each bar shows the repeat rate for a first-purchase month on a 0% to 100% scale. Read the customer counts and Too early to tell in the table."),
+                ("Read the result", "Confirm the completed purchases and click Show results. Each bar shows the repeat rate for a first-purchase month on a 0% to 100% scale. Read Too early to tell in the table. Enter a Report name and click Save report, even if all customers are still waiting."),
             ], "First purchase means first seen in the available history, not necessarily first-ever."),
             ("Find where sales enquiries drop off", "Business Analysis > Sales conversion", [
                 ("Choose the sales process", "Select hubspot-enquiry-cohorts.csv. Use date for Date column and Daily counts under Records contain."),
@@ -345,7 +345,7 @@ GUIDES = {
             ("Compare profitability by product", "Business Analysis > Profitability", [
                 ("Choose the source and dates", "Choose Both in the same dataset. Under Dataset, select quickbooks-product-margin.csv. Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD."),
                 ("Choose the money columns", "Set Revenue column to net_sales and Cost column to inventory_cost. Click Add another cost. Under Cost column 2 select fulfillment_cost. Choose date and Daily totals."),
-                ("Choose how to group and run", "Set Show separate results for to product. Confirm the recorded figures and click Calculate profitability."),
+                ("Choose how to group and run", "Set Show separate results for to product. Confirm the recorded figures and click Show results."),
                 ("Read the two measures", "Bars show money left after selected costs. If a result is negative, the bar extends left of zero. Read exact amounts beside the bars and find Margin in the table. The highest margin may not leave the most money."),
             ], "Don't count a total and its components together. Money left after selected costs isn't automatically net profit."),
             ("Build a cash plan from one schedule", "Business Analysis > Cash flow planning", [
@@ -490,8 +490,8 @@ GUIDES = {
             ], "Performance Insights compares past results. Forecasts estimates future ones. You can choose either or both."),
             ("Did higher sales leave more money?", "Business Analysis > Profitability", [
                 ("Set the dates in both tools", "Use the latest weekly-shop-economics-history file. Choose Both in the same dataset, date, Daily totals and CAD. Set From to the Monday in the name and To to the following Sunday."),
-                ("Calculate profitability", "Under Show separate results for, keep All records combined. Choose net_sales for revenue and inventory_cost for cost. Click Add another cost and select ad_spend. Confirm the checks, click Calculate profitability, then Save report."),
-                ("Calculate return on spend", "Open Business Analysis > Return on spend. Choose Combined return, net_sales for revenue and ad_spend for spending. Confirm the checks, click Calculate return on spend, then Save report."),
+                ("Review profitability", "Under Show separate results for, keep All records combined. Choose net_sales for revenue and inventory_cost for cost. Click Add another cost and select ad_spend. Confirm the checks, click Show results, then Save report."),
+                ("Review return on spend", "Open Business Analysis > Return on spend. Choose Combined return, net_sales for revenue and ad_spend for spending. Confirm the checks, click Show results, then Save report."),
                 ("Compare weeks in Weekly Reports", "In Report setup, select only Profitability and Return on spend. Choose both saved reports, set UTC and click Preview report. Compare Report week with Previous week."),
             ], "If another result is already open in Business Analysis, use New report to start the exercise."),
             ("Why did the shop keep CAD 917 less?", "Weekly Reports > Report preview", [
@@ -534,11 +534,11 @@ GUIDES = {
                 ("Add both files", "In Datasets > Sample datasets > Planning and weekly review, add attribution-sales and attribution-spend with the same Monday in both names. The sales file includes all sales in net_sales."),
                 ("Choose the last full week", "In Return on spend, choose Return by channel and Revenue and spending in different datasets. Set From to the Monday in the name and To to the following Sunday. Use CAD, date and Daily totals for both."),
                 ("Pair the two channels", "Name the first Search. Pair paid_search_revenue from sales with search_spend from spend. Click Add channel. Name it Social and pair paid_social_revenue with social_spend."),
-                ("Reconcile with total sales", "Check Each sale is credited to one channel for this sample. Click Add business-wide revenue total. Choose net_sales from sales without a filter. Confirm the record checks and click Calculate return on spend."),
+                ("Reconcile with total sales", "Check Each sale is credited to one channel for this sample. Click Add business-wide revenue total. Choose net_sales from sales without a filter. Confirm the record checks and click Show results."),
             ], "Recorded revenue breakdown: CAD 12,759 less 4,678 for Search and 4,134 for Social leaves 3,947. Only 3,388 is tagged organic search; 559 is untracked."),
             ("Why is the modeled balance different?", "Business Analysis > Return on spend", [
                 ("Use the same two files", "From the paid channels exercise, click New report. Choose Combined return and Revenue and spending in different datasets. Use the same Monday to Sunday, CAD, date and Daily totals."),
-                ("Count each amount once", "Use only net_sales from attribution-sales. In attribution-spend select search_spend, then Add spending source and select social_spend. Confirm the checks and click Calculate return on spend."),
+                ("Count each amount once", "Use only net_sales from attribution-sales. In attribution-spend select search_spend, then Add spending source and select social_spend. Confirm the checks and click Show results."),
                 ("Read the recorded ratio first", "CAD 12,759 in sales divided by CAD 1,428 in spending gives CAD 8.93 in sales per dollar. That is an overall return, not profit or a ranking of the two channels."),
                 ("Read Modeled revenue breakdown", "The model assigns about CAD 3,121 to search spending and 3,686 to social spending. The remaining CAD 5,952 includes other modeled factors and the unexplained difference."),
             ], "Recorded sales use channel labels. The model uses spending history, not those labels. Check the delays and 95% model ranges. Neither balance measures organic sales."),

@@ -215,8 +215,8 @@ LOCAL = tuple(name for name, _ in PACKS[1].files)
 SERVICE = tuple(name for name, _ in PACKS[2].files)
 DATES = "Set From to 2026-11-16, To to 2026-12-13, Currency to CAD."
 DETAILS = "For each source, open Dates and filters: use its date column and Daily totals. Confirm the records, then click "
-RETURN_DETAILS = DETAILS + "Calculate return on spend."
-PROFIT_DETAILS = DETAILS + "Calculate profitability."
+RETURN_DETAILS = DETAILS + "Show results."
+PROFIT_DETAILS = DETAILS + "Show results."
 FULL = "Set Start to 2024-12-16, End to 2026-12-13 and Group results by to weekly."
 
 
@@ -276,7 +276,7 @@ CASES = (
          (LOCAL[0], LOCAL[3]), financial("return", [item("Business", source(1, "net_sales"), source(2, "cost"))]),
          (("Choose Combined return", "Business Analysis > Return on spend. Choose Combined return and Revenue and spending in different datasets. " + DATES),
           ("Use store sales", "Revenue: cedar-lightspeed-sales.csv / net_sales. Use date, Daily totals and All rows."),
-          ("Use the actual campaign spending", "Spending: cedar-google-ads.csv / cost. Use date and Daily totals. Keep All rows to include Search and Local inventory. Confirm the records and click Calculate return on spend."),
+          ("Use the actual campaign spending", "Spending: cedar-google-ads.csv / cost. Use date and Daily totals. Keep All rows to include Search and Local inventory. Confirm the records and click Show results."),
           ("Read blended efficiency", "Compare recorded store revenue with total ad cost. Do not split store sales across campaigns without separately credited sales.")),
          "If the local inventory campaign is the only campaign in your account, include just that campaign's spend. For a test, compare changes in store sales and margin, not clicks alone.",
          "The exercise uses a named LIA campaign, not a special LIA connector or proof of ad-driven store visits."),
@@ -303,14 +303,14 @@ CASES = (
          (("Choose Return by channel", "Business Analysis > Return on spend. Choose Return by channel and Both in the same dataset. " + DATES),
           ("Choose the Meta file", "Dataset: harbour-meta-ads.csv. Set Revenue column to purchase_revenue, Spending column to spend, Show separate results for to campaign_name."),
           ("Check the basis", "Use date_start, Daily totals and All rows. Leave Each sale is credited to one channel using the same tracking method unchecked; confirm the record checks."),
-          ("Read recorded return", "Click Calculate return on spend. Meta's reported purchase value is not Square's total sales.")),
+          ("Read recorded return", "Click Show results. Meta's reported purchase value is not Square's total sales.")),
          "Reconcile purchase tracking with actual Square records; test a small extra amount only after checking the margin on additional appointments.",
          "Reported conversion value depends on tracking and attribution; it is not a verified transaction-by-transaction link."),
     Case("harbour-blended", "How much actual Square revenue do we earn per dollar of Meta spend?", PACKS[2].id, "/business-analysis/returns",
          (SERVICE[0], SERVICE[3]), financial("return", [item("Business", source(1, "net_sales"), source(2, "spend", "date_start"))]),
          (("Choose Combined return", "Business Analysis > Return on spend. Choose Combined return and Revenue and spending in different datasets. " + DATES),
           ("Use actual revenue", "Revenue: harbour-square-sales.csv / net_sales; date and Daily totals. Do not also add the Square purchase-detail file."),
-          ("Use advertising cost", "Spending: harbour-meta-ads.csv / spend; use date_start and Daily totals. Confirm the records and click Calculate return on spend."),
+          ("Use advertising cost", "Spending: harbour-meta-ads.csv / spend; use date_start and Daily totals. Confirm the records and click Show results."),
           ("Read the overall ratio", "The Business row uses all Square sales, including regular clients, and all Meta advertising expenditure.")),
          "Compare this metric with the platform-reported ratio, but do not use their difference to infer untracked ad sales. Check contribution after costs.",
          "This is a blended store-level measure; it cannot assign every Square sale to Meta."),
@@ -319,7 +319,7 @@ CASES = (
           source(3, "spend", "date_start"))]),
          (("Choose different datasets", "Business Analysis > Profitability. Choose Revenue and costs in different datasets. " + DATES),
           ("Select sales and costs", "Revenue: harbour-square-sales.csv / net_sales. Cost: harbour-xero-costs.csv / total_cost, which already includes supplies, staff, processing fees and overhead."),
-          ("Include advertising", "Add harbour-meta-ads.csv / spend as another cost source. Use date_start for Meta and date for other sources; choose Daily totals for all. Confirm and click Calculate profitability."),
+          ("Include advertising", "Add harbour-meta-ads.csv / spend as another cost source. Use date_start for Meta and date for other sources; choose Daily totals for all. Confirm and click Show results."),
           ("Read margin", "Check the total revenue, total costs and Money left; compare Margin with the return-on-spend report.")),
          "Track the additional appointments and direct costs of any new ad offer; compare extra contribution with its advertising cost and staff capacity.",
          "This sample excludes any costs not explicitly named; high revenue per ad dollar alone is not evidence of profitability."),

@@ -276,7 +276,7 @@ test("editing and resuming a saved preview updates the original comparison", { t
       await assertSelected()
       await page.getByLabel(isCash ? "Cash available at the start" : "To", { exact: true }).fill(isCash ? "2000" : "2026-02-02")
       await page.getByRole("checkbox").last().check()
-      await page.getByRole("button", { name: isCash ? "Preview cash plan" : kind === "profit" ? "Calculate profitability" : "Calculate return on spend" }).click()
+      await page.getByRole("button", { name: isCash ? "Preview cash plan" : "Show results" }).click()
       await page.getByRole("button", { name: "Save changes" }).waitFor()
       await assertSelected()
       assert.match(page.url(), new RegExp(`comparison=${savedId}&job=${jobId}$`))
@@ -348,7 +348,7 @@ test("linked product ranking and repeat-purchase paths reuse a saved match on mo
           products: [{ id: "lamp", name: "Desk lamp", total: 8, source_values: { 1: 5, 2: 3 },
             trend: [{ date: "2025-01-02", value: 5, source_values: { 1: 5 } }, { date: "2025-01-03", value: null, source_values: {} }, { date: "2025-01-04", value: 3, source_values: { 2: 3 } }],
             records: [{ source: "Store", date: "2025-01-02", row: "17", value: 5 }] }],
-        } } : { headline: "1 of 2 customers bought again", retention_paths: [{ first: "Website", next: "Store", count: 1 }] }) }
+        } } : { status: "needs_data", headline: "It is too early to judge repeat purchases.", rows: [{ name: "Website", ready: false, waiting: 2, rate: null, issues: [] }], retention_paths: [{ first: "Website", next: "Store", count: 1 }] }) }
         return route.fulfill({ json: { job_id: "linked-preview" } })
       }
       if (path === `${api}/jobs/linked-preview`) return route.fulfill({ json: { job_id: "linked-preview", status: "succeeded", result: preview } })
@@ -425,6 +425,12 @@ test("linked product ranking and repeat-purchase paths reuse a saved match on mo
     const paths = page.getByRole("region", { name: "Where customers bought again" })
     await paths.getByRole("cell", { name: "Website" }).waitFor()
     assert.deepEqual(preview.definition.linked_order_columns, { 1: "source_1__order_id", 2: "source_2__purchase_id" })
+    await page.getByLabel("Report name", { exact: true }).fill("Customer retention")
+    assert.equal(await page.getByRole("button", { name: "Create decision" }).count(), 0)
+    await page.getByRole("button", { name: "Save report", exact: true }).click()
+    await page.getByText("Saved", { exact: true }).waitFor()
+    assert.equal(saved.name, "Customer retention")
+    assert.equal(saved.definition.kind, "retention")
     assert.deepEqual(errors, [])
   } finally { await browser.close() }
 })

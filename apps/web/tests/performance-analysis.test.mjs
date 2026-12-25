@@ -186,11 +186,13 @@ test("a multi-source cash plan validates the added payment sources, not only the
   assert.match(missingSetup(value), /non-overlapping payment/)
 })
 
-test("save and decision actions follow a completed preview; edits invalidate it", () => {
+test("saving a pending retention setup does not unlock decisions; edits invalidate the preview", () => {
   const source = read("../features/performance/performance-workspace.tsx")
   assert.match(source, /view === "results" && result/)
-  assert.match(source, /!result.analysis_id && result.rows.some\(row => row.ready\)/)
-  assert.match(source, /canSave && canDecide && \(result.analysis_id \|\| jobId\) && result.rows.some\(row => row.ready\)/)
+  assert.match(source, /const ready = result\?\.rows\.some\(row => row.ready\)/)
+  assert.match(source, /const showSave = canSave && result && !result.analysis_id && \(ready \|\| kind === "retention"\)/)
+  assert.match(source, /const canSavePreview = showSave && \(ready \|\| waitingForReturns\)/)
+  assert.match(source, /canSave && canDecide && \(result.analysis_id \|\| jobId\) && ready && !decision/)
   assert.match(source, /function change[\s\S]*?amounts_confirmed: false[\s\S]*?setResult\(null\)/)
   assert.match(source, /startAnalysis<PerformanceResult>\(request, JSON.stringify\(definition\), requestKey.current/)
   assert.match(source, /active.current\?\.abort\(\)/)
@@ -200,15 +202,18 @@ test("creating from a preview saves its evidence once and reuses that snapshot o
   const source = ts.createSourceFile("performance-workspace.tsx", read("../features/performance/performance-workspace.tsx"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const component = source.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === "PerformanceWorkspace")
   const save = component.body.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === "saveComparison")
+  const waiting = source.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === "isWaitingForReturns")
   const saved = { analysis_id: "snapshot", rows: [{ ready: true }] }, calls = []
   const state = { canSave: true, mounted: { current: true }, jobId: "preview", kind: "profit", savedComparison: null,
     reportName: "Named comparison", result: { name: "Original", rows: [{ ready: false }] }, updateLocation() {}, loadHistory() {},
     request: async (path, { method, body }) => { assert.equal(JSON.parse(body).name, "Named comparison"); calls.push([method, path]); return saved },
     showSaved: value => { state.result = value },
   }
-  const run = vm.runInNewContext(ts.transpileModule(save.getText(source) + "\nsaveComparison", { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, state)
+  const run = vm.runInNewContext(ts.transpileModule(waiting.getText(source) + "\n" + save.getText(source) + "\nsaveComparison", { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, state)
   await assert.rejects(run(), /complete result/)
-  state.result.rows[0].ready = true
+  state.result = { definition: { kind: "retention" }, status: "needs_data", highlights: [], rows: [] }
+  await assert.rejects(run(), /complete result/)
+  state.result = { name: "Preview", rows: [{ ready: true }] }
   assert.equal(await run(), saved)
   assert.equal(await run(), saved)
   assert.deepEqual(calls, [["POST", "/jobs/preview/save"]])

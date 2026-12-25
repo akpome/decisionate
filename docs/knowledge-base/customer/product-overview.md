@@ -99,13 +99,13 @@ from the Analysis tool dropdown.
   beyond the comparison, if the evidence supports it. It does not prove cause.
 - [Return on spend](/business-analysis/returns): "Which channel earned more
   revenue per dollar I already spent?" Choose matched spending and recorded
-  sales by channel for the same dates and currency. Calculate return on spend divides
+  sales by channel for the same dates and currency. Show results divides
   revenue by spending: $300 on $100 of spend is $3 per dollar. Count each sale
   under one channel using the same rule for all channels. With only total store
   sales, you can't fairly rank channels. This measures revenue, not profit.
 - [Profitability](/business-analysis/profitability): "Which product, service
   or location leaves the most money after costs?" Select recorded revenue and
-  the total costs for those same sales. Calculate profitability shows money left and
+  the total costs for those same sales. Show results shows money left and
   margin. A best seller can leave less money after fees, delivery or product
   costs. The result isn't net profit unless you've included all relevant costs.
 - [Product sales](/business-analysis/product-sales): "What sells best across

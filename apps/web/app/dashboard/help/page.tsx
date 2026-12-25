@@ -503,7 +503,7 @@ const referenceChapters: ReferenceChapter[] = [
           "For Return by channel in one dataset, select the channel column under Show separate results for. For separate datasets, pair each channel's revenue with one spending source and click Add channel for the next pair. Only check that sales are credited once using the same method if true. Without that confirmation, no leading channel is named. Check dates, currency, refunds, discounts, tax and spending before confirming.",
           "For once-credited channel sales, choose Add business-wide revenue total to reconcile selected channel revenue with total recorded sales. Combined return may show a separate Modeled revenue breakdown with the full fitted contribution of each expense and the revenue not attributed to them. Neither changes the recorded revenue-per-dollar ratio, and unallocated revenue is not necessarily organic.",
           "Channel 1 is a default result label. Under Channel name, enter a name such as Meta Ads. Pair its spending with the sales credited to Meta, then click Add channel to pair Google spend with Google sales. The names do not assign sales; use Combined return if you only have total store sales.",
-          "Choose Calculate return on spend. Read the amount beside each bar: recorded revenue per dollar spent, not total revenue, profit or proof of attribution. Check the table for the underlying amounts and record warnings. Save report after preview, then Create decision when you are ready to record an action.",
+          "Choose Show results. Read the amount beside each bar: recorded revenue per dollar spent, not total revenue, profit or proof of attribution. Check the table for the underlying amounts and record warnings. Save report after preview, then Create decision when you are ready to record an action.",
         ],
       },
       {
@@ -511,8 +511,8 @@ const referenceChapters: ReferenceChapter[] = [
         steps: [
           "Open Datasets > Sample datasets > Planning and weekly review. Add attribution-sales and attribution-spend. Check that both names show the Monday that starts the report week.",
           "In Business Analysis > Return on spend choose Return by channel and Revenue and spending in different datasets. Set From to the Monday in the names and To to the following Sunday. Choose CAD, date and Daily totals. Pair paid_search_revenue with search_spend. Click Add channel and pair paid_social_revenue with social_spend.",
-          "For these sample records, confirm that each sale has one channel. Click Add business-wide revenue total and select unfiltered net_sales. Confirm the record checks and click Calculate return on spend. Recorded revenue breakdown leaves CAD 3,947 of CAD 12,759 outside the paid channels. The sales file identifies CAD 3,388 as organic search and CAD 559 as untracked.",
-          "Click New report. Choose Combined return with the same dates and separate datasets. Use net_sales once, search_spend and Add spending source for social_spend. Confirm and click Calculate return on spend. The overall return is CAD 8.93 per dollar. The model assigns about CAD 3,121 to search spend, CAD 3,686 to social spend and CAD 5,952 not attributed to selected expenses. These are full modeled contributions, not credited sales.",
+          "For these sample records, confirm that each sale has one channel. Click Add business-wide revenue total and select unfiltered net_sales. Confirm the record checks and click Show results. Recorded revenue breakdown leaves CAD 3,947 of CAD 12,759 outside the paid channels. The sales file identifies CAD 3,388 as organic search and CAD 559 as untracked.",
+          "Click New report. Choose Combined return with the same dates and separate datasets. Use net_sales once, search_spend and Add spending source for social_spend. Confirm and click Show results. The overall return is CAD 8.93 per dollar. The model assigns about CAD 3,121 to search spend, CAD 3,686 to social spend and CAD 5,952 not attributed to selected expenses. These are full modeled contributions, not credited sales.",
           "Check the matched dates, delays and 95% model ranges. A range crossing zero leaves the direction uncertain. If the model cannot separate expenses reliably, use the recorded figures and check source coverage. An unavailable estimate is not zero. Preview old saved reference-based reports again for the full contributions.",
         ],
       },
@@ -520,7 +520,7 @@ const referenceChapters: ReferenceChapter[] = [
         title: "Compare money left after costs",
         steps: [
           "Choose Profitability, the period and currency. Answer Where are your revenue and costs figures stored? Choose Both in the same dataset or Revenue and costs in different datasets, then select revenue and non-overlapping total cost columns. For one dataset, use Show separate results for to select a product, service or location column for individual results, or All records combined for one overall result.",
-          "Use total costs for the quantities sold, not unit prices. Do not select both a cost total and its components. Confirm the checks and click Calculate profitability. This uses only the selected dates. To compare weeks, save the report and select it in Weekly Reports.",
+          "Use total costs for the quantities sold, not unit prices. Do not select both a cost total and its components. Confirm the checks and click Show results. This uses only the selected dates. To compare weeks, save the report and select it in Weekly Reports.",
           "Money left subtracts selected costs from revenue; margin expresses it as a share of positive revenue. Unselected costs are not included, so this is not automatically net profit. Review negative results and missing amounts before saving or creating a decision.",
           "In Money left after selected costs, losses extend left of zero and positive results extend right. Read the exact money amounts beside the bars and compare the margins in the table below.",
         ],
@@ -531,6 +531,7 @@ const referenceChapters: ReferenceChapter[] = [
           "Choose Customer retention and a completed-purchase dataset. Select its purchase-date column, customer ID and unique purchase ID. Optionally filter by a dimension such as store. Exclude cancelled purchases and confirm coverage.",
           "Set First recorded purchases from, History through and Time to buy again: 30, 60 or 90 days. A purchase with several line items counts once when its purchase ID is the same.",
           "Choose Show results. The bars show repeat-purchase percentages by first-purchase month, from 0% to 100%. Check the underlying counts in the table. Only customers with the full follow-up period count in the rate. Too early to tell does not mean a customer is lost. These are first purchases in the available records, not necessarily first-ever purchases.",
+          "Under the results, enter a Report name and click Save report. Even if all customers are still waiting, you can save the report. Run it again with more purchase history to see a repeat rate.",
         ],
       },
       {

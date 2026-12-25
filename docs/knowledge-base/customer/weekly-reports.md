@@ -435,9 +435,9 @@ To practice importing multiple saved reports, use weekly-shop-economics-history.
    the name and To to the following Sunday. In Profitability, keep All records
    combined under Show separate results for. Choose net_sales as revenue,
    inventory_cost as cost and Add another cost for ad_spend. Confirm the
-   checks, click Calculate profitability, then Save report. In Return on
+   checks, click Show results, then Save report. In Return on
    spend, choose Combined return, net_sales and ad_spend. Confirm the checks,
-   click Calculate return on spend, then Save report.
+   click Show results, then Save report.
 3. In Weekly Reports > Report setup select Performance Insights, Profitability
    and Return on spend. Under Saved reports choose all three reports. Choose
    UTC, then Preview report.

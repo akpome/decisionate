@@ -10,7 +10,7 @@ money if your costs rose faster.
    not already in your costs. Use revenue after refunds and discounts, excluding
    tax. Use the same currency and do not count the same cost twice.
 2. Choose where the revenue and costs are stored, select the dataset and
-   columns for each, and run Calculate profitability for the earlier period. Run it
+   columns for each, and run Show results for the earlier period. Run it
    again for the later period. Compare equally long, complete periods using the
    same definitions, cost columns and filters.
 3. Look at Revenue and Money left for both periods. Money left is revenue
@@ -28,7 +28,7 @@ Open Business Analysis and pick the tab that answers your question:
    Set the dates and currency, then pick the revenue and spending columns. If
    both figures are in one dataset, choose Channel under Show separate
    results for. If they're in different datasets, add one comparison per
-   channel. Choose Calculate return on spend to see recorded revenue divided by
+   channel. Choose Show results to see recorded revenue divided by
    spending. For a fair ranking, count each sale under just one channel using
    the same tracking method. Don't give every channel the store's total sales.
 2. Which products leave the most money after costs? Choose Profitability.
@@ -36,7 +36,7 @@ Open Business Analysis and pick the tab that answers your question:
    without counting any cost twice. When the figures are in one dataset,
    choose Product under Show separate results for. When they're in
    separate datasets, add a comparison for each product using records filtered
-   to that product. Choose Calculate profitability and look at Money left:
+   to that product. Choose Show results and look at Money left:
    revenue minus the costs you selected.
 
 Return on spend measures recorded revenue, not profit. Profitability only
@@ -69,7 +69,7 @@ Use it to compare revenue recorded for each dollar already spent.
    returns stay separate without a leading channel. Confirm the dates, currency
    and that revenue excludes refunds, discounts and tax. Do not double-count
    sales or spend within a result.
-6. Choose Calculate return on spend. Read the amount beside each bar in the revenue per
+6. Choose Show results. Read the amount beside each bar in the revenue per
    dollar chart. Bar lengths compare completed results on the same scale; they
    do not show total revenue or spending. Use the table below for those amounts
    and any missing-data warnings. Choose Create decision to record an action right there, or
@@ -140,7 +140,7 @@ Try this in **Datasets > Sample datasets > Planning and weekly review**:
    with search_spend. Click **Add channel** to pair paid_social_revenue with
    social_spend. Confirm the single-credit rule for this fictional ledger.
 3. Choose **Add business-wide revenue total** and select unfiltered net_sales.
-   Confirm the checks and click **Calculate return on spend**. CAD 12,759 minus CAD 4,678
+   Confirm the checks and click **Show results**. CAD 12,759 minus CAD 4,678
    for Search and CAD 4,134 for Social leaves CAD 3,947. The sales file records
    CAD 3,388 as organic search and CAD 559 as untracked.
 4. Click **New report**, then **Combined return**. Use the same dates, separate
@@ -176,7 +176,7 @@ it in the Analysis tool dropdown on a smaller screen) to see money left after co
    date column, record type and dimension filter.
 4. Check the confirmation list: dates and currency match, revenue has refunds,
    discounts and tax removed, and sales and costs are counted once. Choose
-   Calculate profitability. In Money left after selected costs, a loss extends left
+   Show results. In Money left after selected costs, a loss extends left
    from zero and a positive result extends right. Read the exact amounts beside
    the bars and check the Margin and Record checks columns in the table below.
 5. Choose Create decision on the results to record a price or cost change to test.
@@ -385,7 +385,7 @@ Total store revenue alone cannot assign a sale to a channel. Combined return
 can separately estimate historical revenue differences associated with changes
 in spending when the dated records support it. These estimates cannot replace
 missing sales records in a channel ranking.
-Choose Calculate return on spend and compare the recorded revenue per dollar across
+Choose Show results and compare the recorded revenue per dollar across
 channels only when the source and coverage checks support a fair comparison.
 
 ## Should I use Combined return or Return by channel?
@@ -438,7 +438,7 @@ To compare the example Meta and Google channels:
    under **Records contain**. Leave the sample records unfiltered.
 6. For these sample sales records, check **Each sale is credited to one
    channel using the same tracking method**. Review and check **I have
-   checked the following**, then click **Calculate return on spend**. The table shows
+   checked the following**, then click **Show results**. The table shows
    two rows: Meta Ads at CA$3.23 and Google Ads at CA$4.42 in recorded revenue
    per CA$1 spent. This is revenue, not profit.
 
@@ -492,7 +492,7 @@ All records combined for one overall result. Unit costs must first be converted 
 correct total cost for the recorded quantities. Do not include both a total cost
 and its component costs.
 
-Choose Calculate profitability. Money left is revenue minus the selected costs. Margin is that amount divided
+Choose Show results. Money left is revenue minus the selected costs. Margin is that amount divided
 by positive revenue, expressed as a percentage. Neither is presented as net
 profit unless all relevant costs have actually been included. Costs such as
 delivery, payment fees or advertising are not automatically invented or allocated.
@@ -501,7 +501,7 @@ not automatically the highest margin or highest sales.
 
 ## Preview, evidence and decisions
 
-Calculate profitability and Calculate return on spend each preview the dates
+In Return on spend and Profitability, **Show results** previews the dates
 you choose. Neither automatically compares two periods. To see the last completed
 week beside the previous week, save the report and select it in Weekly Reports.
 Save report is available only after at least one complete result. Saved reports remain
@@ -586,6 +586,11 @@ gives each customer 30, 60 or 90 days to make a second distinct purchase.
 Only customers with the full follow-up window are included in the rate. Newer
 customers are shown as Too early to tell, not lost. Follow-up cannot extend
 beyond the last available purchase date, the selected end date or today.
+
+Choose **Show results**. Under the results, enter a **Report name** and click
+**Save report**. If every customer is still waiting, you can save the setup
+and run it again when you have more purchase history. A missing rate is not
+a zero. If no purchases qualify, check the dates and purchase IDs first.
 
 The result compares first-purchase months and shows how many customers bought
 again within the same window. It uses the first purchase in the available,

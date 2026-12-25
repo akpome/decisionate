@@ -30,6 +30,11 @@ function setComparisonLocation(kind: ToolKind, comparison?: string, job?: string
   if (path !== window.location.pathname + window.location.search) window.history.replaceState(null, "", path)
 }
 
+function isWaitingForReturns(preview: PerformanceResult) {
+  return "highlights" in preview && preview.definition.kind === "retention"
+    && preview.status === "needs_data" && preview.rows.some(row => Number(row.waiting) > 0)
+}
+
 const decisionExamples: Record<ToolKind, readonly [string, string]> = {
   return: ["For example, test a smaller campaign budget.", "Maintain sales per dollar spent."],
   profit: ["For example, test a new price on one product.", "Keep more of each sale after costs."],
@@ -220,7 +225,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
   function reset() { change(newPerformance(kind), { startNew: true }); setLayout("one"); setView("setup") }
   async function saveComparison() {
     if (result?.analysis_id) return result
-    if (!canSave || !jobId || !result?.rows.some(row => row.ready)) throw new Error("Preview a complete result first.")
+    if (!canSave || !jobId || !result || !(result.rows.some(row => row.ready) || isWaitingForReturns(result))) throw new Error("Preview a complete result first.")
     const savePath = `/jobs/${encodeURIComponent(jobId)}/save`
     const body = JSON.stringify({ name: (reportName?.trim() || result.name).slice(0, 120) })
     const data = savedComparison
@@ -236,8 +241,11 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     ? coverage?.data ? productDateIssue(definition, coverage.data) : coverage?.error || "Loading recorded dates..."
     : ""
   const setupIssue = jobId ? "" : coverageIssue || missingSetup(definition, layout), returns = kind === "return", context = { userId, workspaceId }
-  const runLabel = returns ? "Calculate return on spend" : kind === "profit" ? "Calculate profitability"
-    : kind === "cashflow" ? "Preview cash plan" : "Show results"
+  const runLabel = kind === "cashflow" ? "Preview cash plan" : "Show results"
+  const ready = result?.rows.some(row => row.ready)
+  const waitingForReturns = result && isWaitingForReturns(result)
+  const showSave = canSave && result && !result.analysis_id && (ready || kind === "retention")
+  const canSavePreview = showSave && (ready || waitingForReturns)
   const sourceQuestion = `Where are your revenue and ${returns ? "spending" : "costs"} figures stored?`
   const decisionId = result?.decision_id || savedComparison?.decisionId
   const outcomeOptions = result && !decisionId ? decisionOutcomeOptions(result) : []
@@ -372,7 +380,9 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
       {"highlights" in result ? result.product_sales
         ? <ProductSalesResults key={`${result.generated_at}:${result.analysis_id ?? "preview"}`} result={result} sales={result.product_sales} />
         : <GrowthResults result={result} /> : <PerformanceResults result={result} />}
-      {canSave && !result.analysis_id && result.rows.some(row => row.ready) && <label className="block max-w-md text-xs text-gray-600 print:hidden">Report name
+      {showSave && !canSavePreview && <p className="text-sm text-gray-600">No customer groups are available to save. Check your purchase records and dates, then show results again.</p>}
+      {canSavePreview && waitingForReturns && <p className="text-sm text-gray-600">You can save this report now. Run it again with more purchase history once customers have had the full time to return.</p>}
+      {canSavePreview && <label className="block max-w-md text-xs text-gray-600 print:hidden">Report name
         <input className={field} value={reportName ?? result.name} maxLength={120} disabled={busy} onChange={event => setReportName(event.target.value)} />
       </label>}
       <div className="flex flex-wrap items-center gap-3 print:hidden">
@@ -380,9 +390,9 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
           const next = definition.kind === "return" && !definition.return_view ? { ...definition, return_view: returnView(definition) } : definition
           change(next, { preserveConfirmation: next === definition }); setView("setup")
         }}><ArrowLeft size={16} />Edit report</button>
-        {canSave && !result.analysis_id && result.rows.some(row => row.ready) && <button className={command} disabled={busy || !jobId} onClick={() => void action(async () => { await saveComparison() })}><Save size={16} />{savedComparison ? "Save changes" : "Save report"}</button>}
+        {showSave && <button className={command} disabled={busy || !jobId || !canSavePreview} onClick={() => void action(async () => { await saveComparison() })}><Save size={16} />{savedComparison ? "Save changes" : "Save report"}</button>}
         {result.analysis_id && <span className="inline-flex items-center gap-2 text-sm text-emerald-800"><Check size={16} />Saved</span>}
-        {decisionId ? <Link className={command} href={`/decisions/${decisionId}`}>Open decision</Link> : canSave && canDecide && (result.analysis_id || jobId) && result.rows.some(row => row.ready) && !decision && <button className={primary} disabled={busy} onClick={() => {
+        {decisionId ? <Link className={command} href={`/decisions/${decisionId}`}>Open decision</Link> : canSave && canDecide && (result.analysis_id || jobId) && ready && !decision && <button className={primary} disabled={busy} onClick={() => {
           const combined = outcomeOptions.filter(option => option.value.startsWith("0:"))
           setOutcomeSelection(kind !== "cashflow" && combined.length === 1 ? combined[0].value : "")
           setCashConfirmed(false); setDecision(true)
