@@ -10,14 +10,17 @@ export function ExtraSpendingResults({ result }: { result: BudgetResult }) {
   const showContribution = result.definition.contribution_margin_pct != null
   return <section className="space-y-4 border-y py-5">
     {best && <div><h3>Spending test to consider</h3>
-      <p className="mt-2 text-lg font-semibold">Test an extra {amount(best.extra, currency)} on {best.name}.</p>
-      <p>{best.increase_pct != null ? `That's ${best.increase_pct}% above usual spending. This is the lowest-cost increase supported by the model.`
+      <p className="mt-2 text-lg font-semibold">{result.goal_status === "reached" && goal != null
+        ? `To reach ${amount(goal, units)} ${result.outcome?.label || "in the selected outcome"}, test a ${best.increase_pct}% increase in ${best.name} spending (${amount(best.extra, currency)} extra).`
+        : `Test an extra ${amount(best.extra, currency)} on ${best.name}.`}</p>
+      <p>{result.goal_status === "reached" ? "This is the lowest-cost supported test estimated to reach your goal."
+        : best.increase_pct != null ? `That's ${best.increase_pct}% above usual spending. This is the lowest-cost increase supported by the model.`
         : "This is the smallest increase estimated to reach your goal among the expenses tested."} Keep other spending unchanged. The result is not guaranteed.</p>
       <p className="mt-2 text-sm">Raise {best.name} spending to <strong>{amount(best.suggested, currency)}</strong>. Estimated result: <strong>{amount(best.suggested_result, units)} {result.outcome?.label}</strong>, about <strong>{amount(best.additional_result, units)}</strong> more than at usual spending.</p>
     </div>}
     {result.usual_result != null && <p>At usual spending, the spending model estimates <strong>{amount(result.usual_result, units)}</strong> {result.outcome?.label}.</p>}
     {goal != null && <p>Goal: <strong>{amount(goal, units)}</strong> {result.outcome?.label}.
-      {percentages && result.usual_result != null && result.usual_result >= goal && " The model already meets it at usual spending."}</p>}
+      {(result.goal_status === "already_met" || (!result.goal_status && percentages && result.usual_result != null && result.usual_result >= goal)) && " The model already meets it at usual spending."}</p>}
     {rows.length > 0 && <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm [overflow-wrap:normal]">
       <caption className="pb-2 text-left font-medium">Each row is a separate test. Do not add the results together.</caption>
       <thead><tr>{["Expense", ...(percentages ? ["Increase"] : []), "Usual spend", "Extra spend", "Expected result",
@@ -32,7 +35,9 @@ export function ExtraSpendingResults({ result }: { result: BudgetResult }) {
           ? `${amount(row.additional_result, units)} (${amount(row.lower, units)} to ${amount(row.upper, units)})` : "Not estimated"}</td>
         {showContribution && <td className="border-b p-2">{row.contribution_after_cost != null ? amount(row.contribution_after_cost, currency) : "Not estimated"}</td>}
         {compareGoal && <td className="border-b p-2">{row.suggested_result == null ? "Not estimated"
-          : row.suggested_result >= goal ? "Meets goal in model" : `${amount(goal - row.suggested_result, units)} short`}</td>}
+          : row.first_goal_hit ? <strong>First estimate to meet goal</strong>
+          : (row.meets_goal ?? row.suggested_result >= goal) ? "Meets goal in model"
+          : row.suggested_result >= goal ? "Just below goal before rounding" : `${amount(goal - row.suggested_result, units)} short`}</td>}
         <td className="border-b p-2">{row.reason || (row === best ? "Suggested test" : percentages ? "Supported increase" : "Also estimated to reach the goal")}</td>
       </tr>)}</tbody></table></div>}
   </section>

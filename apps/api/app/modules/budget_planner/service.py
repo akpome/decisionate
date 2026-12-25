@@ -67,7 +67,7 @@ def build_plan(frames, definition, *, today=None):
             LIMITATIONS[2], LIMITATIONS[3],
             ("Increases cannot exceed your extra-spend limit, 20% above recent spending, or the highest observed weekly spend. No money is moved automatically."
              if definition.budget is not None else
-             "The test compares 5%, 10%, and 20% above usual spending. Increases beyond the highest observed weekly spend have no estimate. No money is moved automatically.")]
+             "The test compares 5%, 10%, and 20% above usual spending. With a goal, it also checks the first increase from 5% to 20% estimated to reach it, to 0.01 percentage points. Increases beyond the highest observed weekly spend have no estimate. No money is moved automatically.")]
     def stop(message):
         result["checks"].append(message)
         return result

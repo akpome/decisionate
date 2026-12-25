@@ -1,8 +1,31 @@
 """One expense at a time, measured against unchanged recent spending."""
 
+from bisect import bisect_left
+
 import numpy as np
 
 INCREASES = (5, 10, 20)
+
+
+def _percentage_tests(usual_cents, observed_maximum, goal, project):
+    """Keep comparison rows and find the first target crossing at 0.01% precision."""
+    def cost(points):
+        return (usual_cents * points + 5000) // 10000
+
+    tests = {pct * 100 for pct in INCREASES}
+    crossing = None
+    if goal is not None and usual_cents > 0:
+        # A one-expense response is monotone. Search the actual, cent-rounded
+        # allocations and never extrapolate past the highest recorded spend.
+        points = range(min(tests), max(tests) + 1)
+        end = bisect_left(points, observed_maximum - usual_cents + 1, key=cost)
+        index = bisect_left(points, goal, hi=end, key=lambda bp: project(cost(bp)))
+        if index < end:
+            crossing = points[index]
+            tests.add(crossing)
+        elif end:
+            tests.add(points[end - 1])
+    return [(bp // 100 if bp % 100 == 0 else bp / 100, cost(bp), bp == crossing) for bp in sorted(tests)]
 
 
 def _minimum_cents(cap, target, project):
@@ -37,7 +60,10 @@ def extra_spending_scenarios(result, definition, recent, spend, predict, draws, 
     if usual < 0:
         result["checks"].append("The model projected a negative starting result. It cannot support a spending test.")
         return result
-    if legacy and usual >= definition.outcome_goal:
+    goal = definition.outcome_goal
+    if goal is not None and usual >= goal:
+        if not legacy:
+            result["goal_status"] = "already_met"
         result["checks"].append("At your usual spending, the spending model already estimates that you will reach your goal. No increase is suggested.")
         return result
 
@@ -55,19 +81,22 @@ def extra_spending_scenarios(result, definition, recent, spend, predict, draws, 
             proposed[i] = (usual_cents + cents) / 100
             return proposed
 
+        limit_reason = None
         if legacy:
             upper = min(observed_maximum, int(np.floor(recent[i] * 120 + 1e-6)))
             cap = max(0, min(round(definition.budget * 100), upper - usual_cents))
             cents, reaches = _minimum_cents(cap, definition.outcome_goal, lambda value: predict(allocation(value)))
-            increases = [(None, cents, None if reaches else "The goal is out of reach within the tested spending limit.")]
+            increases = [(None, cents, False)]
+            if not reaches:
+                limit_reason = "The goal is out of reach within the tested spending limit."
         else:
-            # Compute the actual percentage, never a lower amount relabeled as 20%.
-            increases = [(pct, (usual_cents * pct + 50) // 100, None) for pct in INCREASES]
+            increases = _percentage_tests(usual_cents, observed_maximum, goal, lambda value: predict(allocation(value)))
 
         unit = np.zeros_like(coef)
         unit[len(coef) - count + i] = 1
         unit_baseline = predict(current, unit)
-        for pct, cents, reason in increases:
+        for pct, cents, first_hit in increases:
+            reason = limit_reason
             row = {"name": option.name, "current": float(current[i]), "extra": cents / 100,
                    "suggested": (usual_cents + cents) / 100, "suggested_result": None,
                    "additional_result": None, "lower": None, "upper": None,
@@ -86,6 +115,9 @@ def extra_spending_scenarios(result, definition, recent, spend, predict, draws, 
                 rows.append(row)
                 continue
             gain = projected - usual
+            if not legacy and goal is not None:
+                row["meets_goal"] = projected >= goal
+                row["first_goal_hit"] = first_hit
             # Only this expense changes, so paired resampled gains depend on
             # its slope rather than on unrelated outcome noise.
             response = predict(proposed, unit) - unit_baseline
@@ -106,6 +138,17 @@ def extra_spending_scenarios(result, definition, recent, spend, predict, draws, 
             rows.append(row)
 
     eligible = [row for row in rows if row["reason"] is None]
+    if not legacy and goal is not None:
+        eligible = [row for row in eligible if row.get("meets_goal")]
+        if not eligible:
+            modeled = any(row.get("meets_goal") for row in rows)
+            result["goal_status"] = "unsupported" if modeled else "not_reached"
+            result["checks"].append(
+                "An estimate reaches your goal, but no increase that reaches it passed the evidence and cost checks."
+                if modeled else "No single expense is estimated to reach your goal within 5% to 20% and past spending levels."
+            )
+            return result
+        result["goal_status"] = "reached"
     if not eligible:
         result["checks"].append("No single expense has a supported increase that meets this goal within your limit. No extra spending is recommended."
                                 if legacy else "None of the tested increases met the evidence checks. Keep spending unchanged for now.")
@@ -116,5 +159,8 @@ def extra_spending_scenarios(result, definition, recent, spend, predict, draws, 
                             ("suggested_result", "additional_result", "lower", "upper")}})
     if not legacy:
         result["recommended_increase_pct"] = best["increase_pct"]
-    result["checks"].append("This is the lowest extra cost among the supported options tested. Only one expense changes; the others stay at their usual levels.")
+    if goal is not None and not legacy:
+        result["checks"].append("This is the lowest extra cost among supported tests estimated to reach your goal. Other expenses stay at their usual levels.")
+    else:
+        result["checks"].append("This is the lowest extra cost among the supported options tested. Only one expense changes; the others stay at their usual levels.")
     return result

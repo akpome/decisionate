@@ -69,7 +69,9 @@ class GuidanceTests(unittest.TestCase):
             ("Where is Recommended Action in Forecasts?",
              ("bottom of Forecasts", "first forecast period", "last period in the forecast", "same period")),
             ("What do you mean by Suggested test and Supported increase?",
-             ("lowest extra cost", "Compared with goal", "Only 20%", "108 orders")),
+             ("least expensive supported", "estimated to reach your goal", "With no goal", "5%, 10% and 20%")),
+            ("What spending increase between 5% and 20% meets my target?",
+             ("17.51%", "70.26 extra", "108 orders", "111 orders", "no increase is suggested")),
             ("How do I load a saved forecast?",
              ("Save forecast and spending test", "Saved forecasts", "bottom of the page", "does not recalculate")),
         ):

@@ -94,7 +94,7 @@ revenue or orders metric and its date column. Set the history and choose
 recorded and projected values. If you already have a forecast with a different
 grouping, select **Use weekly totals to test a goal** under **Plan your next
 move** and wait for the recalculation. Choose **Week starting** below the chart.
-You can enter a **Weekly goal** to compare against the estimates, or leave it
+You can enter a **Weekly goal** to find an increase estimated to reach it, or leave it
 blank. For example, if 100 orders are forecast and you
 want 120, the gap is 20 orders. It is not a prediction that extra spending will
 deliver those orders.
@@ -103,9 +103,10 @@ Below the chart, in **Plan your next move**, choose **Test extra spending**
 for a Monday within the next four weeks. The form opens with the outcome dataset,
 metric, date column, segment and week already selected. Choose one or more relevant
 expenses, then choose **Preview budget** after checking the confirmations.
-There is no spending limit or required goal to enter. The test compares 5%, 10%,
-and 20% increases for one expense at a time and keeps the others at their usual
-levels. Do not add its estimated
+You do not need to enter a budget. The test changes one expense at a time,
+keeping the rest at their usual levels. With a goal, it finds the first increase
+between 5% and 20% estimated to meet the goal for each expense. It keeps the
+5%, 10% and 20% rows for comparison. Do not add its estimated
 gain to the forecast: they are different models. If a test is supported,
 **Create Decision** saves the plan and links the decision to it.
 
@@ -153,11 +154,13 @@ That test is separate from **Test extra spending** in Forecasts.
    Read the extra dollars, expected result and estimated gain for 5%, 10%,
    and 20% more per expense. If an increase exceeds the highest weekly amount
    observed, the row has no estimate; it is not silently lowered. If you
-   entered a goal, **Compared with goal** shows which estimates meet it.
+   entered a goal, **Compared with goal** marks the **First estimate to meet goal**
+   for each expense. It can fall between the standard rows. Read **Assessment**
+   before acting: an estimate can reach the goal but fail the evidence checks.
    The model range is for the gain, not a promise about next week's sales.
    Open **Detailed expense breakdown** to see the full modeled contribution
    of each expense and the amount not attributed to the selected expenses. Choose
-   **Compare expense breakdown for** to inspect the 5%, 10% or 20% test for a
+   **Compare expense breakdown for** to inspect any estimated increase for a
    particular expense alongside usual spending. Each column reconciles to its
    own modeled total. Unsupported rows have no invented breakdown. The
    expense amounts include the full modeled terms, including earlier spending
@@ -187,19 +190,30 @@ usual and suggested breakdown, run a new test to compare all scenarios.
 ## What do Suggested test and Supported increase mean?
 
 In **Forecasts**, after running **Test extra spending**, read the **Assessment**
-column in the results. **Suggested test** is the increase with the lowest
-extra cost among all rows that passed the checks. **Supported increase** also
+column in the results. **Suggested test** is the least expensive supported
+increase estimated to reach your goal. With no goal, it is the least expensive
+supported increase among 5%, 10% and 20%. **Supported increase** also
 passed but was not chosen as the suggested test. These labels mean there is
 model evidence for a gain within the observed spending range. If you supplied
 a contribution margin, the lower end of the estimated gain at that margin
 must exceed the extra cost.
 Neither label proves that spending caused the gain.
 
-Read **Compared with goal** separately if you entered an optional weekly goal.
-In the repair shop sample, 5% more overtime is the suggested test, and 10% and
-20% are supported alternatives. Only 20% is estimated to meet the goal of
-108 orders. A higher goal, such as 111 orders, can leave all three rows short
-without changing which increase is the cheapest supported test.
+## What percentage increase in spending could reach my goal?
+
+Enter the result you want under **Weekly goal**. The spending model checks each
+expense separately from 5% to 20% in steps of 0.01 percentage points, rounding
+spend to cents. In the repair shop sample, 5% more overtime gives about 102
+orders and 10% gives about 104. The first estimate to reach **108 orders** is
+**17.51%**, or **CA$70.26 extra**. At 20%, the estimate is about 109.
+
+If usual spending already meets the goal, no increase is suggested. If no
+supported test reaches the goal, the app will not recommend a smaller increase
+that falls short. For example, a goal of 111 orders is beyond this sample's
+estimates. The model does not recommend exceeding 20% or spending more per
+week than your history supports. The estimate is not a guarantee. Older saved
+forecasts may suggest a smaller test that fell short. Run a new test with your
+goal to find the first estimated increase that meets it.
 
 If a test would raise spending above the highest observed weekly amount, its
 outcome shows **Not estimated** and the assessment explains why. If the model
@@ -239,10 +253,11 @@ repair orders next week?" It uses one expense, not a transfer between budgets.
    add a second expense. Check the
    two spending and business-context confirmations and click **Preview budget**.
 5. At the usual **CA$401.25** of overtime, the spending model estimates about
-   **100 orders**. Read the three rows: **5%** adds **CA$20.06** for about
+   **100 orders**. Compare the rows: **5%** adds **CA$20.06** for about
    **102 orders**; **10%** adds **CA$40.13** for about **104 orders**;
-   **20%** adds **CA$80.25** for about **109 orders**. The suggested small test
-   is 5%, while only 20% is estimated to meet the optional goal of 108.
+   **20%** adds **CA$80.25** for about **109 orders**. The suggested test is
+   **17.51%** more overtime, raising spending from **CA$401.25** to **CA$471.51**
+   for an estimated **108 orders**. Look for **First estimate to meet goal**.
 6. Read **Recommended Action** below the test. To track the recommended test,
    click **Create Decision**, review the action, expected result and review
    date, then confirm. These are estimates from sample data. Do not add the

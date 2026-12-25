@@ -166,7 +166,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
       <p className="mt-3">{definition.name} / {definition.weeks} {definition.weeks === 1 ? "week" : "weeks"} starting {definition.start_date}</p>
       <p>{definition.budget != null
         ? `${extra ? "Maximum extra spend" : "Total budget"}: ${amount(definition.budget, definition.currency)}`
-        : "Increases tested: 5%, 10%, and 20%"}</p>
+        : archivedResult.goal_status ? "Goal search: 5% to 20% per expense" : "Increases tested: 5%, 10%, and 20%"}</p>
       <p className="break-words">Result to improve: {archivedSource(definition.outcome)}{definition.outcome_goal != null ? ` / Goal: ${amount(definition.outcome_goal, archivedResult.outcome?.currency)}` : ""}</p>
       {definition.contribution_margin_pct != null && <p>Contribution margin: {definition.contribution_margin_pct}%</p>}
       <ul className="mt-2 space-y-1 break-words">{definition.options.map(option => <li key={option.name}>
@@ -191,7 +191,8 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
         <section className="space-y-4 border-t pt-5"><h2>Result to improve</h2><SourcePicker {...picker} label="Outcome" value={definition.outcome} onChange={outcome => change({ ...definition, outcome,
           outcome_goal: outcome.metric_key === definition.outcome.metric_key && outcome.dataset_id === definition.outcome.dataset_id ? definition.outcome_goal : undefined,
           contribution_margin_pct: outcome.metric_key === definition.outcome.metric_key && outcome.dataset_id === definition.outcome.dataset_id ? definition.contribution_margin_pct : undefined })} />
-          {!extra && <label className="sm:max-w-sm">Result goal for the whole plan (optional)<input type="number" min="0" max="1000000000000" step="any" value={definition.outcome_goal ?? ""} onChange={event => change({ ...definition, outcome_goal: event.target.value ? Number(event.target.value) : undefined })} /></label>}
+          {(!extra || !forecastGoal) && <label className="sm:max-w-sm">Result goal for the whole plan (optional)<input type="number" min="0" max="1000000000000" step="any" value={definition.outcome_goal ?? ""} onChange={event => change({ ...definition, outcome_goal: event.target.value ? Number(event.target.value) : undefined })} /></label>}
+          {extra && forecastGoal && definition.outcome_goal != null && <p>Goal: <strong>{amount(definition.outcome_goal)}</strong> over the test period. Each expense is tested separately from 5% to 20% above usual spending.</p>}
           {extra && /sales|revenue/i.test(definition.outcome.metric_key) && <label className="sm:max-w-sm">Share of extra revenue left after variable costs, before this expense (%, optional)<input type="number" min="0" max="100" step="any" value={definition.contribution_margin_pct ?? ""} onChange={event => change({ ...definition, contribution_margin_pct: event.target.value ? Number(event.target.value) : null })} /></label>}
         </section>
         <section aria-label="Spending options" aria-describedby="budget-spending-warning" className="border-t pt-5"><h2>Spending options</h2>
@@ -252,7 +253,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
             }
           }, true)} />}
       </div><p>{result.definition.weeks} {result.definition.weeks === 1 ? "week" : "weeks"} from {result.definition.start_date} / {result.definition.budget != null
-        ? `${amount(result.definition.budget, result.definition.currency)} ${extra ? "extra spending limit" : "total"}` : "5%, 10%, and 20% increases"}</p>
+        ? `${amount(result.definition.budget, result.definition.currency)} ${extra ? "extra spending limit" : "total"}` : result.goal_status ? "Goal search: 5% to 20% per expense" : "5%, 10%, and 20% increases"}</p>
         <p className="mt-2 text-sm text-gray-600">{result.plan_id ? "Saved estimate" : "Preview calculated"}: {result.generated_at?.slice(0, 10)}{result.outcome?.dataset_label ? ` / Result: ${result.outcome.dataset_label} / ${result.outcome.label}` : ""}</p></div>
       {extra ? <ExtraSpendingResults result={result} /> : <SpendingSplitResults result={result} />}
       <section className="space-y-2 border-t border-gray-200 pt-4 text-sm">
@@ -274,7 +275,8 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
           const expected = chosen?.increase_pct != null ? `Compare actual ${outcomeLabel} with the modeled result of ${amount(chosen.suggested_result, result.outcome?.currency)} over the test period.`
             : result.estimate?.suggested_result != null ? `Compare actual ${outcomeLabel} with the estimated ${amount(result.estimate.suggested_result, result.outcome?.currency)} over the plan period (${amount(result.estimate.additional_result, result.outcome?.currency)} additional). ${plan.outcome_goal != null ? `Your goal is ${amount(plan.outcome_goal, result.outcome?.currency)}.` : ""}`.trim()
             : plan.outcome_goal == null ? "" : `Reach ${amount(plan.outcome_goal, result.outcome?.currency)} in ${outcomeLabel} over the plan period.`
-          setDecision({ title: `${plan.name.slice(0, 120)}: spending test`, action: chosen ? `Increase ${chosen.name} by ${amount(chosen.extra, plan.currency)} to ${amount(chosen.suggested, plan.currency)} for the plan period. Keep other spending unchanged.` : `Test this spending split: ${result.allocations.map(item => item.name + ": " + amount(item.suggested, plan.currency)).join("; ")}.`,
+          const increase = result.goal_status === "reached" && chosen ? ` (+${chosen.increase_pct}%)` : ""
+          setDecision({ title: `${plan.name.slice(0, 120)}: spending test`, action: chosen ? `Increase ${chosen.name} by ${amount(chosen.extra, plan.currency)} to ${amount(chosen.suggested, plan.currency)}${increase} for the plan period. Keep other spending unchanged.` : `Test this spending split: ${result.allocations.map(item => item.name + ": " + amount(item.suggested, plan.currency)).join("; ")}.`,
             expected_outcome: expected, review_date: end.toISOString().slice(0, 10) })
         }}><Target size={16} />Create Decision</button>}
       </div>}

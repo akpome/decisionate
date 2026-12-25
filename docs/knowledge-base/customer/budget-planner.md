@@ -62,7 +62,7 @@ example); 91.7 and 95.7 were differences above that reference, not full
 expense contributions. Those saved results remain unchanged. Run a new test
 to see the updated breakdown.
 
-For 5%, 10% and 20% tests under Forecasts, choose Compare expense breakdown for
+For extra spending tests under Forecasts, choose Compare expense breakdown for
 to inspect each supported scenario alongside usual spending. Every column
 reconciles to its own estimated total. The gain compares one expense change
 with usual spending; do not add separate tests together or add gains to the
@@ -70,11 +70,15 @@ separate forecast.
 
 To compare spending more on one expense, generate a weekly sum outcome
 forecast in **Forecasts**. Review Forecast Trend, choose an upcoming week
-under Plan your next move, then choose **Test extra spending**. It compares 5%, 10%, and 20% above usual spending,
-with the other expenses unchanged. A weekly goal is optional and does not
-affect which increase passes the evidence checks. In the **Assessment** column,
-**Suggested test** is the lowest-cost supported increase and **Supported increase**
-marks the other rows that also passed. Check **Compared with goal** separately.
+under Plan your next move, then choose **Test extra spending**. With a weekly
+goal, look for **First estimate to meet goal** between 5% and 20% for each
+expense. For example, the repair shop sample estimates that 17.51% more overtime
+could reach 108 orders. **Suggested test** is the least costly supported
+increase estimated to reach the goal. If usual spending is enough or no
+supported test meets the goal, no increase is suggested. Without a goal, the
+test compares 5%, 10% and 20% and suggests the cheapest supported option.
+Only one expense changes at a time. **Supported increase** means the estimate
+passed the checks, not that it reaches your goal.
 The extra-spending recommendation is at the bottom of **Forecasts**. It does
 not change the total-budget plan you saved in **Spending Tests**.
 

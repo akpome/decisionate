@@ -9,7 +9,7 @@ from scipy.signal import lfilter
 from .extra_spending import extra_spending_scenarios, recommended_scenario
 from .result_breakdown import spending_result_breakdown
 
-VERSION = "budget-scenarios-v4"
+VERSION = "budget-scenarios-v5"
 DECAYS = (0.0, 0.3, 0.6)
 
 

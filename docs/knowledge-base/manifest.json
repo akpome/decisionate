@@ -2066,6 +2066,13 @@
           "How do I load a saved forecast?",
           "Where can I find my saved forecasts?"
         ],
+        "What percentage increase in spending could reach my goal?": [
+          "What percentage increase in spending could reach my goal?",
+          "What spending increase between 5% and 20% meets my target?",
+          "Why is the suggested spending increase below my goal?",
+          "Why does the repair shop example suggest extra overtime for 108 orders but not 111?",
+          "Why is no increase recommended for my weekly goal?"
+        ],
         "How do I test extra spending against a forecast goal?": [
           "How do I test extra spending against a forecast goal?",
           "How do I use a forecast in Spending Tests?",
@@ -2087,9 +2094,7 @@
         "What do Suggested test and Supported increase mean?": [
           "What do Suggested test and Supported increase mean?",
           "What do you mean by Suggested test and Supported increase?",
-          "What is the difference between Suggested test and Supported increase?",
-          "Why is the suggested spending increase below my goal?",
-          "Why does the repair shop example suggest extra overtime for 108 orders but not 111?"
+          "What is the difference between Suggested test and Supported increase?"
         ],
         "How do I try the repair shop overtime sample in Forecasts?": [
           "How do I try the repair shop overtime sample in Forecasts?",

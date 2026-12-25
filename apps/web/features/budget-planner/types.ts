@@ -5,7 +5,7 @@ export type Selection = { dataset_id: number; metric_key: string; date_column: s
 export type SpendingOption = Selection & { name: string; minimum?: number | null; maximum?: number | null }
 export type BudgetDateWindow = { first_monday: string; last_monday: string; timezone: string }
 export type BudgetDefinition = { name: string; mode?: "fixed_split" | "extra_spending"; contribution_margin_pct?: number | null; outcome: Selection; outcome_goal?: number | null; options: SpendingOption[]; controls: Selection[]; budget?: number | null; currency: string; start_date: string; weeks: number; comparable_spend_confirmed: boolean; business_context_confirmed: boolean }
-export type SpendingTest = { name: string; increase_pct?: number; current: number; extra: number; suggested: number; suggested_result: number | null; additional_result: number | null; lower: number | null; upper: number | null; contribution_after_cost: number | null; reason: string | null }
+export type SpendingTest = { name: string; increase_pct?: number; meets_goal?: boolean; first_goal_hit?: boolean; current: number; extra: number; suggested: number; suggested_result: number | null; additional_result: number | null; lower: number | null; upper: number | null; contribution_after_cost: number | null; reason: string | null }
 export type SpendingPart = { amount: number; percent: number; lower?: number; upper?: number }
 export type SpendingProjection = { total: number; unallocated: SpendingPart; allocated?: SpendingPart
   expenses: (SpendingPart & { name: string; spend: number; reference_spend?: number })[] }
@@ -15,6 +15,7 @@ export type SpendingResultBreakdown = { status: "unavailable"; reason: string } 
   scenario_projections?: { name: string; increase_pct?: number | null; projection: SpendingProjection }[]
 }
 export type BudgetResult = { status: "ready" | "needs_evidence"; checks: string[]; limitations: string[]; definition: BudgetDefinition; generated_at: string; engine_version: string;
+  goal_status?: "already_met" | "reached" | "not_reached" | "unsupported";
   plan_id?: string; decision_id?: number; scenarios?: SpendingTest[]; recommended_option?: string; recommended_increase_pct?: number; usual_result?: number; history: { start: string; end: string; weeks: number } | null;
   outcome: { label: string; dataset_label: string; currency: string | null } | null;
   result_breakdown?: SpendingResultBreakdown;

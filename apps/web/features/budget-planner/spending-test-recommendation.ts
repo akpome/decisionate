@@ -13,7 +13,7 @@ export function spendingTestRecommendation(result: BudgetResult) {
     const baseline = usual == null ? "" : `, versus ${outcomeValue(usual)} ${extra ? "at usual spending" : "with the recent mix at the same budget"}`
     const target = goal == null ? "" : projected < goal
       ? ` That is still ${outcomeValue(goal - projected)} below your goal of ${amount(goal, outcome?.currency)}.`
-      : extra && usual != null && usual >= goal
+      : extra && usual != null && usual >= goal && !result.goal_status
       ? ` Usual spending already meets the goal of ${amount(goal, outcome?.currency)} in the model.`
       : ` That meets the goal of ${amount(goal, outcome?.currency)} in the model.`
     return `The spending model estimates ${outcomeValue(projected)} for ${period}${baseline}. Estimated gain: ${outcomeValue(gain)} (${amount(lower, outcome?.currency)} to ${amount(upper, outcome?.currency)}).${target}`
@@ -25,12 +25,14 @@ export function spendingTestRecommendation(result: BudgetResult) {
     if (suggested) {
       const percent = suggested.increase_pct != null ? ` (${suggested.increase_pct}% more)` : ""
       return {
-        title: `Test an extra ${spend(suggested.extra)} on ${suggested.name}`,
+        title: result.goal_status === "reached"
+          ? `Test a ${suggested.increase_pct}% increase in ${suggested.name} to reach your goal`
+          : `Test an extra ${spend(suggested.extra)} on ${suggested.name}`,
         decisionBrief: `Raise ${suggested.name} from ${spend(suggested.current)} to ${spend(suggested.suggested)}${percent} for ${period}. Keep other expenses unchanged.`,
-        reason: `${comparison(suggested.suggested_result, suggested.additional_result, suggested.lower, suggested.upper)} ${review}`,
+        reason: `${result.goal_status === "reached" ? `This is the lowest-cost supported test estimated to meet your goal (${spend(suggested.extra)} extra). ` : ""}${comparison(suggested.suggested_result, suggested.additional_result, suggested.lower, suggested.upper)} ${review}`,
       }
     }
-    if (definition.budget != null && usual != null && goal != null && usual >= goal) {
+    if (usual != null && goal != null && (result.goal_status === "already_met" || (definition.budget != null && usual >= goal))) {
       return {
         title: "Keep spending at its usual level",
         decisionBrief: `The spending model estimates ${outcomeValue(usual)} at usual spending for ${period}. That already meets the goal of ${amount(goal, outcome?.currency)} in the model.`,
@@ -42,9 +44,9 @@ export function spendingTestRecommendation(result: BudgetResult) {
     const gap = best && goal != null && best.suggested_result < goal
       ? ` That is ${outcomeValue(goal - best.suggested_result)} short of the goal.` : ""
     return {
-      title: "No spending increase supported",
+      title: result.goal_status === "not_reached" ? "No tested increase reaches your goal" : "No spending increase supported",
       decisionBrief: best
-        ? `The highest modeled result for ${period} was ${outcomeValue(best.suggested_result)}, testing ${spend(best.extra)} extra on ${best.name}.${gap}`
+        ? `The highest modeled result for ${period} was ${outcomeValue(best.suggested_result)}, testing ${spend(best.extra)} extra on ${best.name}${best.increase_pct == null ? "" : ` (+${best.increase_pct}%)`}.${gap}`
         : `Do not raise spending based on this test for ${period}.`,
       reason: best?.reason || result.checks[0] || "The test did not establish a supported increase.",
     }

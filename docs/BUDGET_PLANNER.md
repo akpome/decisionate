@@ -37,6 +37,21 @@ engine, a replacement for an experiment, or automatic platform budget control.
   stays at its eight-week mean; gaps before the start keep recent spending.
   The horizon is 1-13 weeks beginning on a Monday within the next four weeks.
 
+## Forecasts: Test extra spending
+
+Forecasts changes one expense at a time rather than redistributing a fixed
+total. Without a target, the comparison rows are 5%, 10% and 20%. With a
+target, the model also searches for the first increase in that interval
+estimated to reach it. The search compares the unrounded outcome against
+the target, using 0.01 percentage point increments and cent-rounded amounts.
+It never projects above the observed weekly maximum. For example, the repair
+shop sample reaches an estimated 108 orders at 17.51% more overtime.
+
+The lowest extra cost among supported tests reaching the target is suggested.
+An estimate alone does not override the evidence or margin checks. If usual
+spending already reaches the target, or no supported test reaches it, no
+increase is suggested. Saved previews preserve their original calculations.
+
 The model's monotone, diminishing response assumption and fixed carryover
 candidates are deliberately limited. It must not be advertised as Google
 Meridian, experimental causal lift, a global optimum, inventory optimization,

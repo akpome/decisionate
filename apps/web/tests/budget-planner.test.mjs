@@ -127,6 +127,33 @@ test("percentage tests need neither a budget nor a goal and select the exact rec
   assert.match(recommendation.decisionBrief, /10% more/)
   assert.doesNotMatch(recommendation.reason, /goal/)
 })
+test("the results and forecast action show the goal percentage between standard rows", () => {
+  const option = extraResult.scenarios[0]
+  const plan = { ...extraResult, goal_status: "reached", recommended_increase_pct: 17.51,
+    definition: { ...extraResult.definition, budget: null, outcome_goal: 108 },
+    usual_result: 99.59, scenarios: [
+      { ...option, increase_pct: 5, extra: 20.06, suggested_result: 102.07, meets_goal: false },
+      { ...option, increase_pct: 17.51, current: 401.25, extra: 70.26, suggested: 471.51, suggested_result: 108,
+        additional_result: 8.41, lower: 8.29, upper: 8.53, first_goal_hit: true, meets_goal: true },
+      { ...option, increase_pct: 20, extra: 80.25, suggested_result: 109.14, meets_goal: true },
+    ] }
+  const preview = result => render(result, 1, true, true, result.definition)
+  const html = preview(plan)
+  assert.match(html, /To reach 108 service orders, test a 17\.51% increase in Workshops spending/)
+  assert.match(html, /17\.51%[\s\S]*First estimate to meet goal[\s\S]*Suggested test/)
+  assert.match(html, /5\.9 short/)
+  const action = spendingTestRecommendation(plan)
+  assert.match(action.title, /17\.51%/)
+  assert.match(action.decisionBrief, /401\.25.*471\.51.*17\.51% more/)
+  assert.match(action.reason, /70\.26 extra.*108 service orders/)
+  const short = { ...plan, status: "needs_evidence", goal_status: "not_reached", checks: ["No single expense reaches the goal."],
+    definition: { ...plan.definition, outcome_goal: 111 }, recommended_option: undefined }
+  assert.match(spendingTestRecommendation(short).title, /No tested increase reaches your goal/)
+  assert.match(spendingTestRecommendation(short).decisionBrief, /20%/)
+  assert.doesNotMatch(preview(short), /Suggested test|Create Decision/)
+  const sufficient = { ...short, goal_status: "already_met", scenarios: [], usual_result: 112 }
+  assert.equal(spendingTestRecommendation(sufficient).title, "Keep spending at its usual level")
+})
 test("forecast recommendation incorporates the tested action, its own baseline and how to review the result", () => {
   const action = spendingTestRecommendation(extraResult)
   assert.equal(action.title, `Test an extra ${helpers.amount(142.03, "CAD")} on Workshops`)

@@ -189,7 +189,61 @@ class BudgetEngineTests(unittest.TestCase):
             for usual, proposed in zip(breakdown["usual"]["expenses"], projection["expenses"]):
                 if usual["name"] != row["name"]:
                     self.assertEqual(usual["amount"], proposed["amount"])
-        self.assertEqual(result, self.calculate(mode="extra_spending", budget=None, outcome_goal=1e6))
+    def test_goal_finds_intermediate_increase_and_uses_that_exact_breakdown(self):
+        baseline = self.calculate(mode="extra_spending", budget=None)
+        five, ten, twenty = baseline["scenarios"][:3]
+        for left, right in ((five, ten), (ten, twenty)):
+            goal = (left["suggested_result"] + right["suggested_result"]) / 2
+            result = self.calculate(mode="extra_spending", budget=None, outcome_goal=goal)
+            self.assertEqual(result["goal_status"], "reached")
+            self.assertEqual(result["recommended_option"], five["name"])
+            pct = result["recommended_increase_pct"]
+            self.assertLess(left["increase_pct"], pct)
+            self.assertLess(pct, right["increase_pct"])
+            chosen = next(row for row in result["scenarios"] if row["first_goal_hit"])
+            self.assertEqual(chosen["increase_pct"], pct)
+            self.assertTrue(chosen["meets_goal"])
+            self.assertIsNone(chosen["reason"])
+            self.assertAlmostEqual(chosen["extra"], chosen["current"] * pct / 100, delta=.0051)
+            self.assertEqual(result["estimate"]["suggested_result"], chosen["suggested_result"])
+            self.assertAlmostEqual(result["result_breakdown"]["suggested"]["total"], chosen["suggested_result"], delta=.0051)
+            self.assertTrue(all(row["extra"] >= chosen["extra"] for row in result["scenarios"]
+                                if row.get("meets_goal") and not row["reason"]))
+
+    def test_goal_already_met_unreachable_or_not_supported_never_suggests_five_percent(self):
+        for goal, margin, state in ((1, None, "already_met"), (1e6, None, "not_reached"),
+                                    (self.calculate(mode="extra_spending", budget=None)["usual_result"] + 1, 0, "unsupported")):
+            result = self.calculate(mode="extra_spending", budget=None, outcome_goal=goal, contribution_margin_pct=margin)
+            self.assertEqual(result["goal_status"], state)
+            self.assertEqual(result["status"], "needs_evidence")
+            self.assertNotIn("recommended_option", result)
+            self.assertNotIn("recommended_increase_pct", result)
+            self.assertIsNone(result["estimate"])
+
+    def test_goal_search_respects_cent_rounding_history_and_lower_bound(self):
+        from app.modules.budget_planner.extra_spending import _percentage_tests
+        self.assertEqual(_percentage_tests(10000, 12000, 1, float)[0], (5, 500, True))
+        self.assertEqual(_percentage_tests(10000, 12000, 2000, float)[-1], (20, 2000, True))
+        def project(cents):
+            self.assertLessEqual(cents, 1337)
+            return cents
+        rows = _percentage_tests(10000, 11337, 1337, project)
+        self.assertEqual(rows, [(5, 500, False), (10, 1000, False), (13.37, 1337, True), (20, 2000, False)])
+        self.assertFalse(any(hit for _, _, hit in _percentage_tests(10000, 11337, 1338, project)))
+        self.assertIn((10.01, 1001, True), _percentage_tests(10000, 12000, 1000.001, float))
+
+    def test_target_is_checked_separately_for_each_expense(self):
+        ordinary = self.calculate(mode="extra_spending", budget=None)
+        five, ten = ordinary["scenarios"][3:5]
+        goal = (five["suggested_result"] + ten["suggested_result"]) / 2
+        result = self.calculate(mode="extra_spending", budget=None, outcome_goal=goal)
+        hits = [row for row in result["scenarios"] if row.get("first_goal_hit")]
+        self.assertEqual([row["name"] for row in hits], ["Option 2", "Option 3"])
+        self.assertEqual(hits[0]["increase_pct"], 5)
+        self.assertGreater(hits[1]["increase_pct"], 5)
+        self.assertLess(hits[1]["increase_pct"], 10)
+        self.assertEqual(result["recommended_option"], min(hits, key=lambda row: row["extra"])["name"])
+        self.assertEqual(result["recommended_increase_pct"], 5)
 
     def test_percentage_test_does_not_clamp_or_estimate_spending_above_observed_history(self):
         spend, _ = observations()

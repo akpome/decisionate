@@ -327,7 +327,7 @@ class PracticeExamplesTest(unittest.TestCase):
             "Keep the forecast outcome and week",
             "Map the overtime expense",
             "Read the overtime result and record a test",
-            "Check the assessment and goal separately",
+            "Find the first increase estimated to reach 108 orders",
             "Read the test recommendation at the bottom",
             "Save and reopen a forecast with its spending test",
             "Save the forecast and test below the recommendation",
@@ -435,11 +435,16 @@ class PracticeExamplesTest(unittest.TestCase):
                     comparable_spend_confirmed=True, business_context_confirmed=True,
                 )
                 result = build_plan({1: (ds, frame)}, plan, today=MONDAY_ANCHOR + timedelta(days=4))
-                self.assertEqual(result["status"], "ready", result["checks"])
+                self.assertEqual(result["status"], "needs_evidence" if goal == 111 else "ready", result["checks"])
                 self.assertEqual(result["usual_result"], 99.59)
+                expected = [(5, 401.25, 20.06, 102.07), (10, 401.25, 40.13, 104.48), (20, 401.25, 80.25, 109.14)]
+                if goal == 108:
+                    expected.insert(2, (17.51, 401.25, 70.26, 108.0))
+                    self.assertEqual(result["result_breakdown"]["suggested"]["expenses"][0]["spend"], 471.51)
+                    self.assertEqual(result["estimate"]["additional_result"], 8.41)
                 self.assertEqual([(row["increase_pct"], row["current"], row["extra"], row["suggested_result"]) for row in result["scenarios"]],
-                                 [(5, 401.25, 20.06, 102.07), (10, 401.25, 40.13, 104.48), (20, 401.25, 80.25, 109.14)])
-                self.assertEqual((result["recommended_option"], result["recommended_increase_pct"]), ("Overtime", 5))
+                                 expected)
+                self.assertEqual(result.get("recommended_increase_pct"), {None: 5, 108: 17.51, 111: None}[goal])
 
     def test_saved_match_can_be_used_in_both_linked_tools(self):
         for pack, kind, identity, files in (
