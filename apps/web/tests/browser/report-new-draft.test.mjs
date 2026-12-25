@@ -152,7 +152,7 @@ test("New report starts a separate draft for either dataset count in the same bu
       await newReport.click()
       await name.waitFor()
       const firstName = await name.inputValue()
-      assert.match(firstName, /^Report \([\da-f-]{36}\)$/)
+      assert.match(firstName, /^Performance Insights Report \([\da-f-]{36}\)$/)
       assert.equal(await question.inputValue(), "")
       assert.equal(await page.getByLabel("Start", { exact: true }).inputValue(), "")
       assert.equal(await page.getByLabel("End", { exact: true }).inputValue(), "")

@@ -446,7 +446,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
     if (weekly && !canManage) return
     if (weekly) setWeeklyDirty(true)
     const analysisChanged = ["metrics", "dimension_filters", "date_range", "grain", "method", "filters", "lag", "relationship_roles", "pair_directions", "excluded_pairs", "seasonal_business", "include_anomalies", "include_relationships", "impact"].some(key => key in patch)
-    const nextName = !weekly && report?.report_id && !("name" in patch) && isDefaultReportName(definition.name) ? defaultReportName() : null
+    const nextName = !weekly && report?.report_id && !definition.impact && !("name" in patch) && isDefaultReportName(definition.name) ? defaultReportName() : null
     setDefinition(current => {
       const next = { ...current, ...(nextName ? { name: nextName } : {}), ...patch, ...(analysisChanged ? { included_findings: null } : {}) }
       if (next.metric_targets?.length) next.metric_targets = selectedMetricTargets(next, "metric_targets")

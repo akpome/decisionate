@@ -8,7 +8,8 @@ import test from "node:test"
 const require = createRequire(import.meta.url), ts = require("typescript")
 const source = readFileSync(new URL("../features/reports/default-report-name.ts", import.meta.url), "utf8")
 const workspace = readFileSync(new URL("../features/reports/report-workspace.tsx", import.meta.url), "utf8")
-const namePattern = /^Report \([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\)$/
+const namePattern = /^Performance Insights Report \([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\)$/
+const legacyName = "Report (034a3449-983d-4130-8cb4-c6d870713c06)"
 const pairs = { exports: {} }
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../features/reports/pair-directions.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
   { module: pairs, exports: pairs.exports })
@@ -38,8 +39,8 @@ test("new reports receive random unique names within the report name limit", () 
 })
 
 test("weekly reports use a recognizable name, including legacy generated names", () => {
-  const { weeklyReportName, defaultReportName } = draft()
-  const generated = defaultReportName()
+  const { weeklyReportName } = draft()
+  const generated = legacyName
   for (const name of [undefined, null, "", "  ", generated, `Weekly ${generated}`, `Weekly Weekly ${generated}`, generated.toUpperCase()]) {
     assert.equal(weeklyReportName(name), "Weekly Business Report")
   }
@@ -68,7 +69,7 @@ test("invalid URL draft identifiers are replaced, never inserted into a report n
     assert.match(form.reportDraftName(), namePattern)
     assert.equal(form.changes.length, 1)
   }
-  for (const name of ["My sales analysis", "Report (my sales analysis)", "Cross-dataset business review"]) {
+  for (const name of ["My sales analysis", "Report (my sales analysis)", "Performance Insights Report (Canada)", "Cross-dataset business review"]) {
     assert.equal(draft().isDefaultReportName(name), false)
   }
 })
@@ -128,6 +129,13 @@ test("forking a saved report refreshes its generated name only once", () => {
   assert.equal(state.report, null)
 })
 
+test("editing a legacy generated analysis gives the new draft a Performance Insights name", () => {
+  const { state, edit } = editor({ saved: true, name: legacyName })
+  assert.equal(state.definition.name, legacyName)
+  edit({ grain: "monthly" })
+  assert.match(state.definition.name, namePattern)
+})
+
 test("deliberate names and explicit renames are preserved when editing any analysis setting", () => {
   for (const saved of [false, true]) {
     const { state, edit } = editor({ name: "My sales and advertising analysis", saved })
@@ -149,7 +157,7 @@ test("random names are generated after mount only for one-off analysis", () => {
   assert.match(workspace, /setDefinition\(current => editableDefinition\(\{ \.\.\.current, metrics:/)
   assert.doesNotMatch(workspace, /useState[^\n]*(?:reportDraftName|defaultReportName|randomUUID)/)
   assert.match(workspace, /const nextName = !weekly && report\?\.report_id/)
-  assert.match(workspace, /setDefinition\(weeklyDefinition\(\{\}, result.history_window\)\)/)
+  assert.match(workspace, /setDefinition\(weeklySetupDefinition\(result\)\)/)
 })
 
 test("report and decision name fields clearly explain renaming and associate their hints accessibly", () => {

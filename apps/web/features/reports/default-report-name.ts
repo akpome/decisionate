@@ -6,11 +6,13 @@ export function weeklyReportName(name?: string | null) {
 }
 
 export function defaultReportName(identity: string = crypto.randomUUID()) {
-  return `Report (${identity})`
+  return `Performance Insights Report (${identity})`
 }
 
 export function isDefaultReportName(name: string) {
-  return name.startsWith("Report (") && name.endsWith(")") && draftIdPattern.test(name.slice(8, -1))
+  // Older saved analyses used the same draft ID without the tool name.
+  const identity = /^(?:Performance Insights )?Report \((.+)\)$/.exec(name)?.[1]
+  return identity !== undefined && draftIdPattern.test(identity)
 }
 
 export function reportDraftName(newReportPath?: string) {
