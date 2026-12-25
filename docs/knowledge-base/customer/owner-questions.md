@@ -93,7 +93,7 @@ The counts locate the drop. They do not identify its cause or prove that every m
 1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside weekly-shop-targets.csv. Wait for Added.
 2. In Business Analysis > Performance Insights, add the newest weekly-shop-targets copy. Select date, orders and net_sales. Set the four completed weeks ending on the report Sunday. Under Weekly target (optional), enter 300 for orders and 9300 for net sales. Choose At least for both. Name it Weekly shop performance, preview and Save report.
 3. Open Weekly Reports > Report setup. Select Performance Insights and choose Weekly shop performance under Saved reports. To change a goal, edit it in Performance Insights, save and select that report again.
-4. Choose UTC under Reporting timezone. Match the start of Last completed week to the Monday in the dataset name, for example Monday-2026-11-23. If they differ, add the latest sample and update the saved report.
+4. New weekly setups detect your browser's time zone. For this sample, choose UTC under Reporting timezone. Match Last completed week to the Monday in the dataset name. If they differ, add the latest sample and update the saved report.
 5. Click Preview report. In Report preview find Weekly targets and compare each actual with its target. You do not have to save the report or email anyone to do this exercise.
 
 Sample answer: The practice week finished with 380 orders against 300 and CAD 11,780 in net sales against CAD 9,300. Both targets were met: 80 orders and CAD 2,480 above target.

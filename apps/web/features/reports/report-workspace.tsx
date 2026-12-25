@@ -38,7 +38,7 @@ import { reportHistoryQuery, reportPagePath } from "./report-navigation"
 import { AnalysisTools } from "./analysis-tools"
 import { WeeklyIntelligenceReport } from "./weekly-intelligence"
 import { ReportTargetResults } from "./report-target-results"
-import { WeeklyTimezone } from "./weekly-timezone"
+import { initialReportingTimezone, WeeklyTimezone } from "./weekly-timezone"
 import { WeeklyTools } from "./weekly-tools"
 import { defaultReportQuestion, reportSetupIssue } from "./report-workflow"
 import { ReportTakeaways } from "./report-takeaways"
@@ -57,6 +57,10 @@ const MetricTrends = dynamic(() => import("./report-metric-trends").then(module 
 const ImpactChart = dynamic(() => import("./impact-chart").then(module => module.ImpactChart), { ssr: false })
 const OutcomeForecast = dynamic(() => import("./report-outcome-forecast").then(module => module.OutcomeForecast), { ssr: false })
 const ReportDecisionComposer = dynamic(() => import("@/features/decisions/components/report-decision-composer").then(module => module.ReportDecisionComposer))
+
+function weeklySetupDefinition(settings: WeeklySettings) {
+  return weeklyDefinition({ ...settings.definition, reporting_timezone: initialReportingTimezone(settings) }, settings.history_window)
+}
 
 async function hydrateCatalog(userId: string, workspaceId: string | undefined, current: CatalogDataset[], value: ReportDefinition, signal: AbortSignal) {
   let result = current
@@ -245,7 +249,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
           if (!current) return
           setWeeklySettings(weeklyContext)
           setReport(weeklyContext.current_report || null)
-          const selected = weeklyDefinition(weeklyContext.definition || {}, weeklyContext.history_window)
+          const selected = weeklySetupDefinition(weeklyContext)
           setDefinition(selected)
           if (weeklyContext.definition) void addSelectedDatasets(selected)
         }
@@ -305,10 +309,10 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
           }
           setReport(result); if (!weekly) setDefinition(restoreReportDraft(result.definition)); setView("report")
           if (!weekly) void addSelectedDatasets(result.definition)
-        } else if (weekly && canManage && params.get("copy")) {
+        } else if (weeklyContext && canManage && params.get("copy")) {
           const source = await correlationRequest<BusinessReport>(userId, `/business-reports/${encodeURIComponent(params.get("copy")!)}`, { signal: controller.signal }, workspaceId)
           if (!current) return
-          const currentWeekly = weeklyDefinition(weeklyContext?.definition || {}, weeklyContext?.history_window)
+          const currentWeekly = weeklySetupDefinition(weeklyContext)
           // Older assessment links may still copy metric selections, but must not
           // import the decision assessment or present it as Performance Insights.
           const copied = source.definition.impact
@@ -727,7 +731,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
       await execute(async () => {
         const result = await request<WeeklySettings>("/weekly-settings", { method: "DELETE" })
         setWeeklySettings(result); setWeeklyDirty(false)
-        setDefinition(weeklyDefinition({}, result.history_window))
+        setDefinition(weeklySetupDefinition(result))
         setAddedDatasetIds([]); setDateColumns({})
         setReport(null); setAnalysisJob(null); setView("explore")
         window.history.replaceState(null, "", pagePath)
@@ -840,7 +844,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
             const signal = routeController.current?.signal
             if (!signal) return
             const settings = await request<WeeklySettings>("/weekly-settings", { signal })
-            const selected = weeklyDefinition(settings.definition || {}, settings.history_window)
+            const selected = weeklySetupDefinition(settings)
             const hydrated = await hydrateCatalog(userId, workspaceId, datasets, selected, signal)
             signal.throwIfAborted()
             setWeeklySettings(settings); setReport(settings.current_report || null); setAnalysisJob(null); setWeeklyDirty(false)

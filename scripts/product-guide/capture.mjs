@@ -789,6 +789,7 @@ try {
       await role("checkbox", tool).check()
       await role("combobox", tool + " saved report").selectOption("practice-" + kind)
     }
+    await select("Reporting timezone", "UTC")
     await shot("weekly-tools", role("heading", "Analyses to include"), "start", -12)
     await role("button", "Preview report").click()
     await page.getByText(/CAD 3,450.00 left/, { exact: false }).last().waitFor()
@@ -799,6 +800,7 @@ try {
       await role("checkbox", tool).check()
       await role("combobox", tool + " saved report").selectOption("practice-" + kind)
     }
+    await select("Reporting timezone", "UTC")
     await role("button", "Preview report").click()
     await page.getByText("28 of 70 (40.0%)", { exact: true }).waitFor()
     await page.setViewportSize({ width: 1250, height: 640 })
@@ -826,6 +828,7 @@ try {
   const savedMetrics = role("combobox", "Performance Insights saved report")
   await savedMetrics.selectOption({ label: await savedMetrics.locator("option").filter({ hasText: "Weekly shop performance" }).textContent() })
   await page.getByText(/Performance Insights imported/).waitFor()
+  await select("Reporting timezone", "UTC")
   await shot("weekly-import", role("heading", "Analyses to include"), "start", -12)
   await role("button", "Preview report").click()
   await shot("weekly-preview", role("heading", "Weekly targets"))
@@ -865,6 +868,7 @@ try {
       await role("checkbox", tool).check()
       await role("combobox", tool + " saved report").selectOption("practice-" + kind)
     }
+    await select("Reporting timezone", "UTC")
     await shot("weekly-combined-selection", role("heading", "Analyses to include"), "start", -12)
     await role("button", "Preview report").click()
     const week = page.getByText(/2026-11-23 to 2026-11-29 \/ 3 selected analyses/)
@@ -891,6 +895,7 @@ try {
 
     await role("checkbox", "Forecasts").check()
     await role("combobox", "Forecasts saved report").selectOption("orders")
+    await select("Reporting timezone", "UTC")
     await shot("weekly-forecast-selection", role("heading", "Analyses to include"), "start", -18)
     await role("button", "Preview report").click()
     const forecast = role("region", "Forecasts")
@@ -1095,6 +1100,7 @@ try {
     await role("checkbox", "Performance Insights").check()
     await role("combobox", "Performance Insights saved report").selectOption({ label: await role("combobox", "Performance Insights saved report").locator("option").filter({ hasText: "Shop revenue" }).textContent() })
     await page.getByText(/Performance Insights imported/).waitFor()
+    await select("Reporting timezone", "UTC")
     await role("button", "Preview report").click()
     await role("region", "Input analysis").getByRole("button", { name: "View input details" }).click()
     await shot("attribution-weekly", role("region", "Modeled revenue breakdown"), "start")

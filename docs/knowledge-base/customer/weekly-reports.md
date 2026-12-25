@@ -18,7 +18,8 @@ setup and Report preview; Business Analysis uses Build analysis and Analysis pre
    in the same workspace, return to Weekly Reports and reload its list.
    To remove a section, uncheck the analysis. Unchecking does not delete
    its saved source report.
-4. Check the reporting timezone. Select **Preview report** and review the
+4. Check **Reporting timezone**. New setups start with your browser's time zone.
+   Select **Preview report** and review the
    results. Choose **Save report** or **Save changes** below the preview
    to update the workspace's current report. Preview alone does not send email.
 
@@ -221,9 +222,15 @@ not justify raising or cutting spending. To see both checks, expand
 
 ## Send or schedule the weekly report
 
-In Weekly Reports, use Scheduled email to add optional additional addresses,
-change the delivery day, and check email readiness and delivery history. Change
-the reporting timezone in Report setup, where it defines the report week.
+When you first set up Weekly Reports, **Reporting timezone** automatically
+uses your browser's time zone if it is available. Otherwise, it uses the
+service default. If your business operates in another time zone, choose it
+in **Report setup**. Preview and save the report to use that zone for the
+report week and scheduled emails. Opening a saved report on another device
+or while travelling does not change its time zone.
+
+Use Scheduled email to add optional additional addresses, change the delivery
+day, and check email readiness and delivery history.
 The **Canada - cities** group includes the Canadian IANA timezone locations,
 major metropolitan centres and all provincial and territorial capitals.
 Choose by city and province: for example, Halifax, NS - Atlantic Time (AST/ADT),

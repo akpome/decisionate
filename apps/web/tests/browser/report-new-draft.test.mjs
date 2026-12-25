@@ -340,7 +340,7 @@ test("Weekly Reports can run saved analyses independently of Performance Insight
   try {
     const api = "/api/api/v2/business-reports"
     const window = { start: "2026-11-23", end: "2026-11-29" }
-    const page = await browser.newPage({ viewport: { width: 390, height: 850 } })
+    const page = await browser.newPage({ viewport: { width: 390, height: 850 }, timezoneId: "America/Halifax" })
     page.setDefaultTimeout(5000)
     let submitted
     const errors = []
@@ -354,7 +354,7 @@ test("Weekly Reports can run saved analyses independently of Performance Insight
       if (url.pathname === api + "/weekly-settings") return route.fulfill({ json: { definition: submitted || null, enabled: true,
         reporting_timezone: submitted?.reporting_timezone || "UTC", window, history_window: window,
         available_timezones: ["UTC", "America/Halifax", "America/Toronto", "America/Moncton", "America/St_Johns", "Asia/Kolkata", "Etc/GMT+4"],
-        timezone_week_ends: { "America/Toronto": "2026-11-22" } } })
+        timezone_week_ends: { "America/Halifax": "2026-11-22", "America/Toronto": "2026-11-22" } } })
       if (url.pathname === "/api/api/v2/performance-analyses") return route.fulfill({ json: {
         analyses: [{ analysis_id: "saved-1", name: "Shop", created_at: "2026-11-15T12:00:00Z" }], next_offset: null,
       } })
@@ -402,6 +402,12 @@ test("Weekly Reports can run saved analyses independently of Performance Insight
     const setup = page.getByRole("combobox", { name: "Profitability saved report" })
     await setup.selectOption("saved-1")
     const timezone = page.getByRole("combobox", { name: "Reporting timezone" })
+    assert.equal(await timezone.inputValue(), "America/Halifax")
+    await page.getByText("2026-11-16 to 2026-11-22 / Monday-Sunday", { exact: true }).waitFor()
+    await preview.click()
+    await page.getByText("CAD 105 left", { exact: true }).waitFor()
+    assert.equal(submitted.reporting_timezone, "America/Halifax")
+    await page.getByRole("tab", { name: "Report setup" }).click()
     await timezone.selectOption({ label: "India Standard Time (Kolkata)" })
     assert.equal(await timezone.inputValue(), "Asia/Kolkata")
     assert.equal(await timezone.locator("option[value='Asia/Calcutta']").count(), 0)

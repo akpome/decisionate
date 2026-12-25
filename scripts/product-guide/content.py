@@ -468,7 +468,7 @@ GUIDES = {
                 ("Keep practice private", "Use Preview report after completing a setup. Preview does not send an email. Click Save report or Save changes only if you want to activate the workspace's weekly report."),
             ], "Relationships are part of Performance Insights. Use Spending Tests and Business impact separately."),
             ("Prepare the practice week", "Datasets > Sample datasets > Planning and weekly review", [
-                ("Find your week", "Add the dated samples for your exercise. Use files with the same Monday in their names. Once you choose the saved reports in Weekly Reports, set Reporting timezone to UTC and check the displayed Monday."),
+                ("Find your week", "Add the dated samples with the same Monday in their names. New reports detect your browser's time zone. After choosing the reports in Weekly Reports, set Reporting timezone to UTC for these exercises and check the displayed Monday."),
                 ("Read the name", "For example, weekly-shop-targets-Monday-2026-11-23.csv is for November 23 through Sunday, November 29. The date identifies the report week, not the file's full history. Use your report's dates."),
                 ("Use complete records", "If a field is absent, open the file in Datasets, check the numeric fields named in the exercise and select Save column selection. Weekly comparisons need more detail than monthly totals."),
                 ("Refresh old examples", "Imported files do not update themselves. After a new week begins, add fresh copies, rebuild any product match, save reports using the new files and select those reports in Weekly Reports."),
@@ -558,7 +558,7 @@ GUIDES = {
             ], "For the report week: Search about CAD 3,121; Social CAD 3,686; not attributed CAD 5,952. A missing estimate does not mean zero revenue."),
             ("When an analysis is missing", "Weekly Reports > Report setup", [
                 ("Check the selection", "Select one or more analyses. Choose a saved report for every selection, including Performance Insights. If a report is missing, click Open tool, save it and reload the list."),
-                ("Check the week", "Use UTC and the newest sample copies. For production, choose the workspace's reporting timezone. Missing days are not zeros. An unavailable prior week is not a decline to zero."),
+                ("Check the week", "Use UTC for the samples. For your own reports, check that the detected time zone matches your business. Change it if needed. The saved zone stays in effect when someone opens the report in another city."),
                 ("Check the saved sources", "If a setup changed, preview and save again. Spending Tests and Business impact are no longer available as weekly sections. Other selections remain; if none remain, select an analysis before resuming email."),
                 ("Check delivery eligibility", "Without Performance Insights at least one analysis must return usable results. With it, a single selected dataset needs usable metrics, and a multi-dataset selection needs usable metrics in at least two datasets."),
             ], "Preview recalculates the selected analyses. Weekly history keeps sent results; it does not replace your active setup."),

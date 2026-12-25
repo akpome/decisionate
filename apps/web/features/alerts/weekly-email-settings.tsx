@@ -156,7 +156,7 @@ export function WeeklyEmailSettings({ userId, workspaceId }: { userId: string; w
         <div className="grid min-w-0 items-start gap-5 md:grid-cols-2">
           <div className="min-w-0"><label className="block text-sm" htmlFor="email-day">Delivery day</label>
             <select id="email-day" className={input} value={draft.delivery_day} onChange={event => edit({ delivery_day: event.target.value as WeeklyReportPreference["delivery_day"] })}>{days.map(day => <option key={day} value={day}>{day[0].toUpperCase() + day.slice(1)}</option>)}</select>
-            <p className="mt-2 text-xs text-gray-600">{settings ? `Schedule timezone: ${settings.reporting_timezone}` : "Schedule timezone is set in Weekly Reports."}</p>
+            <p className="mt-2 text-xs text-gray-600">{settings && (hasReport || legacy) ? `Schedule timezone: ${settings.reporting_timezone}` : "Schedule timezone is set in Weekly Reports."}</p>
           </div>
           <div className="min-w-0"><label className="block text-sm" htmlFor="email-recipients">Additional email addresses (optional)</label>
             <textarea id="email-recipients" aria-describedby="email-recipient-hint" className={`${input} min-h-24`} rows={3} value={recipients} onChange={event => { setRecipients(event.target.value); setNotice(""); setError("") }} placeholder="team@example.com" />

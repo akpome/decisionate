@@ -22,7 +22,7 @@ const { WeeklyIntelligenceReport } = load("../features/reports/weekly-intelligen
     ReportAnomalies: ({ title }) => React.createElement("h4", null, title) },
 })
 const { intelligenceDraft } = load("../features/decisions/lib/intelligence-draft.ts")
-const { completedWeek, reportingWeek, WeeklyTimezone, timezoneGroups } = load("../features/reports/weekly-timezone.tsx", {
+const { completedWeek, initialReportingTimezone, reportingWeek, WeeklyTimezone, timezoneGroups } = load("../features/reports/weekly-timezone.tsx", {
   "./canadian-timezones": load("../features/reports/canadian-timezones.ts"),
 })
 const window = { start: "2026-11-02", end: "2026-11-08" }
@@ -133,6 +133,29 @@ test("timezone selection respects local Monday boundaries and DST", () => {
   assert.equal(completedWeek("America/Halifax", new Date("2026-03-09T05:00:00Z")).end, "2026-03-08")
   assert.equal(completedWeek("America/Halifax", new Date("2026-07-06T03:30:00Z")).end, "2026-07-05")
   assert.equal(completedWeek("America/Halifax", new Date("2026-12-21T03:30:00Z")).end, "2026-12-13")
+})
+
+test("new weekly setups detect supported browser zones without overriding saved schedules", t => {
+  let local = "America/Halifax"
+  const original = Intl.DateTimeFormat.prototype.resolvedOptions
+  t.mock.method(Intl.DateTimeFormat.prototype, "resolvedOptions", function () {
+    if (local === null) throw new Error("Timezone unavailable")
+    return { ...original.call(this), timeZone: local }
+  })
+  const settings = { definition: null, reporting_timezone: "UTC",
+    available_timezones: ["UTC", "America/Halifax", "America/Toronto", "Asia/Kolkata"] }
+  assert.equal(initialReportingTimezone(settings), "America/Halifax")
+  assert.equal(initialReportingTimezone({ ...settings, definition: { reporting_timezone: "UTC" } }), "UTC")
+  assert.equal(initialReportingTimezone({ ...settings, definition: {}, reporting_timezone: "America/Toronto" }), "America/Toronto")
+  local = "Asia/Calcutta"
+  assert.equal(initialReportingTimezone(settings), "Asia/Kolkata")
+  assert.equal(initialReportingTimezone({ ...settings, available_timezones: undefined }), "Asia/Kolkata")
+  local = "America/Montreal"
+  assert.equal(initialReportingTimezone(settings), "America/Toronto")
+  local = "Europe/London"
+  assert.equal(initialReportingTimezone(settings), "UTC")
+  local = null
+  assert.equal(initialReportingTimezone({ ...settings, reporting_timezone: "America/Toronto" }), "America/Toronto")
 })
 
 test("Atlantic Time is discoverable and retains the canonical Halifax timezone", () => {

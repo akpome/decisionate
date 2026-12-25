@@ -2212,7 +2212,8 @@
           "Why does Weekly Reports flag 78 orders?"
         ],
         "Send or schedule the weekly report": [
-          "How do I send or schedule the weekly report?"
+          "How do I send or schedule the weekly report?",
+          "How is my weekly reporting time zone detected?"
         ],
         "Check weekly targets": [
           "How do I set a weekly target for a metric?",

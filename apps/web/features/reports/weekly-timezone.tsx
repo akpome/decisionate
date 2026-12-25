@@ -49,6 +49,30 @@ type ZoneOption = { value: string; label: string; cityChoice?: string }
 type ZoneGroup = { label: string; options: ZoneOption[] }
 const choiceKey = (option: ZoneOption) => option.cityChoice ?? option.value
 
+export function initialReportingTimezone(settings: WeeklySettings): string {
+  const fallback = settings.reporting_timezone || "UTC"
+  // An existing schedule belongs to the workspace, not the person opening it.
+  if (settings.definition) return settings.definition.reporting_timezone || fallback
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    if (!zone) return fallback
+    const modern = modernZones[zone]
+    const available = settings.available_timezones
+    if (available) {
+      if (modern && available.includes(modern)) return modern
+      if (available.includes(zone)) return zone
+      const regional = canadianLocations.find(location => location.zone === zone)?.fallback
+      return regional && available.includes(regional) ? regional : fallback
+    }
+    // Older API versions may not send the timezone list.
+    if (modern && zoneLabel(modern)) return modern
+    return zone === "UTC" || fixedZones.includes(zone) || (regionNames[zone.split("/")[0]] && zoneLabel(zone))
+      ? zone : fallback
+  } catch {
+    return fallback
+  }
+}
+
 function zoneLabel(value: string): string | undefined {
   try {
     // Intl provides a recognizable display name when it knows this zone.
