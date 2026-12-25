@@ -1,6 +1,7 @@
 "use client"
 
-import { LoaderCircle, Plus } from "lucide-react"
+import { LineChart, LoaderCircle, Plus } from "lucide-react"
+import Link from "next/link"
 import { useState } from "react"
 
 import { useDecisionateText } from "@/app/use-decisionate-language"
@@ -28,7 +29,7 @@ interface SampleDatasetsProps {
 export function SampleDatasets({ datasets, canAdd, busy, addingFile, onAdd }: SampleDatasetsProps) {
   const { t } = useDecisionateText()
   const [weekReference, setWeekReference] = useState<Date | null>(null)
-  const names = new Set(datasets.map(dataset => dataset.file_name))
+  const imported = new Map(datasets.map(dataset => [dataset.file_name, dataset.id]))
 
   return (
     <section id="sample-datasets" aria-labelledby="sample-datasets-title" className="scroll-mt-24 border-y border-gray-200 py-3">
@@ -46,14 +47,20 @@ export function SampleDatasets({ datasets, canAdd, busy, addingFile, onAdd }: Sa
                 <ul className="divide-y divide-gray-200">
                   {group.files.map(file => {
                     const targetName = weekReference ? sampleWorkspaceFilename(file, weekReference) : file.name
-                    const existing = names.has(targetName)
+                    const datasetId = imported.get(targetName)
+                    const forecastSample = file.name === "weekly-shop-forecast.csv" || file.name === "repair-shop-overtime-weekly.csv"
                     const adding = addingFile === targetName
                     const AddIcon = adding ? LoaderCircle : Plus
                     return (
                       <li key={file.name} className="flex flex-wrap items-center justify-between gap-2 py-2">
                         <span className="min-w-0 break-words text-sm">{targetName}</span>
-                        {existing ? (
-                          <span className="inline-flex min-h-9 min-w-36 items-center justify-center text-sm text-gray-600">{t("Added")}</span>
+                        {datasetId != null ? (
+                          <div className="inline-flex min-h-9 min-w-36 items-center justify-center gap-3 text-sm text-gray-600">
+                            <span>{t("Added")}</span>
+                            {forecastSample && <Link className={actionClass} href={`/business-analysis/forecasts?dataset=${datasetId}`}>
+                              <LineChart size={16} aria-hidden="true" />{t("Forecasts")}
+                            </Link>}
+                          </div>
                         ) : (
                           <button type="button" className={`${actionClass} min-w-36 justify-center`} disabled={busy} onClick={() => {
                             setWeekReference(new Date())

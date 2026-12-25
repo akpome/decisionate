@@ -16,7 +16,6 @@ const fixtureModules = {
   "@/features/datasets/components/dimension-filter": `
     export const DatasetDimensionFilter = () => null
     export const dimensionFilterLabel = d => d.column + ": " + d.values.join(", ")`,
-  "@/features/reports/analysis-tools": "export const AnalysisTools = () => null",
   "@/app/use-decisionate-language": "export const useDecisionateText = () => ({ t: text => text })",
   "@/lib/api": `
     export class ApiError extends Error {}
@@ -46,7 +45,7 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
       import { createRoot } from "react-dom/client";
       import { useState } from "react";
       import BudgetPlannerPage from "./app/dashboard/budget-planner/page";
-      import ForecastsPage from "./app/dashboard/forecasts/page";
+      import ForecastsPage from "./app/dashboard/reports/forecasts/page";
       import { ForecastNextStep } from "./features/dashboard/components/forecast-next-step";
       import { RecommendationCard } from "./features/dashboard/components/recommendation-card";
       import { spendingTestRecommendation } from "./features/budget-planner/spending-test-recommendation";
@@ -63,7 +62,7 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
           </section><ForecastNextStep data={forecast} grouping="weekly" aggregation="sum" userId="owner" workspaceId="owner"
             canDecide={!readOnly} canManage={!readOnly} useWeeklyTotals={()=>{}} completedSpendingTest={result} onSpendingTestResult={setResult} /></>;
       }
-      createRoot(document.querySelector("#root")).render(location.pathname === "/forecasts" ? <ForecastFixture /> : location.pathname === "/forecast-app" ? <ForecastsPage /> : <BudgetPlannerPage />);
+      createRoot(document.querySelector("#root")).render(location.pathname === "/forecast-actions" ? <ForecastFixture /> : location.pathname === "/business-analysis/forecasts" ? <ForecastsPage /> : <BudgetPlannerPage />);
     ` },
     plugins: [{ name: "budget-fixtures", setup(builder) {
       builder.onResolve({ filter: /.*/ }, args => args.path in fixtureModules ? { path: args.path, namespace: "fixture" } : null)
@@ -158,7 +157,7 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
         default: return route.fulfill({ contentType: "text/html", body: '<!doctype html><main id="root"></main><script src="/fixture.js"></script>' })
       }
     })
-    await page.goto(`${base}/forecasts?dataset=1`)
+    await page.goto(`${base}/forecast-actions?dataset=1`)
     await page.getByLabel("Weekly goal for revenue").fill("2000")
     await page.getByText(/You need 897\.9 more to reach your goal of 2,000/).waitFor()
     await page.getByRole("button", { name: "Create a decision from this forecast" }).click()
@@ -224,14 +223,15 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     await budget.getByRole("button", { name: "Edit setup" }).click()
     await budget.getByLabel("Planning weeks").fill("2")
     await recommendation.getByText("Forecast only").waitFor()
-    await page.goto(`${base}/forecasts?readonly`)
+    await page.goto(`${base}/forecast-actions?readonly`)
     await recommendation.getByText("Forecast only").waitFor()
     assert.equal(await page.getByRole("region", { name: "Plan your next move" }).count(), 0)
 
-    await page.goto(`${base}/forecast-app`)
+    await page.goto(`${base}/business-analysis/forecasts`)
     await page.getByRole("heading", { name: "Forecast setup" }).waitFor()
     assert.equal(await page.getByRole("link", { name: "View forecast chart" }).count(), 0)
-    await page.goto(`${base}/forecast-app?dataset=1`)
+    await page.goto(`${base}/business-analysis/forecasts?dataset=1`)
+    await page.locator('nav a[aria-current="page"][href="/business-analysis/forecasts"]').waitFor({ state: "attached" })
     await page.getByRole("button", { name: "Use weekly totals to test a goal" }).click()
     const forecastOnly = page.getByRole("region", { name: "Forecast recommendation" })
     const testRecommendation = page.getByRole("region", { name: "Spending test recommendation" })
@@ -294,7 +294,7 @@ test("Forecast interventions, saved forecasts, and spending-test workspace isola
     await history.getByRole("combobox", { name: "Saved forecasts" }).click()
     await history.getByRole("option", { name: /December revenue outlook/ }).waitFor()
     const runsBeforeOpen = forecastRuns
-    await page.goto(`${base}/forecast-app`)
+    await page.goto(`${base}/business-analysis/forecasts`)
     await history.getByRole("combobox", { name: "Saved forecasts" }).click()
     await history.getByRole("option", { name: /December revenue outlook/ }).click()
     await page.getByRole("heading", { name: "December revenue outlook" }).waitFor()

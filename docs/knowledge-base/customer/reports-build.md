@@ -109,9 +109,9 @@ You still get totals, charts and any enabled unusual-change checks.
 
 ## How do I forecast an outcome in Performance Insights?
 
-Use **Forecasts** in the sidebar for future estimates. Performance Insights
+Use **Business Analysis > Forecasts** for future estimates. Performance Insights
 compares past results. Choosing an outcome does not generate a forecast.
-To include estimates in Weekly Reports, save the forecast in **Forecasts**,
+To include estimates in Weekly Reports, save the forecast in **Business Analysis > Forecasts**,
 then select **Forecasts** under **Analyses to include** and choose that saved
 report. You do not need to select Performance Insights.
 
@@ -219,7 +219,7 @@ trends and any unusual changes, then choose Save report to keep the result.
 ## Where is Business impact and how do I use it?
 
 Open Business Analysis in the sidebar. Select the Business impact tab at the top
-of the page, next to Performance Insights. On smaller screens, choose Business impact
+of the page. On smaller screens, choose Business impact
 from the Analysis tool dropdown instead.
 
 1. In Assessment setup, use Decision to review to search for and select an

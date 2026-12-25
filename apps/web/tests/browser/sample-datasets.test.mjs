@@ -127,6 +127,12 @@ test("samples only offer direct imports and stay in the workspace that added the
     await samples.getByText("Planning and weekly review", { exact: true }).click()
     const weekly = samples.getByText(targets, { exact: true }).locator("..")
     await weekly.getByText("Added", { exact: true }).waitFor()
+    const forecastFile = `weekly-shop-forecast-${reportWeek}.csv`
+    await samples.getByRole("button", { name: "Add to workspace " + forecastFile }).click()
+    await page.getByText("Saved: " + forecastFile, { exact: true }).waitFor()
+    const shortcut = samples.getByRole("link", { name: "Forecasts" })
+    assert.equal(await shortcut.getAttribute("href"), "/business-analysis/forecasts?dataset=3")
+    assert.match(uploads[2].csv.trim().split(/\r?\n/).at(-1), /^2028-03-13,/)
 
     for (const file of [
       "weekly-shop-economics-history", "weekly-shop-counter", "weekly-shop-web", "weekly-shop-members",
@@ -141,6 +147,7 @@ test("samples only offer direct imports and stay in the workspace that added the
 
     await page.evaluate(() => window.switchWorkspace("agency:client:owned"))
     await page.getByRole("button", { name: "Add data", exact: true }).waitFor()
+    assert.equal(await shortcut.count(), 0)
     assert.equal(await page.getByText(/This shared workspace is read-only/).count(), 0)
     await samples.getByText("Planning and weekly review", { exact: true }).click()
     await samples.getByRole("button", { name: "Add to workspace " + targets }).click()

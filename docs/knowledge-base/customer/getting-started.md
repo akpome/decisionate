@@ -109,7 +109,7 @@ select a year of dates or daily grouping. More historical data may be needed.
 
 ## From a forecast to a cash plan
 
-1. To estimate where a recent trend might go, open Forecasts, choose a dated
+1. To estimate where a recent trend might go, open Business Analysis > Forecasts, choose a dated
    metric and a relevant group (for example, one store). Select enough history,
    choose a sensible grouping and check the forecast's range and limitations.
 2. To find when you might run short of cash, use Business Analysis, Cash flow

@@ -276,6 +276,14 @@ test("legacy workspace links permanently redirect once and keep query parameters
       else assert.equal(new URL(next.headers.get("location")).searchParams.get("redirect_url"), path + suffix)
     }
   }
+  const query = "?dataset=29&metric=orders&workspace_id=client%3Aone"
+  for (const path of ["/forecasts", "/dashboard/forecasts"]) {
+    const moved = await proxy.run("https://app.decisionate.ca" + path + query, "reviewer")
+    assert.equal(moved.status, 308)
+    assert.equal(moved.headers.get("location"), "https://app.decisionate.ca/business-analysis/forecasts" + query)
+    const next = await proxy.run(moved.headers.get("location"), "reviewer")
+    assert.equal(next.headers.get("x-middleware-rewrite"), "https://app.decisionate.ca/dashboard/reports/forecasts" + query)
+  }
   assert.equal((await proxy.run("https://app.decisionate.ca/business-analysis/weekly?report=one")).headers.get("location"),
     "https://app.decisionate.ca/weekly-reports?report=one")
 })

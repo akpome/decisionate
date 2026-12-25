@@ -901,7 +901,7 @@
         "/business-analysis/returns",
         "/business-analysis/retention",
         "/business-analysis/cash-flow",
-        "/forecasts",
+        "/business-analysis/forecasts",
         "/datasets/entity-matching",
         "/settings"
       ],
@@ -927,7 +927,7 @@
         "From sales figures to a spending decision": "/business-analysis/returns",
         "From a change in the chart to a weekly report": "/weekly-reports",
         "From repeat purchases to a sales follow-up": "/business-analysis/retention",
-        "From a forecast to a cash plan": "/forecasts",
+        "From a forecast to a cash plan": "/business-analysis/forecasts",
         "From a decision to its review": "/decisions",
         "From an internal report to something you can share": "/business-analysis",
         "From separate files to a useful comparison": "/datasets",
@@ -1387,7 +1387,7 @@
       ],
       "routes": [
         "/business-analysis",
-        "/forecasts"
+        "/business-analysis/forecasts"
       ],
       "sources": [
         "apps/api/app/modules/reports/service.py",
@@ -1420,7 +1420,7 @@
       "routes": [
         "/dashboard",
         "/business-analysis",
-        "/forecasts",
+        "/business-analysis/forecasts",
         "/relationships"
       ],
       "sources": [
@@ -2132,7 +2132,7 @@
         "Does worker readiness verify forecasts?"
       ],
       "routes": [
-        "/forecasts",
+        "/business-analysis/forecasts",
         "/budget-planner",
         "/business-analysis/cash-flow"
       ],
@@ -2143,7 +2143,7 @@
       "sources": [
         "apps/api/app/modules/forecasting/services.py",
         "apps/api/app/modules/forecasting/router.py",
-        "apps/web/app/dashboard/forecasts/page.tsx",
+        "apps/web/app/dashboard/reports/forecasts/page.tsx",
         "apps/web/features/dashboard/components/forecast-chart.tsx",
         "apps/web/features/dashboard/lib/forecast-chart-data.ts",
         "apps/web/features/dashboard/components/forecast-next-step.tsx",

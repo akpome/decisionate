@@ -47,7 +47,7 @@ function SavedSetup({ userId, workspaceId, kind, setup_id, onChange }: Workspace
   const [failed, setFailed] = useState(false)
   const [reload, setReload] = useState(0)
   const metrics = kind === "metrics"
-  const path = metrics ? "/business-analysis" : kind === "forecast" ? "/forecasts" : performancePath(kind)
+  const path = metrics ? "/business-analysis" : kind === "forecast" ? "/business-analysis/forecasts" : performancePath(kind)
   useEffect(() => {
     const controller = new AbortController()
     choices({ userId, workspaceId }, kind, controller.signal)

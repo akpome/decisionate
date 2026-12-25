@@ -15,7 +15,7 @@ file or connector output, not from a generic example shown in a conversation.
 3. In the dataset details, review the selected metrics and save any changes
    needed for analysis. Choose a real date column for time-based tools; keep
    categories such as location available for filters.
-4. Open the tool you need, such as Dashboard, Forecasts or Business Analysis,
+4. Open the tool you need, such as Dashboard or Business Analysis > Forecasts,
    and choose that dataset. Its available dates and saved metrics determine
    what the tool can use.
 

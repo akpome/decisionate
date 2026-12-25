@@ -135,7 +135,7 @@ const bundle = await build({
     import Connections from "./app/dashboard/connections/page"
     import Dashboards from "./app/dashboard/dashboards/page"
     import Dashboard from "./app/dashboard/page"
-    import Forecasts from "./app/dashboard/forecasts/page"
+    import Forecasts from "./app/dashboard/reports/forecasts/page"
     import Decisions from "./app/dashboard/decisions/page"
     import Help from "./app/dashboard/help/page"
     const props = { userId: "practice-owner", canManage: true, canSave: true, canDecide: true, canEditDecisions: true }
@@ -154,7 +154,7 @@ const bundle = await build({
       "/connections": <Connections />,
       "/decisions": <Decisions />,
       "/help": <Help />,
-      "/forecasts": <Forecasts />,
+      "/business-analysis/forecasts": <Forecasts />,
       "/budget-planner": <BudgetPlanner {...props} />,
       "/weekly-reports": <ReportWorkspace {...props} weekly />,
       "/alerts": <WeeklyEmailSettings {...props} />,
@@ -863,7 +863,7 @@ try {
     savedPerformanceReports.clear()
   })
   await capture("weekly-outlook", async () => {
-    await goto("/forecasts?dataset=29")
+    await goto("/business-analysis/forecasts?dataset=29")
     await role("combobox", "Select forecast metric").selectOption("orders", { timeout: 30_000 })
     await select("Group by", "weekly")
     await role("heading", "Forecast Trend").waitFor({ timeout: 30_000 })
@@ -1275,7 +1275,7 @@ try {
     }
   })
   await capture("forecast", async () => {
-  await goto("/forecasts?dataset=1")
+  await goto("/business-analysis/forecasts?dataset=1")
   await role("combobox", "Select forecast metric").selectOption("orders")
   await role("heading", "Forecast Trend").waitFor({ timeout: 30_000 })
   await select("Group by", "weekly")
@@ -1286,10 +1286,12 @@ try {
   await role("heading", "Forecast Trend").waitFor({ timeout: 30_000 })
   await shot("forecast-setup", page.getByText("Forecast setup", { exact: true }).first(), "start", -12)
   await shot("store-forecast-chart", role("heading", "Forecast Trend"), "start", -12)
-  await goto("/forecasts?dataset=13")
+  await goto("/business-analysis/forecasts?dataset=13")
   await role("combobox", "Select forecast metric").selectOption("service_orders", { timeout: 30_000 })
   await select("Group by", "weekly")
   await role("heading", "Forecast Trend").waitFor({ timeout: 30_000 })
+  await role("link", "Forecasts").and(page.locator('[aria-current="page"]')).waitFor()
+  await shot("forecast-navigation", role("heading", "Business Analysis"), "start", -14)
   await shot("repair-forecast-setup", page.getByText("Forecast setup", { exact: true }).first(), "start", -12)
   await shot("repair-forecast-summary", page.getByText("Current Value", { exact: true }).first(), "center")
   await shot("forecast-chart-link", role("link", "View forecast chart"), "start", -24)
@@ -1325,7 +1327,7 @@ try {
   await shot("forecast-save", field("Forecast name"))
   await saveForecast.getByRole("button", { name: "Save forecast and spending test" }).click()
   await saveForecast.getByText("Forecast and spending test saved.").waitFor()
-  await goto("/forecasts")
+  await goto("/business-analysis/forecasts")
   await choose("Saved forecasts", /Repair shop overtime outlook/)
   await role("region", "Saved spending test").waitFor()
   await shot("forecast-reopen", role("heading", "Repair shop overtime outlook"))

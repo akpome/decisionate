@@ -534,6 +534,7 @@ test("Weekly Reports restores metrics and targets, and adds a saved forecast ind
     const toggle = page.getByRole("checkbox", { name: "Forecasts", exact: true })
     assert.equal(await toggle.isChecked(), false)
     await toggle.check()
+    assert.equal(await page.locator('a[href="/business-analysis/forecasts"]').count(), 1)
     await page.getByLabel("Forecasts saved report").selectOption("orders")
     await relationshipSettings.waitFor()
     assert.equal(await page.getByLabel("Enable correlation analysis").count(), 0)

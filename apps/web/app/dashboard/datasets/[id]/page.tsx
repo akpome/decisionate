@@ -921,7 +921,7 @@ export default function DatasetDetailsPage() {
             </div>
 
             <Link
-              href={`/forecasts?dataset=${datasetId ?? ""}`}
+              href={`/business-analysis/forecasts?dataset=${datasetId ?? ""}`}
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 sm:w-auto"
             >
               <LineChart size={16} />

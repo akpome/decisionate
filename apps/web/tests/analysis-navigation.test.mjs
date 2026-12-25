@@ -98,7 +98,7 @@ test("Business Analysis has a distinct label in the Analysis sidebar alongside W
   assert.match(analysis, /href: "\/business-analysis",\s+label: "Business Analysis"/)
   assert.doesNotMatch(analysis, /label: "Business Impact"|href: "\/business-impact"/)
   const itemLabels = Array.from(analysis.matchAll(/label: "([^"]+)"/g), match => match[1])
-  assert.deepEqual(itemLabels, ["Analysis", "Business Analysis", "Weekly Reports", "Spending Tests", "Relationships", "Forecasts"])
+  assert.deepEqual(itemLabels, ["Analysis", "Business Analysis", "Weekly Reports", "Spending Tests", "Relationships"])
 })
 
 test("Business impact shares the desktop tools and mobile selector with a single active choice", () => {
@@ -112,13 +112,19 @@ test("Business impact shares the desktop tools and mobile selector with a single
   assert.match(html, /href="\/business-analysis\/impact" aria-current="page"/)
   assert.equal((html.match(/aria-current="page"/g) || []).length, 1)
   assert.match(html, /<option value="impact" selected="">Business impact<\/option>/)
-  assert.equal((html.match(/<option /g) || []).length, 8)
+  assert.equal((html.match(/<option /g) || []).length, 9)
   assert.match(html, /href="\/business-analysis\/product-sales"/)
   const selector = tree.props.children[0].props.children[1]
   selector.props.onChange({ target: { value: "metrics" } })
   assert.equal(destination, "/business-analysis")
   selector.props.onChange({ target: { value: "impact" } })
   assert.equal(destination, "/business-analysis/impact")
+  selector.props.onChange({ target: { value: "forecast" } })
+  assert.equal(destination, "/business-analysis/forecasts")
+  const forecast = renderToStaticMarkup(AnalysisTools({ active: "forecast" }))
+  assert.ok(forecast.includes('href="/business-analysis/forecasts" aria-current="page"'))
+  assert.equal((forecast.match(/aria-current="page"/g) || []).length, 1)
+  assert.ok(forecast.includes('<option value="forecast" selected="">Forecasts</option>'))
 })
 
 test("sidebar navigation marks only the current workflow as active, including the single-dataset route", () => {
@@ -128,7 +134,7 @@ test("sidebar navigation marks only the current workflow as active, including th
   const code = ts.transpileModule(`module.exports = ${declaration.getText(ast)}`, { compilerOptions: { target: ts.ScriptTarget.ES2021 } }).outputText
   const loaded = { exports: {} }; vm.runInNewContext(code, { module: loaded })
   const matches = loaded.exports
-  for (const path of ["/business-analysis", "/business-analysis/dataset", "/business-analysis/evidence", "/business-analysis/impact"]) {
+  for (const path of ["/business-analysis", "/business-analysis/dataset", "/business-analysis/evidence", "/business-analysis/impact", "/business-analysis/forecasts"]) {
     assert.equal(matches(path, "/business-analysis"), true)
     assert.equal(matches(path, "/weekly-reports"), false)
   }

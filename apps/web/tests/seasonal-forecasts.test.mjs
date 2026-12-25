@@ -173,7 +173,7 @@ test("an older API cannot silently return all rows for a filtered forecast, and 
   assert.equal(requests.length, 2)
 })
 
-const pageSource = readFileSync(new URL("../app/dashboard/forecasts/page.tsx", import.meta.url), "utf8")
+const pageSource = readFileSync(new URL("../app/dashboard/reports/forecasts/page.tsx", import.meta.url), "utf8")
 const pageAst = ts.createSourceFile("page.tsx", pageSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
 test("forecast date selector is labelled, preselected and updates the actual request", () => {
   let selector

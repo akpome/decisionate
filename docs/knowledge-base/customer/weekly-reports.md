@@ -126,7 +126,7 @@ Preview and save the independent weekly setup before use.
 
 ## How do I forecast an outcome in Weekly Reports?
 
-1. In **Forecasts**, choose the dataset, date, metric, grouping and calculation.
+1. In **Business Analysis > Forecasts**, choose the dataset, date, metric, grouping and calculation.
    For example, choose orders, Weekly and Sum to estimate weekly order totals.
    Use a history range that can include new records. Review the chart, then
    click **Save forecast**, enter a name and choose **Save forecast only**.
@@ -467,7 +467,8 @@ without replacing your scheduled report.
    replacing a workspace's saved weekly report or changing email delivery.
 5. To add a forecast, import the dated **weekly-shop-forecast.csv** from
    Planning and weekly review. It contains weekly totals, not extra sales.
-   In Forecasts select date, orders, Weekly and Sum. Save the forecast as
+   Click **Forecasts** beside **Added** to open **Business Analysis > Forecasts**
+   with that file selected. Choose date, orders, Weekly and Sum. Save the forecast as
    Shop orders. In Weekly Reports select Forecasts, choose Shop orders and
    preview. The last recorded week had 380 orders. The next four estimates
    start after that Sunday. Do not add those weekly totals to the daily totals.

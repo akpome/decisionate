@@ -17,7 +17,7 @@ If you chose an outcome and inputs, choose View input details. Input contributio
 of predictive value when the evidence supports it. It does not divide revenue
 among channels. If no reliable shares are available, the report explains why.
 When the evidence supports a test, Next steps describes the change to try and
-when to check the outcome. For future estimates, open Forecasts. Weekly Reports can include a saved forecast separately.
+when to check the outcome. For future estimates, open Business Analysis > Forecasts. Weekly Reports can include a saved forecast separately.
 
 Decisions and outcomes appears beside this review flow. Create decision opens
 the decision form on the Business Analysis result with the report evidence; it does not implement the action or

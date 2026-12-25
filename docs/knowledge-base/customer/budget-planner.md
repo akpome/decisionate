@@ -2,7 +2,7 @@
 
 ## How to compare advertising spend and get a budget recommendation
 
-You choose how much to spend. Spending Tests compares two ways to use that same amount: keep your usual split, or test a different one. For example, could moving some money from partnerships to workshops bring in more service orders? To see what might happen if you add spending without cutting another expense, open Forecasts, generate and review a weekly sum forecast for your outcome, then choose Test extra spending under Plan your next move. Neither test decides what you can afford or spends money for you.
+You choose how much to spend. Spending Tests compares two ways to use that same amount: keep your usual split, or test a different one. For example, could moving some money from partnerships to workshops bring in more service orders? To see what might happen if you add spending without cutting another expense, open Business Analysis > Forecasts, generate and review a weekly sum forecast for your outcome, then choose Test extra spending under Plan your next move. Neither test decides what you can afford or spends money for you.
 
 1. Open Spending Tests in the sidebar. In Set up budget, select the dataset,
    metric and date column under Result to improve, such as store revenue or orders.
@@ -69,7 +69,7 @@ with usual spending; do not add separate tests together or add gains to the
 separate forecast.
 
 To compare spending more on one expense, generate a weekly sum outcome
-forecast in **Forecasts**. Review Forecast Trend, choose an upcoming week
+forecast in **Business Analysis > Forecasts**. Review Forecast Trend, choose an upcoming week
 under Plan your next move, then choose **Test extra spending**. With a weekly
 goal, look for **First estimate to meet goal** between 5% and 20% for each
 expense. For example, the repair shop sample estimates that 17.51% more overtime

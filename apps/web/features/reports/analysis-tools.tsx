@@ -4,10 +4,11 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { performancePath, toolLabels, type ToolKind } from "@/features/performance/types"
 
-export function AnalysisTools({ active = "metrics" }: { active?: "metrics" | "impact" | ToolKind }) {
+export function AnalysisTools({ active = "metrics" }: { active?: "metrics" | "forecast" | "impact" | ToolKind }) {
   const router = useRouter()
   const items = [
       { key: "metrics", label: "Performance Insights", href: "/business-analysis" },
+      { key: "forecast", label: "Forecasts", href: "/business-analysis/forecasts" },
       { key: "impact", label: "Business impact", href: "/business-analysis/impact" },
       ...Object.entries(toolLabels).map(([key, label]) => ({ key, label, href: performancePath(key as ToolKind) })),
   ]

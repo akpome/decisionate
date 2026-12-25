@@ -75,10 +75,9 @@ The dashboard sidebar is organized by purpose.
 
 **Analysis**
 
-- **Business Analysis**: Use Performance Insights, assess a decision or choose a tool for returns, margins, products, retention, conversion or cash flow.
+- **Business Analysis**: Use Performance Insights, open Forecasts, assess a decision or choose a tool for returns, margins, products, retention, conversion or cash flow.
 - **Spending Tests**: Test a different spending mix without changing the total budget. From Forecasts, you can also test adding spending to one expense.
 - **Relationships**: Investigate how two metrics move together and whether one tends to move earlier.
-- **Forecasts**: Metric projections and model-quality information.
 - **Weekly Reports**: Monitor selected metrics for the last completed week and review targets.
 
 **Data**
@@ -381,7 +380,7 @@ The model is instructed to:
 
 ## 8. Forecasts
 
-Open **Analysis > Forecasts**.
+Open **Business Analysis > Forecasts**. On a smaller screen, choose **Forecasts** from **Analysis tool**.
 
 Forecasts estimate future values from the selected dataset and metric.
 

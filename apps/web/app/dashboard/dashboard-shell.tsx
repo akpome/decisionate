@@ -22,7 +22,6 @@ import {
   GitCompare,
   Home,
   LayoutDashboard,
-  LineChart,
   LifeBuoy,
   Menu,
   Plug,
@@ -173,11 +172,6 @@ const dashboardNavGroups: DashboardNavGroup[] = [
         label: "Relationships",
         icon: <GitCompare size={18} />,
       },
-      {
-        href: "/forecasts",
-        label: "Forecasts",
-        icon: <LineChart size={18} />,
-      },
     ],
   },
   {
@@ -243,7 +237,6 @@ const dashboardNavigationTranslationKeys: Record<
   "Workspace Access": "workspaceAccess",
   Analysis: "analysis",
   Insights: "insights",
-  Forecasts: "forecasts",
   Reports: "reports",
   Relationships: "relationships",
   Data: "data",

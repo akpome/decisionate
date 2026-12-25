@@ -77,7 +77,7 @@ class GuidanceTests(unittest.TestCase):
         ):
             with self.subTest(question=question):
                 response = guidance.answer_guidance(GuidanceRequest(question=question))
-                self.assertEqual([item.route for item in response.sources], ["/forecasts"])
+                self.assertEqual([item.route for item in response.sources], ["/business-analysis/forecasts"])
                 answer = " ".join(response.answer.replace("**", "").split())
                 for detail in details:
                     self.assertIn(detail, answer)
@@ -165,7 +165,7 @@ class GuidanceTests(unittest.TestCase):
                 self.assertEqual([item.route for item in result.sources], ["/business-analysis/impact"])
                 intro = " ".join(result.sources[0].content.split("\n\n", 1)[0].split())
                 self.assertIn("Business Analysis in the sidebar", intro)
-                self.assertIn("the Business impact tab at the top of the page, next to Performance Insights", intro)
+                self.assertIn("the Business impact tab at the top of the page", intro)
                 self.assertIn("On smaller screens, choose Business impact from the Analysis tool dropdown", intro)
                 self.assertIn("In Assessment setup, use Decision to review", result.answer)
                 self.assertFalse(result.contact_support)
@@ -203,7 +203,7 @@ class GuidanceTests(unittest.TestCase):
             ("see which products leave the most money after costs", "/business-analysis/profitability", ("Show separate results for", "revenue minus the selected costs")),
             ("see how soon customers buy again", "/business-analysis/retention", ("Purchase ID column", "30, 60 or 90 days", "Too early to tell")),
             ("see where potential sales are lost", "/business-analysis/conversion", ("Sales conversion", "step", "where to investigate")),
-            ("estimate future sales for one store", "/forecasts", ("Dimension column", "usable history", "does not predict the effect")),
+            ("estimate future sales for one store", "/business-analysis/forecasts", ("Dimension column", "usable history", "does not predict the effect")),
             ("check results every week", "/weekly-reports", ("Report setup", "Preview report", "Save changes")),
             ("save a relationship between two metrics", "/relationships", ("Preview relationship", "Use as outcome", "Save relationship")),
         ):
@@ -263,7 +263,7 @@ class GuidanceTests(unittest.TestCase):
             ("Scheduled email", "/alerts", "Set up scheduled weekly email", "Save email settings"),
             ("Alerts", "/alerts", "Set up scheduled weekly email", "Scheduled email from Weekly Reports"),
             ("Relationships", "/relationships", "Set up a two-metric monitor", "Preview relationship"),
-            ("Forecasts", "/forecasts", "Generate a forecast", "Business has seasonal activity"),
+            ("Forecasts", "/business-analysis/forecasts", "Generate a forecast", "Business has seasonal activity"),
             ("Decisions", "/decisions/new", "How do I follow through on a change I make?", "Preview targets"),
             ("Action Needed", "/action-needed", "Follow up in Action Needed", "Results ready"),
             ("dashboard sharing", "/dashboard", "Public dashboard links", "Stop this link"),

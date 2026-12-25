@@ -21,10 +21,12 @@ The existing proxy now applies these rules to the primary product only:
 ## Root-level application URLs
 
 Navigation uses `/connections`, `/decisions`, `/datasets`, `/dashboards`,
-`/business-analysis`, `/weekly-reports`, `/relationships`, `/forecasts`, `/alerts`,
+`/business-analysis`, `/weekly-reports`, `/relationships`, `/business-analysis/forecasts`, `/alerts`,
 `/action-needed`, `/budget-planner`, `/entity-matching`, `/settings`, `/billing`
 and `/help`. The main dashboard remains `/dashboard`. Detail URLs keep their
 resource hierarchy, for example `/decisions/6` and `/datasets/104`.
+The former `/forecasts` and `/dashboard/forecasts` links redirect to
+`/business-analysis/forecasts`, preserving the dataset and workspace query parameters.
 
 `lib/application-routes.ts` is the shared route map. The existing Clerk proxy
 protects these URLs and then explicitly rewrites authorized requests to the

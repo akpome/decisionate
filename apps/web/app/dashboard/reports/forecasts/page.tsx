@@ -1,6 +1,7 @@
 "use client"
 
 import { ForecastChart } from "@/features/dashboard/components/forecast-chart"
+import { AnalysisTools } from "@/features/reports/analysis-tools"
 import { makeForecastChartRows, toFiniteForecastNumber } from "@/features/dashboard/lib/forecast-chart-data"
 import { useEffect, useState, type ReactNode } from "react"
 import { useUser } from "@clerk/nextjs"
@@ -916,8 +917,7 @@ export default function ForecastsPage() {
       {/* Forecast controls section: every control drives the forecast request. */}
       <div>
         <DashboardPageHeader
-          title="Forecasts"
-          description="Forecast future trends from your datasets so decision reviews can include a clear outlook and confidence signal."
+          title="Business Analysis"
           actions={<>
             {forecast && <a
               href="#forecast-trend"
@@ -937,6 +937,10 @@ export default function ForecastsPage() {
             </button>}
           </>}
         />
+        <div className="py-5">
+          <AnalysisTools active="forecast" />
+        </div>
+        <h2 className="text-lg font-semibold">{t("Forecasts")}</h2>
         {historyPanel}
         {saved && <section className="space-y-2 pt-5" aria-label="Saved forecast setup">
           <h2 className="break-words text-lg font-semibold">{saved.name}</h2>

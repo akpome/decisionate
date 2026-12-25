@@ -322,6 +322,7 @@ class PracticeExamplesTest(unittest.TestCase):
         # Check page order including screenshots, not just that all images exist.
         ordered = (
             "Forecast repair orders before testing overtime",
+            "Choose Forecasts in Business Analysis",
             "Set up the weekly repair shop forecast",
             "Read the forecast before changing spending",
             "Read the latest actual and final forecast",

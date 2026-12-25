@@ -99,7 +99,7 @@ GUIDES = {
                 ("Set the roles and run it", "Set 2026-01-01 to 2026-11-29 and weekly grouping. Below the datasets, choose orders under Outcome / revenue metric. Open Input / expense metrics and select directions_clicks. Click Preview analysis."),
                 ("Read the relationship", "Check the matched periods, coefficient and observed delay. To see totals without testing a relationship, click Build analysis and remove the selected inputs."),
             ], "Direction clicks are not recorded visits, orders or proof that the profile caused purchases."),
-            ("Forecast seasonal shop orders", "Forecasts > Forecast setup", [
+            ("Forecast seasonal shop orders", "Business Analysis > Forecasts > Forecast setup", [
                 ("Choose the metric", "Under Dataset, select square-store-daily.csv. Under Metric, select Orders. Under Date column, select date."),
                 ("Filter to one shop", "Under Dimension column, select branch. Under Unique values, select North Shop."),
                 ("Set the history", "Below the column controls, select Up to 3 years under Period, Weekly under Group by and Sum under Aggregate. Check Business has seasonal activity."),
@@ -384,7 +384,7 @@ GUIDES = {
             ("Spending Tests", "service-budget-allocation-weekly.csv"),
             ("Forecast: test extra spending", "repair-shop-overtime-weekly.csv"),
             ("Weekly targets", "weekly-shop-targets.csv"),
-            ("Weekly order forecast", "weekly-shop-forecast.csv"),
+            ("Forecasts in Business Analysis", "weekly-shop-forecast.csv"),
             ("Sales, costs and conversion", "weekly-shop-economics-history.csv"),
             ("Revenue attribution", "attribution-sales.csv and attribution-spend.csv"),
         ],
@@ -416,39 +416,39 @@ GUIDES = {
             ], "If the test does not deliver enough extra work or money left after costs, reconsider the split. Use your actual results to decide."),
             ("Forecast repair orders before testing overtime", "Datasets > Sample datasets > Planning and weekly review", [
                 ("Start a separate exercise", "Our repair shop wants to finish 108 orders next week. Add repair-shop-overtime-weekly.csv if not already added. Wait for Added and use the newest dated copy."),
-                ("Open Forecasts", "Click Forecasts in the sidebar. If a saved result is open, click Back to forecast setup. Under Dataset select the repair shop file, not the workshop spending file."),
+                ("Open Forecasts", "Click Forecasts next to Added, or open Business Analysis > Forecasts. If a result is open, click Back to forecast setup. Check that Dataset shows the repair shop file."),
                 ("Choose the outcome and history", "Under Metric select Service Orders and under Date column select date. Keep All rows, leave Start date blank and choose Up to 3 years for Period."),
                 ("Generate the forecast", "Set Group by to Weekly and Aggregate to Sum. Leave Business has seasonal activity unchecked. Wait for Forecast Summary to appear below Forecast setup. Results load automatically."),
             ], "No result yet? Check the message below setup, confirm the selected dataset and settings, then use Retry forecast if offered."),
-            ("Read the forecast before changing spending", "Forecasts", [
+            ("Read the forecast before changing spending", "Business Analysis > Forecasts", [
                 ("Continue the repair-shop forecast", "Keep the Service Orders forecast produced on the previous page. Scroll below Forecast setup to Forecast Summary. Current Value is 96 orders; the final Forecast Value is about 93."),
                 ("Open the chart on the same page", "At the top, click View forecast chart, or scroll below Forecast Summary and Forecast analysis. Forecast Trend is a chart section, not a separate tab. If loading or unavailable, return to the setup."),
                 ("Check the projected weeks", "Hover over a point to see its week. Solid blue is historical data; dashed is projected. The first forecast week is about 95 orders, not the goal of 108."),
                 ("Check the forecast recommendation", "Review validation and warnings. Scroll to Recommended Action at the bottom. Next step asks you to compare actuals with the first forecast week once it closes."),
             ], "The chart is the baseline projection. It does not estimate what additional overtime would achieve."),
-            ("Could extra overtime help us reach 108 orders?", "Forecasts > Plan your next move", [
+            ("Could extra overtime help us reach 108 orders?", "Business Analysis > Forecasts > Plan your next move", [
                 ("Use the forecast you just generated", "Scroll below Forecast Trend to Plan your next move. Under What could extra spending change?, choose Week starting for next Monday (not this week's Monday)."),
                 ("Compare with the goal", "Enter 108 under Weekly goal for service orders (optional). The sample projection for next week is about 93.9 orders, so the forecast gap is 14.1."),
                 ("Open the extra spending test", "Click Test extra spending. The form carries forward the same outcome, date column, filters and selected week. Continue with Enter the overtime test."),
             ], "Your goal guides the test. The spending model uses its own estimate at usual spending, not the gap on the forecast chart."),
-            ("Enter the overtime test", "Forecasts > Plan your next move > Test extra spending", [
+            ("Enter the overtime test", "Business Analysis > Forecasts > Plan your next move > Test extra spending", [
                 ("Continue the open extra spending test", "From Could extra overtime help us reach 108 orders?, keep the form open. Name the plan Repair shop overtime, set Currency to CAD and keep the selected Monday and 1 planning week."),
                 ("Check the result to improve", "Keep the repair shop file, service orders and date. Set Records contain to Complete weekly totals (Monday dates)."),
                 ("Choose the one expense", "Under Option 1 name enter Overtime. Under Overtime dataset select the same repair shop file. Choose overtime spend and date."),
                 ("Run it", "Keep all rows. Do not add another expense or business influence. Check both statements about comparable spending and other influences. Click Preview budget."),
             ], "With a goal, the test looks between 5% and 20%. Without one, it compares 5%, 10% and 20%. No budget amount is required."),
-            ("Read the overtime result and record a test", "Forecasts > Extra spending test > Results", [
+            ("Read the overtime result and record a test", "Business Analysis > Forecasts > Extra spending test > Results", [
                 ("Read the overtime preview", "After clicking Preview budget in the previous exercise, usual overtime is CAD 401.25. The model estimates about 100 orders (99.59) at that spend, a separate baseline from the chart."),
                 ("Find the first estimate to meet 108", "At 5% the estimate is about 102 orders. At 10% it is about 104. Choose 17.51%: CAD 70.26 extra brings overtime to CAD 471.51 for about 108 orders. There is no need to go to 20% for this goal."),
                 ("Check the supporting figures", "Open Detailed expense breakdown. Check Overtime +17.51% against usual spending. Use Compare expense breakdown for to inspect the other estimates."),
                 ("Record the plan", "Click Create Decision in the spending results. Review Decision name, Action to take, Expected result and Review date. Click Create Decision again; use Open decision to follow up."),
             ], "The estimated gain is 8.4 orders, not a guarantee. A goal of 111 is out of reach in this test, so no increase is suggested."),
-            ("Save and reopen a forecast with its spending test", "Forecasts > Saved forecasts", [
+            ("Save and reopen a forecast with its spending test", "Business Analysis > Forecasts > Saved forecasts", [
                 ("Keep the completed overtime test", "Continue from Read the overtime result and record a test. If closed, expand Review completed spending test without rerunning it. Recommended Action shows the suggested change and expected improvement."),
                 ("Save both together", "Below Recommended Action, click Save forecast with spending test. Enter a Forecast name and click Save forecast and spending test. Check the confirmation beside the save action."),
-                ("Reopen the saved results", "Open Forecasts in the same workspace. Select the name under Saved forecasts. Review the original chart, Saved spending test and Recommended Action. Rename it with Edit name and Save name."),
+                ("Reopen the saved results", "Open Business Analysis > Forecasts in the same workspace. Select the name under Saved forecasts. Review the original chart, Saved spending test and Recommended Action. Rename it with Edit name and Save name."),
             ], "Saved results do not change when new data arrives. Choose Back to forecast setup to start a new analysis."),
-            ("Record a change without a spending test", "Forecasts > Plan your next move", [
+            ("Record a change without a spending test", "Business Analysis > Forecasts > Plan your next move", [
                 ("Return to a live forecast", "This is an alternative workflow. Click Back to forecast setup if viewing a saved forecast, then repeat Forecast repair orders before testing overtime. Leave the test closed."),
                 ("Record a change you will try", "To act on the forecast without running a spending test, click Create a decision from this forecast. Enter what you will change, what result you want and a review date."),
                 ("Save and follow up", "Click Create decision. You stay on Forecasts. Use Open decision to review the recorded action later."),
@@ -477,9 +477,9 @@ GUIDES = {
                 ("Follow Next step", "Check that day's order count against the original records. If it is correct, look for a promotion or local event. Do not change spending because of this alert alone."),
                 ("Compare weeks separately", "Expand Supporting evidence. It shows 380 orders this week versus 351 the previous week. Expand Daily and whole-week anomaly checks to see both assessments."),
             ], "Keep Detect unusual changes on and Business has seasonal activity off for these sample figures. The date changes with the latest sample."),
-            ("Save an order forecast for Weekly Reports", "Forecasts > Forecast setup", [
+            ("Save an order forecast for Weekly Reports", "Business Analysis > Forecasts > Forecast setup", [
                 ("Add the weekly totals", "In Datasets > Sample datasets > Planning and weekly review, add the newest weekly-shop-forecast.csv. Each row is one completed week, dated Monday. Do not add these orders to the daily targets file."),
-                ("Choose orders", "Open Forecasts. Select the dated weekly-shop-forecast file, date and orders. Set Group by to Weekly and Aggregate to Sum. Use all available history."),
+                ("Choose orders", "Click Forecasts beside Added, or open Business Analysis > Forecasts. Select the weekly-shop-forecast file, date and orders. Set Group by to Weekly and Aggregate to Sum. Use all available history."),
                 ("Check and save", "Review Forecast Trend. The last completed week has 380 orders. Click Save forecast, enter Shop orders as the Forecast name and click Save forecast only."),
             ], "Saving keeps the original forecast in Forecasts. Weekly Reports uses its settings to make a fresh estimate."),
             ("Forecast the next four weeks in Weekly Reports", "Weekly Reports > Report setup", [
@@ -668,7 +668,7 @@ WORKFLOW_SCREENS = {
     "Test two ways to spend the same CAD 8,000": [("budget", "Set the budget and outcome")],
     "Read and save a budget proposal": [("budget-results", "What should I change in my spending?"),
                                         ("budget-result-breakdown", "Why put more money into Workshops?")],
-    "Forecast repair orders before testing overtime": [("repair-forecast-setup", "Set up the weekly repair shop forecast")],
+    "Forecast repair orders before testing overtime": [("forecast-navigation", "Choose Forecasts in Business Analysis"), ("repair-forecast-setup", "Set up the weekly repair shop forecast")],
     "Read the forecast before changing spending": [("repair-forecast-summary", "Read the latest actual and final forecast"), ("forecast-chart-link", "Jump to the chart from the Forecasts header"), ("repair-forecast-chart", "Read historical orders and their forecast"), ("forecast-recommendation", "Find the forecast next step at the bottom")],
     "Could extra overtime help us reach 108 orders?": [("forecast-actions", "Choose a test week and an optional goal")],
     "Enter the overtime test": [("forecast-test-setup", "Keep the forecast outcome and week"), ("forecast-expense", "Map the overtime expense")],

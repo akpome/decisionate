@@ -1,7 +1,9 @@
 # Forecast a selected metric
 
-Forecasts estimates future values using observed source history. It is separate
-from Business Analysis, which reviews evidence and relationships over historical periods.
+Open **Business Analysis** in the sidebar and choose **Forecasts** next to
+**Performance Insights**. On smaller screens, use **Analysis tool** and select
+**Forecasts**. Performance Insights reviews past results. Forecasts uses past
+records to estimate what might happen next.
 A projection is not a commitment that the business will achieve that outcome.
 
 ## Can I include a saved forecast in Weekly Reports?
@@ -15,7 +17,7 @@ attached spending test. See [Weekly Reports](/weekly-reports).
 
 ## Generate a forecast
 
-1. Open Forecasts in the sidebar. In Forecast setup, choose a Dataset and a
+1. Open **Business Analysis > Forecasts**. In Forecast setup, choose a Dataset and a
    Metric you want to project, for example weekly orders.
 2. Review Date column beside Dimension column. Select Unique values if the
    forecast should cover a segment rather than all eligible rows.
@@ -72,7 +74,7 @@ different baseline from the chart forecast. Do not add the test's gain to the ch
 
 ## How do I save and reopen a forecast with its spending test?
 
-1. Open **Forecasts** in the sidebar and generate the forecast. To include a
+1. Open **Business Analysis > Forecasts** and generate the forecast. To include a
    spending test, choose an upcoming week under **Plan your next move**,
    click **Test extra spending**, configure the expense and confirm the
    assumptions, then run **Preview budget**. A
@@ -83,7 +85,7 @@ different baseline from the chart forecast. Do not add the test's gain to the ch
    then choose **Save forecast and spending test** (or **Save forecast only**).
    The confirmation appears beside the save action. The Saved forecasts
    selector at the top is updated after saving.
-3. To reopen it, return to **Forecasts** in the same workspace. Under
+3. To reopen it, return to **Business Analysis > Forecasts** in the same workspace. Under
    **Saved forecasts**, select its name. Review the saved forecast setup,
    chart and, if included, **Saved spending test**. **Recommended Action** stays
    at the bottom of the page.
@@ -97,7 +99,7 @@ different baseline from the chart forecast. Do not add the test's gain to the ch
 
 ## How do I test extra spending against a forecast goal?
 
-Start in **Forecasts > Forecast setup**. Select a dataset, a supported sales,
+Start in **Business Analysis > Forecasts > Forecast setup**. Select a dataset, a supported sales,
 revenue or orders metric and its date column. Set the history and choose
 **Weekly** and **Sum**. Wait until **Forecast Trend** appears and review the
 recorded and projected values. If you already have a forecast with a different
@@ -140,7 +142,7 @@ That test is separate from **Test extra spending** in Forecasts.
 
 ## How can I tell which expense to increase and by how much?
 
-1. Open **Forecasts**. Choose the sales, revenue or orders dataset and metric,
+1. Open **Business Analysis > Forecasts**. Choose the sales, revenue or orders dataset and metric,
    select **Weekly** and **Sum**, then go below the chart to **Plan your next move**.
 2. Choose an upcoming **Week starting**, optionally enter your **Weekly goal**, and select
    **Test extra spending**. This tests adding money without cutting another expense.
@@ -240,7 +242,8 @@ repair orders next week?" It uses one expense, not a transfer between budgets.
    **repair-shop-overtime-weekly.csv**. Use the newly dated copy. Each of its
    144 rows represents one complete week: the Monday date, orders finished and
    the overtime bill in Canadian dollars.
-2. Open **Forecasts** in the sidebar. If a saved forecast is open, select
+2. Click **Forecasts** beside **Added**, or open **Business Analysis > Forecasts**.
+   If a saved forecast is open, select
    **Back to forecast setup**. Under **Dataset** select the repair shop
    file. Under **Metric** select **service orders**. Select **date** as the
    date column, leave all rows selected, leave Start date blank and set Period
@@ -274,7 +277,7 @@ repair orders next week?" It uses one expense, not a transfer between budgets.
 
 ## How do I create a decision from a forecast?
 
-Open **Forecasts**, select the dataset and metric, and wait for the forecast.
+Open **Business Analysis > Forecasts**, select the dataset and metric, and wait for the forecast.
 Below the chart, under **Plan your next move**, choose **Create a decision from
 this forecast**. Enter what you will change, the result you want, and when to
 review it. If you entered a goal for an upcoming spending-test week, the form
@@ -331,7 +334,7 @@ Neither retry changes the selected period or removes a dimension filter.
 
 ## How can I estimate future sales for one store or product?
 
-Open Forecasts, choose the dataset and sales metric, and review its Date column.
+Open Business Analysis > Forecasts, choose the dataset and sales metric, and review its Date column.
 Use Dimension column and selected Unique values for the store, product or
 channel of interest. Select a suitable history range, grouping and aggregation,
 then read the projected dates, trend, model basis and warnings. Filtering can

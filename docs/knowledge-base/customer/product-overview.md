@@ -22,9 +22,11 @@ workspace owners or approved agency owners.
   outcome, or choose Create decision to record a new action and review date.
 - [Action Needed](/action-needed): Open items that need attention, such as a
   review due or results ready. Complete the follow-up in the linked decision.
-- [Business Analysis](/business-analysis): Choose Performance Insights, Business
+- [Business Analysis](/business-analysis): Choose Performance Insights, Forecasts, Business
   impact or one of the other analysis tabs. Set up the analysis, then preview
-  it before saving or creating a decision.
+  it before saving or creating a decision. In [Forecasts](/business-analysis/forecasts),
+  choose a dataset, metric and history range. Check the predicted values and warnings
+  before using them to plan.
 - [Spending Tests](/budget-planner): Choose the result to improve and separate
   spending options. Enter a budget and preview a possible future mix. It does
   not change real spending.
@@ -33,8 +35,6 @@ workspace owners or approved agency owners.
   email inside Weekly Reports to manage its delivery.
 - [Relationships](/relationships): Choose two datasets and one metric from each.
   Preview the relationship, check the direction and delay, then save it.
-- [Forecasts](/forecasts): Choose a dataset, metric and history range. Check the
-  predicted values and warnings before using them to plan.
 - [Datasets](/datasets): Choose Add data to upload a file or import from a
   supported link. Open a dataset row to inspect its dates, columns and metrics.
   Choose [Join datasets](/datasets/join) to save a monthly join,
@@ -55,7 +55,9 @@ workspace owners or approved agency owners.
 Business Analysis was also called Analysis and Instant analysis.
 Business impact is a tool within Business Analysis. Its former standalone URL
 redirects to that tool. It was previously labeled Assess a decision.
-Business Analysis appears under the Analysis sidebar group; the group name is unchanged.
+Business Analysis appears under Analysis in the sidebar. Forecasts is now
+a tab in Business Analysis, not a separate sidebar item. Existing links still
+open your forecast setup. Your saved forecasts remain in the same workspace.
 Weekly Reports replaces Weekly Review and Weekly Business Review in navigation.
 Performance Insights (formerly Compare metrics) is the trend and correlation tool; Business impact analysis is the
 business-impact workflow. Existing analysis/report URLs and saved snapshots
@@ -85,6 +87,10 @@ from the Analysis tool dropdown.
   move with it?" Use dates and metrics such as ad spend and orders. Click Add dataset once for each source, then select its metrics. Preview analysis shows totals, trends and unusual changes where
   supported. Optional correlation shows whether metrics moved together and
   whether one tended to move first. It doesn't show which ad earned a sale.
+- [Forecasts](/business-analysis/forecasts): "What might monthly orders look like next?" Choose
+  a metric with usable dated history and the right grouping. The projection
+  continues patterns in that history. Check the warnings, particularly if the
+  business has changed. To test a proposed payment delay instead, use Cash flow planning.
 - [Business impact](/business-analysis/impact): "Did the change I made help?"
   For example, compare orders at a store that extended its hours with
   orders at a similar store that kept its hours. You need an eligible saved
@@ -132,12 +138,8 @@ regularly:
   least 104 complete matching weeks and enough evidence, it suggests a mix to
   test at the same total budget and estimates the possible difference. It does
   not rate past ad returns or change budgets for you. To test adding spending
-  instead, open Forecasts, generate and review a weekly sum forecast for the
+  instead, open Business Analysis > Forecasts, generate and review a weekly sum forecast for the
   outcome, then choose Test extra spending under Plan your next move.
-- [Forecasts](/forecasts): "What might monthly orders look like next?" Choose
-  a metric with usable dated history and the right grouping. The projection
-  continues patterns in that history. Check the warnings, particularly if the
-  business has changed. To test a proposed payment delay instead, use Cash flow planning.
 - [Weekly Reports](/weekly-reports): "What needs my attention every week?"
   Under Analyses to include, choose Performance Insights for last week's totals,
   optional targets and unusual changes. Select Forecasts independently for a saved forecast. Add saved

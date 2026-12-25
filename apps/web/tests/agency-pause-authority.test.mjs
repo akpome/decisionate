@@ -57,7 +57,7 @@ function pausedMarkup(overrides = {}) {
 }
 
 test("unlinked dashboards direct owners to invitations and other members to the owner", () => {
-  for (const pathname of ["/dashboard", "/business-analysis", "/forecasts"]) {
+  for (const pathname of ["/dashboard", "/business-analysis", "/business-analysis/forecasts"]) {
     const html = pausedMarkup({ pathname })
     assert.match(html, /Client account unlinked/)
     assert.match(html, /Your data is preserved\. Start or renew an independent plan, or accept an agency invitation to restore access\./)
