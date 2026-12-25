@@ -44,8 +44,8 @@ export function scenarioProjection(result: BudgetResult, scenario: Pick<Spending
 }
 
 export const blankSelection = (data_grain: RecordGrain = "daily"): Selection => ({ dataset_id: 0, metric_key: "", date_column: "", data_grain })
-export function newBudgetDefinition(startDate = ""): BudgetDefinition {
-  return { name: "Budget plan", outcome: blankSelection(), options: [1, 2].map(index => ({ ...blankSelection(), name: `Option ${index}` })), controls: [], budget: 0, currency: "CAD", start_date: startDate, weeks: 4, comparable_spend_confirmed: false, business_context_confirmed: false }
+export function newBudgetDefinition(startDate = "", currency = ""): BudgetDefinition {
+  return { name: "Budget plan", outcome: blankSelection(), options: [1, 2].map(index => ({ ...blankSelection(), name: `Option ${index}` })), controls: [], budget: 0, currency, start_date: startDate, weeks: 4, comparable_spend_confirmed: false, business_context_confirmed: false }
 }
 
 export function sharedBudgetRecordGrain(definition: BudgetDefinition): RecordGrain | null {

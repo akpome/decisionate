@@ -1066,6 +1066,8 @@ class Organization(Base):
         String,
         nullable=True,
     )
+    workspace_timezone = Column(String, nullable=True)
+    default_currency = Column(String, nullable=True)
 
     industry = Column(
         String,

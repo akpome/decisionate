@@ -1,6 +1,8 @@
 "use client"
 
 import Link from "next/link"
+import { AnalysisCurrency, useAnalysisCurrency } from "@/components/analysis-currency"
+import { workspaceCurrency } from "@/lib/currency"
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { ArrowLeft, Check, LoaderCircle, Play, Plus, Save, Target, Trash2, X } from "lucide-react"
 import { SearchableSelect } from "@/components/searchable-select"
@@ -17,7 +19,7 @@ import { GrowthResults } from "./growth-results"
 import { LinkedAnalysisSetup } from "./linked-analysis-setup"
 import { ProductSalesResults } from "./product-sales-results"
 import { decisionOutcomeOptions, isCombinedOutcome } from "./decision-outcomes"
-import { blankAmount, blankItem, firstComparisonName, isMoneyDefinition, itemSources, missingSetup, newPerformance, performancePath, productDateIssue, returnView, sameDatasetLayout, toolLabels, type ProductSalesCoverage, type ReturnView, type ToolDefinition, type ToolKind, type ToolResult as PerformanceResult } from "./types"
+import { blankAmount, blankItem, firstComparisonName, isMoneyDefinition, itemSources, missingSetup, moneySources, newPerformance, performancePath, productDateIssue, returnView, sameDatasetLayout, toolLabels, type ProductSalesCoverage, type ReturnView, type ToolDefinition, type ToolKind, type ToolResult as PerformanceResult } from "./types"
 
 type History = { analyses: { analysis_id: string; name: string; created_at: string }[]; next_offset: number | null }
 type SavedComparison = { id: string; name: string; decisionId?: number }
@@ -44,11 +46,14 @@ const decisionExamples: Record<ToolKind, readonly [string, string]> = {
   cashflow: ["For example, collect overdue invoices this week.", "Keep the cash balance above our reserve."],
 }
 
-export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canManage, canDecide, embedded = false }: {
+export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canManage, canDecide, embedded = false, defaultCurrency = workspaceCurrency() }: {
+  defaultCurrency?: string
   kind: ToolKind; userId: string; workspaceId?: string; canSave: boolean; canManage: boolean; canDecide: boolean; embedded?: boolean
 }) {
   const viewControlId = useId()
-  const [definition, setDefinition] = useState(() => newPerformance(kind))
+  const [definition, setDefinition] = useState(() => newPerformance(kind, defaultCurrency))
+  const { detect, rememberCurrency } = useAnalysisCurrency()
+  const currency = detect(moneySources(definition))
   const [layout, setLayout] = useState<"one" | "separate">("one")
   const [view, setView] = useState<"setup" | "results">("setup")
   const [result, setResult] = useState<PerformanceResult | null>(null)
@@ -164,6 +169,10 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
 
   function change(value: ToolDefinition, { preserveConfirmation = false, startNew = false } = {}) {
     active.current?.abort(); requestKey.current = null
+    if ("currency" in value) {
+      const next = detect(moneySources(value))
+      if (next.code || currency.code) value = { ...value, currency: next.code || defaultCurrency }
+    }
     setDefinition(preserveConfirmation ? value : { ...value, amounts_confirmed: false })
     setResult(null); setJobId(null); setDecision(false); setError(""); setReportName(null)
     if (startNew) setSavedComparison(null)
@@ -222,7 +231,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
     }
     finally { pending.current = false; if (mounted.current) setBusy(false) }
   }
-  function reset() { change(newPerformance(kind), { startNew: true }); setLayout("one"); setView("setup") }
+  function reset() { change(newPerformance(kind, defaultCurrency), { startNew: true }); setLayout("one"); setView("setup") }
   async function saveComparison() {
     if (result?.analysis_id) return result
     if (!canSave || !jobId || !result || !(result.rows.some(row => row.ready) || isWaitingForReturns(result))) throw new Error("Preview a complete result first.")
@@ -240,7 +249,9 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
   const coverageIssue = definition.kind === "product_sales" && productDatasetId
     ? coverage?.data ? productDateIssue(definition, coverage.data) : coverage?.error || "Loading recorded dates..."
     : ""
-  const setupIssue = jobId ? "" : coverageIssue || missingSetup(definition, layout), returns = kind === "return", context = { userId, workspaceId }
+  const setupIssue = jobId ? "" : currency.issue || coverageIssue || missingSetup(definition, layout) ||
+    ("currency" in definition && !definition.currency ? "Choose the currency used in your records." : "")
+  const returns = kind === "return", context = { userId, workspaceId, rememberCurrency, detectedCurrency: currency }
   const runLabel = kind === "cashflow" ? "Preview cash plan" : "Show results"
   const ready = result?.rows.some(row => row.ready)
   const waitingForReturns = result && isWaitingForReturns(result)
@@ -324,7 +335,7 @@ export function PerformanceWorkspace({ kind, userId, workspaceId, canSave, canMa
           }} /></div>
           <label className="text-xs font-medium text-gray-600">From<input className={field} type="date" required value={definition.date_range.start} onChange={event => change({ ...definition, date_range: { ...definition.date_range, start: event.target.value } })} /></label>
           <label className="text-xs font-medium text-gray-600">To<input className={field} type="date" required min={definition.date_range.start} value={definition.date_range.end} onChange={event => change({ ...definition, date_range: { ...definition.date_range, end: event.target.value } })} /></label>
-          <label className="text-xs font-medium text-gray-600">Currency<select className={field} value={definition.currency} onChange={event => change({ ...definition, currency: event.target.value })}>{["CAD", "USD", "EUR", "GBP", "AUD", "NZD", "JPY", "INR", "NGN", "ZAR", "BRL", "MXN", "SGD", "CHF"].map(code => <option key={code}>{code}</option>)}</select></label>
+          <AnalysisCurrency className={field} value={definition.currency} detected={currency} onChange={currency => change({ ...definition, currency })} />
         </div>
         <div className="border-t border-gray-200 pt-5">{layout === "one" ? <SingleDatasetSetup context={context} definition={definition} onChange={change} /> : <SeparateDatasetSetup context={context} definition={definition} onChange={change} />}</div>
         <div className="space-y-4 border-t border-gray-200 pt-5">

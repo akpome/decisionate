@@ -18,7 +18,7 @@ setup and Report preview; Business Analysis uses Build analysis and Analysis pre
    in the same workspace, return to Weekly Reports and reload its list.
    To remove a section, uncheck the analysis. Unchecking does not delete
    its saved source report.
-4. Check **Reporting timezone**. New setups start with your browser's time zone.
+4. Check the time zone under **Last completed week**. To change it, open **Settings > Regional settings**.
    Select **Preview report** and review the
    results. Choose **Save report** or **Save changes** below the preview
    to update the workspace's current report. Preview alone does not send email.
@@ -223,12 +223,11 @@ not justify raising or cutting spending. To see both checks, expand
 
 ## Send or schedule the weekly report
 
-When you first set up Weekly Reports, **Reporting timezone** automatically
-uses your browser's time zone if it is available. Otherwise, it uses the
-service default. If your business operates in another time zone, choose it
-in **Report setup**. Preview and save the report to use that zone for the
-report week and scheduled emails. Opening a saved report on another device
-or while travelling does not change its time zone.
+Weekly Reports and Connections use the time zone set by the workspace owner
+in **Settings > Regional settings > Workspace time zone**. Click **Save regional settings**
+to change the calendar for future reports, scheduled emails and connection
+syncs. Until the workspace has a saved zone, new setups use the browser's
+time zone when available. Travelling does not change a saved schedule.
 
 Use Scheduled email to add optional additional addresses, change the delivery
 day, and check email readiness and delivery history.
@@ -411,7 +410,7 @@ last completed report week in UTC. It is not the full history in the file.
 
 For example, **weekly-shop-targets-Monday-2026-11-23.csv** is for Monday,
 November 23 through Sunday, November 29, 2026. In **Weekly Reports**, select an analysis
-and its saved report. Set **Reporting timezone** to **UTC**. Match the start of **Last completed week** to the
+and its saved report. Match the start of **Last completed week** to the
 Monday in the name. If you need two files, use the same Monday for both.
 Use the week shown in your report, not the example dates. After a new week starts, add fresh samples and select them
 in your report. Previously imported copies keep their original names and dates.
@@ -449,8 +448,8 @@ To practice importing multiple saved reports, use weekly-shop-economics-history.
    spend, choose Combined return, net_sales and ad_spend. Confirm the checks,
    click Show results, then Save report.
 3. In Weekly Reports > Report setup select Performance Insights, Profitability
-   and Return on spend. Under Saved reports choose all three reports. Choose
-   UTC, then Preview report. To change the metrics or weekly targets, edit
+   and Return on spend. Under Saved reports choose all three reports. Click
+   Preview report. To change the metrics or weekly targets, edit
    and save the report in Performance Insights, then clear and reselect it
    under Saved reports in Weekly Reports.
 4. The weekly review shows 380 orders, CAD 11,780 in sales, CAD 3,450 left
@@ -478,7 +477,7 @@ without replacing your scheduled report.
    count and orders for the second. Confirm the records and click **Show results**.
    The tool also checks the previous Monday through Sunday. Click **Save report**.
 3. In Weekly Reports, select Sales conversion and choose that saved report.
-   Set the reporting timezone to UTC and click **Preview report**. You can
+   Click **Preview report**. You can
    use Sales conversion on its own without adding Performance Insights.
 
 The shop received 1,400 enquiries and 380 orders (27.14%), compared with 1,260
@@ -498,7 +497,7 @@ not turn into orders before changing your follow-up process.
    At least 9300 for net_sales. Name it **Weekly shop performance**, preview
    and click Save report.
 3. In Weekly Reports > Report setup select **Performance Insights**. Under
-   **Saved reports** choose **Weekly shop performance**. Choose UTC.
+   **Saved reports** choose **Weekly shop performance**.
    Match the report Monday to the Monday in the file name.
 4. Click Preview report and read Weekly targets. The fictional final week has
    380 orders and CAD 11,780 in net sales, so both targets are met. No second

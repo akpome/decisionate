@@ -1,5 +1,6 @@
 import pandas as pd
 from app.modules.datasets.services.curated_metric_analytics import curated_metrics
+from app.modules.datasets.services.currency import currency_columns, metric_currency
 
 from app.modules.datasets.services.numeric import (
     coerce_numeric_series,
@@ -25,6 +26,7 @@ def generate_metrics(
     if curated is not None:
         return curated
 
+    currency_fields = currency_columns(dataframe)
     metrics = []
     selected_column_set = (
         {
@@ -96,8 +98,10 @@ def generate_metrics(
             numeric_series.max()
         )
 
+        currency = metric_currency(dataframe, column, currency_fields)
         metrics.append({
             "column": column_label,
+            **({"currency": currency} if currency else {}),
             "total": total,
             "average": average,
             "min": minimum,

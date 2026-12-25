@@ -20,7 +20,7 @@ const apiRoot = fileURLToPath(new URL("../../apps/api/", import.meta.url))
 const python = process.env.GUIDE_PYTHON || apiRoot + ".venv/bin/python"
 const library = require(web + "features/support/practice-library.generated.json")
 const registry = require("../../docs/knowledge-base/connector-catalog.json")
-const owner = { owner_user_id: "practice-owner", organization_name: "Decisionate Practice", role: "owner" }
+const owner = { country: "Canada", owner_user_id: "practice-owner", organization_name: "Decisionate Practice", role: "owner" }
 const windowDates = { start: "2026-11-23", end: "2026-11-29" }
 const practiceWeek = `Monday-${windowDates.start}`
 const dates = { start: "2024-01-01", end: windowDates.end }
@@ -139,7 +139,7 @@ const bundle = await build({
     import Forecasts from "./app/dashboard/reports/forecasts/page"
     import Decisions from "./app/dashboard/decisions/page"
     import Help from "./app/dashboard/help/page"
-    const props = { userId: "practice-owner", canManage: true, canSave: true, canDecide: true, canEditDecisions: true }
+    const props = { defaultCurrency: "CAD", userId: "practice-owner", canManage: true, canSave: true, canDecide: true, canEditDecisions: true }
     const path = location.pathname
     const standalone = {
       "/datasets": <SampleDatasets datasets={[]} canAdd onAdd={() => {}} />,
@@ -356,7 +356,7 @@ await page.route("**/*", async route => {
   }
   if (api === "/billing/access") return json({ access_allowed: true, plan: "professional" })
   if (api.endsWith("/business-reports/weekly-settings")) return json({
-    enabled: false, reporting_timezone: "UTC", window: windowDates, history_window: dates,
+    enabled: false, workspace_timezone: "UTC", reporting_timezone: "UTC", window: windowDates, history_window: dates,
   })
   if (api.endsWith("/business-reports") && url.searchParams.get("analysis_type") === "metrics") {
     return json([...savedPerformanceReports.values()].map(report => ({
@@ -806,7 +806,7 @@ try {
       await role("checkbox", tool).check()
       await role("combobox", tool + " saved report").selectOption("practice-" + kind)
     }
-    await select("Reporting timezone", "UTC")
+    await page.getByText("Time zone: UTC").first().waitFor()
     await shot("weekly-tools", role("heading", "Analyses to include"), "start", -12)
     await role("button", "Preview report").click()
     await page.getByText(/CAD 3,450.00 left/, { exact: false }).last().waitFor()
@@ -817,7 +817,7 @@ try {
       await role("checkbox", tool).check()
       await role("combobox", tool + " saved report").selectOption("practice-" + kind)
     }
-    await select("Reporting timezone", "UTC")
+    await page.getByText("Time zone: UTC").first().waitFor()
     await role("button", "Preview report").click()
     await page.getByText("28 of 70 (40.0%)", { exact: true }).waitFor()
     await page.setViewportSize({ width: 1250, height: 640 })
@@ -845,7 +845,7 @@ try {
   const savedMetrics = role("combobox", "Performance Insights saved report")
   await savedMetrics.selectOption({ label: await savedMetrics.locator("option").filter({ hasText: "Weekly shop performance" }).textContent() })
   await page.getByText(/Performance Insights imported/).waitFor()
-  await select("Reporting timezone", "UTC")
+  await page.getByText("Time zone: UTC").first().waitFor()
   await shot("weekly-import", role("heading", "Analyses to include"), "start", -12)
   await role("button", "Preview report").click()
   await shot("weekly-preview", role("heading", "Weekly targets"))
@@ -885,7 +885,7 @@ try {
       await role("checkbox", tool).check()
       await role("combobox", tool + " saved report").selectOption("practice-" + kind)
     }
-    await select("Reporting timezone", "UTC")
+    await page.getByText("Time zone: UTC").first().waitFor()
     await shot("weekly-combined-selection", role("heading", "Analyses to include"), "start", -12)
     await role("button", "Preview report").click()
     const week = page.getByText(/2026-11-23 to 2026-11-29 \/ 3 selected analyses/)
@@ -912,7 +912,7 @@ try {
 
     await role("checkbox", "Forecasts").check()
     await role("combobox", "Forecasts saved report").selectOption("orders")
-    await select("Reporting timezone", "UTC")
+    await page.getByText("Time zone: UTC").first().waitFor()
     await shot("weekly-forecast-selection", role("heading", "Analyses to include"), "start", -18)
     await role("button", "Preview report").click()
     const forecast = role("region", "Forecasts")
@@ -1117,7 +1117,7 @@ try {
     await role("checkbox", "Performance Insights").check()
     await role("combobox", "Performance Insights saved report").selectOption({ label: await role("combobox", "Performance Insights saved report").locator("option").filter({ hasText: "Shop revenue" }).textContent() })
     await page.getByText(/Performance Insights imported/).waitFor()
-    await select("Reporting timezone", "UTC")
+    await page.getByText("Time zone: UTC").first().waitFor()
     await role("button", "Preview report").click()
     await role("region", "Input analysis").getByRole("button", { name: "View input details" }).click()
     await shot("attribution-weekly", role("region", "Modeled revenue breakdown"), "start")
@@ -1466,10 +1466,10 @@ try {
       await shot("connections", role("button", /Add/).first())
       await role("button", "Add PostgreSQL").click()
       await page.getByText("Automatic sync", { exact: false }).first().click()
-      const zone = role("combobox", "Sync time zone")
+      const zone = page.getByText("Sync time zone: America/Halifax")
       await zone.waitFor()
       assert.equal(practiceConnection.sync_timezone, "America/Halifax")
-      assert.equal(await zone.inputValue(), "America/Halifax")
+      await zone.locator('a[href="/settings#regional-settings"]').waitFor()
       await fill("At local time", "08:00")
       await field("At local time").blur()
       await shot("connection-timezone", zone)
@@ -1481,7 +1481,7 @@ try {
       await client.send("Emulation.setTimezoneOverride", { timezoneId: "America/Vancouver" })
       await page.reload()
       await page.getByText("Automatic sync", { exact: false }).first().click()
-      assert.equal(await zone.inputValue(), "America/Halifax")
+      await zone.locator('a[href="/settings#regional-settings"]').waitFor()
       assert.equal(await field("At local time").inputValue(), "08:00")
     } finally {
       await client.detach()

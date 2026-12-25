@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { AnalysisCurrency } from "@/components/analysis-currency"
 import { ArrowDown, ArrowUp, Plus, RefreshCw, Trash2 } from "lucide-react"
 import { getDatasetJoinMetadata } from "@/lib/api"
 import { DatasetDimensionFilter } from "@/features/datasets/components/dimension-filter"
@@ -74,7 +75,7 @@ export function GrowthSetup({ definition: value, onChange, context }: {
       <label className="text-xs font-medium text-gray-600">Plan starts<input className={field} type="date" required value={value.start_date} onChange={event => change({ ...value, start_date: event.target.value })} /></label>
       <label className="text-xs font-medium text-gray-600">Plan length<select aria-label="Plan length" className={field} value={value.weeks} onChange={event => change({ ...value, weeks: Number(event.target.value) as typeof value.weeks })}>{[4, 8, 13, 26].map(weeks => <option key={weeks} value={weeks}>{weeks} weeks</option>)}</select></label>
       <label className="text-xs font-medium text-gray-600">Cash available at the start<input className={field} type="number" required step="0.01" min={-1e12} max={1e12} value={value.opening_balance} onChange={event => change({ ...value, opening_balance: Number(event.target.value) })} /></label>
-      <label className="text-xs font-medium text-gray-600">Currency<select aria-label="Currency" className={field} value={value.currency} onChange={event => change({ ...value, currency: event.target.value })}>{["CAD", "USD", "EUR", "GBP", "AUD", "NZD", "JPY", "INR", "NGN", "ZAR", "BRL", "MXN", "SGD", "CHF"].map(code => <option key={code}>{code}</option>)}</select></label>
+      <AnalysisCurrency className={field} value={value.currency} detected={context.detectedCurrency} onChange={currency => change({ ...value, currency })} />
     </div>}
     {value.kind === "retention" && <div className="grid min-w-0 gap-4 md:grid-cols-2">
       {(["customer_column", "order_column"] as const).map(key => <label key={key} className="text-xs font-medium text-gray-600">{key === "customer_column" ? "Customer ID column" : "Purchase ID column"}<select aria-label={key === "customer_column" ? "Customer ID column" : "Purchase ID column"} className={field} required value={value[key]} disabled={!columns.length} onChange={event => change({ ...value, source: source({}), [key]: event.target.value })}>

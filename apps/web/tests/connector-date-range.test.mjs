@@ -134,27 +134,24 @@ function harness(sourceType = "meta_ads", connectionOverrides = {}, propsOverrid
   }
 }
 
-test("sync defaults to the browser zone only without a saved schedule and submits the chosen zone", () => {
-  for (const [config, expected] of [
+test("sync uses the workspace time zone before legacy schedule and browser defaults", () => {
+  for (const [config, expected, workspaceTimezone] of [
+    [{ sync_timezone: "UTC", sync_timezone_configured: true }, "America/Toronto", "America/Toronto"],
     [{ sync_timezone: "UTC", sync_timezone_configured: false }, "America/Halifax"],
     [{ sync_timezone: "UTC", sync_timezone_configured: true }, "UTC"],
     [{ sync_timezone: "America/Toronto" }, "America/Toronto"],
   ]) {
     let submitted
     const view = harness("shopify", config, {
+      workspaceTimezone,
       sources: [{ type: "shopify", status: "available", sync_modes: ["scheduled"] }],
       onUpdateSchedule(...args) { submitted = args[4] },
     })
-    const panel = elements(view.render(), node => node.type === "details" && node.props.onToggle)[0]
-    panel.props.onToggle({ currentTarget: { open: true } })
-    const picker = () => elements(view.render(), node => node.type === timezoneModule.TimezoneSelect)[0]
+    assert.equal(elements(view.render(), node => node.type === timezoneModule.TimezoneSelect).length, 0)
+    assert.equal(elements(view.render(), node => node.props.href === "/settings#regional-settings").length, 1)
     const save = () => elements(view.render(), node => node.type === "button" && node.props.children === "Save schedule")[0].props.onClick()
-    assert.equal(picker().props.zone, expected)
     save()
     assert.equal(submitted, expected)
-    picker().props.onChange("America/Vancouver")
-    save()
-    assert.equal(submitted, "America/Vancouver")
   }
 })
 

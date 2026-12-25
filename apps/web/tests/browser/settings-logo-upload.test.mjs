@@ -26,11 +26,13 @@ const fixtureModules = {
   "@/lib/api": `
     const request = async (path, init) => (await fetch("/fixture" + path, init)).json()
     export const getOrganizationWorkspaces = () => request("/workspaces")
+    export const saveRegionalSettings = (user, workspace, body) => request("/regional-settings", {method: "PUT", body: JSON.stringify(body)})
     export const getMyOrganization = () => request("/organization")
     export const updateMyOrganization = body => request("/organization", {method: "PUT", body: JSON.stringify(body)})
     export const getBillingStatus = async () => ({plan: "professional", billing_model: "direct"})
     export const hostedSubdomainRequest = (_, path, init) => request("/portal" + path, init)
     export const getOrganizationMembers = async () => []
+    export const getAgencyClientRoster = async () => []
     export const getOrganizationInvites = async () => []
     export const addOrganizationInvite = () => {}
     export const createClientWorkspace = () => {}
@@ -60,13 +62,13 @@ test("logo uploads preserve both branding drafts during a file picker focus refr
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   let releaseAccess
   try {
-    const page = await browser.newPage()
+    const page = await browser.newPage({ timezoneId: "America/Halifax", locale: "en-US" })
     page.setDefaultTimeout(5_000)
     const base = "https://decisionate.test"
     const errors = []
     page.on("pageerror", error => errors.push(error.message))
     let accessGate, organizationLoads = 0, portalLoads = 0, workspaceRole = "owner"
-    let organization = { id: 1, owner_user_id: "owner", name: "Saved shop name" }
+    let organization = { id: 1, owner_user_id: "owner", name: "Saved shop name", country: "United Kingdom" }
     let portal = { id: "portal", slug: "shop", hostname: "shop.decisionate.app", revision: 1, published: true, status: "active",
       url: "https://shop.decisionate.app", configuration: { name: "Saved portal name", support_email: "help@example.test",
         logo_url: "", favicon_url: "", background_url: "", primary_color: "#2563EB", accent_color: "#059669",
@@ -78,6 +80,9 @@ test("logo uploads preserve both branding drafts during a file picker focus refr
         case "/fixture/workspaces":
           await accessGate
           return route.fulfill({ json: [{ ...organization, role: workspaceRole }] })
+        case "/fixture/regional-settings":
+          organization = { ...organization, ...request.postDataJSON() }
+          return route.fulfill({ json: request.postDataJSON() })
         case "/fixture/organization":
           if (request.method() === "PUT") organization = { ...organization, ...request.postDataJSON() }
           else organizationLoads++
@@ -140,6 +145,21 @@ test("logo uploads preserve both branding drafts during a file picker focus refr
     assert.equal(portal.configuration.logo_url, logoUrl)
     assert.equal(portal.configuration.welcome_text, "Portal draft")
 
+    const region = page.getByLabel("Workspace time zone")
+    const currency = page.getByLabel("Default currency")
+    assert.equal(await region.inputValue(), "America/Halifax")
+    assert.equal(await currency.locator("option:checked").textContent(), "Automatic (GBP)")
+    await region.selectOption({ label: "Ottawa, ON - Eastern Time" })
+    assert.equal(await region.locator("option:checked").textContent(), "Ottawa, ON - Eastern Time")
+    await currency.selectOption("EUR")
+    await page.getByRole("button", { name: "Save regional settings" }).click()
+    await page.getByText("Regional settings saved.").waitFor()
+    assert.equal(organization.workspace_timezone, "America/Toronto")
+    assert.equal(organization.default_currency, "EUR")
+    await page.reload()
+    assert.equal(await region.inputValue(), "America/Toronto")
+    assert.equal(await currency.inputValue(), "EUR")
+
     // Refocusing still checks access and removes the editors if ownership changed.
     workspaceRole = "member"
     await refocus()
@@ -147,6 +167,8 @@ test("logo uploads preserve both branding drafts during a file picker focus refr
     await page.getByText(/Only the business owner can manage workspace settings/).waitFor()
     assert.equal(await page.getByLabel("Upload logo").count(), 0)
     assert.equal(await workspaceName.count(), 0)
+    assert.equal(await region.count(), 0)
+    assert.equal(await currency.count(), 0)
     assert.equal(page.url(), `${base}/settings`)
     assert.deepEqual(errors, [])
   } finally {

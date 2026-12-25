@@ -97,9 +97,17 @@ def _retire_weekly_interventions():
             connection.execute(table.update().where(table.c.id == identity).values(**values))
 
 
+def _workspace_region():
+    with engine.begin() as connection:
+        columns = {column["name"] for column in inspect(connection).get_columns("organizations")}
+        for name in ("workspace_timezone", "default_currency"):
+            if name not in columns:
+                connection.execute(text(f"ALTER TABLE organizations ADD COLUMN {name} VARCHAR"))
+
+
 # Append new revisions. Never edit a revision that has shipped.
 MIGRATIONS = ((1, _upgrade_legacy_schema), (2, _queue_replaced_report_objects), (3, _create_saved_forecasts),
-              (4, _retire_weekly_interventions))
+              (4, _retire_weekly_interventions), (5, _workspace_region))
 
 
 def _applied(connection):

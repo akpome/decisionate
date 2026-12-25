@@ -22,7 +22,7 @@ A door counter counts entries, not unique shoppers. These two files cannot tell 
 
 1. Open Datasets > Sample datasets > Online and mixed sales. Click Add to workspace beside sales-by-channel.csv. Wait for Added.
 2. Open Business Analysis > Return on spend. Choose Return by channel and Both in the same dataset. Under Dataset, select sales-by-channel.csv.
-3. Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD. Use date as the Date column and Daily totals for the records.
+3. Set From to 2026-01-01, To to 2026-11-29. Check that Currency shows CAD. Use date as the Date column and Daily totals for the records.
 4. Choose net_sales for Revenue column and spend for Spending column. Under Show separate results for choose channel, and keep all rows.
 5. Check Each sale is credited to one channel using the same tracking method. Check the dates, currency and single-counting confirmation. Click Show results and read Revenue / 1 CAD.
 
@@ -36,7 +36,7 @@ This is revenue, not profit or proof the ad caused the sale. Total store sales a
 
 1. Open Datasets > Sample datasets > Money and cash. Click Add to workspace beside quickbooks-product-margin.csv. Wait for Added.
 2. Open Business Analysis > Profitability. Choose Both in the same dataset. Under Dataset select quickbooks-product-margin.csv.
-3. Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD. Choose date as the Date column and Daily totals for the records.
+3. Set From to 2026-01-01, To to 2026-11-29. Check that Currency shows CAD. Choose date as the Date column and Daily totals for the records.
 4. Set Revenue column to net_sales and Cost column to inventory_cost. Click Add another cost and select fulfillment_cost for Cost column 2.
 5. Set Show separate results for to product. Keep all rows, confirm the figures and click Show results. Compare money left as well as margin.
 
@@ -51,7 +51,7 @@ The sample does not measure profit per technician hour or subtract unselected ov
 1. Open Datasets > Sample datasets > Money and cash. Click Add to workspace beside xero-cash-schedule.csv. Wait for Added.
 2. Open Business Analysis > Cash flow planning. Choose Both in the same dataset. Under Payment schedule dataset select xero-cash-schedule.csv.
 3. Choose expected_payment_date for Expected payment date column, expected_revenue for Expected money in and expected_expenses for Expected money out.
-4. Set Plan starts to 2026-11-30, Plan length to 8 weeks, Cash available at the start to 2000 and Currency to CAD. Open Cash buffer and what-if changes.
+4. Set Plan starts to 2026-11-30, Plan length to 8 weeks, Cash available at the start to 2000. Check that Currency shows CAD. Open Cash buffer and what-if changes.
 5. Set Minimum cash to keep to 1000, Money in adjustment to 0%, Money out adjustment to 20% and Receipts arrive later to 7 days. Confirm the records, click Preview cash plan and inspect the first week.
 
 Sample answer: As scheduled, CAD 2,000 + 2,600 in - 2,500 out leaves CAD 2,100. With late receipts and higher bills, CAD 2,000 + 0 in - 3,000 out leaves minus CAD 1,000: CAD 2,000 below the buffer.
@@ -93,7 +93,7 @@ The counts locate the drop. They do not identify its cause or prove that every m
 1. Open Datasets > Sample datasets > Planning and weekly review. Click Add to workspace beside weekly-shop-targets.csv. Wait for Added.
 2. In Business Analysis > Performance Insights, add the newest weekly-shop-targets copy. Select date, orders and net_sales. Set the four completed weeks ending on the report Sunday. Under Weekly target (optional), enter 300 for orders and 9300 for net sales. Choose At least for both. Name it Weekly shop performance, preview and Save report.
 3. Open Weekly Reports > Report setup. Select Performance Insights and choose Weekly shop performance under Saved reports. To change a goal, edit it in Performance Insights, save and select that report again.
-4. New weekly setups detect your browser's time zone. For this sample, choose UTC under Reporting timezone. Match Last completed week to the Monday in the dataset name. If they differ, add the latest sample and update the saved report.
+4. Weekly Reports uses the workspace time zone in Settings. Match Last completed week to the Monday in the dataset name. If they differ, add the latest sample and update the saved report.
 5. Click Preview report. In Report preview find Weekly targets and compare each actual with its target. You do not have to save the report or email anyone to do this exercise.
 
 Sample answer: The practice week finished with 380 orders against 300 and CAD 11,780 in net sales against CAD 9,300. Both targets were met: 80 orders and CAD 2,480 above target.
@@ -108,7 +108,7 @@ Previewing does not change delivery settings. Missing days in your own data are 
 2. Use the latest copy. Set From to the Monday in the name and To to the following Sunday. Choose Both in the same dataset, date, Daily totals and CAD.
 3. In Business Analysis > Profitability, keep All records combined under Show separate results for. Choose net_sales as revenue and inventory_cost as cost. Click Add another cost and choose ad_spend. Confirm, click Show results, then Save report.
 4. In Business Analysis > Return on spend, select Combined return. Use net_sales for revenue and ad_spend for spending. Confirm, click Show results, then Save report.
-5. In Weekly Reports > Report setup, select only Profitability and Return on spend. Choose the two saved setups, use UTC and click Preview report.
+5. In Weekly Reports > Report setup, select only Profitability and Return on spend. Choose the two saved setups and click Preview report.
 
 Sample answer: Sales rose CAD 899. Inventory cost rose CAD 1,166 and ads cost CAD 650 more. That left CAD 3,450 after these costs, down CAD 917. Sales per ad dollar fell from 6.80 to 5.24.
 

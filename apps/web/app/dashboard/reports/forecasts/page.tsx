@@ -17,6 +17,7 @@ import { ForecastSummaryCard }
   from "@/features/dashboard/components/forecast-summary-card"
 import { ForecastBasis } from "@/features/dashboard/components/forecast-basis"
 import { ForecastNextStep } from "@/features/dashboard/components/forecast-next-step"
+import { workspaceCurrency } from "@/lib/currency"
 import { formatSavedForecastDate, SavedForecasts, type SavedForecast } from "@/features/dashboard/components/saved-forecasts"
 import { BudgetPlanner } from "@/features/budget-planner/budget-planner"
 import { spendingTestRecommendation } from "@/features/budget-planner/spending-test-recommendation"
@@ -248,6 +249,7 @@ export default function ForecastsPage() {
   } =
     useActiveWorkspace(user?.id)
   const {
+    activeWorkspace,
     canManageWorkspaceData,
     canCreateDecisions,
     loadingWorkspaceAccess,
@@ -356,13 +358,8 @@ export default function ForecastsPage() {
           )
       : null
 
-  const metricName =
-    forecast
-      ? formatMetricLabel(
-        forecast.forecast
-          .value_column
-      )
-      : ""
+  const metricName = forecast ? formatMetricLabel(forecast.forecast.value_column) +
+    (forecast.forecast.currency ? ` (${forecast.forecast.currency})` : "") : ""
 
   // Load datasets for this page; only an explicit URL dataset is preselected.
   useEffect(() => {
@@ -1421,6 +1418,7 @@ export default function ForecastsPage() {
           userId={user.id} workspaceId={activeWorkspaceId} canSave={false} canDecide={false} />
       </section>}
       {forecastView && user && liveForecast && <div hidden={Boolean(saved)}><ForecastNextStep
+          defaultCurrency={workspaceCurrency(activeWorkspace)}
           key={forecastView}
           data={liveForecast} userId={user.id} workspaceId={activeWorkspaceId} grouping={aggregation} aggregation={aggregationType}
           canManage={canManageWorkspaceData} canDecide={canCreateDecisions}

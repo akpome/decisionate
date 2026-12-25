@@ -7,6 +7,8 @@ import pandas as pd
 
 from app.modules.correlation.catalog import metric_catalog
 from app.modules.datasets.services.metric_policy import FRAME_POLICY_KEY
+from app.modules.datasets.services.metrics import generate_metrics
+from app.modules.datasets.services.currency import metric_currency
 from app.modules.datasets.services.summary_query import SUMMARY_MARKER_COLUMN
 
 
@@ -69,6 +71,30 @@ class ReportCatalogDiagnosticsTests(unittest.TestCase):
         value = self.catalog({"selected_metric_columns": ["spend"]})
         self.assertEqual(value["metrics"], [])
         self.assertEqual(value["metric_issues"], [{"metric_key": "spend", "code": "currency_unresolved"}])
+
+    def test_currency_header_aliases_must_agree_for_every_amount(self):
+        for column in ("Currency", "Currency Code", "currency_code", "CurrencyIsoCode"):
+            frame = self.frame.copy()
+            frame[column] = [" usd ", "USD", "Usd", "usd"]
+            selection = {"selected_metric_columns": ["spend"]}
+            self.assertEqual(self.catalog(selection, frame)["metrics"][0]["currency"], "USD")
+            frame["currency"] = "CAD"
+            self.assertEqual(self.catalog(selection, frame)["metric_issues"][0]["code"], "currency_unresolved")
+            frame.drop(columns=["currency"], inplace=True)
+            frame.loc[1, column] = None
+            self.assertEqual(self.catalog(selection, frame)["metrics"], [])
+
+    def test_dashboard_and_forecast_label_only_known_money_metrics(self):
+        frame = self.frame.assign(orders=[1, 2, 3, 4], currency_code="eur")
+        metrics = {item["column"]: item for item in generate_metrics(frame)}
+        self.assertEqual(metrics["spend"]["currency"], "EUR")
+        self.assertNotIn("currency", metrics["orders"])
+        frame.loc[1, "currency_code"] = "CAD"
+        self.assertIsNone(metric_currency(frame, "spend"))
+        frame.attrs[FRAME_POLICY_KEY] = {"selected": ["spend"], "descriptors": {
+            "spend": {"unit": "currency", "currency": "GBP", "aggregation": "SUM"},
+        }}
+        self.assertEqual(metric_currency(frame, "spend"), "GBP")
 
     def test_summary_and_ratio_fields_remain_excluded_without_safe_policy(self):
         summary = self.frame.copy()

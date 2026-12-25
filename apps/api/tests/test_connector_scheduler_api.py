@@ -147,6 +147,43 @@ class ConnectorSchedulerQueueTests(unittest.TestCase):
             db.commit()
             return connection.id
 
+    def test_regional_settings_apply_only_to_the_owned_workspace_and_preserve_local_time(self):
+        from types import SimpleNamespace
+        from app.db.models import OrganizationMember, WeeklyReportPreference
+        from app.modules.organizations import router as organizations
+        from app.modules.organizations.schemas import RegionalSettings
+        from app.modules.datasets.services.scheduling import read_connection_schedule_details, write_connection_schedule
+
+        for model in (WeeklyReportPreference, OrganizationMember):
+            model.__table__.create(self.engine)
+        config = json.loads(write_connection_schedule({}, True, 24, "08:30", "America/Toronto"))
+        owned = self.add_connection(**config)
+        other = self.add_connection("workspace-b", **config)
+        with self.sessions.begin() as db:
+            db.add(Organization(name="Test", owner_user_id="workspace-a"))
+            db.add(WeeklyReportPreference(workspace_id="workspace-a", enabled=0,
+                weekly_report_definition=json.dumps({"name": "My report", "reporting_timezone": "UTC"})))
+        auth = SimpleNamespace(user_id="workspace-b", workspace_id="workspace-a")
+        settings = RegionalSettings(workspace_timezone="America/Halifax", default_currency="GBP")
+        with patch.object(organizations, "SessionLocal", self.sessions), patch.object(organizations, "get_auth_context", return_value=auth):
+            with self.assertRaises(HTTPException) as error:
+                organizations.save_regional_settings(None, settings)
+            self.assertEqual(error.exception.status_code, 403)
+            auth.user_id = "workspace-a"
+            with self.assertRaises(HTTPException) as error:
+                organizations.save_regional_settings(None, settings.model_copy(update={"workspace_timezone": "Invalid/City"}))
+            self.assertEqual(error.exception.status_code, 422)
+            organizations.save_regional_settings(None, settings)
+        with self.sessions() as db:
+            organization = db.query(Organization).one()
+            self.assertEqual((organization.workspace_timezone, organization.default_currency), ("America/Halifax", "GBP"))
+            weekly = db.query(WeeklyReportPreference).one()
+            self.assertFalse(weekly.enabled)
+            self.assertEqual(json.loads(weekly.weekly_report_definition), {"name": "My report", "reporting_timezone": "America/Halifax"})
+            for key, zone in ((owned, "America/Halifax"), (other, "America/Toronto")):
+                schedule = read_connection_schedule_details(db.get(DataSourceConnection, key).connection_config)
+                self.assertEqual(schedule[:4], (True, 24, "08:30", zone))
+
     def fill_queue(self, workspace="workspace-a"):
         with self.sessions() as db:
             db.add_all([

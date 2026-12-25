@@ -9,7 +9,8 @@ import { blankSelection, type Selection } from "./types"
 
 type Catalog = { datasets: CatalogDataset[]; next_offset: number | null }
 
-export function SourcePicker({ label, value, onChange, userId, workspaceId, spending = false }: {
+export function SourcePicker({ label, value, onChange, userId, workspaceId, spending = false, rememberCurrency }: {
+  rememberCurrency?: (dataset: CatalogDataset) => void
   label: string; value: Selection; onChange: (value: Selection) => void; userId: string; workspaceId?: string; spending?: boolean
 }) {
   const [search, setSearch] = useState("")
@@ -38,11 +39,12 @@ export function SourcePicker({ label, value, onChange, userId, workspaceId, spen
         if (controller.signal.aborted) return
         const dataset = data.datasets[0]
         if (!dataset || dataset.error_code) throw new Error("Dataset details are unavailable. Retry or choose another dataset.")
+        rememberCurrency?.(dataset)
         setSelected(dataset)
       })
       .catch(failure => { if (!controller.signal.aborted) { setSelected(null); setError(failure.message) } })
     return () => controller.abort()
-  }, [userId, workspaceId, value.dataset_id, revision])
+  }, [userId, workspaceId, value.dataset_id, revision, rememberCurrency])
   const current = selected?.dataset_id === value.dataset_id ? selected : null
   const metrics = current?.metrics.filter(metric => (!spending || metric.unit === "currency") && ["sum", "policy"].includes(metric.aggregation)) || []
   return <div className="space-y-4">

@@ -26,7 +26,8 @@ async function sourceBundle(workspace = false) {
         return {
           datasets: (id ? [id] : [1, 2, 3, 4]).map(dataset_id => ({
             dataset_id, dataset_label: "Dataset " + dataset_id, date_columns: ["date"],
-            metrics: [{ metric_key: "amount", label: "Amount", unit: "currency", aggregation: "sum" }],
+            metrics: [{ metric_key: "amount", label: "Amount", unit: "currency", aggregation: "sum",
+              currency: dataset_id === 3 ? "EUR" : dataset_id === 4 ? "GBP" : "CAD" }],
           })), next_offset: null,
         }
       }`,
@@ -114,7 +115,8 @@ test("return view controls whether the setup pools sources or separates channels
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined })
   try {
     const base = "https://decisionate.test"
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, timezoneId: "America/Halifax", locale: "en-US" })
+    page.setDefaultTimeout(5000)
     await page.route(base + "/**", route => {
       const path = new URL(route.request().url()).pathname
       if (path === "/fixture.js") return route.fulfill({ contentType: "application/javascript", body: bundle })
@@ -153,6 +155,23 @@ test("return view controls whether the setup pools sources or separates channels
     assert.equal(await page.getByRole("button", { name: "Add business-wide revenue total" }).count(), 0)
     assert.equal(await page.getByRole("button", { name: "Add channel" }).count(), 0)
     assert.equal(await page.getByRole("combobox", { name: "Spending dataset", exact: true }).count(), 1)
+    const currency = page.getByLabel("Currency", { exact: true })
+    assert.equal(await currency.inputValue(), "CAD")
+    async function selectSource(label, id) {
+      await page.getByRole("combobox", { name: label + " dataset", exact: true }).click()
+      await page.getByRole("option", { name: "Dataset " + id, exact: true }).click()
+      await page.getByRole("combobox", { name: label + " column", exact: true }).selectOption("amount")
+    }
+    await selectSource("Revenue", 3)
+    assert.equal(await currency.inputValue(), "EUR")
+    assert.ok(await currency.isDisabled())
+    await selectSource("Spending", 4)
+    await page.getByText(/different currencies \(EUR, GBP\)/).waitFor()
+    assert.equal(await currency.locator("option:checked").textContent(), "Mixed currencies")
+    assert.ok(await page.getByRole("button", { name: "Show results" }).isDisabled())
+    await selectSource("Revenue", 4)
+    assert.equal(await currency.inputValue(), "GBP")
+    assert.equal(await page.getByText(/different currencies/).count(), 0)
   } finally {
     await browser.close()
   }

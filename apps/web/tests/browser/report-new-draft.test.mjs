@@ -352,7 +352,7 @@ test("Weekly Reports can run saved analyses independently of Performance Insight
       if (url.pathname === "/api/organizations/me") return route.fulfill({ json: null })
       if (url.pathname === "/api/organizations/workspaces" || url.pathname === api) return route.fulfill({ json: [] })
       if (url.pathname === api + "/weekly-settings") return route.fulfill({ json: { definition: submitted || null, enabled: true,
-        reporting_timezone: submitted?.reporting_timezone || "UTC", window, history_window: window,
+        workspace_timezone: "America/Toronto", reporting_timezone: "America/Toronto", window, history_window: window,
         available_timezones: ["UTC", "America/Halifax", "America/Toronto", "America/Moncton", "America/St_Johns", "Asia/Kolkata", "Etc/GMT+4"],
         timezone_week_ends: { "America/Halifax": "2026-11-22", "America/Toronto": "2026-11-22" } } })
       if (url.pathname === "/api/api/v2/performance-analyses") return route.fulfill({ json: {
@@ -401,21 +401,10 @@ test("Weekly Reports can run saved analyses independently of Performance Insight
     assert.equal(await preview.isEnabled(), false)
     const setup = page.getByRole("combobox", { name: "Profitability saved report" })
     await setup.selectOption("saved-1")
-    const timezone = page.getByRole("combobox", { name: "Reporting timezone" })
-    assert.equal(await timezone.inputValue(), "America/Halifax")
-    await page.getByText("2026-11-16 to 2026-11-22 / Monday-Sunday", { exact: true }).waitFor()
-    await preview.click()
-    await page.getByText("CAD 105 left", { exact: true }).waitFor()
-    assert.equal(submitted.reporting_timezone, "America/Halifax")
-    await page.getByRole("tab", { name: "Report setup" }).click()
-    await timezone.selectOption({ label: "India Standard Time (Kolkata)" })
-    assert.equal(await timezone.inputValue(), "Asia/Kolkata")
-    assert.equal(await timezone.locator("option[value='Asia/Calcutta']").count(), 0)
-    await timezone.selectOption({ label: "Fredericton, NB - Atlantic Time" })
-    assert.equal(await timezone.locator("option:checked").textContent(), "Fredericton, NB - Atlantic Time")
-    await timezone.selectOption({ label: "Ottawa, ON - Eastern Time" })
-    assert.equal(await timezone.locator("option:checked").textContent(), "Ottawa, ON - Eastern Time")
-    await page.getByText("2026-11-16 to 2026-11-22 / Monday-Sunday", { exact: true }).waitFor()
+    assert.equal(await page.getByRole("combobox", { name: "Reporting timezone" }).count(), 0)
+    const timezone = page.getByText("Time zone: America/Toronto")
+    await timezone.locator('a[href="/settings#regional-settings"]').waitFor()
+    await page.getByText("2026-11-23 to 2026-11-29 / Monday-Sunday", { exact: true }).waitFor()
     await preview.click()
     await page.getByText("CAD 105 left", { exact: true }).waitFor()
     assert.deepEqual(submitted.weekly_tools, [{ kind: "profit", setup_id: "saved-1" }])
@@ -431,7 +420,7 @@ test("Weekly Reports can run saved analyses independently of Performance Insight
     await check("Performance Insights").check()
     await performance.waitFor()
     assert.equal(await page.getByRole("button", { name: "Add dataset" }).count(), 0)
-    assert.equal(await timezone.inputValue(), "America/Toronto")
+    await timezone.waitFor()
     assert.equal(await preview.isEnabled(), false)
     assert.deepEqual(errors, [])
   } finally { await browser.close() }

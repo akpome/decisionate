@@ -1,6 +1,6 @@
 from typing import Any, Literal
 
-from pydantic import BaseModel, StrictBool
+from pydantic import BaseModel, Field, StrictBool
 
 
 class OrganizationCreate(BaseModel):
@@ -78,8 +78,15 @@ class OrganizationResponse(BaseModel):
     independent_trial_started: bool = False
 
 
+class RegionalSettings(BaseModel):
+    workspace_timezone: str = Field(min_length=1, max_length=80)
+    default_currency: str | None = Field(pattern=r"^[A-Z]{3}$")
+
+
 class OrganizationWorkspaceResponse(BaseModel):
     id: int
+    workspace_timezone: str | None = None
+    default_currency: str | None = None
     name: str
     owner_user_id: str
     role: str

@@ -62,14 +62,16 @@ reviewed source needs current official vendor documentation or human review.
 
 ## How does Connections choose the automatic sync time zone?
 
-When you add a connection that supports scheduled sync, Decisionate detects
-your browser's time zone. If it cannot detect a supported zone, it uses UTC.
+Weekly Reports and Connections share the workspace time zone. The workspace
+owner can choose it in **Settings > Regional settings** and click **Save regional settings**.
+Before a workspace zone is saved, a new connection uses your browser's time zone
+or UTC if unavailable. Existing saved schedules keep their zone until you change it.
 
 1. Open **Connections > Configure added connections** and expand **Automatic sync**.
 2. Check **Enable automatic sync**. Choose Daily or Weekly under **Frequency**.
    For Weekly, also choose the day.
-3. Check **Sync time zone**. If your business runs in another time zone, select
-   a city in that region. Enter the time there under **At local time**.
+3. Check **Sync time zone**. To change it, follow **Settings**. Enter the
+   time in that zone under **At local time**.
 4. Click **Save schedule**. For an older connection without a saved time zone,
    this applies the detected zone. Opening a saved schedule on another device
    or reconnecting from another city does not change its time zone.
@@ -78,7 +80,22 @@ For example, an 8 a.m. Halifax sync stays at 8 a.m. local time when the clocks
 change. To compare winter and summer, add **halifax-sync-times.csv** from
 **Datasets > Sample datasets > Connections and source formats**. January shows
 12:00 UTC and July shows 11:00 UTC. This sample does not connect to a provider.
-The sync time zone does not change imported dates or the Weekly Reports email schedule.
+Changing the workspace time zone preserves local sync times and affects when
+weekly reports run. It does not change imported dates or past reports.
+
+## How does Decisionate detect currency?
+
+Return on spend, Profitability, Cash flow planning and Spending Tests (including
+Forecasts) check the selected amounts for a recorded currency. For example,
+selecting an expense recorded in EUR sets the spending currency to EUR even
+when the business is in Canada. Use amounts in one currency. Decisionate
+does not convert money or add together conflicting currencies.
+
+If the records have no currency, the new setup suggests one using the business
+country, then the time zone or browser region. Check the suggestion before
+confirming. The owner can change **Settings > Regional settings > Default currency**
+or choose **Automatic**. A default is not proof of the source currency.
+Existing saved reports and subscription prices do not change.
 
 ## Who gets an email when a connection loses OAuth access?
 

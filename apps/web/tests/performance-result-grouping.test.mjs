@@ -35,6 +35,7 @@ const { SingleDatasetSetup, SeparateDatasetSetup } = load("../features/performan
   "@/features/datasets/components/dimension-filter": { DatasetDimensionFilter: GroupFilter },
 })
 const { GrowthSetup } = load("../features/performance/growth-setup.tsx", {
+  "@/components/analysis-currency": { AnalysisCurrency: () => null },
   react: hooks,
   "./types": types,
   "@/lib/api": {},

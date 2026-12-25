@@ -315,7 +315,8 @@ const referenceChapters: ReferenceChapter[] = [
         title: "Enable scheduled and incremental sync",
         steps: [
           "Open Connections > Configure added connections. Expand Automatic sync on the connection and check Enable automatic sync. Choose Daily or Weekly, a day for weekly syncs, and At local time.",
-          "New connections detect your browser's time zone. Check Sync time zone and choose the business's city if it differs. Click Save schedule. Saved schedules keep their time zone when you travel. For an older connection without a saved zone, click Save schedule to apply the detected zone.",
+          "Check Sync time zone. The workspace owner can change it in Settings > Regional settings. Weekly Reports uses the same time zone. Choose the local sync time in Connections and click Save schedule.",
+          "New analyses use the currency in your records first. If it is missing, check Default currency under Settings > Regional settings. Automatic uses your business country, then the time zone or browser region. No amounts are converted. Use records in one currency per comparison.",
           "For a practice example, open Datasets > Sample datasets > Connections and source formats. Add halifax-sync-times.csv. Compare January and July: the same 8 a.m. local sync has different UTC times. This file does not start a sync or change Weekly Reports.",
           "Use incremental sync when the provider supports a date or cursor window so each run retrieves new or changed records rather than rebuilding the entire history.",
           "Review the resulting dataset after the first scheduled run. Check the latest period, row count, columns, and connector status.",
@@ -661,8 +662,8 @@ const referenceChapters: ReferenceChapter[] = [
       {
         title: "Set up or remove weekly report settings",
         steps: [
-          "A new weekly setup detects your browser's time zone. For your own reports, check Reporting timezone and choose your business's time zone if it differs. Preview and save the report to keep that choice, even when you travel.",
-          "After choosing your reports, set Reporting timezone to UTC for sample data. Match the Monday under Last completed week to the Monday in the dataset name. For example, weekly-shop-targets-Monday-2026-11-23.csv is for November 23 to 29. Your dates change each week.",
+          "Check the time zone under Last completed week. The workspace owner can change it for both Weekly Reports and Connections in Settings > Regional settings. Your browser's time zone is suggested for new setups.",
+          "Match the Monday under Last completed week to the Monday in the dataset name. For example, weekly-shop-targets-Monday-2026-11-23.csv is for November 23 to 29. Your dates change each week.",
           "Open Weekly Reports > Report setup. New setups start with no analyses selected. Existing weekly setups reopen with their saved selections. Under Analyses to include, check only the reports you want. Under Saved reports, choose one saved report for each selected analysis. If you have none, click Open tool, save a report in this workspace, return and reload its list.",
           "For example, select only Profitability and choose a saved report. To track metrics, first review metrics, date columns, dimension filters and relationships in Business Analysis > Performance Insights. Set any Weekly target under each selected metric here. Preview and save the analysis, then choose this saved report in Weekly Reports. To change a metric, setting or goal, save the revised analysis in Performance Insights and select it again. In Report details, edit the name and business question. Previewing does not save or change the existing weekly setup.",
           "For a forecast, open Business Analysis > Forecasts, select the source and measure, and save your forecast. In Weekly Reports > Report setup > Analyses to include, select Forecasts, then choose the forecast by name under Saved reports. Select only Forecasts for a forecast-only report. Add a saved Performance Insights report if you also want actuals, targets and relationships.",

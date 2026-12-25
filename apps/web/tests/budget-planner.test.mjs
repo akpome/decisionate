@@ -31,7 +31,7 @@ test("budget setup follows the reporting calendar instead of the browser date", 
 })
 const selection = { dataset_id: 1, metric_key: "revenue", date_column: "date", data_grain: "daily" }
 function completeDefinition() {
-  return { ...helpers.newBudgetDefinition(), budget: 1000, start_date: "2026-11-16", outcome: { ...selection }, options: [2, 3].map(id => ({ ...selection, dataset_id: id, metric_key: "spend", name: `Channel ${id}` })), comparable_spend_confirmed: true, business_context_confirmed: true }
+  return { ...helpers.newBudgetDefinition("", "CAD"), budget: 1000, start_date: "2026-11-16", outcome: { ...selection }, options: [2, 3].map(id => ({ ...selection, dataset_id: id, metric_key: "spend", name: `Channel ${id}` })), comparable_spend_confirmed: true, business_context_confirmed: true }
 }
 test("fixed-budget and extra-spending previews both require the two confirmations", () => {
   for (const mode of ["fixed_split", "extra_spending"]) {
@@ -97,6 +97,8 @@ function render(result, step = 0, canSave = true, canDecide = true, forecastGoal
   let index = 0
   const hooks = { ...React, useState(initial) { const at = index++; const state = at === 1 ? result : at === 2 ? step : typeof initial === "function" ? initial() : initial; return [state, () => {}] } }
   const { BudgetPlanner } = module("budget-planner.tsx", {
+    "@/lib/currency": { workspaceCurrency: () => "CAD" },
+    "@/components/analysis-currency": { AnalysisCurrency: () => null, useAnalysisCurrency: () => ({ detect: () => ({}) }) },
     react: hooks, "next/link": { default: ({ children, ...props }) => React.createElement("a", props, children) },
     "./types": helpers, "./forecast-goal": handoff, "./source-picker": { SourcePicker: () => React.createElement("div", null, "Source picker") },
     "./extra-spending-results": module("extra-spending-results.tsx", { "./types": helpers }),

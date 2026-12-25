@@ -206,7 +206,7 @@ function analysisPageHarness(tool) {
   const { default: Page } = load(tool.kind ? "../features/performance/performance-page.tsx" : "../features/reports/report-page.tsx", {
     "@clerk/nextjs": clerk, "@/lib/use-workspace-access": access, "@/lib/use-active-workspace": { useActiveWorkspace: () => ({ activeWorkspaceId }) },
     "@/features/reports/report-workspace": { ReportWorkspace: Workspace },
-    "./performance-workspace": { PerformanceWorkspace: Workspace },
+    "./performance-workspace": { PerformanceWorkspace: Workspace }, "@/lib/currency": { workspaceCurrency: () => "CAD" },
   })
   function renderComponent(component) {
     stateIndex = effectIndex = 0

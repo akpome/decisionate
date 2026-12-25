@@ -6,7 +6,7 @@
       "id": "start-here",
       "title": "Decisionate product guide",
       "summary": "The complete guide to Decisionate, with exercises, sample data and a source index.",
-      "pdf": "decisionate-start-here-r89.pdf",
+      "pdf": "decisionate-start-here-r90.pdf",
       "pageCount": 204
     },
     {
@@ -30,7 +30,7 @@
       "id": "commerce",
       "title": "Online and mixed sales",
       "summary": "Single- and multi-dataset reporting, timing, alerts for unusual changes and return on spend.",
-      "pdf": "decisionate-commerce-r40.pdf",
+      "pdf": "decisionate-commerce-r41.pdf",
       "pageCount": 26,
       "samples": "decisionate-commerce-samples.zip",
       "files": [
@@ -68,7 +68,7 @@
       "id": "finance",
       "title": "Money and cash",
       "summary": "Product or service profitability, costs, payments and cash scenarios.",
-      "pdf": "decisionate-finance-r24.pdf",
+      "pdf": "decisionate-finance-r25.pdf",
       "pageCount": 12,
       "samples": "decisionate-finance-samples.zip",
       "files": [
@@ -84,7 +84,7 @@
       "id": "planning",
       "title": "Planning and weekly review",
       "summary": "Compare recorded sales with modeled revenue, test spending and build a weekly report covering performance, costs, customers and cash.",
-      "pdf": "decisionate-planning-r55.pdf",
+      "pdf": "decisionate-planning-r56.pdf",
       "pageCount": 74,
       "rolling": [
         "service-budget-allocation-weekly.csv",
@@ -105,7 +105,7 @@
       "id": "source-formats",
       "title": "Connections and source formats",
       "summary": "Automatic sync in your local time zone, file formats, a database practice query and the source catalog.",
-      "pdf": "decisionate-source-formats-r23.pdf",
+      "pdf": "decisionate-source-formats-r24.pdf",
       "pageCount": 17,
       "samples": "decisionate-source-formats-samples.zip",
       "files": [
@@ -235,7 +235,7 @@
   "ownerWorkbook": {
     "title": "Everyday business questions",
     "summary": "Nine decisions for a shop or service business. Work through the numbers, then choose a practical next step.",
-    "pdf": "decisionate-owner-questions-r26.pdf",
+    "pdf": "decisionate-owner-questions-r27.pdf",
     "pageCount": 20
   },
   "businessPacks": [

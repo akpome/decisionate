@@ -149,6 +149,7 @@ test("new weekly setups detect supported browser zones without overriding saved 
   const settings = { definition: null, reporting_timezone: "UTC",
     available_timezones: ["UTC", "America/Halifax", "America/Toronto", "Asia/Kolkata"] }
   assert.equal(initialReportingTimezone(settings), "America/Halifax")
+  assert.equal(initialReportingTimezone({ ...settings, workspace_timezone: "America/Toronto" }), "America/Toronto")
   assert.equal(initialReportingTimezone({ ...settings, definition: { reporting_timezone: "UTC" } }), "UTC")
   assert.equal(initialReportingTimezone({ ...settings, definition: {}, reporting_timezone: "America/Toronto" }), "America/Toronto")
   local = "Asia/Calcutta"
@@ -163,7 +164,7 @@ test("new weekly setups detect supported browser zones without overriding saved 
 })
 
 test("Atlantic Time is discoverable and retains the canonical Halifax timezone", () => {
-  const html = renderToStaticMarkup(React.createElement(WeeklyTimezone, { zone: "America/Halifax", onChange() {} }))
+  const html = renderToStaticMarkup(React.createElement(zones.TimezoneSelect, { label: "Workspace time zone", zone: "America/Halifax", onChange() {} }))
   assert.match(html, /<option value="America\/Halifax" selected="">Halifax, NS - Atlantic Time \(AST\/ADT\)<\/option>/)
   assert.equal(html.match(/value="America\/Halifax"/g).length, 1)
 })
@@ -245,7 +246,9 @@ test("previously saved timezones remain visible and use server dates when the br
     zone: "Unknown/Timezone", onChange() {},
     settings: { available_timezones: ["UTC"], reporting_timezone: "Unknown/Timezone", window },
   }))
-  assert.match(html, /<option value="Unknown\/Timezone" selected="">Unknown\/Timezone<\/option>/)
+  assert.ok(html.includes("Unknown/Timezone"))
+  assert.ok(html.includes("/settings#regional-settings"))
+  assert.ok(!html.includes("<select"))
   assert.ok(html.includes("2026-11-02 to 2026-11-08 / Monday-Sunday"))
 })
 

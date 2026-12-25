@@ -95,6 +95,7 @@ type DashboardRow =
 
 type DashboardMetric = {
   column: string
+  currency?: string
   count?: number
   total?: number | null
   average?: number
@@ -1544,9 +1545,7 @@ function KpiGrid({
             className="dashboard-kpi-strip-card"
           >
             <KpiCard
-              label={formatMetricName(
-                metric.column
-              )}
+              label={formatMetricName(metric.column) + (metric.currency ? ` (${metric.currency})` : "")}
               value={metric.total === null ? "Not available" : metric.total ?? 0}
             />
           </div>
@@ -3085,6 +3084,7 @@ function getSharedDashboardMetrics(
 
     return {
       ...metric,
+      ...(aggregationType === "count" ? { currency: undefined } : {}),
       total: value,
     }
   })

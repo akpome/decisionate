@@ -562,7 +562,7 @@ Weekly reports can contain:
 An owner should:
 
 1. Open **Weekly Reports > Report setup**. New setups start with nothing selected. Saved setups reopen with their previous choices. Check only the analyses you want under **Analyses to include**, then choose one **Saved report** per selection. For example, select only Profitability to see a weekly profit comparison.
-2. Check **Reporting timezone**. A new setup detects your browser's time zone when available. Choose a different one if your business operates elsewhere. Saved reports keep their time zone, even on another device. For metrics, use **Business Analysis > Performance Insights** to choose the datasets, metrics, analysis settings and optional **Weekly target** for each metric. Preview and save the analysis, then choose it by name in Weekly Reports. Report targets cover the full analysis dates and do not replace weekly goals. For forecasts, select **Forecasts** and choose a saved forecast separately.
+2. Check the time zone under **Last completed week**. The owner can change it in **Settings > Regional settings** for both Weekly Reports and Connections. For metrics, use **Business Analysis > Performance Insights** to choose the datasets, metrics, analysis settings and optional **Weekly target** for each metric. Preview and save the analysis, then choose it by name in Weekly Reports. Report targets cover the full analysis dates and do not replace weekly goals. For forecasts, select **Forecasts** and choose a saved forecast separately.
 3. Click **Preview report**, check coverage and findings, then choose **Save report** or **Save changes** below the results. Weekly Reports uses the last completed week, not the source report's dates.
 4. No additional recipient setup is needed for normal owner delivery when the data is sufficient. Saving is not an immediate send and does not resume an explicitly paused schedule.
 5. Open **Scheduled email** to manage the schedule, add recipients or test email delivery.
@@ -623,14 +623,19 @@ Owners can run a manual sync or enable a daily or weekly schedule.
 ### 13.3 Automatic sync time zone
 
 Open **Connections > Configure added connections > Automatic sync** on a supported
-connection. New connections use the browser's time zone when available, or UTC
-if detection fails. Check **Sync time zone** and select a different city if the
-business operates elsewhere. Choose **Daily** or **Weekly**, a day for weekly
+connection. Check **Sync time zone**. To change it for both Connections and Weekly
+Reports, the owner selects the business city in **Settings > Regional settings**
+and clicks **Save regional settings**. Choose **Daily** or **Weekly**, a day for weekly
 syncs, and **At local time**. Click **Save schedule**.
 
 Older connections without a saved zone show the detected zone for review.
 Save the schedule to apply it. Saved zones stay in place when you travel.
-This setting does not change the Weekly Reports email schedule.
+Changing the workspace time zone keeps the same local sync times.
+
+Under **Settings > Regional settings**, **Default currency** starts on Automatic.
+New money comparisons and spending tests use the currency of selected amounts
+before the workspace default. When no currency is recorded, check the suggestion
+based on the business country, time zone or browser region. No money is converted.
 
 ### 13.4 Connector limitations
 

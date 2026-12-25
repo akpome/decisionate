@@ -374,7 +374,8 @@ def save_weekly_preview(job_id: str, request: Request, name_edit: ReportName | N
         if not settings["current_report"] or settings["current_report"]["analysis_job_id"] != job.id:
             raise HTTPException(409, "This preview was replaced. Open the current weekly report and preview your changes again.")
         return {"report": settings["current_report"], "settings": settings}
-    context = weekly_context(zone=frozen.get("reporting_timezone"))
+    from app.modules.organizations.region import workspace_timezone
+    context = weekly_context(zone=workspace_timezone(db, workspace) or frozen.get("reporting_timezone"))
     report = result.get("cross_dataset_report", result)
     if report["window"] != context["window"] or frozen.get("reporting_timezone") != context["reporting_timezone"]:
         raise HTTPException(409, "The reporting week or timezone changed. Preview the current week before saving.")
@@ -497,7 +498,10 @@ def weekly_settings(request: Request, db=Depends(database)):
     user, workspace = identity(request)
     preference = db.query(WeeklyReportPreference).filter_by(workspace_id=workspace).first()
     definition = weekly_business_template(db, preference, workspace)
-    context = weekly_settings_context(zone=(definition or {}).get("reporting_timezone"))
+    from app.modules.organizations.region import workspace_timezone
+    zone = workspace_timezone(db, workspace)
+    context = weekly_settings_context(zone=zone or (definition or {}).get("reporting_timezone"))
+    context["workspace_timezone"] = zone
     current = current_weekly_report(db, user, workspace, definition) if definition else None
     if definition:
         check_report_sources(db, definition, user, workspace)

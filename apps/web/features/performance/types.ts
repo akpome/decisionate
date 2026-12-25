@@ -115,13 +115,21 @@ export function scheduledAmount(source: RecordSource, metric_key: string): Amoun
   return { ...source, metric_key, records: "transactions" }
 }
 
-export function newPerformance(kind: ToolKind): ToolDefinition {
+export function moneySources(value: ToolDefinition) {
+  if (isMoneyDefinition(value)) return [...value.items.flatMap(itemSources), ...(value.business_revenue ? [value.business_revenue] : [])]
+  if (value.kind !== "cashflow") return []
+  return [scheduledAmount(value.source, value.incoming_metric),
+    scheduledAmount(value.outgoing_source || value.source, value.outgoing_metric),
+    ...(value.additional_incoming || []), ...(value.additional_outgoing || [])]
+}
+
+export function newPerformance(kind: ToolKind, currency = ""): ToolDefinition {
   const source = { dataset_id: 0, date_column: "" }, date_range = { start: "", end: "" }
   if (kind === "product_sales") return { kind, source: { ...source, date_column: "record_date" }, date_range, total_name: "", amounts_confirmed: false }
   if (kind === "retention") return { kind, source, date_range, customer_column: "", order_column: "", return_days: 90, amounts_confirmed: false }
   if (kind === "conversion") return { kind, source, date_range, records: "daily", group_column: null, steps: [{ name: "Enquiries", metric_key: "" }, { name: "Sales", metric_key: "" }], amounts_confirmed: false }
-  if (kind === "cashflow") return { kind, source, outgoing_source: null, incoming_metric: "", outgoing_metric: "", start_date: "", weeks: 13, currency: "CAD", opening_balance: 0, reserve: 0, income_change_percent: 0, cost_change_percent: 0, collection_delay_days: 0, amounts_confirmed: false }
-  return { kind, currency: "CAD", date_range: { start: "", end: "" }, items: [blankItem(kind === "return" ? "Combined return" : "Business")],
+  if (kind === "cashflow") return { kind, source, outgoing_source: null, incoming_metric: "", outgoing_metric: "", start_date: "", weeks: 13, currency, opening_balance: 0, reserve: 0, income_change_percent: 0, cost_change_percent: 0, collection_delay_days: 0, amounts_confirmed: false }
+  return { kind, currency, date_range: { start: "", end: "" }, items: [blankItem(kind === "return" ? "Combined return" : "Business")],
     ...(kind === "return" ? { return_view: "combined" } : {}),
     group_column: null, revenue_basis: "assigned_sales", amounts_confirmed: false }
 }

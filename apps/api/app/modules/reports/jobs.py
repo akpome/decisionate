@@ -35,12 +35,16 @@ def require_worker(db):
 
 def validate_definition(db, payload, user, workspace):
     from .decision_reviews import bind_decision_review
+    from .schemas import WeeklyReportSettings
+    from app.modules.organizations.region import workspace_timezone
     if len(payload.metrics) > 25 or (not payload.impact and payload.lag.maximum > 12) or report_test_count(payload.model_dump(mode="json")) > 1000:
         raise HTTPException(400, "Reports support at most 25 metrics, 12 lag periods and 1,000 pair-lag tests.")
     if payload.source_run_id:
         allowed_run(db, payload.source_run_id, user, workspace)
     definition = payload.model_dump(mode="json")
     definition["reporting_timezone"] = getattr(payload, "reporting_timezone", None) or reporting_timezone()
+    if isinstance(payload, WeeklyReportSettings):
+        definition["reporting_timezone"] = workspace_timezone(db, workspace) or definition["reporting_timezone"]
     if definition.get("weekly_tools"):
         from .weekly_tools import resolve_selection
         definition["weekly_tools"] = [resolve_selection(db, user, workspace, tool)[0] for tool in definition["weekly_tools"]]

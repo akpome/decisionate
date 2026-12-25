@@ -15,7 +15,7 @@ chart.
    choose the Delivery day. The owner is always included.
 3. Use Send automatically each week to enable or pause automatic delivery,
    then choose Save email settings. This does not change what the report
-   measures. Edit report metrics or the reporting timezone in Weekly Reports.
+   measures. Edit metrics in Performance Insights and the workspace time zone in Settings > Regional settings.
 4. Choose Send test email after saving to check delivery. The test does not
    require report data and has no results. Review Delivery history before
    retrying a send with an uncertain status.

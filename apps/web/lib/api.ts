@@ -1689,6 +1689,7 @@ export type ForecastResponse = {
     string | number | boolean | null | undefined
   >[]
   forecast: {
+    currency?: string
     date_column: string
     value_column: string
     forecast: number[]
@@ -2007,6 +2008,8 @@ export type OrganizationCreatePayload =
 
 export type OrganizationWorkspaceRecord = {
   id: number
+  workspace_timezone?: string | null
+  default_currency?: string | null
   name: string
   owner_user_id: string
   role: "owner" | "member" | "client" | "client_owner" | "client_user" | "managed_client" | string
@@ -6659,6 +6662,15 @@ export async function deleteClientWorkspace(
   ])
 
   return response.json()
+}
+
+export async function saveRegionalSettings(userId: string, workspaceId: string,
+  settings: { workspace_timezone: string; default_currency: string | null }) {
+  const response = await fetchOrganizationRequest(`${API_URL}/organizations/regional-settings`, {
+    method: "PUT", headers: await workspaceJsonHeaders(userId, workspaceId), body: JSON.stringify(settings),
+  })
+  if (!response.ok) await throwApiError(response, "Could not save regional settings.")
+  invalidateApiReadCache([`organization-workspaces:${userId.trim()}`])
 }
 
 export async function updateMyOrganization(

@@ -5,6 +5,7 @@ import { ChevronDown, Plus, RefreshCw, Trash2 } from "lucide-react"
 import { SearchableSelect } from "@/components/searchable-select"
 import { DatasetDimensionFilter } from "@/features/datasets/components/dimension-filter"
 import type { CatalogDataset } from "@/features/relationships/types"
+import type { DetectedCurrency } from "@/components/analysis-currency"
 import { correlationRequest, getDatasetDimensions } from "@/lib/api"
 import { blankAmount, maxSideSources, type AmountSelection } from "./types"
 
@@ -12,7 +13,7 @@ export const field = "mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray
 const buttonBase = "inline-flex min-h-10 items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
 export const command = `${buttonBase} border-gray-300 bg-white`
 export const primary = `${buttonBase} border-[var(--decisionate-brand-primary)] bg-[var(--decisionate-brand-primary)] text-[var(--decisionate-brand-primary-surface-text)] hover:opacity-90`
-export type SourceContext = { userId: string; workspaceId?: string }
+export type SourceContext = { userId: string; workspaceId?: string; rememberCurrency?: (dataset: CatalogDataset) => void; detectedCurrency?: DetectedCurrency }
 type Catalog = { datasets: CatalogDataset[]; next_offset: number | null }
 
 export function WrappingSelect({ label, value, options, onChange }: {
@@ -30,7 +31,7 @@ export function WrappingSelect({ label, value, options, onChange }: {
   </label>
 }
 
-export function useAmountDataset(datasetId: number, { userId, workspaceId }: SourceContext) {
+export function useAmountDataset(datasetId: number, { userId, workspaceId, rememberCurrency }: SourceContext) {
   const [dataset, setDataset] = useState<CatalogDataset | null>(null)
   const [error, setError] = useState("")
   const [revision, setRevision] = useState(0)
@@ -41,10 +42,11 @@ export function useAmountDataset(datasetId: number, { userId, workspaceId }: Sou
       .then(data => {
         if (controller.signal.aborted) return
         if (!data.datasets[0] || data.datasets[0].error_code) throw new Error("Dataset details could not be loaded.")
+        rememberCurrency?.(data.datasets[0])
         setDataset(data.datasets[0]); setError("")
       }).catch(failure => { if (!controller.signal.aborted) setError(failure.message) })
     return () => controller.abort()
-  }, [datasetId, userId, workspaceId, revision])
+  }, [datasetId, userId, workspaceId, revision, rememberCurrency])
   return { dataset: dataset?.dataset_id === datasetId ? dataset : null, error, retry: () => setRevision(value => value + 1) }
 }
 

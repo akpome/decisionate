@@ -921,7 +921,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
           {weekly && <WeeklyTools userId={userId} workspaceId={workspaceId} definition={definition} edit={edit} onImportPerformance={id => void importPerformance(id)} />}
           {(!weekly || weeklySelected) && <>
             {weekly && <div className="max-w-md border-t border-gray-200 pt-4">
-              <WeeklyTimezone zone={definition.reporting_timezone || weeklySettings?.reporting_timezone || "UTC"} settings={weeklySettings} onChange={reporting_timezone => edit({ reporting_timezone })} />
+              <WeeklyTimezone zone={weeklySettings?.workspace_timezone || definition.reporting_timezone || weeklySettings?.reporting_timezone || "UTC"} settings={weeklySettings} />
             </div>}
             {metricSetup}
             {(!weekly || canManage) && <div className="grid items-center gap-3 border-t border-gray-200 pt-4 sm:grid-cols-[1fr_auto]">

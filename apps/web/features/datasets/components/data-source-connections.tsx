@@ -19,7 +19,7 @@ import {
   type DatasetSourceOption,
 } from "@/lib/api"
 import { useDecisionateText } from "@/app/use-decisionate-language"
-import { browserTimezone, TimezoneSelect } from "@/components/timezone-select"
+import { browserTimezone } from "@/components/timezone-select"
 import { ConnectionResourceSelector, RESOURCE_SELECTIONS } from "./connection-resource-selector"
 
 export type DataSourceConnectionFeedback = {
@@ -58,6 +58,7 @@ export const REQUIRED_CONNECTION_CONFIG_KEYS: Record<
 }
 
 interface DataSourceConnectionsProps {
+  workspaceTimezone?: string | null
   connections: DataSourceConnection[]
   loadError?: boolean
   sources?: DatasetSourceOption[]
@@ -144,6 +145,7 @@ function getAdvancedSyncDateBounds(connection?: DataSourceConnection) {
 }
 
 export function DataSourceConnections({
+  workspaceTimezone,
   connections,
   loadError = false,
   sources = [],
@@ -317,6 +319,7 @@ export function DataSourceConnections({
         <DataSourceConnectionRow
           key={connection.id}
           connection={connection}
+          workspaceTimezone={workspaceTimezone}
           connectionFeedback={connectionFeedback[connection.id]}
           deletingConnectionId={
             deletingConnectionId
@@ -383,6 +386,7 @@ export function DataSourceConnections({
 
 function DataSourceConnectionRow({
   connection,
+  workspaceTimezone,
   connectionFeedback,
   deletingConnectionId,
   updatingConnectionId,
@@ -411,6 +415,7 @@ function DataSourceConnectionRow({
   clearConfiguration,
 }: {
   connection: DataSourceConnection
+  workspaceTimezone?: string | null
   connectionFeedback?: DataSourceConnectionFeedback
   deletingConnectionId?: number | null
   updatingConnectionId?: number | null
@@ -758,11 +763,9 @@ function DataSourceConnectionRow({
     useState(String(connection.sync_interval_hours ?? 24))
   const [scheduleTimeOfDay, setScheduleTimeOfDay] =
     useState(connection.sync_time_of_day ?? "00:00")
-  const [scheduleOpen, setScheduleOpen] = useState(false)
   const [localTimezone] = useState(() => browserTimezone())
-  const [chosenTimezone, setChosenTimezone] = useState<string | null>(null)
   const savedTimezone = connection.sync_timezone_configured === false ? null : connection.sync_timezone
-  const scheduleTimezone = chosenTimezone ?? (savedTimezone || localTimezone)
+  const scheduleTimezone = workspaceTimezone || savedTimezone || localTimezone
   const [scheduleDayOfWeek, setScheduleDayOfWeek] =
     useState(String(connection.sync_day_of_week ?? 0))
   const [showAdvancedDateRange, setShowAdvancedDateRange] =
@@ -1432,7 +1435,6 @@ function DataSourceConnectionRow({
       {canSchedule && (
         <details
           className="group min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3"
-          onToggle={event => setScheduleOpen(event.currentTarget.open)}
         >
           <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 text-xs font-medium text-gray-700 [&::-webkit-details-marker]:hidden">
             <ChevronDown size={14} className="shrink-0 -rotate-90 group-open:rotate-0" aria-hidden="true" />
@@ -1505,11 +1507,7 @@ function DataSourceConnectionRow({
               />
             </label>
 
-            {scheduleOpen && (
-              <div className="w-full min-w-0 sm:w-72">
-                <TimezoneSelect label={t("Sync time zone")} zone={scheduleTimezone} onChange={setChosenTimezone} />
-              </div>
-            )}
+            <p className="text-xs text-gray-600">{t("Sync time zone")}: {scheduleTimezone} · <a href="/settings#regional-settings" className="text-blue-700 underline">{t("Settings")}</a></p>
 
             <button
               type="button"
@@ -1531,11 +1529,6 @@ function DataSourceConnectionRow({
                 : "Save schedule"}
             </button>
           </div>
-          {scheduleTimezone !== savedTimezone && (
-            <p className="mt-2 text-xs text-gray-600">
-              {t("Save schedule to apply the selected time zone.")}
-            </p>
-          )}
           <p className="mt-1 pb-3 text-xs text-gray-500">
             Connector data is retained for 3 years, then deleted.
           </p>

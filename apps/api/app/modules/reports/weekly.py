@@ -106,11 +106,15 @@ def weekly_settings_copy(definition):
 
 def apply_weekly_settings(db, definition, workspace):
     from app.db.models import WeeklyReportPreference
+    from app.modules.organizations.region import workspace_timezone
     from app.modules.correlation.engine import metric_id
     from app.modules.correlation.service import encode
     from app.infrastructure.ingestion_jobs import lock_workspace_queue
 
     lock_workspace_queue(db, "weekly-settings:" + workspace)
+    zone = workspace_timezone(db, workspace)
+    if zone:
+        definition = {**definition, "reporting_timezone": zone}
     preference = db.query(WeeklyReportPreference).filter_by(workspace_id=workspace).with_for_update().first()
     if preference is None:
         preference = WeeklyReportPreference(workspace_id=workspace, enabled=0)

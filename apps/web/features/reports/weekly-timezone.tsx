@@ -1,9 +1,10 @@
 "use client"
 
-import { browserTimezone, TimezoneSelect } from "@/components/timezone-select"
+import { browserTimezone } from "@/components/timezone-select"
 import type { WeeklySettings } from "./weekly-settings"
 
 export function initialReportingTimezone(settings: WeeklySettings): string {
+  if (settings.workspace_timezone) return settings.workspace_timezone
   const fallback = settings.reporting_timezone || "UTC"
   // An existing schedule belongs to the workspace, not the person opening it.
   if (settings.definition) return settings.definition.reporting_timezone || fallback
@@ -33,12 +34,12 @@ export function reportingWeek(zone: string, settings?: WeeklySettings | null) {
   try { return completedWeek(zone) } catch { return undefined }
 }
 
-export function WeeklyTimezone({ zone, onChange, settings }: {
-  zone: string; onChange: (zone: string) => void; settings?: WeeklySettings | null
+export function WeeklyTimezone({ zone, settings }: {
+  zone: string; settings?: WeeklySettings | null
 }) {
   const window = reportingWeek(zone, settings)
   return <div className="shrink-0 space-y-2 text-sm">
     <p className="font-medium">Last completed week</p><p>{window ? `${window.start} to ${window.end} / Monday-Sunday` : "Choose a supported reporting timezone."}</p>
-    <TimezoneSelect label="Reporting timezone" zone={zone} available={settings?.available_timezones} onChange={onChange} />
+    <p className="text-xs text-gray-600">Time zone: {zone} · <a href="/settings#regional-settings" className="text-blue-700 underline">Settings</a></p>
   </div>
 }

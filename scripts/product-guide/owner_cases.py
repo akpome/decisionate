@@ -37,7 +37,7 @@ CASES = (
         ("sales-by-channel.csv",), "Return on spend",
         (
             ("Open the comparison", "Open Business Analysis > Return on spend. Choose Return by channel and Both in the same dataset. Under Dataset, select sales-by-channel.csv."),
-            ("Set the period", "Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD. Use date as the Date column and Daily totals for the records."),
+            ("Set the period", "Set From to 2026-01-01, To to 2026-11-29. Check that Currency shows CAD. Use date as the Date column and Daily totals for the records."),
             ("Separate the channels", "Choose net_sales for Revenue column and spend for Spending column. Under Show separate results for choose channel, and keep all rows."),
             ("Use the sales records", "Check Each sale is credited to one channel using the same tracking method. Check the dates, currency and single-counting confirmation. Click Show results and read Revenue / 1 CAD."),
         ),
@@ -51,7 +51,7 @@ CASES = (
         ("quickbooks-product-margin.csv",), "Profitability",
         (
             ("Open the product comparison", "Open Business Analysis > Profitability. Choose Both in the same dataset. Under Dataset select quickbooks-product-margin.csv."),
-            ("Use a common period", "Set From to 2026-01-01, To to 2026-11-29 and Currency to CAD. Choose date as the Date column and Daily totals for the records."),
+            ("Use a common period", "Set From to 2026-01-01, To to 2026-11-29. Check that Currency shows CAD. Choose date as the Date column and Daily totals for the records."),
             ("Count each cost once", "Set Revenue column to net_sales and Cost column to inventory_cost. Click Add another cost and select fulfillment_cost for Cost column 2."),
             ("Read money left by product", "Set Show separate results for to product. Keep all rows, confirm the figures and click Show results. Compare money left as well as margin."),
         ),
@@ -66,7 +66,7 @@ CASES = (
         (
             ("Choose the schedule", "Open Business Analysis > Cash flow planning. Choose Both in the same dataset. Under Payment schedule dataset select xero-cash-schedule.csv."),
             ("Map payments, not sales dates", "Choose expected_payment_date for Expected payment date column, expected_revenue for Expected money in and expected_expenses for Expected money out."),
-            ("Set the starting cash", "Set Plan starts to 2026-11-30, Plan length to 8 weeks, Cash available at the start to 2000 and Currency to CAD. Open Cash buffer and what-if changes."),
+            ("Set the starting cash", "Set Plan starts to 2026-11-30, Plan length to 8 weeks, Cash available at the start to 2000. Check that Currency shows CAD. Open Cash buffer and what-if changes."),
             ("Stress-test the week", "Set Minimum cash to keep to 1000, Money in adjustment to 0%, Money out adjustment to 20% and Receipts arrive later to 7 days. Confirm the records, click Preview cash plan and inspect the first week."),
         ),
         "As scheduled, CAD 2,000 + 2,600 in - 2,500 out leaves CAD 2,100. With late receipts and higher bills, CAD 2,000 + 0 in - 3,000 out leaves minus CAD 1,000: CAD 2,000 below the buffer.",
@@ -108,7 +108,7 @@ CASES = (
         (
             ("Save Performance Insights", "In Business Analysis > Performance Insights, add the newest weekly-shop-targets copy. Select date, orders and net_sales. Set the four completed weeks ending on the report Sunday. Under Weekly target (optional), enter 300 for orders and 9300 for net sales. Choose At least for both. Name it Weekly shop performance, preview and Save report."),
             ("Import the saved report", "Open Weekly Reports > Report setup. Select Performance Insights and choose Weekly shop performance under Saved reports. To change a goal, edit it in Performance Insights, save and select that report again."),
-            ("Check the week", "New weekly setups detect your browser's time zone. For this sample, choose UTC under Reporting timezone. Match Last completed week to the Monday in the dataset name. If they differ, add the latest sample and update the saved report."),
+            ("Check the week", "Weekly Reports uses the workspace time zone in Settings. Match Last completed week to the Monday in the dataset name. If they differ, add the latest sample and update the saved report."),
             ("Read the result without sending it", "Click Preview report. In Report preview find Weekly targets and compare each actual with its target. You do not have to save the report or email anyone to do this exercise."),
         ),
         "The practice week finished with 380 orders against 300 and CAD 11,780 in net sales against CAD 9,300. Both targets were met: 80 orders and CAD 2,480 above target.",
@@ -123,7 +123,7 @@ CASES = (
             ("Set the dates in both tools", "Use the latest copy. Set From to the Monday in the name and To to the following Sunday. Choose Both in the same dataset, date, Daily totals and CAD."),
             ("Save Profitability", "In Business Analysis > Profitability, keep All records combined under Show separate results for. Choose net_sales as revenue and inventory_cost as cost. Click Add another cost and choose ad_spend. Confirm, click Show results, then Save report."),
             ("Save Return on spend", "In Business Analysis > Return on spend, select Combined return. Use net_sales for revenue and ad_spend for spending. Confirm, click Show results, then Save report."),
-            ("Preview the two results together", "In Weekly Reports > Report setup, select only Profitability and Return on spend. Choose the two saved setups, use UTC and click Preview report."),
+            ("Preview the two results together", "In Weekly Reports > Report setup, select only Profitability and Return on spend. Choose the two saved setups and click Preview report."),
         ),
         "Sales rose CAD 899. Inventory cost rose CAD 1,166 and ads cost CAD 650 more. That left CAD 3,450 after these costs, down CAD 917. Sales per ad dollar fell from 6.80 to 5.24.",
         "Check invoices: cost per box rose from CAD 14 to 16. Check other costs and campaign-level sales before raising or cutting ad spend.",

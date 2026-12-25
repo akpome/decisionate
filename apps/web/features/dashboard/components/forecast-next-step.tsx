@@ -17,6 +17,7 @@ import { sameDimensionFilter } from "../lib/use-dimension-data"
 type Props = {
   data: ForecastResponse; grouping: DashboardAggregation; aggregation: DashboardValueAggregation
   userId: string; workspaceId?: string; canManage: boolean; canDecide: boolean; useWeeklyTotals: () => void
+  defaultCurrency?: string
   onSpendingTestResult?: (result: BudgetResult | null, jobId?: string) => void
   completedSpendingTest?: BudgetResult | null
 }
@@ -26,7 +27,7 @@ type SpendingTest = {
   draft: Pick<BudgetDefinition, "outcome" | "outcome_goal" | "start_date" | "weeks">
 }
 
-export function ForecastNextStep({ data, grouping, aggregation, userId, workspaceId, canManage, canDecide, useWeeklyTotals, onSpendingTestResult, completedSpendingTest }: Props) {
+export function ForecastNextStep({ data, grouping, aggregation, userId, workspaceId, canManage, canDecide, useWeeklyTotals, onSpendingTestResult, completedSpendingTest, defaultCurrency }: Props) {
   const [goalText, setGoalText] = useState("")
   const [selected, setSelected] = useState("")
   const [spendingTest, setSpendingTest] = useState<SpendingTest>()
@@ -100,6 +101,7 @@ export function ForecastNextStep({ data, grouping, aggregation, userId, workspac
 
     {spendingTest && <section aria-label="Spending test" className="border-t pt-5">
       <BudgetPlanner forecastGoal={spendingTest.launch} userId={userId} workspaceId={workspaceId} canSave={canSave} canDecide={canDecide}
+        defaultCurrency={defaultCurrency}
         onDefinitionChange={next => setSpendingTest(current => current && { ...current, draft: next })}
         onPreviewChange={(result, jobId) => onSpendingTestResult?.(result && matchesOutcome(result.definition.outcome) ? result : null, jobId)} />
       <button type="button" className={command} onClick={() => {

@@ -175,6 +175,7 @@ export default function ConnectionsPage() {
   const { user } = useUser()
   const { activeWorkspaceId } = useActiveWorkspace(user?.id)
   const {
+    activeWorkspace,
     canConfigureWorkspace,
     canManageWorkspaceData,
     canViewConnections,
@@ -216,6 +217,7 @@ export default function ConnectionsPage() {
     <ConnectionsPageContent
       key={JSON.stringify([user?.id, activeWorkspaceId])}
       activeWorkspaceId={activeWorkspaceId}
+      workspaceTimezone={activeWorkspace?.workspace_timezone}
       canConfigureWorkspace={canConfigureWorkspace}
       canSyncConnections={canManageWorkspaceData}
       canViewConnections={canViewConnections}
@@ -226,12 +228,14 @@ export default function ConnectionsPage() {
 
 function ConnectionsPageContent({
   activeWorkspaceId,
+  workspaceTimezone,
   canConfigureWorkspace,
   canSyncConnections,
   canViewConnections,
   loadingWorkspaceAccess,
 }: {
   activeWorkspaceId: string
+  workspaceTimezone?: string | null
   canConfigureWorkspace: boolean
   canSyncConnections: boolean
   canViewConnections: boolean
@@ -387,7 +391,7 @@ function ConnectionsPageContent({
           {
             source_type: source.type,
             display_name: source.label,
-            sync_timezone: browserTimezone(),
+            sync_timezone: workspaceTimezone || browserTimezone(),
           },
           user.id,
           activeWorkspaceId
@@ -1010,6 +1014,7 @@ function ConnectionsPageContent({
         <section id="saved-connections-panel" hidden={!showAdded} aria-label={t("Added connections")}>
 
           <DataSourceConnections
+            workspaceTimezone={workspaceTimezone}
             connections={
               sourceConnections
             }

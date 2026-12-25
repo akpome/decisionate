@@ -16,6 +16,7 @@ from app.db.models import DataSourceConnection
 from app.db.models import Dataset
 from app.db.models import OAuthConnectionState
 from app.db.models import OAuthCredential
+from app.db.models import Organization
 from app.modules.datasets.services.dashboard_sharing import generate_share_token
 from app.modules.datasets.router import (
     CONNECTOR_ADDED_KEY,
@@ -262,6 +263,7 @@ class DatasetSharingTests(unittest.TestCase):
         engine = create_engine(
             "sqlite:///:memory:",
         )
+        Organization.__table__.create(engine)
         DataSourceConnection.__table__.create(
             engine,
         )

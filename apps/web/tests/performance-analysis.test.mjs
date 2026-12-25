@@ -20,7 +20,7 @@ test("historical comparisons remain within Business Analysis without more sideba
   assert.deepEqual(Object.values(toolLabels).sort(), ["Cash flow planning", "Customer retention", "Product sales", "Profitability", "Return on spend", "Sales conversion"])
   assert.match(nav, /Analysis tool<select/)
   assert.match(nav, /lg:hidden/)
-  assert.match(read("../features/reports/report-workspace.tsx"), /!weekly && <AnalysisTools active=\{impactPage \? "impact" : "metrics"\}/)
+  assert.match(read("../features/reports/report-workspace.tsx"), /!weekly && !impactPage && <AnalysisTools/)
   assert.doesNotMatch(read("../app/dashboard/dashboard-shell.tsx"), /label: "Return on spend"|label: "Profitability"/)
 })
 
@@ -234,6 +234,7 @@ test("optional grouping edits keep a confirmed comparison ready but changing dat
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText, {
     active: { current: null }, requestKey: { current: "previous-key" }, kind: "return", savedComparison: { id: "saved-return" },
+    detect: () => ({}), currency: {}, moneySources: loaded.exports.moneySources,
     setDefinition: value => { definition = value }, setResult: value => { result = value }, setJobId: value => { jobId = value },
     setDecision() {}, setError() {}, setReportName() {}, updateLocation: id => paths.push(id),
   })

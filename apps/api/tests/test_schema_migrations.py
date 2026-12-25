@@ -33,7 +33,7 @@ class SchemaMigrationTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "pending"):
             migrations.prepare_runtime_schema()
         self.assertFalse(inspect(self.engine).has_table("datasets"))
-        self.assertEqual(migrations.apply_pending_revisions(), (1, 2, 3, 4))
+        self.assertEqual(migrations.apply_pending_revisions(), (1, 2, 3, 4, 5))
         self.assertTrue(inspect(self.engine).has_table("datasets"))
         self.assertTrue(inspect(self.engine).has_table("report_analysis_jobs"))
         self.assertTrue(inspect(self.engine).has_table("saved_forecasts"))
@@ -81,7 +81,7 @@ class SchemaMigrationTests(unittest.TestCase):
             migrations.apply_pending_revisions()
         with self.engine.begin() as connection:
             connection.execute(text("DROP TABLE saved_forecasts"))
-        self.assertEqual(migrations.apply_pending_revisions(), (3, 4))
+        self.assertEqual(migrations.apply_pending_revisions(), (3, 4, 5))
         self.assertTrue(inspect(self.engine).has_table("saved_forecasts"))
 
     def test_retiring_weekly_interventions_keeps_delivery_choices_and_saved_evidence(self):
@@ -102,7 +102,7 @@ class SchemaMigrationTests(unittest.TestCase):
                     weekly_report_definition=json.dumps({"metrics": [], "weekly_tools": tools})))
             db.add(BusinessReport(id="archived", workspace_id="only-retired", user_id="owner",
                                   name="Sent report", definition=original, snapshot=original))
-        self.assertEqual(migrations.apply_pending_revisions(), (4,))
+        self.assertEqual(migrations.apply_pending_revisions(), (4, 5))
         with self.sessions() as db:
             rows = {row.workspace_id: row for row in db.query(WeeklyReportPreference)}
             self.assertEqual(rows["only-retired"].enabled, 0)

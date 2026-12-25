@@ -5618,17 +5618,19 @@ async def create_source_connection(
 
         previous_config = parse_source_connection_config(existing_connection.connection_config) if existing_connection else {}
         next_config = {**previous_config, **incoming_config}
+        from app.modules.organizations.region import workspace_timezone
+        zone = workspace_timezone(db, workspace_id) or payload.sync_timezone
         # Some workspaces have unused draft rows. Only the first activation
         # should take the browser's timezone, never a later reconnect.
         if (
-            payload.sync_timezone
+            zone
             and "scheduled" in source.get("sync_modes", [])
             and not next_config.get(SYNC_TIMEZONE_KEY)
             and not (existing_connection and connection_setup_started(existing_connection))
         ):
             enabled, interval, *_ = read_connection_schedule_details(next_config)
             next_config = parse_schedule_config(write_connection_schedule(
-                next_config, enabled, interval, timezone_name=payload.sync_timezone,
+                next_config, enabled, interval, timezone_name=zone,
             ))
 
         if existing_connection:
@@ -5994,12 +5996,13 @@ async def update_source_connection_schedule(
             )
         require_source_connection_available(source)
         try:
+            from app.modules.organizations.region import workspace_timezone
             connection.connection_config = write_connection_schedule(
                 connection.connection_config,
                 payload.enabled,
                 payload.interval_hours,
                 payload.time_of_day,
-                payload.timezone,
+                workspace_timezone(db, workspace_id) or payload.timezone,
                 payload.day_of_week,
             )
         except ValueError as error:

@@ -3,6 +3,7 @@ import { weeklyReportName } from "./default-report-name"
 import { retainRelationshipRoles } from "./pair-directions"
 
 export type WeeklySettings = {
+  workspace_timezone?: string | null
   definition: ReportDefinition | null; enabled: boolean; reporting_timezone: string
   window: { start: string; end: string }; history_window: { start: string; end: string }
   current_report?: BusinessReport | null

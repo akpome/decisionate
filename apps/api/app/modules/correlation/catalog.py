@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from app.modules.datasets.services.curated_metric_analytics import aggregate_curated_dataframe, frame_policy
+from app.modules.datasets.services.currency import currency_columns, recorded_currency
 from app.modules.datasets.services.joins import _infer_explicit_year, _parse_dates
 from app.modules.datasets.services.metric_recommendations import config_for
 from app.modules.datasets.services.metric_selection import build_metric_selection_profile, get_dataset_selected_metric_columns
@@ -60,6 +61,7 @@ def metric_catalog(dataset, frame, *, minimum_values=2):
         selected = set()
     for key in sorted(selected - set(frame.columns)):
         issues.append({"metric_key": key, "code": "column_unavailable"})
+    currency_fields = currency_columns(frame)
     metrics = []
     for field in profile["fields"]:
         key = field["column"]
@@ -85,12 +87,11 @@ def metric_catalog(dataset, frame, *, minimum_values=2):
         else:
             issues.append({"metric_key": key, "code": "formula_required" if registry and registry.get("derived") else "aggregation_unconfirmed"})
             continue
-        if unit == "currency" and not policy and "currency" in frame:
-            currencies = frame.loc[frame[key].notna(), "currency"].astype("string").str.strip().str.upper()
-            if currencies.isna().any() or currencies.nunique() != 1 or not currencies.str.fullmatch(r"[A-Z]{3}").all():
+        if unit == "currency" and not policy and currency_fields:
+            currency = recorded_currency(frame, key, currency_fields)
+            if not currency:
                 issues.append({"metric_key": key, "code": "currency_unresolved"})
                 continue
-            currency = currencies.iloc[0]
         values = pd.to_numeric(frame[key], errors="coerce").replace([float("inf"), -float("inf")], float("nan"))
         if values.notna().sum() < minimum_values:
             issues.append({"metric_key": key, "code": "insufficient_values"})

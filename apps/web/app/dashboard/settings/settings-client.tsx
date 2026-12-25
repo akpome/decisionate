@@ -62,6 +62,7 @@ import { ClientWorkspaceOwnership, ExistingClientInvitation } from "@/features/s
 import { AgencyClientRoster } from "@/features/settings/agency-client-roster"
 import { ClientWorkspaceSharing } from "@/features/settings/client-workspace-sharing"
 import { WorkspaceDeletion } from "@/features/settings/workspace-deletion"
+import { RegionalSettings } from "@/features/settings/regional-settings"
 import { isAgencyManagedWorkspace } from "@/lib/workspace-ownership"
 import {
   useWorkspaceAccess,
@@ -1249,11 +1250,15 @@ export function SettingsClient({
     )
   }
 
+  const regionalSettings = canConfigureWorkspaceFromAccess && activeWorkspace && !activeWorkspace.is_paused &&
+    <RegionalSettings key={`region:${activeWorkspace.owner_user_id}`} workspace={activeWorkspace} userId={userId} />
+
   if (clientSettingsOnly) {
     // Reset the whole client view when the selected workspace changes.
     return (
       <div key={activeWorkspace?.owner_user_id} className="space-y-6">
         <DashboardPageHeader title="Settings" />
+        {regionalSettings}
         {activeWorkspace?.is_paused === false && isClientWorkspaceOwner && (
           <ClientWorkspaceSharing workspaceId={activeWorkspace.owner_user_id} userId={userId} />
         )}
@@ -1295,6 +1300,7 @@ export function SettingsClient({
         }
       />
 
+      {regionalSettings}
       <EmailPreferences userId={userId} />
       {ownershipPanel}
       {hostedPortalSettings && !canEditWorkspaceBranding && saveError && <p role="alert" className="text-sm text-red-700">{saveError}</p>}

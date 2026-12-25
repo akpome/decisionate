@@ -72,6 +72,7 @@ from app.modules.organizations.schemas import (
     OrganizationMemberResponse,
     OrganizationMemberRoleUpdate,
     OrganizationWorkspaceResponse,
+    RegionalSettings,
     OrganizationResponse,
     AgencyOwnerAccessUpdate,
     OrganizationUpdate,
@@ -1558,6 +1559,9 @@ def get_accessible_workspaces(
                     id=organization.id,
                     name=organization.name,
                     owner_user_id=current_external_user_id,
+                    country=organization.country,
+                    workspace_timezone=organization.workspace_timezone,
+                    default_currency=organization.default_currency,
                     role="owner",
                     portal_origin=login_portal_origin(organization),
                     logo_url=organization.logo_url,
@@ -1607,6 +1611,9 @@ def get_accessible_workspaces(
                     id=organization.id,
                     name=organization.name,
                     owner_user_id=owner_reference,
+                    country=organization.country,
+                    workspace_timezone=organization.workspace_timezone,
+                    default_currency=organization.default_currency,
                     role=role,
                     portal_origin=login_portal_origin(organization),
                     logo_url=organization.logo_url,
@@ -1645,6 +1652,9 @@ def get_accessible_workspaces(
                         id=client_workspace.id,
                         name=client_workspace.name,
                         owner_user_id=client_workspace.owner_user_id,
+                        country=client_workspace.country,
+                        workspace_timezone=client_workspace.workspace_timezone,
+                        default_currency=client_workspace.default_currency,
                         role="managed_client",
                         logo_url=client_workspace.logo_url,
                         primary_color=client_workspace.primary_color,
@@ -2050,6 +2060,21 @@ def ensure_client_workspace_idle(db, workspace_id, *, include_queued=True):
     from app.db.models import AIUsageEvent
     if db.query(AIUsageEvent.id).filter_by(workspace_id=workspace_id, status="reserved").first():
         raise HTTPException(409, "An AI request is active. Wait for it to finish before changing this workspace's agency.")
+
+
+@router.put("/regional-settings", response_model=RegionalSettings)
+def save_regional_settings(request: Request, payload: RegionalSettings):
+    from .region import set_workspace_timezone
+
+    auth = get_auth_context(request)
+    with SessionLocal() as db:
+        organization = db.query(Organization).filter_by(owner_user_id=auth.workspace_id).with_for_update().first()
+        if not organization or not is_workspace_owner(db, organization, auth.user_id):
+            raise HTTPException(403, "Only the workspace owner can change regional settings.")
+        set_workspace_timezone(db, organization, payload.workspace_timezone)
+        organization.default_currency = payload.default_currency
+        db.commit()
+        return payload
 
 
 @router.patch("/client-workspaces/{organization_id}", response_model=OrganizationWorkspaceResponse)

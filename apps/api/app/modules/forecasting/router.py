@@ -33,6 +33,7 @@ from app.modules.forecasting.services import (
     generate_forecast,
 )
 from app.modules.forecasting.preview_token import issue_preview_token
+from app.modules.datasets.services.currency import metric_currency
 from app.modules.datasets.services.dimension_filters import DimensionFilter, apply_dimension_filter
 from app.modules.datasets.services.metric_selection import build_metric_selection_profile, filter_dataframe_to_selected_metrics
 
@@ -214,6 +215,10 @@ async def get_forecast(
         value_column = forecast[
             "value_column"
         ]
+        if aggregation_type != "count":
+            currency = await asyncio.to_thread(metric_currency, dataframe, value_column)
+            if currency:
+                forecast["currency"] = currency
 
         historical = forecast.pop(
             "historical",

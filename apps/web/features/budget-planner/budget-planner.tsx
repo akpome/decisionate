@@ -1,6 +1,8 @@
 "use client"
 
 import Link from "next/link"
+import { AnalysisCurrency, useAnalysisCurrency } from "@/components/analysis-currency"
+import { workspaceCurrency } from "@/lib/currency"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ArrowLeft, Check, LoaderCircle, Plus, Play, RefreshCw, Save, Target, Trash2, TriangleAlert, X } from "lucide-react"
 import { correlationRequest } from "@/lib/api"
@@ -16,7 +18,8 @@ import { amount, blankSelection, budgetSetupIssue, budgetStartDateIssue, newBudg
 import styles from "./planner.module.css"
 
 type SavedPlans = { plans: { plan_id: string; name: string; created_at: string }[]; next_offset: number | null }
-export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecastGoal, archivedResult, archivedSourceNames, onDefinitionChange, onPreviewChange }: {
+export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecastGoal, archivedResult, archivedSourceNames, onDefinitionChange, onPreviewChange, defaultCurrency = workspaceCurrency() }: {
+  defaultCurrency?: string
   userId: string; workspaceId?: string; canSave: boolean; canDecide: boolean; forecastGoal?: ForecastGoal
   archivedResult?: BudgetResult
   archivedSourceNames?: Record<string, string>
@@ -26,12 +29,14 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
   const [definition, setDefinition] = useState<BudgetDefinition>(() => {
     if (archivedResult) return archivedResult.definition
     const initial = {
-      ...newBudgetDefinition(), ...forecastGoal, ...(forecastGoal?.mode === "extra_spending"
+      ...newBudgetDefinition("", defaultCurrency), ...forecastGoal, ...(forecastGoal?.mode === "extra_spending"
         ? { name: "Extra spending test", budget: undefined, options: [{ ...blankSelection(), name: "Option 1" }] } : {}),
     }
     return withBudgetRecordGrain(initial, initial.outcome.data_grain)
   })
   const extra = definition.mode === "extra_spending"
+  const { detect, rememberCurrency } = useAnalysisCurrency()
+  const currency = detect(definition.options)
   const [result, setResult] = useState<BudgetResult | null>(archivedResult ?? null)
   const [step, setStep] = useState(archivedResult ? 1 : 0)
   const [error, setError] = useState("")
@@ -82,13 +87,18 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
     return () => { current = false; mounted.current = false; dates.abort(); active.current?.abort() }
   }, [archivedResult, forecastGoal, loadDates, loadPlans])
   function change(next: BudgetDefinition) {
+    const detected = detect(next.options)
+    if (detected.code || currency.code) {
+      const code = detected.code || defaultCurrency
+      if (code !== next.currency) next = { ...next, currency: code, comparable_spend_confirmed: false }
+    }
     active.current?.abort(); pending.current = false; requestKey.current = null; setBusy(false); setDefinition(next); setResult(null); setJobId(null); setDecision(null); setError("")
     onDefinitionChange?.(next)
     onPreviewChange?.(null)
   }
   async function preview() {
     if (pending.current || !dateWindow) return
-    const issue = budgetSetupIssue(definition, dateWindow)
+    const issue = currency.issue || budgetSetupIssue(definition, dateWindow)
     if (issue) { setError(issue); return }
     pending.current = true
     const controller = new AbortController(); active.current?.abort(); active.current = controller
@@ -135,9 +145,9 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
     return savedPlan
   }
   const recordGrain = sharedBudgetRecordGrain(definition)
-  const picker = { userId, workspaceId }
+  const picker = { userId, workspaceId, rememberCurrency }
   const newSource = () => blankSelection(definition.outcome.data_grain)
-  const setupIssue = dateWindow ? budgetSetupIssue(definition, dateWindow) : datesError || "Checking available planning dates..."
+  const setupIssue = dateWindow ? currency.issue || budgetSetupIssue(definition, dateWindow) : datesError || "Checking available planning dates..."
   const archivedSource = (source: Selection) => [archivedSourceNames?.[source.dataset_id] ?? `Dataset ${source.dataset_id}`,
     source.metric_key, `dated by ${source.date_column}`, source.data_grain === "weekly" ? "weekly totals" : "daily totals",
     source.dimension_filter && `${source.dimension_filter.column}: ${source.dimension_filter.values.join(", ")}`].filter(Boolean).join(" / ")
@@ -151,7 +161,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
       <div className="min-w-0 flex-1 sm:max-w-lg"><SearchableSelect label="Saved plans" options={saved.plans.map(item => ({ value: item.plan_id, label: `${item.name} (${item.created_at.slice(0, 10)})` }))} value={result?.plan_id || null} placeholder="Unsaved plan" disabled={busy}
         onChange={id => void action(async () => { const data = await request<BudgetResult>(`/${id}`); if (mounted.current) { requestKey.current = null; setResult(data); setDefinition(data.definition); setJobId(null); setDecision(null); setStep(1) } })}
         footer={saved.next_offset !== null && <button disabled={busy} onClick={() => void action(() => loadPlans(saved.next_offset!))}>Load more plans</button>} /></div>
-      <button disabled={busy} onClick={() => { change(newBudgetDefinition(dateWindow?.first_monday)); setStep(0) }}><Plus size={16} />New plan</button>
+      <button disabled={busy} onClick={() => { change(newBudgetDefinition(dateWindow?.first_monday, defaultCurrency)); setStep(0) }}><Plus size={16} />New plan</button>
       {result?.plan_id && canSave && <button disabled={busy} title="Delete saved plan" aria-label="Delete saved plan" onClick={() => {
         if (window.confirm("Delete this saved plan? Its linked decision will remain.")) void action(async () => { await request(`/${result.plan_id}`, { method: "DELETE" }); if (mounted.current) { setResult(null); setStep(0) }; await loadPlans() })
       }}><Trash2 size={16} /></button>}
@@ -180,7 +190,7 @@ export function BudgetPlanner({ userId, workspaceId, canSave, canDecide, forecas
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <label>Plan name<input required maxLength={120} value={definition.name} onChange={event => change({ ...definition, name: event.target.value })} /></label>
           {!extra && <label>Total budget<input type="number" required min="0.01" max="1000000000000" step="0.01" value={definition.budget || ""} onChange={event => change({ ...definition, budget: Number(event.target.value) })} /></label>}
-          <label>Currency<select value={definition.currency} onChange={event => change({ ...definition, currency: event.target.value })}>{["CAD", "USD", "EUR", "GBP", "AUD", "NZD", "JPY", "INR", "NGN", "ZAR", "BRL", "MXN", "SGD", "CHF"].map(code => <option key={code}>{code}</option>)}</select></label>
+          <AnalysisCurrency value={definition.currency} detected={currency} onChange={currency => change({ ...definition, currency, comparable_spend_confirmed: false })} />
           <label>Starts on Monday<input type="date" required min={dateWindow?.first_monday} max={dateWindow?.last_monday} value={definition.start_date} onChange={event => change({ ...definition, start_date: event.target.value })} /></label>
           <label>Planning weeks<input type="number" required min={1} max={13} value={definition.weeks} onChange={event => change({ ...definition, weeks: Number(event.target.value) })} /></label>
         </div>
