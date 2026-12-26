@@ -256,6 +256,26 @@ def attribution_shop():
     return {"attribution-sales.csv": sales, "attribution-spend.csv": spending}
 
 
+def spending_timing():
+    """One fast response, one distributed response and a cost that follows sales."""
+    rng = Random(781)
+    search, social, results, costs = [], [], [], []
+    last_sales = 1000
+    for week in range(-4, 148):
+        search.append(rng.randrange(40, 200))
+        social.append(rng.randrange(30, 150))
+        if week < 0:
+            continue
+        sales = 600 + 2 * search[-2] + sum(social[-5:-2]) + rng.randrange(-15, 16)
+        for day in range(7):
+            stamp = MONDAY_ANCHOR - (148 - week) * WEEK + day * DAY
+            results.append(dict(date=stamp, net_sales=sales, currency="CAD"))
+            costs.append(dict(date=stamp, search_spend=search[-1], social_spend=social[-1],
+                              restock_spend=money(last_sales * .12), currency="CAD"))
+        last_sales = sales
+    return {"shop-sales-timing.csv": results, "shop-spending-timing.csv": costs}
+
+
 def repair_shop_overtime():
     """One weekly expense, with changing spend and a diminishing return in completed jobs."""
     rng = Random(715)
@@ -347,4 +367,4 @@ def samples():
                  net_sales=money(sum(float(day["net_sales"]) for day in weekly[i:i+7])), currency="CAD")
             for i in range(0, len(weekly), 7)],
         "weekly-shop-targets.csv": weekly, "weekly-shop-operations.csv": operations,
-        **weekly_shop(weekly), **attribution_shop()}
+        **spending_timing(), **weekly_shop(weekly), **attribution_shop()}

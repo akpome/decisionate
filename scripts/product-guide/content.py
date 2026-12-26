@@ -209,7 +209,7 @@ GUIDES = {
                 ("Add recorded revenue", "Under Revenue dataset choose paid-social-sales.csv; under Revenue column choose net_sales. Click Add revenue source and select paid-search-sales.csv and net_sales."),
                 ("Add the matching costs", "Under Spending dataset choose meta-ads-daily.csv and spend. Click Add spending source and select google-ads-daily.csv and cost. Do not use either platform's sales estimate."),
                 ("Check dates and run", "Open Dates and filters for each source. Choose date_start for Meta, date for the other three, and Daily totals for each. Confirm the records are not counted twice and click Show results."),
-            ], "The ratio is recorded. Modeled revenue breakdown uses full fitted contributions from matched earlier spend when supported. A range crossing zero leaves the direction uncertain."),
+            ], "The ratio is recorded. Modeled revenue breakdown matches sales to earlier spending. Check each delay. Adjusted correlation is not the share of sales. A range crossing zero leaves the direction uncertain."),
         ],
     },
     "customers": {
@@ -386,7 +386,7 @@ GUIDES = {
         "summary": "Compare recorded sales with modeled revenue, test spending and build a weekly report covering performance, costs, customers and cash.",
         "rolling": ["service-budget-allocation-weekly.csv", "repair-shop-overtime-weekly.csv", "weekly-shop-targets.csv", "weekly-shop-forecast.csv", "weekly-shop-operations.csv",
                     "weekly-shop-economics-history.csv", "weekly-shop-members.csv", "weekly-shop-counter.csv", "weekly-shop-web.csv", "weekly-shop-cash.csv",
-                    "attribution-sales.csv", "attribution-spend.csv"],
+                    "attribution-sales.csv", "attribution-spend.csv", "shop-sales-timing.csv", "shop-spending-timing.csv"],
         "sample_setup": [
             ("Spending Tests", "service-budget-allocation-weekly.csv"),
             ("Forecast: test extra spending", "repair-shop-overtime-weekly.csv"),
@@ -395,6 +395,7 @@ GUIDES = {
             ("Sales, costs and conversion", "weekly-shop-economics-history.csv"),
             ("Customer retention", "weekly-shop-members.csv"),
             ("Revenue attribution", "attribution-sales.csv and attribution-spend.csv"),
+            ("Timing of sales", "shop-sales-timing.csv and shop-spending-timing.csv"),
         ],
         "sample_note": "The Monday in each dated name starts the report week. Example: weekly-shop-targets-Monday-2026-11-23.csv",
         "slides": [
@@ -556,6 +557,18 @@ GUIDES = {
                 ("Review and save", "Check CAD 51,050 in sales. Open View input details for Modeled revenue breakdown. Predictive shares describe how inputs help predictions, not shares of sales. Click Save report."),
                 ("Recalculate one week", "In Weekly Reports > Report setup select only Performance Insights. Under Saved reports select Shop revenue. Click Preview report. Check CAD 12,759 in sales and open View input details."),
             ], "For the report week: Search about CAD 3,121; Social CAD 3,686; not attributed CAD 5,952. A missing estimate does not mean zero revenue."),
+            ("How soon do sales follow spending?", "Datasets > Sample datasets > Planning and weekly review", [
+                ("Add the two files", "Add shop-sales-timing and shop-spending-timing. In Business Analysis > Performance Insights, use date and Sum for net_sales, search_spend and social_spend. Select the last four complete weeks in the files and group by Weekly."),
+                ("Match sales to earlier ads", "Choose net_sales as the outcome and both ad expenses as inputs. Set Maximum delay to 4 weeks. Click Preview analysis. Open View input details and read Modeled revenue breakdown."),
+                ("Read the timing", "Search leads sales by one week. Social uses average spending from two to four weeks earlier. Adjusted correlation shows how closely the figures move together, not a percentage of sales. Click Save report."),
+                ("Check the opposite direction", "Start another analysis with net_sales and restock_spend only. Keep the same weekly dates, roles and delay. Restocking follows sales in this example. Do not credit it with driving earlier sales."),
+            ], "Select the first saved report in Weekly Reports to recalculate weekly totals. The timing is an estimate, not proof that an ad caused a sale."),
+            ("How does timing affect a spending test?", "Spending Tests > Results", [
+                ("Read each expense separately", "Reopen your Workshop test and open Detailed expense breakdown. Same week means results moved with spending that week. Starts 2 weeks later means the estimate first responds two weeks after the change."),
+                ("Allow for earlier spending", "When a response fades over time, earlier spending still contributes to this plan. An increase today may not change the first week. Only results inside the plan count toward its goal."),
+                ("Choose a fair test", "Allow enough time for a response and compare against a similar group with no change. Check actual sales and margin. A strong correlation alone does not tell you how much extra to spend."),
+                ("If there is no split", "Check whether spending followed sales, the pattern changed direction, or expenses moved together. Check dates and record costs separately. Do not assume an unavailable amount is zero."),
+            ], "For extra spending, open Business Analysis > Forecasts and reopen the saved forecast with its spending test. Check the same timing under Detailed expense breakdown."),
             ("When an analysis is missing", "Weekly Reports > Report setup", [
                 ("Check the selection", "Select one or more analyses. Choose a saved report for every selection, including Performance Insights. If a report is missing, click Open tool, save it and reload the list."),
                 ("Check the week", "Check Last completed week. The workspace owner can change the time zone in Settings > Regional settings. This also changes the time zone for connection schedules."),

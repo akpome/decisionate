@@ -35,15 +35,29 @@ revenue for the complete matched reporting periods, each expense's full modeled
 revenue contribution, and revenue not attributed to selected expenses.
 Amounts and percentages reconcile to that recorded revenue, not to a future sales estimate. Missing periods are excluded and coverage is shown.
 
-The model uses each expense's observed historical delay. Multiply the fitted
-expense coefficient by the earlier recorded spending matched to the reporting
-periods to obtain the full modeled contribution. The amount not attributed to
+Check the timing under each expense. A one-week delay matches this week's
+sales to last week's spending. A two-to-four-week delay uses the average from
+those three earlier weeks, not three separate credits for the same sale.
+Wait for the full window before judging a change. A missing amount within
+that window is not treated as zero.
+
+Adjusted correlation measures how closely spending and later sales moved
+together after accounting for other inputs, earlier revenue and time patterns.
+It uses earlier history and can differ from the two-metric correlation above.
+A value of 0.8 does not mean 80% of revenue. The model estimates each
+contribution using its fitted expense coefficient and matched spending.
+It checks for a change of direction over time and whether sales have a
+stronger consistent link to spending that happened afterwards.
+The amount not attributed to
 the selected expenses consists of the other fitted terms (including previous
 revenue, trend, seasonal patterns and other selected inputs) plus the
 unexplained difference between recorded and fitted revenue. This is the same
 full-component approach used in Spending Tests, adapted to recorded revenue
 rather than a future prediction. Negative contributions remain signed.
 
+The model compares a single delay with averages over up to four consecutive
+periods within the maximum delay. A wider window must predict later sales
+better than using any one delay in that window alone.
 Each selected expense must improve prediction accuracy in both later test
 periods and have a consistent direction across fits. The 95% model ranges
 reflect uncertainty in the fitted expense coefficients for the selected delays

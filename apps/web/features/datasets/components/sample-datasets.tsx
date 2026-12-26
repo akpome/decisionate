@@ -13,6 +13,8 @@ const practiceTools = new Map([
   ["weekly-shop-forecast.csv", { label: "Forecasts", path: "/business-analysis/forecasts" }],
   ["repair-shop-overtime-weekly.csv", { label: "Forecasts", path: "/business-analysis/forecasts" }],
   ["weekly-shop-targets.csv", { label: "Performance Insights", path: "/business-analysis" }],
+  ["shop-spending-timing.csv", { label: "Performance Insights", path: "/business-analysis" }],
+  ["shop-sales-timing.csv", { label: "Performance Insights", path: "/business-analysis" }],
   ["weekly-shop-economics-history.csv", { label: "Performance Insights", path: "/business-analysis" }],
   ["north-shop-staff-hours.csv", { label: "Performance Insights", path: "/business-analysis" }],
   ["north-shop-staffing-orders.csv", { label: "Performance Insights", path: "/business-analysis" }],

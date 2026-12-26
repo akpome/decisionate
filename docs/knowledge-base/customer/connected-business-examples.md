@@ -85,7 +85,7 @@ Use Shopify + QuickBooks + Stripe + Google Ads in Sample datasets. Add: maple-sh
 1. Business Analysis > Performance Insights > Build analysis. Add maple-shopify-sales.csv / net_sales, maple-google-search.csv / cost and maple-google-shopping.csv / cost. For each use date and All rows.
 2. Under Outcome / revenue metric choose Shopify net_sales. Under Input / expense metrics select both cost metrics. Include only spending that could directly affect the outcome.
 3. Set Start to 2024-12-16, End to 2026-12-13 and Group results by to weekly. Choose Spearman (rank-based), minimum 30 observations and maximum delay 4 weeks. Leave seasonal adjustment off. Click Preview analysis.
-4. Open View input details. Modeled revenue breakdown shows each expense's full historical contribution and the remaining revenue, not organic sales. Review Next steps.
+4. Open View input details. Read the timing and amount for each expense. Adjusted correlation is not the share of sales. Wait for the full delay before judging a change. The balance is not proven organic revenue.
 
 Sample answer: Past sales (103 matched weeks): Search CAD 650,763 (59.5%); Shopping CAD 208,830 (19.1%); not attributed CAD 234,681 (21.4%).
 

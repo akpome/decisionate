@@ -162,11 +162,16 @@ test("revenue breakdown displays recorded totals and the unallocated balance sep
   assert.match(summary.contributions, /CA\$4,500\.00 \(45\.0%\).*not allocated.*low-spend reference/)
   assert.doesNotMatch(summary.contributions, /100\.0%/)
   const fullForecast = { ...forecast, regression: { ...regression,
+    inputs: [{ ...input, lag_start: 2, lag: 4 }],
     revenue_breakdown: { ...regression.revenue_breakdown, basis: "modeled_components",
       reference_date: undefined, baseline: { amount: 3000, percent: 30 },
       allocated: { amount: 7500, percent: 75 }, unallocated: { amount: 2500, percent: 25 },
-      expenses: [{ metric_id: "2:spend", matched_spend: 400, lag: 1, amount: 7500, percent: 75 }] } } }
+      expenses: [{ metric_id: "2:spend", matched_spend: 400, lag_start: 2, lag: 4, adjusted_correlation: 0.813,
+        amount: 7500, percent: 75 }] } } }
   const fullHtml = renderToStaticMarkup(React.createElement(OutcomeForecast, { forecast: fullForecast }))
+  assert.match(fullHtml, /2 to 4 weeks after spending/)
+  assert.match(fullHtml, /Adjusted correlation: 0.81/)
+  assert.doesNotMatch(html, /Adjusted correlation/)
   assert.match(fullHtml, /Revenue not attributed to selected expenses/)
   assert.match(fullHtml, /CA\$7,500\.00/)
   assert.match(fullHtml, /Not attributed to selected expenses/)

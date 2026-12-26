@@ -172,6 +172,12 @@ If two or more inputs have enough separate predictive value, the report
    the delays or the time grouping change, or either week has incomplete
    matched coverage. Recorded returns can still be compared.
 
+Read the timing next to each expense. For example, a two-to-four-week
+response uses average spending two, three and four weeks before the sales
+week. Wait through week four before judging a change. Adjusted correlation
+is not a percentage of sales. When the pattern changes direction or sales
+appear to come first, check the dates before changing spending.
+
 Spending suggestions only appear when recommendations are enabled and the evidence supports them.
 
 ## How do I act on a weekly recommendation?
@@ -418,6 +424,11 @@ in your report. Previously imported copies keep their original names and dates.
 - **Performance Insights:** weekly-shop-targets.csv for orders and sales, plus
   weekly-shop-operations.csv for staffing costs.
 - **Revenue attribution:** attribution-sales.csv and attribution-spend.csv
+- **Timing of sales:** shop-sales-timing.csv and shop-spending-timing.csv.
+  Select net_sales as the outcome, search_spend and social_spend as inputs,
+  Weekly grouping and a four-week maximum delay in Performance Insights.
+  Save it and select that report in Weekly Reports. Search leads by one
+  week; social spending is averaged over weeks two through four before sales.
   contain 148 weeks of daily sales and expenses from a separate sample business.
   Use them together in Performance Insights or Return on spend, not with the
   weekly-shop sales totals.

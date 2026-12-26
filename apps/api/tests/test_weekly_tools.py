@@ -205,6 +205,9 @@ class WeeklyToolWorkflowTests(unittest.TestCase):
         self.assertFalse(_comparable_breakdown(valid, {**valid, "matched_periods": 6}))
         self.assertFalse(_comparable_breakdown(valid, {**valid, "grain": "weekly"}))
         self.assertFalse(_comparable_breakdown(valid, {**valid, "expenses": [{**valid["expenses"][0], "lag": 2}]}))
+        wide = {**valid, "expenses": [{**valid["expenses"][0], "lag_start": 1, "lag": 3}]}
+        narrow = {**valid, "expenses": [{**valid["expenses"][0], "lag_start": 2, "lag": 3}]}
+        self.assertFalse(_comparable_breakdown(wide, narrow))
         self.assertFalse(_comparable_breakdown(valid, {**valid, "basis": "observed_low_spend",
                       "expenses": [{"metric_id": "expense:1", "lag": 1, "reference_spend": 20}]}))
 

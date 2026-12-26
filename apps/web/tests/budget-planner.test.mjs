@@ -228,7 +228,12 @@ test("new spending breakdown shows full expense shares and the non-expense porti
     expenses: [{ name: "Workshops", spend: 3848.07, amount: attributed[0], percent: attributed[0] / total * 100 },
       { name: "Partnerships", spend: 4151.93, amount: attributed[1], percent: attributed[1] / total * 100 }] })
   const html = render({ ...ready, result_breakdown: { status: "ready", basis: "modeled_components", weeks: 4,
+    timing: [{ name: "Workshops", lag: 0, decay: 0, adjusted_correlation: 0.84 },
+      { name: "Partnerships", lag: 2, decay: 0.3, adjusted_correlation: 0.61 }],
     usual: projection(4329.2, [2554.9, 662.7]), suggested: projection(4557.2, [2861.9, 583.7]) } }, 1)
+  assert.match(html, /Same week/)
+  assert.match(html, /Starts 2 weeks later, then fades over time/)
+  assert.match(html, /Adjusted correlation: 0.61/)
   assert.match(html, /2,554\.9 \(59\.0%\)/)
   assert.match(html, /662\.7 \(15\.3%\)/)
   assert.match(html, /Not attributed to selected expenses/)

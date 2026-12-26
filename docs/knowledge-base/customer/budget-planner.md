@@ -55,6 +55,14 @@ contributions; these are retained as downward contributions, not relabeled
 as positive shares. If any expense lacks dependable evidence, the model
 withholds the full breakdown.
 
+Read the timing under each expense. **Same week** means spending and the
+result moved together that week. **Starts 2 weeks later** means a change in
+week one first affects the estimate in week three. A response that fades
+can still include earlier spending. Choose a longer plan if an expense
+would not have time to respond. Adjusted correlation shows how closely the
+figures moved together after accounting for other expenses and time patterns.
+It is not a percentage of sales or proof that spending caused the result.
+
 The 227.9 additional orders in the example are the difference between the
 two estimated totals, not the full contribution of either expense. Previously
 saved results used a lower-spending reference (about 4,141.9 orders in this
@@ -145,9 +153,13 @@ dates, monthly source history, historical demo files and unresolved gaps cannot
 support a current weekly allocation.
 
 Each option needs varying spending that is sufficiently independent from the
-other options. The model includes annual seasonal patterns and a trend, tries
-several carryover assumptions, and checks predictions against 32 later weeks
-held out in two forward-moving tests. It must perform better than the baseline
+other options. The model includes annual seasonal patterns and a trend.
+For each expense it tests starting delays from zero to four weeks and whether
+the response fades over time. If the link reverses or sales consistently
+lead spending more strongly, review dates and business changes before
+committing more money. The model checks predictions against 32 later weeks
+held out in two forward-moving tests. Separate timings must predict those
+weeks better than using one common pattern. It must perform better than the baseline
 without spending, pass numerical checks and show a positive improvement across
 the tested uncertainty and timing checks. Passing these checks does not prove
 causation or eliminate omitted influences.

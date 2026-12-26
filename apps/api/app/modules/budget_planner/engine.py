@@ -6,10 +6,11 @@ block resampling and sensitivity checks can withhold an allocation entirely.
 import numpy as np
 from scipy.optimize import lsq_linear, minimize
 from scipy.signal import lfilter
+from app.modules.reports.expense_timing import TimingIssue, select_timing
 from .extra_spending import extra_spending_scenarios, recommended_scenario
 from .result_breakdown import spending_result_breakdown
 
-VERSION = "budget-scenarios-v5"
+VERSION = "budget-scenarios-v6"
 DECAYS = (0.0, 0.3, 0.6)
 
 
@@ -20,7 +21,24 @@ def baseline(periods, controls):
 
 
 def exposure(spend, decay):
+    if isinstance(decay, tuple):
+        return np.column_stack([exposure(np.pad(spend[:, i], (lag, 0))[:len(spend)], rate)
+                                for i, (lag, rate) in enumerate(decay)])
     return lfilter([1 - decay], [1, -decay], spend, axis=0)
+
+
+def _expense_profiles(spend, y, base):
+    # Only the prefix before both validation windows is available here. As
+    # in fitting, drop the first four weeks to initialise delayed exposures.
+    candidates, reverse = {}, {}
+    for i, amounts in enumerate(spend.T):
+        scale = max(amounts.mean(), 1e-9)
+        candidates[i] = {(lag, rate): np.log1p(exposure(amounts, rate)[4-lag:len(y)-lag] / scale)
+                         for lag in range(5) for rate in DECAYS}
+        reverse[i] = [np.pad(np.log1p(amounts[4+lag:] / scale), (0, lag), constant_values=np.nan)
+                      for lag in range(1, 5)]
+    profiles, correlations = select_timing(y[4:], base[4:, 1:], candidates, reverse, 48)
+    return tuple(profiles.values()), correlations
 
 
 def design(base, spend, scale, decay):
@@ -105,9 +123,18 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
     if yscale <= 0:
         return stop("The earlier records need positive results to estimate a spending response.")
     y = outcome / yscale
+    try:
+        timing_controls = controls[:-32]
+        timing_base = baseline(periods[:-32], (timing_controls - timing_controls.mean(axis=0))
+                               / np.maximum(timing_controls.std(axis=0), 1e-9))
+        profile, correlations = _expense_profiles(spend[:-32], y[:-32], timing_base)
+    except TimingIssue as error:
+        return stop(str(error))
     candidates = []
     validations = {}
-    for decay in DECAYS:
+    # Retain common-rate models for comparison and sensitivity checks. Never
+    # choose a new timing profile by looking at validation outcomes.
+    for decay in (profile, *DECAYS):
         x = design(base, spend, scale, decay)
         errors, baseline_errors = [], []
         validations[decay] = []
@@ -122,13 +149,14 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
             baseline_errors.append(np.mean((y[test] - fold_base[test] @ ordinary) ** 2))
             validations[decay].append((split, fold_x, coefficient[-count:], loss, baseline_errors[-1]))
         candidates.append((float(np.mean(errors)), float(np.mean(baseline_errors)), decay, x))
-    candidates.sort(key=lambda item: item[0])
     error, base_error, decay, x = candidates[0]
     result["validation"] = {"held_out_weeks": 32, "relative_error": float(np.sqrt(error)),
                             "improvement_over_baseline": float(1 - error / max(base_error, 1e-12))}
     if (np.sqrt(error) > .25 or error >= .9 * base_error
             or any(loss >= benchmark for _, _, _, loss, benchmark in validations[decay])):
         return stop("Spending does not explain later results reliably enough beyond normal trends and seasons. Collect better evidence or test a change.")
+    if (len(set(profile)) > 1 or profile[0][0] > 0) and error >= min(item[0] for item in candidates[1:]):
+        return stop("Separate expense timing did not predict later results better than a shared spending pattern. Check the timing before changing spending.")
     if np.linalg.cond(x[4:]) > 1000:
         return stop("The spending and business-context data are too similar to separate reliably.")
     coef = fit(x[4:], y[4:], count, signed=extra)
@@ -142,7 +170,8 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
                 reduced = np.delete(fold_x, i - count, axis=1)
                 partial = fit(reduced[4:split], y[4:split], count - 1, signed=extra)
                 reduced_loss = np.mean((y[split:split + 16] - reduced[split:split + 16] @ partial) ** 2)
-            supported[i] &= reduced_loss > loss and slopes[i] * coef[i - count] > 0
+            supported[i] &= (reduced_loss > loss and slopes[i] * coef[i - count] > 0
+                             and correlations[i] * coef[i - count] > 0)
     unsupported = [option.name for i, option in enumerate(definition.options) if not supported[i]]
     result["validation"]["unsupported_expenses"] = unsupported
     if unsupported:
@@ -173,8 +202,13 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
             terms = fits * prediction_terms(allocation)
             return np.column_stack([terms[:, :-count].sum(axis=1), terms[:, -count:]])
 
-        return spending_result_breakdown(definition, spend, project_components,
-                                         current, proposed, scenarios=scenarios)
+        components = spending_result_breakdown(definition, spend, project_components,
+                                              current, proposed, scenarios=scenarios)
+        if components["status"] == "ready":
+            components["timing"] = [{"name": option.name, "lag": profile[i][0], "decay": profile[i][1],
+                                     "adjusted_correlation": correlations[i]}
+                                    for i, option in enumerate(definition.options)]
+        return components
 
     if extra:
         if not definition.comparable_spend_confirmed or not definition.business_context_confirmed:
@@ -197,6 +231,8 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
     if (current < observed_low - .005).any() or (current > observed_high + .005).any():
         return stop("This budget puts the recent mix outside observed weekly spending. Try a budget closer to recent spending.")
     lower, upper = np.maximum(lower, observed_low), np.minimum(upper, observed_high)
+    if any(lag >= weeks for lag, _ in profile):
+        return stop("The estimated response for an expense starts after this plan ends. Choose a longer plan before comparing splits.")
     if np.any(lower > upper) or lower.sum() > total or upper.sum() < total:
         return stop("This budget or its limits fall outside the supported range. Keep spending within 20% of each option's recent weekly level, or collect evidence at the new level.")
     solution = minimize(lambda fractions: -prediction(fractions * total) / yscale, np.clip(current, lower, upper) / total,
@@ -238,7 +274,7 @@ def plan_matrix(spend, outcome, controls, periods, definition, *, gap_weeks=0):
                   for i, option in enumerate(definition.options)],
                   estimate={"usual_result": round(usual_result, 2), "suggested_result": round(suggested_result, 2),
                             "additional_result": round(gain, 2), "lower": round(float(low), 2), "upper": round(float(high), 2)},
-                  carryover=decay)
+                  carryover=profile[0][1] if len(set(profile)) == 1 else None)
     result["result_breakdown"] = breakdown(draws, current, proposed)
     result["checks"].append("The suggested mix improved the model estimate and passed the history, held-out accuracy and uncertainty checks.")
     return result

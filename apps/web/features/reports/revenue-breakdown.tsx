@@ -8,7 +8,7 @@ export type RevenueBreakdown = { status: "unavailable"; reason: string } | {
   window: { start: string; end: string }; observed: number
   reference_date?: string; allocated?: RevenuePart
   baseline: RevenuePart; unexplained: RevenuePart; unallocated: RevenuePart
-  expenses: (RevenuePart & { metric_id: string; reference_spend?: number; matched_spend?: number; lag: number })[]
+  expenses: (RevenuePart & { metric_id: string; reference_spend?: number; matched_spend?: number; lag: number; lag_start?: number; adjusted_correlation?: number })[]
 }
 
 const amount = (value: number, metric: Metric) => formatReportValue(value, metric.currency)
@@ -49,7 +49,9 @@ export function RevenueBreakdownView({ breakdown, metrics, outcome, period }: {
           {breakdown.expenses.map(item => {
             const metric = metrics.find(input => input.id === item.metric_id)
             return <tr key={item.metric_id}><th scope="row" className="break-words px-2 py-2 text-left font-medium">{metric?.label || item.metric_id}
-              <span className="block text-xs font-normal text-gray-600">{metric?.dataset_label} / {item.lag}-{period} delay</span></th>
+              <span className="block text-xs font-normal text-gray-600">{metric?.dataset_label} / {item.lag_start != null && item.lag_start !== item.lag
+                ? `${item.lag_start} to ${item.lag} ${period}s after spending` : `${item.lag}-${period} delay`}</span>
+              {item.adjusted_correlation != null && <span className="block text-xs font-normal text-gray-600">Adjusted correlation: {item.adjusted_correlation.toFixed(2)}</span>}</th>
               {!full && <td className="px-2 py-2 text-right tabular-nums">{item.reference_spend != null ? formatReportValue(item.reference_spend, metric?.currency) : "Unavailable"}</td>}
               <td className="px-2 py-2 text-right tabular-nums">{amount(item.amount, outcome)}{range(item)}</td>
               <td className="px-2 py-2 text-right tabular-nums">{percent(item.percent)}</td></tr>
@@ -67,6 +69,7 @@ export function RevenueBreakdownView({ breakdown, metrics, outcome, period }: {
       {full ? <>
         <p className="text-sm text-gray-600">The amount not attributed to selected expenses includes {amount(breakdown.baseline.amount, outcome)} from other modeled factors (including earlier revenue) and an unexplained difference of {amount(breakdown.unexplained.amount, outcome)}. It is not verified organic revenue or a prediction of what would happen if spending stopped.</p>
         <details className="space-y-2 text-xs text-gray-600"><summary className="cursor-pointer font-medium">How these amounts were estimated</summary>
+          {breakdown.expenses.some(item => item.adjusted_correlation != null) && <p>Adjusted correlation describes how spending and later sales moved together after accounting for other inputs and time patterns. It is not a percentage of sales. For a range of delays, the model averages spending across those periods before estimating its contribution.</p>}
           <p>The expense terms use their full fitted response to the matched earlier spending, not differences from a low-spending reference. Negative contributions or differences are retained. The ranges show uncertainty in fitted expense effects, conditional on the selected delays. A range including zero leaves the direction uncertain. The combined range accounts for how the estimates move together.</p>
           <ul className="list-disc pl-4">{breakdown.expenses.map(item => { const metric = metrics.find(peer => peer.id === item.metric_id); return item.matched_spend != null ? <li key={item.metric_id}>{metric?.label || item.metric_id}: {formatReportValue(item.matched_spend, metric?.currency)} in earlier spending matched to these result dates.</li> : null })}</ul>
         </details>

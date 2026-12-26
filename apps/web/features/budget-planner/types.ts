@@ -12,6 +12,7 @@ export type SpendingProjection = { total: number; unallocated: SpendingPart; all
 export type SpendingResultBreakdown = { status: "unavailable"; reason: string } | {
   status: "ready"; basis: "modeled_components" | "zero_spend" | "observed_low_spend"; weeks: number; usual: SpendingProjection
   suggested?: SpendingProjection; additional_result?: number
+  timing?: { name: string; lag: number; decay: number; adjusted_correlation: number }[]
   scenario_projections?: { name: string; increase_pct?: number | null; projection: SpendingProjection }[]
 }
 export type BudgetResult = { status: "ready" | "needs_evidence"; checks: string[]; limitations: string[]; definition: BudgetDefinition; generated_at: string; engine_version: string;

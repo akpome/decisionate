@@ -15,7 +15,7 @@ type SpendingShift = { status: "unavailable"; reason: string } | {
 type Regression = ({ status: "insufficient"; reason: string } | {
   status: "ready"; observations: number; validation_periods: number; error_reduction_percent: number
   spending_shift?: SpendingShift
-  inputs: { metric: Metric; lag: number; share: number; scenario?: { input_change: number; input_reference: number; outcome_change: number } }[]
+  inputs: { metric: Metric; lag: number; lag_start?: number; share: number; scenario?: { input_change: number; input_reference: number; outcome_change: number } }[]
 }) & { revenue_breakdown?: RevenueBreakdown }
 export type ReportInputAnalysis = { metric: Metric; grain: string } & ({ status: "unavailable"; reason: string } | {
   status: "ready"; history_end: string; observations: number; regression?: Regression
@@ -36,8 +36,8 @@ function InputContributions({ model, outcome, period, includeActions }: { model:
     <p className="text-sm text-gray-700">Using {model.inputs.length > 1 ? "the inputs together" : "the selected input"} reduced average one-period prediction error by <strong>{percent(model.error_reduction_percent)}</strong> on {model.validation_periods} later periods, compared with using the outcome and its calendar patterns alone.</p>
     {model.inputs.length > 1 && <p className="text-sm text-gray-600"><strong>Predictive shares:</strong> These compare how useful the inputs were for improving predictions, not their contributions to revenue.</p>}
     <ul className="divide-y divide-gray-200 border-y border-gray-200">
-      {model.inputs.map(({ metric, lag, share }) => <li key={metric.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 py-3 text-sm">
-        <div className="min-w-0 break-words"><p className="font-medium">{metric.label}</p><p className="text-xs text-gray-600">{metric.dataset_label} / Leads by {lag} {period}{lag === 1 ? "" : "s"}</p></div>
+      {model.inputs.map(({ metric, lag, lag_start, share }) => <li key={metric.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 py-3 text-sm">
+        <div className="min-w-0 break-words"><p className="font-medium">{metric.label}</p><p className="text-xs text-gray-600">{metric.dataset_label} / Leads by {lag_start != null && lag_start !== lag ? `${lag_start} to ` : ""}{lag} {period}{lag === 1 ? "" : "s"}</p></div>
         {model.inputs.length > 1 && <span className="self-start font-semibold tabular-nums" aria-label={`${percent(share)} of modeled input contribution`}>{percent(share)}</span>}
       </li>)}
     </ul>

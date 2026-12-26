@@ -461,7 +461,8 @@ def report_analysis_facts(report):
                 if shift := model.get("spending_shift"):
                     outlook["input_model"]["spending_shift"] = shift
                 outlook["input_model"]["inputs"] = [
-                    {"metric": item["metric"], "lag": item["lag"], "predictive_share_percent": item["share"],
+                    {"metric": item["metric"], "lag": item["lag"], "lag_start": item.get("lag_start", item["lag"]),
+                     "predictive_share_percent": item["share"],
                      **({"candidate_test": item["scenario"]} if "scenario" in item else {})}
                     for item in model["inputs"][:MAX_INPUTS]]
         facts["input_analysis"] = outlook

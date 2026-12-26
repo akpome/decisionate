@@ -183,6 +183,11 @@ That test is separate from **Test extra spending** in Forecasts.
    each increase against usual spending, not the separate forecast. A test
    can qualify without a full breakdown if another expense does not add
    reliable information in both later test periods.
+   Check each expense's timing. If results usually follow two weeks later,
+   extra spending in the selected week cannot help that same week's estimate
+   in the model. Earlier spending can still contribute. Adjusted correlation
+   describes a pattern, not the share of sales. The forecast itself does not
+   allocate sales to expenses.
 6. Read **Recommended Action** at the bottom of the page. It updates after the preview
    with the expense, extra amount, expected result and what to review, or the
    reason no increase is supported. If a test is suggested, choose **Create

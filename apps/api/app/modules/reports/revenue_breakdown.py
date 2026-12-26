@@ -24,7 +24,7 @@ def is_revenue_total(metric, policy=None):
                 }))
 
 def revenue_breakdown(joint, outcome, inputs, expenses, model, center, spread, features,
-                      gains, slopes, lags, metadata, grain, window, covariance):
+                      gains, slopes, windows, correlations, metadata, grain, window, covariance):
     def unavailable(reason):
         return {"status": "unavailable", "reason": reason}
 
@@ -83,5 +83,6 @@ def revenue_breakdown(joint, outcome, inputs, expenses, model, center, spread, f
                        "end": str((sample.index[-1] + pd.Timedelta(days=6 if grain == "weekly" else 0)).date())},
             "observed": observed, "baseline": share(baseline), "unexplained": share(unexplained),
             "allocated": share(allocated, joint_margin), "unallocated": share(remaining, joint_margin),
-            "expenses": [{"metric_id": key, "matched_spend": float(matched_spend[i]), "lag": lags[key],
+            "expenses": [{"metric_id": key, "matched_spend": float(matched_spend[i]), "lag": windows[key][1],
+                          "lag_start": windows[key][0], "adjusted_correlation": correlations[key],
                           **share(contributions[i], margins[i])} for i, key in enumerate(expenses)]}

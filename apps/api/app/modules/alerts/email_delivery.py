@@ -584,8 +584,10 @@ def weekly_forecast_lines(report):
                              f"({allocated['percent']:.1f}%).{model_range(allocated)}")
             for item in breakdown["expenses"]:
                 peer = peers[item["metric_id"]]
+                start, end = item.get("lag_start", item["lag"]), item["lag"]
+                delay = f"{end}-week delay" if start == end else f"{start} to {end} weeks after spending"
                 lines.append(f"{peer['label']} ({peer['dataset_label']}): {amount(item['amount'], metric)} "
-                             f"({item['percent']:.1f}% of recorded revenue), {item['lag']}-week delay."
+                             f"({item['percent']:.1f}% of recorded revenue), {delay}."
                              + (f" Reference spend {amount(item['reference_spend'], peer)} per week." if not full else "")
                              + model_range(item))
             label = "Other modeled factors" if full else "Modeled revenue at reference"

@@ -47,7 +47,12 @@ export function SpendingBreakdown({ result }: { result: BudgetResult }) {
             <td className="p-2 text-right tabular-nums">{part(breakdown.usual.unallocated)}</td>{comparison && <td className="p-2 text-right tabular-nums">{part(comparison.unallocated)}</td>}</tr>}
           {breakdown.usual.expenses.map(row => {
             const proposed = comparison?.expenses.find(item => item.name === row.name)
-            return <tr key={row.name}><th scope="row" className="break-words p-2 text-left font-medium">{row.name}</th>
+            const timing = breakdown.timing?.find(item => item.name === row.name)
+            return <tr key={row.name}><th scope="row" className="break-words p-2 text-left font-medium">{row.name}
+              {timing && <span className="block text-xs font-normal text-gray-600">
+                {timing.lag === 0 ? "Same week" : `Starts ${timing.lag} week${timing.lag === 1 ? "" : "s"} later`}{timing.decay > 0 && ", then fades over time"}
+                <span className="block">Adjusted correlation: {timing.adjusted_correlation.toFixed(2)}</span>
+              </span>}</th>
               {!fullContributions && <td className="p-2 text-right tabular-nums">{row.reference_spend != null ? amount(row.reference_spend, result.definition.currency) : "Unavailable"}</td>}<td className="p-2 text-right tabular-nums">{part(row)}</td>
               {comparison && <td className="p-2 text-right tabular-nums">{proposed ? part(proposed) : "Unavailable"}</td>}</tr>
           })}
@@ -63,6 +68,7 @@ export function SpendingBreakdown({ result }: { result: BudgetResult }) {
           {comparison && <td className="p-2 text-right">{value(comparison.total)} (100%)</td>}</tr></tfoot>
       </table></div>
       {breakdown.usual.allocated && <p className="text-sm text-gray-600">The ranges show uncertainty based on past results. They do not cover all future risks. {fullContributions ? "A negative contribution reduces the modeled total." : "A range that includes zero does not establish a gain."}</p>}
+      {breakdown.timing && <p className="text-sm text-gray-600">Adjusted correlation measures how spending and results moved together after accounting for other expenses and time patterns. It is not a share of the result. Only changes within the plan dates count toward the estimated gain.</p>}
       {comparison && <p className="text-sm"><strong>Estimated {active ? "difference" : "additional " + label} from {active ? comparisonName : "the suggested test"}:</strong> {value(comparison.total - breakdown.usual.total)}.</p>}
       <p className="text-sm text-gray-600">{fullContributions
         ? `Expense contributions include the model's estimated effects of earlier spending. The remainder includes trends, seasonal patterns and other factors in the model. It is not proof of ${result.outcome?.currency ? "organic revenue" : "results independent of spending"}, or a prediction of what would happen if spending stopped.`

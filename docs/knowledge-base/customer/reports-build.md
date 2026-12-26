@@ -141,6 +141,22 @@ for comparisons but not for modeled input shares.
 
 ## How can I practice revenue attribution in Performance Insights and Weekly Reports?
 
+To see why the timing matters, add **shop-sales-timing.csv** and
+**shop-spending-timing.csv** with the same Monday date from **Datasets >
+Sample datasets > Planning and weekly review**. In **Performance Insights**,
+use date and Sum for net_sales in the first file and search_spend and
+social_spend in the second. Select the last four complete weeks and group
+by Weekly. Make net_sales the outcome, choose both expenses as inputs, set
+Maximum delay to 4 weeks and select **Preview analysis**. Under **View input
+details**, search leads sales by one week. Social uses average spending two
+to four weeks earlier. Save this setup to repeat the calculation in Weekly Reports.
+
+Try a second analysis using only net_sales and restock_spend. In this
+example the shop replenishes stock after selling it. The timing check
+withholds attribution rather than crediting restocking for earlier sales.
+
+To compare the modeled amounts with sales that already have channel labels:
+
 1. Open **Datasets > Sample datasets > Planning and weekly review**. Add
    the dated copies of attribution-sales.csv and attribution-spend.csv. Check that both names show the Monday
    that starts the report week, for example Monday-2026-11-23.
@@ -156,7 +172,7 @@ for comparisons but not for modeled input shares.
    read **Modeled revenue breakdown**, not the predictive percentages.
    Click **Save report**.
 4. Open **Weekly Reports > Report setup**. Select only Performance Insights
-   and choose Shop revenue under **Saved reports**. Choose UTC and click
+   and choose Shop revenue under **Saved reports**. Check the workspace time zone and click
    **Preview report**. The weekly result uses the last completed week, not
    all four saved weeks. Expect CAD 12,759 in sales, about CAD 3,121 associated
    with search spending, CAD 3,686 with social spending and CAD 5,952 unallocated.

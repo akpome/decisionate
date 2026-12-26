@@ -261,7 +261,7 @@ CASES = (
          (("Select the three datasets", "Business Analysis > Performance Insights > Build analysis. Add maple-shopify-sales.csv / net_sales, maple-google-search.csv / cost and maple-google-shopping.csv / cost. For each use date and All rows."),
           ("Assign roles", "Under Outcome / revenue metric choose Shopify net_sales. Under Input / expense metrics select both cost metrics. Include only spending that could directly affect the outcome."),
           ("Check timing", FULL + " Choose Spearman (rank-based), minimum 30 observations and maximum delay 4 weeks. Leave seasonal adjustment off. Click Preview analysis."),
-          ("Review input evidence", "Open View input details. Modeled revenue breakdown shows each expense's full historical contribution and the remaining revenue, not organic sales. Review Next steps.")),
+          ("Review input evidence", "Open View input details. Read the timing and amount for each expense. Adjusted correlation is not the share of sales. Wait for the full delay before judging a change. The balance is not proven organic revenue.")),
          "Use the supported historical input evidence to select a small, measured test, not to claim that a share of sales belongs to an ad. Compare actual net sales and costs after the lag.",
          "The regression describes predictive evidence, not a causal or transaction-level attribution. The synthetic histories deliberately contain lagged responses."),
     Case("cedar-profile", "More Google direction requests, but did more people buy in store?", PACKS[1].id, "/business-analysis",

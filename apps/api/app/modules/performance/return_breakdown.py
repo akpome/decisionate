@@ -99,7 +99,7 @@ def modeled_breakdown(frames, definition, catalogs, result):
                              "dimension_filter": source.dimension_filter.model_dump() if source.dimension_filter else None}
         grain = "daily"
         model = assess_inputs(aligned, "revenue", keys, metadata, grain, 7, 7, 30, revenue_window=window)
-        if model.get("revenue_breakdown", {}).get("status") != "ready":
+        if not model.get("timing_issue") and model.get("revenue_breakdown", {}).get("status") != "ready":
             # Complete weekly buckets can support a slower relationship even
             # when day-to-day movements do not. No partial week is filled in.
             weekly = aligned.resample("W-MON", label="left", closed="left").sum(min_count=7)

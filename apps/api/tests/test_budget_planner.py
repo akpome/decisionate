@@ -90,6 +90,32 @@ class BudgetEngineTests(unittest.TestCase):
             self.assertGreaterEqual(row["suggested"], row["minimum"])
             self.assertLessEqual(row["suggested"], row["maximum"])
 
+    def test_expense_specific_timing_used_in_predictions_and_breakdowns(self):
+        spend, _ = observations()
+        scale = spend[:-32].mean(axis=0)
+        delayed = np.r_[0., 0., exposure(spend[:, 1], .6)[:-2]]
+        outcome = 200 + np.log1p(spend[:, 0] / scale[0]) * 800 + np.log1p(delayed / scale[1]) * 400
+        result = self.calculate(spend, outcome, mode="extra_spending", weeks=1, budget=None)
+        timing = result["result_breakdown"]["timing"]
+        self.assertEqual([(row["lag"], row["decay"]) for row in timing], [(0, 0.), (2, .6)])
+        self.assertEqual(result["recommended_option"], timing[0]["name"])
+        for row in result["scenarios"]:
+            if row["name"] == timing[1]["name"]:
+                self.assertEqual(row["additional_result"], 0)
+                self.assertTrue(row["reason"])
+        self.assertEqual(self.calculate(spend, outcome, weeks=1, budget=2000)["status"], "needs_evidence")
+        longer = self.calculate(spend, outcome, weeks=4, mode="extra_spending", budget=None)
+        self.assertEqual(longer["result_breakdown"]["timing"], timing)
+        self.assertGreater(longer["scenarios"][-1]["additional_result"], 0)
+
+    def test_spending_that_follows_sales_does_not_receive_credit(self):
+        spend, _ = observations()
+        outcome = np.roll(spend[:, 0], -2)
+        result = self.calculate(spend[:, :1], outcome, options=definition().options[:1], mode="extra_spending", budget=None)
+        self.assertEqual(result["status"], "needs_evidence")
+        self.assertIn("later spending", result["checks"][0])
+        self.assertNotIn("recommended_option", result)
+
     def test_goal_is_a_benchmark_not_an_optimizer_input(self):
         ordinary, ambitious = self.calculate(), self.calculate(outcome_goal=1000000)
         self.assertEqual(ordinary["allocations"], ambitious["allocations"])

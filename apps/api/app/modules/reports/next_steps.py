@@ -125,6 +125,8 @@ def input_step(report, metadata, targets, series, groups, history, relationship_
     check = relationship_check(source, outcome, coefficient, finding["observations"])
     if analysis["status"] != "ready":
         return f"{check} {analysis['reason']}"
+    if (analysis.get("regression") or {}).get("timing_issue"):
+        return analysis["regression"]["reason"]
     grain = analysis["grain"]
     unit = "week" if grain == "weekly" else "day"
     if not higher_is_better(metadata[outcome["id"]], targets.get(outcome["id"])):
@@ -142,6 +144,10 @@ def input_step(report, metadata, targets, series, groups, history, relationship_
         if excluded and (shift.get("status") == "ready" or any(item.get("scenario") for item in model["inputs"])):
             retry = refit_input_model(analysis, input_ids, metadata, series, relationship_definition, excluded)
             if retry.get("status") != "ready":
+                return REVIEW_UNUSUAL
+            def timing(fit):
+                return {row["metric"]["id"]: (row.get("lag_start", row["lag"]), row["lag"]) for row in fit["inputs"]}
+            if timing(retry) != timing(model):
                 return REVIEW_UNUSUAL
         note = RETAINED_SUPPORT if retry is not None else ""
         if shift.get("status") == "ready":

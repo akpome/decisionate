@@ -107,7 +107,12 @@ adds the selected totals; it cannot detect the same sale or cost in separate fil
   breakdown shows each expense's full fitted revenue contribution, plus
   revenue not attributed to selected expenses (other model terms and unexplained differences). It
   reports the matched reporting periods, not sales assigned to channels.
-  Each expense uses its matched earlier spending at its selected delay.
+  The model checks each expense separately. For a delay of two to four days,
+  it averages spending two, three and four days before each sales date.
+  Adjusted correlation helps choose the timing, not the percentage of sales.
+  When the pattern reverses or sales appear to lead spending, check the dates
+  and how spending was decided before trying an increase. A missing estimate
+  is not zero. By-channel results still use your recorded sales credits.
   Each expense must improve predictions in both later validation periods.
   The 95% model ranges reflect uncertainty in the expense effects for that
   matched spending and those delays. A range crossing zero leaves direction unclear.

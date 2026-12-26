@@ -10,6 +10,61 @@ from app.modules.reports.spending_shift import is_expense_total, spending_shift
 
 
 class OutcomeForecastTests(TestCase):
+    def test_wider_window_must_beat_a_single_delay_on_later_dates(self):
+        rng = np.random.default_rng(147)
+        frame = pd.DataFrame({"spend": rng.uniform(10, 100, 400)}, index=pd.date_range("2024-01-01", periods=400))
+        earlier = frame.spend.shift(1)
+        frame["sales"] = 500 + earlier.rolling(2).mean()
+        frame.loc[frame.index[-80:], "sales"] = 500 + earlier
+        result = assess_inputs(frame, "sales", ["spend"], {"spend": {"expense_total": True}},
+                               "daily", 7, 4, 30, revenue_window={"start": "2024-11-01", "end": "2024-11-30"})
+        self.assertIn("single delay", result["reason"])
+        self.assertEqual(result["revenue_breakdown"]["status"], "unavailable")
+
+    def test_separate_lags_cannot_disguise_duplicate_spending(self):
+        rng = np.random.default_rng(555)
+        frame = pd.DataFrame({"a": rng.uniform(10, 100, 300)}, index=pd.date_range("2024-01-01", periods=300))
+        frame["b"] = frame.a * 2 + rng.normal(0, 1, len(frame))
+        frame["sales"] = 200 + frame.a.shift(1) + frame.b.shift(3)
+        result = assess_inputs(frame, "sales", ["a", "b"], {k: {"expense_total": True} for k in ("a", "b")},
+                               "daily", 7, 4, 30, revenue_window={"start": "2024-08-01", "end": "2024-08-31"})
+        self.assertIn("too closely", result["reason"])
+        self.assertEqual(result["revenue_breakdown"]["status"], "unavailable")
+
+    def test_distributed_expenses_use_different_windows_with_no_double_counting(self):
+        rng = np.random.default_rng(662)
+        frame = pd.DataFrame(rng.uniform(10, 100, (420, 2)), columns=["a", "b"],
+                             index=pd.date_range("2024-01-01", periods=420))
+        exposure = frame.a.shift(1).rolling(3).mean()
+        frame["y"] = 500 + 2 * exposure + frame.b.shift(4)
+        meta = {key: {"expense_total": True} for key in ("a", "b")}
+        window = {"start": "2024-10-01", "end": "2024-10-31"}
+        frame.loc["2024-10-10", "a"] = np.nan
+        result = assess_inputs(frame, "y", ["a", "b"], meta, "daily", 7, 4, 30, revenue_window=window)
+        breakdown = result["revenue_breakdown"]
+        self.assertEqual(breakdown["status"], "ready", result)
+        a, b = breakdown["expenses"]
+        self.assertEqual([(row["lag_start"], row["lag"]) for row in (a, b)], [(1, 3), (4, 4)])
+        self.assertEqual(breakdown["matched_periods"], 28)
+        matched = frame.a.shift(1).rolling(3).mean().loc["2024-10"]
+        self.assertAlmostEqual(a["amount"], 2 * matched.sum())
+        self.assertAlmostEqual(breakdown["unallocated"]["amount"], 28 * 500)
+        self.assertAlmostEqual(a["adjusted_correlation"], 1.)
+
+    def test_reverse_or_unstable_timing_withholds_expense_advice(self):
+        rng = np.random.default_rng(33)
+        dates = pd.date_range("2024-01-01", periods=400)
+        y = rng.normal(200, 15, 400)
+        for amounts, reason in [(np.roll(y, 2), "later spending"),
+                                (np.where(np.arange(400) < 160, np.roll(y, -1), 400 - np.roll(y, -1)), "direction")]:
+            frame = pd.DataFrame({"spend": amounts, "sales": y}, index=dates)
+            result = assess_inputs(frame, "sales", ["spend"], {"spend": {"expense_total": True}},
+                                   "daily", 7, 4, 30, revenue_window={"start": "2024-09-01", "end": "2024-09-30"})
+            self.assertIn(reason, result["reason"])
+            self.assertTrue(result["timing_issue"])
+            self.assertEqual(result["revenue_breakdown"]["status"], "unavailable")
+            self.assertNotIn("inputs", result)
+
     def test_full_contributions_use_expense_amounts_at_each_selected_delay(self):
         rng = np.random.default_rng(17)
         dates = pd.date_range("2024-01-01", periods=300)

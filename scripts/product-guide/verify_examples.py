@@ -766,6 +766,32 @@ class PracticeExamplesTest(unittest.TestCase):
             self.assertIn("5.24 per dollar", results["return"][0]["current"])
             self.assertEqual(saved["window"], original["date_range"])
 
+    def test_timing_example_in_performance_and_weekly_reports(self):
+        frames = {i: uploaded(None, f"shop-{kind}-timing.csv", i) for i, kind in enumerate(("sales", "spending"), 1)}
+        anchor = MONDAY_ANCHOR
+        outcome = dict(dataset_id=1, metric_key="net_sales")
+        for keys in (["search_spend", "social_spend"], ["restock_spend"]):
+            inputs = [dict(dataset_id=2, metric_key=key) for key in keys]
+            setup = ReportDefinition(
+                name="Timing", business_question="Do the expenses lead sales?",
+                metrics=[dict(ref, date_column="date", aggregation="sum") for ref in (outcome, *inputs)],
+                grain="weekly", date_range=dict(start=str(anchor - timedelta(weeks=4)), end=str(anchor - timedelta(days=1))),
+                relationship_roles=dict(outcome=outcome, inputs=inputs),
+                lag=dict(enabled=True, maximum=4), include_anomalies=False,
+            ).model_dump(mode="json")
+            weekly = dict(weekly_settings_copy(setup), date_range=weekly_context(anchor, "UTC")["window"], reporting_timezone="UTC")
+            for report in (build_report(frames, setup), build_report(frames, weekly, history_anchor=anchor,
+                           summary_grain="daily", relationship_history_end=str(anchor - timedelta(days=8)),
+                           include_whole_week=True, weekly_intelligence=True)):
+                model = report["input_analysis"]["regression"]
+                if len(keys) == 1:
+                    self.assertIn("later spending", model["reason"])
+                    self.assertNotIn("inputs", model)
+                else:
+                    breakdown = model["revenue_breakdown"]
+                    self.assertEqual(breakdown["status"], "ready", breakdown)
+                    self.assertEqual([(row["lag_start"], row["lag"]) for row in breakdown["expenses"]], [(1, 1), (2, 4)])
+
     def test_recorded_and_modeled_sales_use_the_same_ledger_after_import(self):
         for anchor in (MONDAY_ANCHOR, MONDAY_ANCHOR - timedelta(weeks=68)):
             with self.subTest(anchor=anchor):

@@ -81,7 +81,13 @@ def _measurements(result, setup):
                 for row in breakdown["expenses"]:
                     metric = metrics.get(row["metric_id"], {})
                     source = f" ({metric['dataset_label']})" if metric.get("dataset_label") else ""
-                    yield ("breakdown", row["metric_id"]), f"Modeled contribution: {metric.get('label', row['metric_id'])}{source}", line(row)
+                    value = line(row)
+                    if "lag_start" in row:
+                        start, end = row["lag_start"], row["lag"]
+                        delay = str(end) if start == end else f"{start} to {end}"
+                        unit = "week" if breakdown["grain"] == "weekly" else "day"
+                        value += f"; {delay} {unit}{'s' if end != 1 else ''} after spending"
+                    yield ("breakdown", row["metric_id"]), f"Modeled contribution: {metric.get('label', row['metric_id'])}{source}", value
                 label = "Revenue not attributed to selected expenses"
             else:
                 # Retain the meaning of older reference-based results.
@@ -106,7 +112,7 @@ def _measurements(result, setup):
 
 def _comparable_breakdown(current, previous):
     def signature(item):
-        return (item["grain"], item["basis"], sorted((row["metric_id"], row.get("reference_spend"), row["lag"])
+        return (item["grain"], item["basis"], sorted((row["metric_id"], row.get("reference_spend"), row.get("lag_start", row["lag"]), row["lag"])
                                                       for row in item["expenses"]))
 
     return (all(item["matched_periods"] == item["expected_periods"] for item in (current, previous))
