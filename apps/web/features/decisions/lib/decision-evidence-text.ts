@@ -1,5 +1,5 @@
 function isGeneratedJoinSummary(value: string) {
-  return /^Joined evidence from \d+ datasets on normalized month-year periods using \w+ aggregation\. Shared periods:/.test(value) &&
+  return /^Joined evidence from \d+ datasets on normalized (?:month-year periods|calendar dates) using \w+ aggregation\. Shared periods:/.test(value) &&
     value.includes(". Columns: ") && value.includes(". Latest shared period (")
 }
 

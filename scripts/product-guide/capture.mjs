@@ -1267,6 +1267,7 @@ try {
     await group.getByRole("checkbox", { name: "net_sales", exact: true }).check()
   }
   await fill("Dataset name", "Monthly store and online sales")
+  await field("Join by").selectOption("monthly")
   await shot("join-datasets", role("button", "Create joined dataset"))
   await role("button", "Create joined dataset").click()
   await page.waitForURL("**/datasets/97")

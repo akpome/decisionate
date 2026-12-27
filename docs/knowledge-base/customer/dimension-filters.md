@@ -15,7 +15,7 @@ does not become a numerical outcome merely by being selected.
    return to all eligible rows. Closing a dashboard's Filters tab retains it.
 
 On the General Business Overview dashboard, Dimension column is also available
-under Select Metrics. For joined data, it filters whole months by columns saved
+under Select Metrics. For joined data, it filters whole days or months by columns saved
 in the joined dataset. If the join saved only metrics, select an original
 dataset and its dimension values in the same tab, then choose Create filtered
 join. This filters that source's rows before joining and saves a separate

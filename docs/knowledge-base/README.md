@@ -64,7 +64,7 @@ These guides explain how to use the tools; they do not inspect your workspace.
 | [Select metrics and set a KPI target](customer/dashboards.md#how-do-i-choose-metrics-and-add-a-target) | How do I use Select Metrics? |
 | [Compare categories on a chart](customer/dashboards.md#how-do-i-compare-groups-on-a-dashboard) | How do I use Compare Groups? |
 | [Filter to a location, product or channel](customer/dimension-filters.md#apply-a-dimension-filter) | How do I use dimension filters? |
-| [Join datasets by month](customer/joins-entities.md#join-datasets-by-month) | How do I join datasets? |
+| [Join datasets by month or day](customer/joins-entities.md#join-datasets-by-month-or-day) | How do I join datasets? |
 
 ### Business Analysis
 

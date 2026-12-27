@@ -1988,7 +1988,8 @@ export default function DashboardPage() {
   const compareJoinedGroups = Boolean(joinedDatasetResult || dataset?.source_type === "joined")
   const joinSourceConfig = compareJoinedGroups ? parseDatasetSourceConfig(dataset?.source_config) : null
   const groupDateColumn = compareJoinedGroups ? "period" : analysisDateColumn
-  const groupAggregation = compareJoinedGroups ? "monthly" : aggregation
+  const joinPeriod = (joinedDatasetResult?.period ?? joinSourceConfig?.join_period) === "daily" ? "daily" : "monthly"
+  const groupAggregation = compareJoinedGroups ? joinPeriod : aggregation
   const groupAggregationType = compareJoinedGroups
     ? joinedDatasetResult?.aggregation_type ?? getSavedAggregationType(joinSourceConfig?.join_aggregation_type)
     : aggregationType
@@ -3749,7 +3750,7 @@ export default function DashboardPage() {
               <DashboardControls chartType={chartType} scaleMode={scaleMode} dateRange={dateRange}
                 aggregation={groupAggregation} aggregationType={groupAggregationType}
                 aggregationLabel={compareJoinedGroups ? joinGroupAggregationLabels[groupAggregationType] : groupSeries.data?.metric_aggregation}
-                groupingLabel={compareJoinedGroups ? "Monthly" : undefined}
+                groupingLabel={compareJoinedGroups ? groupAggregation === "daily" ? "Daily" : "Monthly" : undefined}
                 seriesCount={groupPreference.filter.values.length} seriesLabel="Groups"
                 setChartType={setChartType} setScaleMode={setScaleMode} setDateRange={setDateRange}
                 setAggregation={setAggregation} setAggregationType={setAggregationType} onResetView={handleResetView} />

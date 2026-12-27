@@ -14,9 +14,9 @@ whether metric values vary together; neither other operation proves causation.
   feed one Net sales column. If the same product is known as P-01 and WEB-01,
   you can give those two SKU values one label without changing product names
   or removing sales rows. If the values already agree, no mapping is needed.
-- **Join datasets** puts different measures side by side for shared months.
+- **Join datasets** puts different measures side by side for shared dates or months.
   Use it for charts comparing store visits and orders without treating visits
-  as order rows. Only months present in all selected sources are saved.
+  as order rows. Only periods present in all selected sources are saved.
 - **Entity Matching** links records that describe the same customer or product.
   Use it for questions such as "Did this customer buy again in another store?"
   or "How many units did this product sell across both systems?" It saves a
@@ -144,19 +144,23 @@ dataset. If you rename or remove a column, update any setup that uses that
 column. Previously generated reports are not rewritten. To keep two separate
 versions, start a new merge from Datasets > Merge datasets instead.
 
-## Join datasets by month
+## Join datasets by month or day
 
 1. Open Datasets > Join datasets. Under Source datasets, select two to five
    source datasets. Keep the suggested Dataset name or enter your own.
    For each source, set Date column and check the fields
    under Metrics or columns to include. Use Unselect all if you only want a few
    of the default metrics. Add a source dimension filter if needed.
-2. Set Aggregate. For amounts you want to total by month, select Sum. Use
+2. Under **Join by**, keep **Automatic** to match year, month and day when
+   every selected date column contains daily dates. A month-only source
+   switches the join to **Monthly**. Choose **Daily** to require exact dates
+   or **Monthly** to compare monthly totals. Set Aggregate to Sum for amounts
+   you want to total. Use
    Start date and End date if you want to narrow the source records. Choose
-   Create joined dataset. It saves only months shared by all selected sources
+   Create joined dataset. It saves only periods shared by all selected sources
    and leaves the originals unchanged.
 3. The dataset details page opens automatically. Scroll to Dataset Preview
-   to inspect the shared months. On a dashboard, select the
+   to inspect the shared dates or months. On a dashboard, select the
    saved join under Dataset. Check the shared periods and chart mappings before
    interpreting the result.
 4. To edit, open the joined dataset and click Edit join beside Dataset Preview.
@@ -169,7 +173,15 @@ To practise, open Datasets > Sample datasets > Customers and sales. Choose
 Add to workspace for square-product-lines.csv and shopify-product-lines.csv.
 In Join datasets select both, set Date column to date, and keep only net_sales
 under Metrics or columns to include for each. Leave both dates blank and set
-Aggregate to Sum. Create joined dataset should show two shared periods:
+Aggregate to Sum. With Automatic, **Create joined dataset** gives 31 shared
+dates from January 2 through February 1, 2025. The January 2 row shows 41
+for Square and 28 for Shopify. January 1 is missing from Shopify, so Square's
+40 for that day is left out, not matched to January 2 or filled with zero.
+Multiple transactions on the same day are aggregated separately in each
+source before matching. This joins daily totals, not individual purchases.
+
+To practise a monthly comparison, start a separate join and set **Join by**
+to **Monthly**. Create joined dataset should show two shared periods:
 January and February 2025, with a separate sales column for each source. The
 January row shows 1,705 in Square sales and 1,275 in Shopify sales. February
 shows 71 and 117, respectively. The totals are 1,776 and 1,392. The samples
@@ -177,7 +189,7 @@ cover only part of February, so do not interpret the lower totals as a decline
 in monthly sales. A join keeps the two sales columns separate; it does not
 create a combined sales measure.
 
-No shared months, invalid date values or overly narrow filters
+No shared dates, invalid date values or overly narrow filters
 can prevent a useful joined comparison. A join does not create missing business
 activity or make different currencies equivalent. Use Reports for a broader
 multi-metric review and a frozen analysis snapshot.
@@ -186,13 +198,13 @@ In Compare Groups, the dimension dropdown lists available dimensions from
 each original dataset first, then columns saved in the join, even before you
 choose a metric. The dataset name identifies the source of each dimension. A dimension from the
 metric's own dataset can split the original rows into groups. A dimension from
-another dataset can only group the metric's monthly totals: a shared month must
-have a single known group value in that dataset. Months with missing or mixed
+another dataset can only group the metric's daily or monthly totals: a shared period must
+have a single known group value in that dataset. Periods with missing or mixed
 groups are skipped. This does not match individual records or assign sales to
-specific ads. A column labeled "joined months" groups the saved monthly labels.
+specific ads. A column labeled "joined days" or "joined months" groups the saved labels.
 For example, to compare Online and Store sales in a month, choose the original
 sales dataset's Channel, not the Channel labeled "joined months". Use the
-latter only to group whole monthly totals by their saved labels.
+latter only to group whole periods by their saved labels.
 
 Joined datasets are excluded from Performance Insights in
 Business Analysis and from Weekly Reports. Use original datasets instead.
@@ -208,7 +220,8 @@ with joined sources must remove them before running again.
 2. To change an existing join, select its name from Datasets and scroll to
    Dataset Preview. Click Edit join beside the heading, not a dashboard control.
    The saved sources, date columns, date range, metrics, dimension filters and
-   aggregation reopen.
+   aggregation reopen. Existing monthly joins stay monthly. To change one
+   to daily, select Daily under Join by and check that each source has full dates.
 3. Change Dataset name or any settings, then click Save changes. The details
    page reopens for the same dataset with the updated name and records. Neither
    source file is overwritten. Existing dashboards still refer to this dataset.

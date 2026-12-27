@@ -6,6 +6,7 @@ type DatasetSourceConfig = {
   file_format?: string
   stored_file_format?: string
   join_aggregation_type?: string
+  join_period?: string
   standalone_join?: boolean
   merge_missing_date_rows?: number
   match_start_date?: string
@@ -59,6 +60,7 @@ export function parseDatasetSourceConfig(
             parsedConfig.stored_file_format
           ),
         join_aggregation_type: cleanStringValue(parsedConfig.join_definition?.aggregation_type),
+        join_period: cleanStringValue(parsedConfig.join_definition?.join_period),
         standalone_join: parsedConfig.standalone_join === true,
         merge_missing_date_rows: Number.isSafeInteger(parsedConfig.merge_missing_date_rows) ? parsedConfig.merge_missing_date_rows : undefined,
         match_start_date: cleanStringValue(parsedConfig.entity_matching_definition?.start_date),

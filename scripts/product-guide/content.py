@@ -244,7 +244,7 @@ GUIDES = {
             ], "Independent website visits and shop orders don't form a matched funnel."),
             ("Choose Merge, Join or Entity Matching", "Datasets", [
                 ("Merge: put like records in one table", "Click Merge datasets for two dated datasets with fields you can pair. Keep original values by default, or map selected labels you know are equivalent."),
-                ("Join: line up measures by month", "Click Join datasets to bring different measures side by side for months shared by two to five sources. It does not stack the original transactions."),
+                ("Join: line up measures by date", "Click Join datasets. Automatic matches the full date when all sources have daily records. Otherwise it matches year and month. It does not stack the original transactions."),
                 ("Entity Matching: link the same identity", "Click Entity Matching and choose Customers or Products. Use an identifier such as email or SKU for linked history and tools such as repeat purchases across stores."),
                 ("Keep the examples separate", "The standard Shopify file and its SKU-alias version contain the same sales. Use one or the other with Square, never both together."),
             ], "Merge can standardize known labels manually. It does not discover identities or remove duplicate sales."),
@@ -322,9 +322,9 @@ GUIDES = {
             ], "Buyers without the full follow-up period are not counted as having failed to return."),
             ("Align sales on a dashboard by month", "Datasets > Join datasets", [
                 ("Choose two sources", "Under Source datasets, select square-product-lines.csv and shopify-product-lines.csv. For both sources, set Date column to date and keep only net_sales under Metrics or columns to include."),
-                ("Create and open the join", "Keep or edit Dataset name. Leave both dates blank and keep Sum under Aggregate. Click Create joined dataset. Scroll to Dataset Preview on the details page to check the shared months."),
+                ("Create and open the join", "Enter Monthly store and online sales. Set Join by to Monthly. Leave both dates blank and keep Sum under Aggregate. Click Create joined dataset. Scroll to Dataset Preview on the details page."),
                 ("Check the saved data", "The joined dataset has two shared months and separate net_sales columns for Square and Shopify. The totals are 1,776 and 1,392, respectively. February is incomplete."),
-            ], "Use Join for monthly measures side by side. Use Merge when you need every original transaction row."),
+            ], "Try a separate Automatic join. It keeps 31 shared days, January 2 to February 1. On January 2, Square has 41 and Shopify has 28. Days missing from either file are left out."),
             ("Chart the joined monthly sales", BUSINESS_OVERVIEW, [
                 ("Open the saved join", f"Create the joined dataset in the previous exercise first. {OPEN_OVERVIEW} Under Dataset, select the saved joined dataset."),
                 ("Choose its date column", "Click Filters and inspect Date column. Select the joined dataset's period date field, then click Filters again to close."),

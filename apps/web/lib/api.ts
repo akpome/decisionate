@@ -466,6 +466,7 @@ export type DatasetMetricSelectionResponse = {
 }
 
 export type DatasetJoinMetadata = {
+  date_periods?: Record<string, "daily" | "monthly">
   dataset_id: number
   file_name: string
   row_count: number
@@ -999,6 +1000,7 @@ export type DashboardGroupResult = {
   metric_aggregation: string | null
   dimension_label?: string
   cross_source_months_omitted?: number
+  cross_source_days_omitted?: number
 }
 
 export type SharedDashboardGroupChart = {
@@ -3850,6 +3852,7 @@ export async function getDatasetJoinMetadata(
 
 export async function saveJoinedDataset(
   payload: {
+    aggregation: "auto" | "daily" | "monthly"
     selections: DatasetJoinSelection[]
     dataset_name?: string
     start_date?: string

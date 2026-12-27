@@ -141,6 +141,10 @@ export function DashboardGroupChart({ comparison, state, chartType = "line", sca
           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border"><RefreshCw size={16} aria-hidden="true" /></button>}
       </div>}
       {data?.has_summarized_data && <p role="status" className="text-xs text-amber-800">{t("Older monthly totals are included only for complete months when grouped by month or quarter.")}</p>}
+      {data?.cross_source_days_omitted !== undefined && <p role="status" className="text-xs text-gray-600">
+        {t("Grouped by matching date, not individual records.")}{" "}
+        {data.cross_source_days_omitted > 0 && <span className="text-amber-800">{t("Days skipped because there was no single known group")}: {data.cross_source_days_omitted}.</span>}
+      </p>}
       {data?.cross_source_months_omitted !== undefined && <p role="status" className="text-xs text-gray-600">
         {t("Grouped by matching month, not individual records.")}{" "}
         {data.cross_source_months_omitted > 0 && <span className="text-amber-800">{t("Months skipped because there was no single known group")}: {data.cross_source_months_omitted}.</span>}

@@ -135,7 +135,12 @@ class PracticeExamplesTest(unittest.TestCase):
                    enumerate(("square-product-lines.csv", "shopify-product-lines.csv"), start=1)]
         sources = [(dataset, frame, build_join_dataset_metadata(dataset, frame)) for dataset, frame in samples]
         selections = [dict(dataset_id=dataset.id, date_column="date", metric_columns=["net_sales"]) for dataset, _ in samples]
-        result = build_joined_dataset(sources, selections)
+        daily = build_joined_dataset(sources, selections)
+        self.assertEqual(daily["period"], "daily")
+        self.assertEqual(daily["matched_period_count"], 31)
+        self.assertEqual([row["period"] for row in daily["rows"]], pd.date_range("2025-01-02", "2025-02-01").strftime("%Y-%m-%d").tolist())
+        self.assertEqual([daily["rows"][0][item["label"]] for item in daily["datasets"]], [41, 28])
+        result = build_joined_dataset(sources, selections, aggregation="monthly")
         self.assertEqual(result["matched_period_count"], 2)
         self.assertEqual([row["period"] for row in result["rows"]], ["2025-01-01", "2025-02-01"])
         self.assertEqual(len(result["datasets"]), 2)
@@ -298,7 +303,7 @@ class PracticeExamplesTest(unittest.TestCase):
             )),
             ("customers", "Align sales on a dashboard by month", (
                 "Under Source datasets, select square-product-lines.csv", "shopify-product-lines.csv",
-                "set Date column to date", "Metrics or columns to include", "Dataset name", "Click Create joined dataset",
+                "set Date column to date", "Metrics or columns to include", "Monthly store and online sales", "Set Join by to Monthly", "Click Create joined dataset",
                 "Scroll to Dataset Preview",
             )),
             ("customers", "Chart the joined monthly sales", (

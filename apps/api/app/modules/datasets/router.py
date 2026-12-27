@@ -4578,7 +4578,7 @@ def get_dataset_join_cache(
                 selections,
                 definition.get("start_date"),
                 definition.get("period_filter", "all"),
-                definition.get("aggregation", "monthly"),
+                definition.get("join_period", "monthly"),
                 definition.get("aggregation_type", "sum"),
                 end_date=definition.get("end_date"),
             )
@@ -4728,14 +4728,14 @@ async def join_datasets(
 @router.post("/join/save")
 async def save_joined_dataset(request: Request, payload: DatasetJoinRequest):
     require_workspace_data_manager(request)
-    return await _join_datasets(request, payload.model_copy(update={"dashboard_key": None, "aggregation": "monthly"}),
+    return await _join_datasets(request, payload.model_copy(update={"dashboard_key": None}),
                                 standalone=True)
 
 
 @router.put("/{dataset_id}/join")
 async def update_joined_dataset(request: Request, dataset_id: int, payload: DatasetJoinRequest):
     require_workspace_data_manager(request)
-    return await _join_datasets(request, payload.model_copy(update={"dashboard_key": None, "aggregation": "monthly"}),
+    return await _join_datasets(request, payload.model_copy(update={"dashboard_key": None}),
                                 standalone=True, edit_id=dataset_id)
 
 
@@ -4876,7 +4876,9 @@ async def create_filtered_join_copy(request: Request, dataset_id: int, payload: 
         if dataset.source_type != "joined":
             raise HTTPException(422, "Choose a joined dataset.")
         try:
-            join = DatasetJoinRequest.model_validate(parse_dataset_source_config(dataset).get("join_definition"))
+            definition = parse_dataset_source_config(dataset).get("join_definition")
+            join = DatasetJoinRequest.model_validate(definition)
+            join = join.model_copy(update={"aggregation": definition.get("join_period", "monthly")})
         except ValueError as error:
             raise HTTPException(422, "The saved join definition is no longer available. Rebuild the join first.") from error
     if not any(source.dataset_id == payload.source_dataset_id for source in join.selections):
@@ -4951,6 +4953,13 @@ async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, prese
             _check_derived_dataset_lineage(db, (dataset for dataset, _, _ in dataset_frames),
                                            edit_dataset.id, user_id, workspace_id, operation="join")
 
+        # Legacy dashboard requests sent their chart grouping here, not a
+        # join key. Keep them monthly; filtered copies use the saved key.
+        matching = payload.aggregation
+        if edit_dataset is not None and "aggregation" not in payload.model_fields_set:
+            matching = parse_dataset_source_config(edit_dataset)["join_definition"].get("join_period", "monthly")
+        if (payload.dashboard_key and not preserve_previous) or matching in {"weekly", "quarterly"}:
+            matching = "monthly"
         result = await asyncio.to_thread(
             build_joined_dataset,
             dataset_frames,
@@ -4962,14 +4971,14 @@ async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, prese
             if payload.start_date
             else None,
             payload.period_filter,
-            payload.aggregation,
+            matching,
             payload.aggregation_type,
             end_date=str(payload.end_date) if payload.end_date else None,
         )
 
         if payload.dashboard_key or standalone:
             if standalone and not result["rows"]:
-                raise ValueError("No shared months match these selections. Review the date range and source filters.")
+                raise ValueError("No shared periods match these selections. Review the date range and source filters.")
             dashboard_key = None if standalone else clean_dashboard_share_key(payload.dashboard_key)
             definition = build_join_definition(
                 [
@@ -4980,11 +4989,14 @@ async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, prese
                 if payload.start_date
                 else None,
                 payload.period_filter,
-                payload.aggregation,
+                result["period"],
                 payload.aggregation_type,
                 end_date=str(payload.end_date) if payload.end_date else None,
             )
 
+            # Freeze the resolved precision for edits, filtered copies and
+            # dashboard rebuilds. Old definitions always matched by month.
+            definition["join_period"] = result["period"]
             cache = None if standalone else (
                 db.query(DatasetJoinCache)
                 .filter(

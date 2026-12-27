@@ -129,15 +129,16 @@ def dashboard_group_series(dataset, frame, selection: DashboardGroupRequest):
 
 
 def joined_dashboard_group_series(dataset, frame, selection: DashboardGroupRequest, load_source):
-    if selection.date_column != "period" or selection.aggregation != "monthly":
-        raise ValueError("Joined data can only be compared by month.")
     definition = parse_dataset_source_config(dataset).get("join_definition")
     definition = definition if isinstance(definition, dict) else {}
+    join_period = definition.get("join_period", "monthly")
+    if selection.date_column != "period" or selection.aggregation != join_period:
+        raise ValueError("Compare joined data using the saved join period.")
     if "period" not in frame or selection.metric not in frame:
         raise ValueError("This joined metric is unavailable. Rebuild the join and try again.")
 
     if selection.filter.column in {item["column"] for item in dimension_columns(dataset, frame)}:
-        # Each saved row already represents one month. Group the saved value
+        # Each saved row already represents one period. Group the saved value
         # as-is, rather than reapplying the join's aggregate (e.g. Count).
         result = dashboard_group_series(dataset, frame, selection.model_copy(update={"aggregation_type": "sum"}))
         result["metric_aggregation"] = _join_aggregation_label(definition.get("aggregation_type", "sum"))
@@ -169,7 +170,7 @@ def joined_dashboard_group_series(dataset, frame, selection: DashboardGroupReque
     aggregation_type = definition.get("aggregation_type", "sum")
     rebuilt = build_joined_dataset(
         frames, sources, definition.get("start_date"), definition.get("period_filter", "all"),
-        definition.get("aggregation", "monthly"), aggregation_type, end_date=definition.get("end_date"),
+        join_period, aggregation_type, end_date=definition.get("end_date"),
         group_comparison=(selection.metric, group_filter, group_source_id),
     )
     if not any(item["label"] == selection.metric and item["column_type"] == "numeric" for item in rebuilt["datasets"]):
@@ -194,17 +195,17 @@ def joined_dashboard_group_series(dataset, frame, selection: DashboardGroupReque
     elif group_source_id is not None:
         labels = rebuilt["group_period_values"]
         points = {value: [] for value in group_filter.values}
-        omitted_months = 0
+        omitted = 0
         for period, raw in sorted(saved_totals.items()):
             amount = _safe_number(raw)
             if amount is None:
                 continue
             if period not in labels:
-                omitted_months += 1
+                omitted += 1
             elif labels[period] in points:
                 points[labels[period]].append({"period": period, "amount": amount})
         series = [{"value": value, "points": values} for value, values in points.items()]
-        coverage = {"cross_source_months_omitted": omitted_months}
+        coverage = {"cross_source_days_omitted" if join_period == "daily" else "cross_source_months_omitted": omitted}
     else:
         raise ValueError("This joined metric is unavailable. Rebuild the join and try again.")
 
@@ -304,7 +305,7 @@ def joined_dashboard_dimension_options(db, dataset, frame, metric, column, searc
         # Lead with original dimensions, which can split a month's metric
         # into its separate groups instead of grouping whole monthly totals.
         "columns": source_columns
-        + [{**item, "label": f"{item['label']} (joined months)"} for item in joined_columns],
+        + [{**item, "label": f"{item['label']} (joined {'days' if definition.get('join_period') == 'daily' else 'months'})"} for item in joined_columns],
     }
 
 

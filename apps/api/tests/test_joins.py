@@ -45,18 +45,48 @@ class DatasetJoinDateRangeTests(unittest.TestCase):
 
     def test_explicit_dates_exclude_both_outside_boundaries_before_joining(self):
         result = build_joined_dataset(self.frames, self.selections, "2026-05-18", end_date="2026-05-19")
-        self.assertEqual(result["matched_period_count"], 1)
-        self.assertEqual([row["period"] for row in result["rows"]], ["2026-05-01"])
+        self.assertEqual(result["period"], "daily")
+        self.assertEqual(result["matched_period_count"], 2)
+        self.assertEqual([row["period"] for row in result["rows"]], ["2026-05-18", "2026-05-19"])
         for metric in result["datasets"]:
-            self.assertEqual([row[metric["label"]] for row in result["rows"]], [60])
+            self.assertEqual([row[metric["label"]] for row in result["rows"]], [30, 30])
         self.assertEqual(result["end_date"], "2026-05-19")
 
+    def test_monthly_override_keeps_all_in_range_records(self):
+        result = build_joined_dataset(self.frames, self.selections, "2026-05-18", end_date="2026-05-19", aggregation="monthly")
+        self.assertEqual(result["period"], "monthly")
+        self.assertEqual([row["period"] for row in result["rows"]], ["2026-05-01"])
+        for metric in result["datasets"]:
+            self.assertEqual(result["rows"][0][metric["label"]], 60)
+
+    def test_daily_join_never_substitutes_another_day_or_year(self):
+        self.frames[1][1]["date"] = ["2025-05-18", "2026-05-18", "2026-05-18", "2026-05-21", "2026-05-22"]
+        result = build_joined_dataset(self.frames, self.selections)
+        self.assertEqual([row["period"] for row in result["rows"]], ["2026-05-18"])
+        self.assertEqual(result["available_period_count"], 7)
+        self.assertEqual(result["coverage_percent"], 14.3)
+        with self.assertRaisesRegex(ValueError, "No shared dates"):
+            build_joined_dataset(self.frames, self.selections, "2026-05-19")
+
+    def test_month_only_records_do_not_masquerade_as_daily(self):
+        for values in [["2026-05"], ["May"], ["2026-05-01", "2026-06-01"], ["2026-05-31", "2026-06-30"]]:
+            data = pd.DataFrame({"date": values, "revenue": [50] * len(values)})
+            source = self.frames[1][0]
+            metadata = build_join_dataset_metadata(source, data)
+            frames = [self.frames[0], (source, data, metadata)]
+            self.assertEqual(metadata["date_periods"]["date"], "monthly")
+            result = build_joined_dataset(frames, self.selections)
+            self.assertEqual(result["period"], "monthly")
+            self.assertEqual(result["rows"][0]["period"], "2026-05-01")
+            with self.assertRaisesRegex(ValueError, "daily records"):
+                build_joined_dataset(frames, self.selections, aggregation="daily")
+
     def test_one_day_and_end_only_ranges_include_the_entire_end_day(self):
-        for start, expected in [("2026-05-18", 30), (None, 1029)]:
+        for start, expected in [("2026-05-18", [30]), (None, [999, 30])]:
             result = build_joined_dataset(self.frames, self.selections, start, end_date="2026-05-18")
-            self.assertEqual(result["matched_period_count"], 1)
+            self.assertEqual(result["matched_period_count"], len(expected))
             for metric in result["datasets"]:
-                self.assertEqual(result["rows"][0][metric["label"]], expected)
+                self.assertEqual([row[metric["label"]] for row in result["rows"]], expected)
 
     def test_cached_definition_preserves_the_end_date_for_recalculation(self):
         definition = build_join_definition(self.selections, "2026-05-18", "all", "monthly", "sum", end_date="2026-05-19")
@@ -198,14 +228,17 @@ class FilteredJoinCopyTests(unittest.TestCase):
             self.assertEqual(standalone.status_code, 200, standalone.text)
             standalone_id = standalone.json()["derived_dataset_id"]
             self.assertNotIn(standalone_id, [original_id, filtered_id])
-            self.assertEqual(standalone.json()["rows"], original.json()["rows"])
+            self.assertEqual(standalone.json()["period"], "daily")
+            self.assertEqual(len(standalone.json()["rows"]), 2)
+            with sessions() as db:
+                self.assertEqual(json.loads(db.get(Dataset, standalone_id).source_config)["join_definition"]["join_period"], "daily")
             self.assertEqual(standalone.json()["derived_dataset"]["file_name"], "Sales and advertising.parquet")
             new_filter = [{**payload["selections"][0], "dimension_filter": change["dimension_filter"]}, payload["selections"][1]]
             new_join = client.post("/datasets/join/save", json={**standalone_payload, "selections": new_filter})
             self.assertEqual(new_join.status_code, 200, new_join.text)
             another_id = new_join.json()["derived_dataset_id"]
             self.assertNotIn(another_id, [original_id, filtered_id, standalone_id])
-            self.assertEqual(new_join.json()["rows"], filtered.json()["rows"])
+            self.assertEqual(new_join.json()["rows"], [{"period": "2026-01-01", "Sales · revenue": 5, "Ads · spend": 10}])
             with sessions() as db:
                 self.assertEqual(db.query(DatasetJoinCache).count(), 1)
                 self.assertEqual(json.loads(db.query(DatasetJoinCache).one().result)["derived_dataset_id"], filtered_id)
@@ -232,11 +265,12 @@ class FilteredJoinCopyTests(unittest.TestCase):
             bad = client.put(edit_path, json={**edit_payload, "start_date": "2030-01-01", "end_date": None})
             self.assertEqual(bad.status_code, 400, bad.text)
             remove.assert_not_called()
-            edited = client.put(edit_path, json=edit_payload)
+            edited = client.put(edit_path, json={**edit_payload, "aggregation": "monthly"})
             self.assertEqual(edited.status_code, 200, edited.text)
             self.assertEqual(edited.json()["derived_dataset_id"], standalone_id)
             self.assertEqual(edited.json()["derived_dataset"]["file_name"], "Revised sales.parquet")
             self.assertEqual(edited.json()["rows"], filtered.json()["rows"])
+            self.assertEqual(edited.json()["period"], "monthly")
             remove.assert_called_once_with("join-3.parquet")
             with sessions() as db:
                 self.assertEqual(db.query(Dataset).count(), 6)

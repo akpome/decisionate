@@ -416,7 +416,7 @@ const referenceChapters: ReferenceChapter[] = [
           "Enter a positive Metric target and click Done editing. The gauge compares the latest plotted period with the target, not all periods added together. A partial last week can show a partial result. Read the percentage below the dial when it is over 100%: the needle stops at the end but the percentage does not.",
           "In Select Metrics, choose a Dimension column and values to filter all selected metrics together.",
           "Open Compare Groups, choose one metric and a dimension column, then check the values to compare. The optional Metric target is shared with Select Metrics and appears as one dashed line across the chart.",
-          "Original dimensions appear first for joined data. Pick a dimension from the same source as the metric to split the underlying records. A dimension from another source can only group whole months with one known group; it cannot match individual records.",
+          "Original dimensions appear first for joined data. Pick a dimension from the same source as the metric to split the underlying records. A dimension from another source can only group whole days or months with one known group; it cannot match individual records.",
           "Choose Line, Bar, or Area under Chart. Use the same dates and grouping to compare the colored series. Use Save PDF or Share link to share that group comparison.",
           "Use the chart expand action to open a larger view when the chart is mapped and the action is available.",
           "For a horizontal bar chart opened in a modal, use the expanded vertical presentation to compare category values more easily.",
@@ -435,15 +435,15 @@ const referenceChapters: ReferenceChapter[] = [
     id: "reference-joins",
     title: "6. Merging, joining, and matching datasets",
     summary:
-      "In Datasets, use Merge datasets to stack equivalent records, Join datasets to put different measures side by side for shared months, or Entity Matching to link records for the same customer or product.",
+      "In Datasets, use Merge datasets to stack equivalent records, Join datasets to compare measures for shared dates or months, or Entity Matching to link records for the same customer or product.",
     howTos: [
       {
         title: "Create a joined analysis",
         steps: [
           "Open Datasets > Join datasets and select two to five original datasets under Source datasets. Keep or edit Dataset name.",
           "Choose the datasets, source metrics, and date columns used for normalization. Each source has its own dimension filter; choose its Unique values before joining if you need a segment-specific comparison.",
-          "Set Start date and End date if needed, choose how to aggregate the numeric values and select Create joined dataset. Only months shared by the selected sources are saved.",
-          "Check whether the normalized source periods actually overlap before interpreting joined values.",
+          "Leave Join by on Automatic to match year, month and day when every source has daily dates. Select Monthly to compare monthly totals, including days that appear in only one source.",
+          "Set Start date and End date if needed, choose how to aggregate the numeric values and select Create joined dataset. Only days or months present in every source are saved.",
           "The dataset details page opens automatically. Scroll to Dataset Preview, then select the joined dataset under Dataset on a dashboard and review its chart mappings.",
         ],
       },
@@ -452,7 +452,7 @@ const referenceChapters: ReferenceChapter[] = [
         steps: [
           "Open the result from Datasets, scroll to Dataset Preview and click Edit join. The saved name, selections, dates and filters reopen.",
           "Change the name or settings, then click Save changes to update the same dataset. To keep a separate version, start a new join from Datasets. Delete an unwanted joined dataset from the Datasets list.",
-          "To match the same customers or products instead of matching months, open Datasets > Entity Matching and click Create matched dataset. Review uncertain identities if requested.",
+          "To match the same customers or products instead of matching dates, open Datasets > Entity Matching and click Create matched dataset. Review uncertain identities if requested.",
         ],
       },
       {

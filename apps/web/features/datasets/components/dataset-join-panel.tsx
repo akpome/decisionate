@@ -19,7 +19,7 @@ export function savedJoinDefinition(dataset: DatasetSummary | undefined) {
     if (!Array.isArray(definition?.selections) || definition.selections.length < 2 || definition.selections.length > 5 ||
       definition.selections.some((item: DatasetJoinSelection) => !Number.isSafeInteger(item?.dataset_id) || item.dataset_id < 1) ||
       new Set(definition.selections.map((item: DatasetJoinSelection) => item.dataset_id)).size !== definition.selections.length) return undefined
-    return definition as { selections: DatasetJoinSelection[]; start_date?: string; end_date?: string; aggregation_type?: DashboardValueAggregation; period_filter?: ForecastPeriodFilter | "all" }
+    return definition as { selections: DatasetJoinSelection[]; start_date?: string; end_date?: string; join_period?: "daily" | "monthly"; aggregation_type?: DashboardValueAggregation; period_filter?: ForecastPeriodFilter | "all" }
   } catch {
     return undefined
   }
@@ -40,6 +40,7 @@ export function DatasetJoinPanel({ datasets, from, userId, workspaceId }: {
   ))
   const [start, setStart] = useState(initial?.start_date || "")
   const [end, setEnd] = useState(initial?.end_date || "")
+  const [match, setMatch] = useState<"auto" | "daily" | "monthly">(initial ? initial.join_period ?? "monthly" : "auto")
   const [aggregation, setAggregation] = useState<DashboardValueAggregation>(initial?.aggregation_type || "sum")
   const [periodFilter, setPeriodFilter] = useState(initial?.period_filter ?? "all")
   const [nameOverride, setNameOverride] = useState<string>()
@@ -92,6 +93,11 @@ export function DatasetJoinPanel({ datasets, from, userId, workspaceId }: {
   }
 
   const chosen = ids.map(id => selections[id]).filter(Boolean)
+  const precision = chosen.map(item => metadata.find(source => source.dataset_id === item.dataset_id)?.date_periods?.[item.date_column || ""])
+  const monthlySource = precision.includes("monthly")
+  const automatic = monthlySource ? "monthly" : precision.length >= 2 && precision.every(value => value === "daily") ? "daily" : null
+  const daily = match === "daily" || (match === "auto" && automatic === "daily")
+  const conflict = match === "daily" && monthlySource
   const complete = ids.length >= 2 && chosen.length === ids.length && !loading &&
     ids.every(id => metadata.some(item => item.dataset_id === id)) &&
     chosen.every(item => item.date_column && item.metric_columns?.length && (!item.dimension_filter || item.dimension_filter.values.length))
@@ -107,7 +113,7 @@ export function DatasetJoinPanel({ datasets, from, userId, workspaceId }: {
     setBusy(true)
     setError("")
     try {
-      const joined = await saveJoinedDataset({ selections: chosen, dataset_name: datasetName || undefined,
+      const joined = await saveJoinedDataset({ selections: chosen, dataset_name: datasetName || undefined, aggregation: match,
         start_date: start || undefined, end_date: end || undefined,
         period_filter: periodFilter, aggregation_type: aggregation }, userId, workspaceId, editId)
       const id = joined.derived_dataset_id ?? joined.derived_dataset?.id
@@ -148,7 +154,14 @@ export function DatasetJoinPanel({ datasets, from, userId, workspaceId }: {
           placeholder={t("Automatic name")} onChange={event => setNameOverride(event.target.value)} />
       </label>
       {!validName && <p role="status" className="text-sm text-red-700">{t("Choose a dataset name without file paths or non-printing characters (up to 120 characters).")}</p>}
-      <div className="grid max-w-3xl gap-3 sm:grid-cols-3">
+      <div className="grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="text-xs font-medium text-gray-600">{t("Join by")}
+          <select aria-label={t("Join by")} className={input} value={match} onChange={event => setMatch(event.target.value as typeof match)}>
+            <option value="auto">{t("Automatic")}</option>
+            <option value="daily">{t("Daily")}</option>
+            <option value="monthly">{t("Monthly")}</option>
+          </select>
+        </label>
         <label className="text-xs font-medium text-gray-600">{t("Start date")}<input className={input} type="date" value={start} max={end || undefined} onChange={event => setStart(event.target.value)} /></label>
         <label className="text-xs font-medium text-gray-600">{t("End date")}<input className={input} type="date" value={end} min={start || undefined} onChange={event => setEnd(event.target.value)} /></label>
         <label className="text-xs font-medium text-gray-600">{t("Aggregate")}<select aria-label={t("Aggregate")} className={input} value={aggregation} onChange={event => setAggregation(event.target.value as DashboardValueAggregation)}>
@@ -160,6 +173,11 @@ export function DatasetJoinPanel({ datasets, from, userId, workspaceId }: {
               <option key={value} value={value}>{t(label)}</option>)}
           </select></label>}
       </div>
+      {conflict ? <p role="alert" className="text-sm text-red-700">{t("Daily matching needs a full date in every source. Choose another date column or select Monthly.")}</p>
+        : ids.length >= 2 && !loading && (match !== "auto" || automatic) && <p role="status" className="text-sm text-gray-600">
+          {t(daily ? "Daily: one row for each year, month and day shared by all sources."
+            : "Monthly: one row for each year and month shared by all sources.")}
+        </p>}
       {!validDates && <p role="status" className="text-sm text-red-700">{t("Start date must be on or before end date.")}</p>}
       {ids.length > 0 && loading && <p role="status" className="text-sm text-gray-600">{t("Inspecting dataset columns...")}</p>}
       <div className="grid min-w-0 gap-5 lg:grid-cols-2">
@@ -201,7 +219,7 @@ export function DatasetJoinPanel({ datasets, from, userId, workspaceId }: {
           </fieldset>
         })}
       </div>
-      <button type="button" onClick={() => void save()} disabled={busy || !complete || !validDates || !validName}
+      <button type="button" onClick={() => void save()} disabled={busy || !complete || !validDates || !validName || conflict}
         className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[var(--decisionate-brand-primary)] px-4 text-sm font-medium text-[var(--decisionate-brand-primary-surface-text)] disabled:opacity-50">
         {busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <GitMerge size={16} aria-hidden="true" />}
         {t(busy ? editId ? "Saving..." : "Creating joined dataset..." : editId ? "Save changes" : "Create joined dataset")}

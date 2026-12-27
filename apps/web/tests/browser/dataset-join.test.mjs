@@ -65,7 +65,7 @@ test("creating and editing joins opens dataset details and preserves the edited 
       if (url.pathname === "/api/datasets/join/metadata") return route.fulfill({ json: { datasets: url.searchParams.getAll("dataset_ids").map(value => {
         const id = Number(value), metric = id === 1 ? "sales" : "spend"
         return { dataset_id: id, file_name: sources[id - 1].file_name, columns: ["date", metric], numeric_columns: [metric],
-          date_columns: ["date"], default_date_column: "date", date_range: { start: "2026-01-01", end: "2026-03-31" } }
+          date_columns: ["date"], date_periods: { date: "daily" }, default_date_column: "date", date_range: { start: "2026-01-01", end: "2026-03-31" } }
       }) } })
       if (/^\/api\/datasets\/\d+\/dimensions$/.test(url.pathname)) return route.fulfill({ json: {
         columns: [{ column: "store" }], values: ["East", "West"], next_offset: null,
@@ -99,6 +99,9 @@ test("creating and editing joins opens dataset details and preserves the edited 
     assert.equal(await datasetName.inputValue(), "old-join")
     await page.getByRole("group", { name: "store.csv", exact: true }).getByRole("checkbox", { name: "sales", exact: true }).waitFor()
     assert.equal(await page.getByLabel("End date").inputValue(), "2026-03-31")
+    assert.equal(await page.getByLabel("Join by").inputValue(), "monthly")
+    await page.getByLabel("Join by").selectOption("daily")
+    await page.getByText("Daily: one row for each year, month and day shared by all sources.").waitFor()
     await page.getByRole("button", { name: "Remove dataset: ads.csv" }).click()
     assert.ok(await save.isDisabled())
     assert.deepEqual(requests, [])
@@ -114,7 +117,7 @@ test("creating and editing joins opens dataset details and preserves the edited 
     await page.getByRole("heading", { name: "Revised joined sales.parquet", exact: true }).waitFor()
     await page.getByRole("columnheader", { name: "Store sales" }).waitFor()
     assert.deepEqual(requests, [["PUT", "/api/datasets/3/join", {
-      selections, dataset_name: "Revised joined sales", start_date: "2026-01-01", end_date: "2026-03-31", period_filter: "all", aggregation_type: "avg",
+      selections, dataset_name: "Revised joined sales", aggregation: "daily", start_date: "2026-01-01", end_date: "2026-03-31", period_filter: "all", aggregation_type: "avg",
     }]])
     assert.equal(joined.size, 1)
     await page.getByRole("link", { name: "Edit join", exact: true }).click()
@@ -130,6 +133,8 @@ test("creating and editing joins opens dataset details and preserves the edited 
     await page.getByRole("combobox", { name: "Source datasets" }).press("Escape")
     await page.getByRole("group", { name: "store.csv", exact: true }).getByRole("checkbox", { name: "sales", exact: true }).waitFor()
     assert.equal(await datasetName.inputValue(), "joined-1-2")
+    assert.equal(await page.getByLabel("Join by").inputValue(), "auto")
+    await page.getByText("Daily: one row for each year, month and day shared by all sources.").waitFor()
     await datasetName.fill("New sales join")
     await page.getByRole("button", { name: "Create joined dataset" }).click()
     await page.waitForURL(`${base}/datasets/4`)
@@ -138,6 +143,7 @@ test("creating and editing joins opens dataset details and preserves the edited 
     assert.equal(requests[1][0], "POST")
     assert.equal(requests[1][1], "/api/datasets/join/save")
     assert.equal(requests[1][2].dataset_name, "New sales join")
+    assert.equal(requests[1][2].aggregation, "auto")
     assert.equal(joined.get(3).file_name, "Revised joined sales.parquet")
     assert.deepEqual(errors, [])
   } finally {

@@ -54,7 +54,7 @@ def joined_fixture():
     ]
     definition = build_join_definition(selections, None, "all", "monthly", "sum")
     frames = [(source, frame, {}) for source, frame in records.values()]
-    result = build_joined_dataset(frames, selections)
+    result = build_joined_dataset(frames, selections, aggregation="monthly")
     joined = SimpleNamespace(id=21, source_type="joined", file_name="Joined Sales and Ads",
                              user_id="owner", workspace_id="workspace", source_config=json.dumps({"join_definition": definition}))
     return joined, pd.DataFrame(result["rows"]), records, result["datasets"][0]["label"]
@@ -129,6 +129,40 @@ class DashboardGroupTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(load.call_args.args[1:], (17, "actor", "workspace"))
         self.assertEqual(response.json()["series"][0]["value"], "Online")
+
+    def test_daily_join_splits_only_matched_dates_and_omits_ambiguous_cross_source_days(self):
+        joined, _, sources, metric = joined_fixture()
+        config = json.loads(joined.source_config)
+        definition = config["join_definition"]
+        definition.update(aggregation="daily", join_period="daily")
+        joined.source_config = json.dumps(config)
+        ads, _ = sources[18]
+        sources[18] = ads, pd.DataFrame({"date": ["2026-01-06", "2026-01-06", "2026-03-02"],
+                                         "spend": [5, 3, 10], "campaign": ["A", "B", "A"]})
+        frame = pd.DataFrame(build_joined_dataset([(source, data, {}) for source, data in sources.values()],
+                                                 definition["selections"])["rows"])
+        app = FastAPI()
+        app.include_router(datasets.router, prefix="/datasets")
+        with patch.object(datasets, "get_user_id", return_value="owner"), patch.object(
+            datasets, "get_workspace_id", return_value="workspace",
+        ), patch.object(datasets, "_load_owned_dataset_dataframe", return_value=(joined, frame)), patch.object(
+            dataset_loader, "load_dataset", side_effect=lambda db, identity: sources[identity][0],
+        ), patch.object(dataset_loader, "load_dataframe_from_dataset", side_effect=lambda source, **_: sources[source.id][1]):
+            client = TestClient(app)
+            catalog = client.get("/datasets/21/dimensions", params={"group_metric": ""}).json()
+            for column, values in (("channel", ["Online", "Store"]), ("campaign", ["A", "B"])):
+                source_key = next(item["column"] for item in catalog["columns"] if item["label"].endswith(" / " + column))
+                query = selection(metric=metric, date_column="period", aggregation="daily", end_date="2026-03-31",
+                                  filter={"column": source_key, "values": values}).model_dump(mode="json")
+                result = client.post("/datasets/21/dashboard-groups", json=query)
+                self.assertEqual(result.status_code, 200, result.text)
+                points = [point for row in result.json()["series"] for point in row["points"]]
+                self.assertEqual(points[-1], {"period": "2026-03-02", "amount": 60})
+                if column == "channel":
+                    self.assertEqual(points[0], {"period": "2026-01-06", "amount": 15})
+                else:
+                    self.assertEqual(len(points), 1)
+                    self.assertEqual(result.json()["cross_source_days_omitted"], 1)
 
     def test_joined_endpoint_splits_the_original_metric_only_for_matched_months(self):
         joined, frame, sources, metric = joined_fixture()
@@ -234,7 +268,7 @@ class DashboardGroupTests(unittest.TestCase):
         config["join_definition"]["selections"][1]["metric_columns"] = ["spend"]
         joined.source_config = json.dumps(config)
         frame = pd.DataFrame(build_joined_dataset([(source, rows, {}) for source, rows in sources.values()],
-                                                 config["join_definition"]["selections"])["rows"])
+                                                 config["join_definition"]["selections"], aggregation="monthly")["rows"])
         self.assertNotIn("ads.csv · campaign", frame)
         app = FastAPI()
         app.include_router(datasets.router, prefix="/datasets")

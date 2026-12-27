@@ -15,6 +15,7 @@ from app.modules.datasets.services.numeric import (
     is_identifier_column,
 )
 from app.modules.datasets.services.dimension_filters import DimensionFilter, apply_dimension_filter, dimension_tokens
+from app.modules.datasets.services.summary_query import is_summary_dataframe
 
 
 JOIN_PERIOD_MONTHS = {
@@ -27,13 +28,6 @@ JOIN_PERIOD_MONTHS = {
     "5y": 60,
 }
 
-JOIN_PERIODS = {
-    "daily",
-    "weekly",
-    "monthly",
-    "quarterly",
-}
-JOIN_NORMALIZATION_PERIOD = "monthly"
 # Bump when join semantics change so persisted dashboard results are rebuilt.
 JOIN_RESULT_VERSION = 8
 
@@ -278,6 +272,21 @@ def resolve_column(
     )
 
 
+def _date_precision(values: pd.Series, column: str, parsed: pd.Series) -> str:
+    # Parsing "2026-01" supplies a synthetic first day. Never match that
+    # monthly amount to January 1, even when the other source has that date.
+    if parsed.empty or re.search(r"(?:^|[^a-z])(?:month|monthly|week|weekly|quarter|year)(?:$|[^a-z])", column.lower()):
+        return "monthly"
+    if not pd.api.types.is_datetime64_any_dtype(values):
+        text = values.loc[parsed.index].astype("string").str.strip()
+        if text.str.fullmatch(r"(?i)(?:\d{4}(?:[-/. ](?:\d{1,2}|[a-z]+))?|(?:\d{1,2}|[a-z]+)[-/. ,]+\d{4}|[a-z]+\.?)").any():
+            return "monthly"
+    # Exports often label month totals with a full start/end date.
+    if (parsed.dt.is_month_start.all() or parsed.dt.is_month_end.all()) and parsed.dt.to_period("M").nunique() > 1:
+        return "monthly"
+    return "daily"
+
+
 def build_join_dataset_metadata(
     dataset,
     dataframe: pd.DataFrame,
@@ -293,11 +302,12 @@ def build_join_dataset_metadata(
         "start": None,
         "end": None,
     }
-    if date_columns:
-        parsed = _safe_parse_dates(
-            dataframe[date_columns[0]]
-        ).dropna()
-        if not parsed.empty:
+    date_periods = {}
+    for column in date_columns:
+        parsed = _safe_parse_dates(dataframe[column]).dropna()
+        date_periods[column] = ("monthly" if is_summary_dataframe(dataframe)
+                                else _date_precision(dataframe[column], column, parsed))
+        if column == date_columns[0] and not parsed.empty:
             date_range = {
                 "start": parsed.min().date().isoformat(),
                 "end": parsed.max().date().isoformat(),
@@ -309,6 +319,7 @@ def build_join_dataset_metadata(
         "row_count": dataset.row_count,
         "columns": [str(column) for column in dataframe.columns],
         "date_columns": date_columns,
+        "date_periods": date_periods,
         "numeric_columns": numeric_columns,
         "default_date_column": date_columns[0]
         if date_columns
@@ -418,15 +429,35 @@ def build_joined_dataset(
     selections: list[dict],
     start_date: str | None = None,
     period_filter: str | None = "all",
-    aggregation: str = "monthly",
+    aggregation: str = "auto",
     aggregation_type: str = "sum",
     end_date: str | None = None,
     *,
     group_comparison: tuple[str, DimensionFilter, int | None] | None = None,
 ) -> dict:
     clean_aggregation = str(aggregation).strip().lower()
-    if clean_aggregation not in JOIN_PERIODS:
-        raise ValueError("Join period must be daily, weekly, monthly, or quarterly")
+    if clean_aggregation not in {"auto", "daily", "monthly"}:
+        raise ValueError("Choose automatic, daily or monthly matching.")
+    # Resolve once against the original columns, before filters or a date
+    # window can obscure their precision. Never fall back on zero overlap.
+    period = "monthly" if clean_aggregation == "monthly" else "daily"
+    by_id = {int(selection["dataset_id"]): selection for selection in selections}
+    for dataset, frame, metadata in dataset_frames:
+        if period == "monthly":
+            break
+        selection = by_id.get(int(dataset.id))
+        if not selection:
+            continue
+        column = selection.get("date_column") or metadata.get("default_date_column")
+        if not column or column not in frame:
+            continue  # The normal selection validation below reports missing fields.
+        precision = metadata.get("date_periods", {}).get(column)
+        if not precision:
+            precision = _date_precision(frame[column], column, _safe_parse_dates(frame[column]).dropna())
+        if precision == "monthly" or is_summary_dataframe(frame):
+            if clean_aggregation == "daily":
+                raise ValueError(f"{dataset.file_name}: choose a date column with daily records or join by month.")
+            period = "monthly"
     clean_period = str(period_filter or "all").strip().lower()
 
     clean_aggregation_type = str(
@@ -663,7 +694,7 @@ def build_joined_dataset(
         )
         working["period"] = _bucket_dates(
             working["join_date"],
-            JOIN_NORMALIZATION_PERIOD,
+            period,
         )
 
         dataset_grouped = None
@@ -748,8 +779,7 @@ def build_joined_dataset(
         if group_comparison and group_comparison[2] == dataset_id and group_series is None:
             tokens = dimension_tokens(dataset, dataframe, group_comparison[1].column)
             labels = working[["period"]].assign(value=tokens).drop_duplicates()
-            # A monthly total cannot be split using rows from a different dataset.
-            # Keep only months whose source rows all carry the same known value.
+            # A period total cannot be split using rows from a different dataset.
             labels = labels.drop_duplicates(subset="period", keep=False).dropna(subset=["value"])
             group_period_values = {
                 _period_label(period): value for period, value in labels.itertuples(index=False, name=None) if value.strip()
@@ -803,6 +833,8 @@ def build_joined_dataset(
         else 0.0
     )
     if not rows:
+        if period == "daily":
+            raise ValueError("No shared dates match all selected datasets. Check the date columns and filters, or choose Monthly to compare whole months.")
         raise ValueError(
             "The selected datasets have no shared month-year periods after "
             "date normalization. Choose datasets with overlapping dates or "
@@ -819,7 +851,7 @@ def build_joined_dataset(
     )
     decision_context = (
         f"Joined evidence from {len(dataset_frames)} datasets on normalized "
-        f"month-year periods using {clean_aggregation_type} "
+        f"{'calendar dates' if period == 'daily' else 'month-year periods'} using {clean_aggregation_type} "
         f"aggregation. Shared periods: {matched_period_count} of "
         f"{available_period_count} available ({coverage}%). Columns: "
         f"{column_summary}. Latest shared period ({latest['period']}): "
@@ -837,7 +869,7 @@ def build_joined_dataset(
         ],
         "join_key": "normalized_date",
         "join_type": "inner",
-        "period": JOIN_NORMALIZATION_PERIOD,
+        "period": period,
         "aggregation_type": clean_aggregation_type,
         "start_date": effective_start_date,
         **({"end_date": end_date} if end_date else {}),

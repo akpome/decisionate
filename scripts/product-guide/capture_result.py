@@ -47,7 +47,7 @@ def main(fixture):
         result = build_joined_dataset(frames, *arguments, end_date=end)
         history = pd.DataFrame(result["rows"])
         name = request.dataset_name + ".parquet"
-        config = {"standalone_join": True, "join_definition": build_join_definition(*arguments, end_date=end),
+        config = {"standalone_join": True, "join_definition": {**build_join_definition(*arguments, end_date=end), "join_period": result["period"]},
                   "derived_from_dataset_ids": result["dataset_ids"], "stored_file_format": "parquet",
                   "ingestion_mode": "joined_dataset", "join_metric_sources": {
                       column["label"]: column["dataset_id"] for column in result["datasets"] if column["column_type"] == "numeric"}}

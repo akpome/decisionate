@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "Decisionate",
   "language": "en",
-  "reviewed_on": "2026-12-25",
+  "reviewed_on": "2026-12-27",
   "verification_scope": "Current source and selected regression contracts; no production configuration or provider-account certification",
   "default_export_audience": "customer",
   "guide_groups": [
@@ -2811,7 +2811,9 @@
           "Can I change the name of a saved merge?",
           "Will editing a merge overwrite the original dataset?"
         ],
-        "Join datasets by month": [
+        "Join datasets by month or day": [
+          "Can I join datasets by year, month and day?",
+          "How do I join by full date instead of monthly totals?",
           "How do I use Compare data?",
           "How to use Compare data?",
           "How do I join datasets?",
@@ -2874,7 +2876,7 @@
       "section_routes": {
         "When should I use Merge, Join or Entity Matching?": "/datasets",
         "Create, name and reopen a combined dataset": "/datasets",
-        "Join datasets by month": "/datasets/join",
+        "Join datasets by month or day": "/datasets/join",
         "How do I name or edit a joined dataset?": "/datasets",
         "Match customer or product identities": "/datasets/entity-matching",
         "How do I set the date range for Entity Matching?": "/datasets/entity-matching",

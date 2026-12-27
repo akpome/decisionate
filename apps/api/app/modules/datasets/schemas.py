@@ -65,11 +65,12 @@ class DatasetJoinRequest(BaseModel):
         "all",
     ] = "all"
     aggregation: Literal[
+        "auto",
         "daily",
         "weekly",
         "monthly",
         "quarterly",
-    ] = "monthly"
+    ] = "auto"
     aggregation_type: Literal[
         "sum",
         "count",
