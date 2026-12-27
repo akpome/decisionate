@@ -38,6 +38,7 @@ class DatasetSignedUrlImport(BaseModel):
 
 class DatasetJoinSelection(BaseModel):
     dataset_id: int = Field(ge=1)
+    key_columns: list[str] = Field(default_factory=list, max_length=3)
     dimension_filter: DimensionFilter | None = None
     date_column: str | None = None
     metric_column: str | None = None
@@ -48,6 +49,7 @@ class DatasetJoinSelection(BaseModel):
 
 
 class DatasetJoinRequest(BaseModel):
+    join_type: Literal["inner", "left", "outer"] = "inner"
     selections: List[DatasetJoinSelection] = Field(
         min_length=2,
         max_length=5,
@@ -66,6 +68,7 @@ class DatasetJoinRequest(BaseModel):
     ] = "all"
     aggregation: Literal[
         "auto",
+        "columns",
         "daily",
         "weekly",
         "monthly",
@@ -88,6 +91,18 @@ class DatasetJoinRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_date_range(self):
+        size = len(self.selections[0].key_columns)
+        if any(len(source.key_columns) != size for source in self.selections):
+            raise ValueError("Choose the same number of matching columns in every dataset.")
+        if self.aggregation == "columns" and (not size or self.start_date or self.end_date or self.period_filter != "all"):
+            raise ValueError("Column-only joins need a matching column in each dataset and no date filters.")
+        for source in self.selections:
+            if any(not key.strip() or len(key) > 500 for key in source.key_columns) or len(set(source.key_columns)) != size:
+                raise ValueError("Choose different matching columns in each dataset.")
+            if self.aggregation == "columns" and source.date_column:
+                raise ValueError("Choose date and columns to include a date.")
+        if self.dashboard_key and (size or self.join_type != "inner"):
+            raise ValueError("Create this join in Datasets first, then open the saved dataset on your dashboard.")
         if self.start_date and self.end_date and self.start_date > self.end_date:
             raise ValueError("Start date must be on or before end date")
         return self

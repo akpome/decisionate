@@ -40,7 +40,7 @@ workspace owners or approved agency owners.
   Preview the relationship, check the direction and delay, then save it.
 - [Datasets](/datasets): Choose Add data to upload a file or import from a
   supported link. Open a dataset row to inspect its dates, columns and metrics.
-  Choose [Join datasets](/datasets/join) to match daily dates or shared months,
+  Choose [Join datasets](/datasets/join) to match dates, IDs such as SKU or both,
   [Merge datasets](/datasets/merge) to stack equivalent rows from two sources, or
   [Entity Matching](/datasets/entity-matching) to save links between
   records for the same customers or products.

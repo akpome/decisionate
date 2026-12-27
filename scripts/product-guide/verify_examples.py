@@ -135,6 +135,21 @@ class PracticeExamplesTest(unittest.TestCase):
                    enumerate(("square-product-lines.csv", "shopify-product-lines.csv"), start=1)]
         sources = [(dataset, frame, build_join_dataset_metadata(dataset, frame)) for dataset, frame in samples]
         selections = [dict(dataset_id=dataset.id, date_column="date", metric_columns=["net_sales"]) for dataset, _ in samples]
+        by_sku = [dict(dataset_id=dataset.id, key_columns=["sku"], metric_columns=["net_sales"]) for dataset, _ in samples]
+        for mode, expected in (("inner", 4), ("left", 5), ("outer", 6)):
+            comparison = build_joined_dataset(sources, by_sku, aggregation="columns", join_type=mode)
+            self.assertEqual(len(comparison["rows"]), expected)
+            amounts = {row["Key · sku"]: [row[metric["label"]] for metric in comparison["datasets"]]
+                       for row in comparison["rows"]}
+            self.assertEqual(amounts["P-01"], [392, 301])
+            if mode != "inner":
+                self.assertEqual(amounts["P-00"], [385, None])
+            if mode == "outer":
+                self.assertEqual(amounts["P-05"], [None, 267])
+        by_day = build_joined_dataset(sources, [{**item, "date_column": "date"} for item in by_sku])
+        self.assertEqual(by_day["rows"][0]["period"], "2025-01-02")
+        self.assertEqual(by_day["rows"][0]["Key · sku"], "P-01")
+        self.assertEqual([by_day["rows"][0][metric["label"]] for metric in by_day["datasets"]], [41, 28])
         daily = build_joined_dataset(sources, selections)
         self.assertEqual(daily["period"], "daily")
         self.assertEqual(daily["matched_period_count"], 31)

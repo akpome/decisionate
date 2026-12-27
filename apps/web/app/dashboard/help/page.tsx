@@ -435,15 +435,15 @@ const referenceChapters: ReferenceChapter[] = [
     id: "reference-joins",
     title: "6. Merging, joining, and matching datasets",
     summary:
-      "In Datasets, use Merge datasets to stack equivalent records, Join datasets to compare measures for shared dates or months, or Entity Matching to link records for the same customer or product.",
+      "In Datasets, use Merge datasets to stack equivalent records, Join datasets to compare measures by date or matching fields, or Entity Matching to link records for the same customer or product.",
     howTos: [
       {
         title: "Create a joined analysis",
         steps: [
           "Open Datasets > Join datasets and select two to five original datasets under Source datasets. Keep or edit Dataset name.",
           "Choose the datasets, source metrics, and date columns used for normalization. Each source has its own dimension filter; choose its Unique values before joining if you need a segment-specific comparison.",
-          "Leave Join by on Automatic to match year, month and day when every source has daily dates. Select Monthly to compare monthly totals, including days that appear in only one source.",
-          "Set Start date and End date if needed, choose how to aggregate the numeric values and select Create joined dataset. Only days or months present in every source are saved.",
+          "Under Match on, choose Date, Matching columns or Date and matching columns. Pair fields in the same order, such as sku with item_code. For dates, Automatic uses full dates when available in every source.",
+          "Under Records to keep, choose only shared groups, all groups in the first dataset or all groups in every dataset. Use Sum for sales totals. Repeated values are grouped before matching. Click Create joined dataset.",
           "The dataset details page opens automatically. Scroll to Dataset Preview, then select the joined dataset under Dataset on a dashboard and review its chart mappings.",
         ],
       },

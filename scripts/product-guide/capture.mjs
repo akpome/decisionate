@@ -1276,6 +1276,23 @@ try {
   await role("link", "Edit join").click()
   await role("heading", "Edit join").waitFor()
   assert.equal(await field("Dataset name").inputValue(), "Monthly store and online sales")
+  await field("Match on").selectOption("columns")
+  await field("Records to keep").selectOption("outer")
+  for (const source of ["square-product-lines.csv", "shopify-product-lines.csv"]) {
+    await role("group", source).getByLabel("Match column 1").selectOption("sku")
+  }
+  await fill("Dataset name", "Sales by SKU")
+  await shot("join-sku-setup", field("Match on"), "start", -100)
+  await role("button", "Save changes").click()
+  await page.waitForURL("**/datasets/97")
+  await role("heading", "Sales by SKU.parquet").waitFor()
+  await shot("join-sku-result", role("link", "Edit join"), "start", -45)
+  await role("link", "Edit join").click()
+  await role("heading", "Edit join").waitFor()
+  assert.equal(await field("Match on").inputValue(), "columns")
+  await field("Match on").selectOption("date")
+  await field("Join by").selectOption("monthly")
+  await field("Records to keep").selectOption("inner")
   await fill("Dataset name", "Monthly store and online sales - revised")
   const joinViewport = page.viewportSize()
   try {

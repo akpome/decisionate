@@ -2811,6 +2811,14 @@
           "Can I change the name of a saved merge?",
           "Will editing a merge overwrite the original dataset?"
         ],
+        "How do I join datasets by SKU, order ID or another column?": [
+          "Can I join datasets by another column besides date?",
+          "How do I join by SKU?",
+          "How do I use a left join?",
+          "What is a full outer join?",
+          "Can I join by date and product together?",
+          "How can I keep orders with no matching payments?"
+        ],
         "Join datasets by month or day": [
           "Can I join datasets by year, month and day?",
           "How do I join by full date instead of monthly totals?",
@@ -2876,6 +2884,7 @@
       "section_routes": {
         "When should I use Merge, Join or Entity Matching?": "/datasets",
         "Create, name and reopen a combined dataset": "/datasets",
+        "How do I join datasets by SKU, order ID or another column?": "/datasets/join",
         "Join datasets by month or day": "/datasets/join",
         "How do I name or edit a joined dataset?": "/datasets",
         "Match customer or product identities": "/datasets/entity-matching",

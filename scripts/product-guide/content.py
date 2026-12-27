@@ -244,7 +244,7 @@ GUIDES = {
             ], "Independent website visits and shop orders don't form a matched funnel."),
             ("Choose Merge, Join or Entity Matching", "Datasets", [
                 ("Merge: put like records in one table", "Click Merge datasets for two dated datasets with fields you can pair. Keep original values by default, or map selected labels you know are equivalent."),
-                ("Join: line up measures by date", "Click Join datasets. Automatic matches the full date when all sources have daily records. Otherwise it matches year and month. It does not stack the original transactions."),
+                ("Join: compare measures side by side", "Click Join datasets to compare totals by date, by matching columns such as SKU, or by both. Choose whether to keep shared values, all groups from one file or all groups from every file."),
                 ("Entity Matching: link the same identity", "Click Entity Matching and choose Customers or Products. Use an identifier such as email or SKU for linked history and tools such as repeat purchases across stores."),
                 ("Keep the examples separate", "The standard Shopify file and its SKU-alias version contain the same sales. Use one or the other with Square, never both together."),
             ], "Merge can standardize known labels manually. It does not discover identities or remove duplicate sales."),
@@ -320,6 +320,18 @@ GUIDES = {
                 ("Run the comparison", "Confirm that the records cover completed purchases and no purchase is duplicated across sources. Click Show results."),
                 ("Read the return journey", "Compare eligible buyers with repeat buyers. Check the first and next purchase sources: the sample return path is from store-member-purchases to web-member-purchases."),
             ], "Buyers without the full follow-up period are not counted as having failed to return."),
+            ("Which products appear in only one store?", "Datasets > Join datasets", [
+                ("Choose the sales files", "Add square-product-lines.csv and shopify-product-lines.csv from Sample datasets > Customers and sales. Select both under Source datasets. Name this dataset Sales by SKU."),
+                ("Choose how to match", "Set Match on to Matching columns. Under Records to keep, choose All from every dataset (full outer join). Set Aggregate to Sum."),
+                ("Choose the same identifier", "Under each filename choose sku for Match column 1. Click Unselect all, then check only net_sales for each source. Click Create joined dataset."),
+                ("Check Dataset Preview", "Six products appear. P-01 shows 392 in Square and 301 in Shopify. P-00 has 385 only in Square. P-05 has 267 only in Shopify. The missing side is blank, not a recorded zero."),
+            ], "Each store's transactions are totaled by SKU before matching. This prevents a sale from being counted repeatedly when both stores sold the product more than once."),
+            ("Which records should I keep in a join?", "Datasets > Join datasets", [
+                ("Shared by all datasets", "Repeat the Sales by SKU exercise. Choose the inner join. You get P-01 through P-04 only. Do not use this for finding unpaid orders: missing matches disappear."),
+                ("All from the first dataset", "Choose the left join with Square as First dataset. You get five products, including P-00. For unpaid orders, keep orders first and match payments by order ID. Check missing payments against the ledger."),
+                ("All from every dataset", "Choose the full outer join to keep all six product codes. A blank can mean missing records, not zero sales. Check coverage before comparing."),
+                ("Compare by date as well", "Choose Date and matching columns. Set Join by to Daily, choose date and sku in both sources, and keep the inner join. January 2, 2025 shows 41 and 28 for P-01."),
+            ], "Different column names are fine. Match values in the same order. Blank identifiers never match. To keep this example separate, start a new join instead of editing the saved monthly one."),
             ("Align sales on a dashboard by month", "Datasets > Join datasets", [
                 ("Choose two sources", "Under Source datasets, select square-product-lines.csv and shopify-product-lines.csv. For both sources, set Date column to date and keep only net_sales under Metrics or columns to include."),
                 ("Create and open the join", "Enter Monthly store and online sales. Set Join by to Monthly. Leave both dates blank and keep Sum under Aggregate. Click Create joined dataset. Scroll to Dataset Preview on the details page."),
@@ -677,6 +689,8 @@ WORKFLOW_SCREENS = {
     "Find where sales enquiries drop off": [("conversion", "Map counts to the sales steps"),
                                            ("conversion-comparison", "Compare the share that bought in the two periods"),
                                            ("conversion-results", "Read the drop-off and compare groups")],
+    "Which products appear in only one store?": [("join-sku-setup", "Match the SKU in each source and keep all products"),
+                                                 ("join-sku-result", "Check separate store totals for each SKU")],
     "Align sales on a dashboard by month": [("join-datasets", "Name the join and choose its sources and measures"),
                                             ("join-dataset", "The joined dataset keeps separate sales totals")],
     "Rename a joined dataset without creating a copy": [("join-edit-name", "Rename the join and click Save changes")],

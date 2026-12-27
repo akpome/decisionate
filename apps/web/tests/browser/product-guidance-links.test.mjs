@@ -91,6 +91,7 @@ test("guidance links open the right tools from Help & Support and Datasets", { t
 
     for (const [title, route, expected] of [
       ["Join datasets", "/datasets/join", /two shared periods/],
+      ["Join by SKU or order ID", "/datasets/join", /three sales on one side/],
       ["Merge datasets", "/datasets/merge", /should give 64 rows/],
       ["Entity Matching", "/datasets/entity-matching", /51 rows matched across sources/],
     ]) {

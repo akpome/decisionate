@@ -55,7 +55,7 @@ function CombinationWorkspace({ fromId, mode, userId, email, workspaceId, allowe
     <DashboardPageHeader title={mode === "merge" ? editableMerge ? "Edit merge" : "Merge datasets" : editingJoin ? "Edit join" : "Join datasets"}
       description={t(mode === "merge" ? editableMerge ? "Update this merged dataset. The source datasets are unchanged."
         : "Stack every row from two datasets into a new dataset. The originals are unchanged."
-        : editingJoin ? "Update this joined dataset. The source datasets are unchanged." : "Match shared dates when all sources have daily records. Otherwise, match shared months.")}
+        : editingJoin ? "Update this joined dataset. The source datasets are unchanged." : "Match datasets by date, by shared values such as SKU, or by both.")}
       leading={<Link href={backToDataset ? `/datasets/${from.id}` : "/datasets"}
         className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900"><ArrowLeft size={16} aria-hidden="true" />
         {t(backToDataset ? editingJoin ? "Back to joined dataset" : "Back to merged dataset" : "Back to Datasets")}</Link>} />

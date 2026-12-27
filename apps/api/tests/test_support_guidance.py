@@ -327,7 +327,8 @@ class GuidanceTests(unittest.TestCase):
             ("Where are the guides for all the tools?", "/help", ("Browse all tool guides", "Search workflow guides")),
             ("What does each link in Decisionate do?", "/help", ("[Dashboards](/dashboards): Choose a different view", "[Entity Matching](/datasets/entity-matching)", "[Billing](/billing): Review the plan")),
             ("Where are the tools that are not in the sidebar?", "/help", ("[Scheduled email](/alerts) is inside Weekly Reports", "Merge datasets, Join datasets and Entity Matching are in Datasets", "Client Workspaces")),
-            ("What is the difference between Merge and Entity Matching?", "/datasets", ("one longer table", "shared identity", "Only periods present")),
+            ("What is the difference between Merge and Entity Matching?", "/datasets", ("one longer table", "shared identity", "A left join")),
+            ("Can I join datasets by another column besides date?", "/datasets/join", ("Match on", "Matching columns", "Records to keep", "left join", "full outer join")),
             ("Can I join datasets by year, month and day?", "/datasets/join", ("Join by", "Automatic", "Daily", "Monthly")),
             ("Can I map SKU values and keep the other columns unchanged?", "/datasets/merge", ("Keep original values", "Exact matches", "Mapped value name", "source_dataset")),
         ):

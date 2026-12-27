@@ -424,6 +424,14 @@ def _apply_window(
     return scoped
 
 
+def _matching_values(values: pd.Series) -> pd.Series:
+    # Float IDs from nullable CSV columns should match integer IDs. Never
+    # strip leading zeros or change case in text identifiers.
+    if pd.api.types.is_float_dtype(values):
+        values = values.map(lambda v: str(int(v)) if pd.notna(v) and float(v).is_integer() else v)
+    return values.astype("string").str.strip().fillna("")
+
+
 def build_joined_dataset(
     dataset_frames: list[tuple[object, pd.DataFrame, dict]],
     selections: list[dict],
@@ -433,17 +441,33 @@ def build_joined_dataset(
     aggregation_type: str = "sum",
     end_date: str | None = None,
     *,
+    join_type: str = "inner",
     group_comparison: tuple[str, DimensionFilter, int | None] | None = None,
 ) -> dict:
     clean_aggregation = str(aggregation).strip().lower()
-    if clean_aggregation not in {"auto", "daily", "monthly"}:
-        raise ValueError("Choose automatic, daily or monthly matching.")
+    if clean_aggregation not in {"auto", "daily", "monthly", "columns"} or join_type not in {"inner", "left", "outer"}:
+        raise ValueError("Choose a supported join and matching method.")
+    has_date = clean_aggregation != "columns"
+    if not 2 <= len(selections) <= 5:
+        raise ValueError("Select two to five datasets.")
+    keys = selections[0].get("key_columns") or []
+    if (not has_date and (not keys or start_date or end_date or period_filter not in (None, "all"))
+            or len(keys) > 3 or any(len(item.get("key_columns") or []) != len(keys) for item in selections)):
+        raise ValueError("Choose corresponding fields in each dataset. Date filters require a date join.")
+    if keys and group_comparison:
+        raise ValueError("Use saved columns to compare groups in a column join.")
+    key_fields = [f"key_{i}" for i in range(len(keys))]
+    key_labels = [f"Key · {name}" for name in keys]
+    identifiers = (["period"] if has_date else []) + key_fields
+    group_fields = identifiers + (["incomplete_key"] if keys else [])
     # Resolve once against the original columns, before filters or a date
     # window can obscure their precision. Never fall back on zero overlap.
     period = "monthly" if clean_aggregation == "monthly" else "daily"
+    if not has_date:
+        period = "columns"
     by_id = {int(selection["dataset_id"]): selection for selection in selections}
     for dataset, frame, metadata in dataset_frames:
-        if period == "monthly":
+        if period != "daily":
             break
         selection = by_id.get(int(dataset.id))
         if not selection:
@@ -473,10 +497,8 @@ def build_joined_dataset(
         int(dataset.id): (dataset, dataframe, metadata)
         for dataset, dataframe, metadata in dataset_frames
     }
-    ordered_selections = sorted(
-        selections,
-        key=lambda selection: int(selection["dataset_id"]),
-    )
+    # A left join must start from the first selected source, not the lowest ID.
+    ordered_selections = selections
     for selection in ordered_selections:
         identity = int(selection["dataset_id"])
         if selection.get("dimension_filter") is not None and identity in frame_by_id:
@@ -488,8 +510,9 @@ def build_joined_dataset(
     )
     grouped_frames: list[pd.DataFrame] = []
     details: list[dict] = []
-    used_labels: set[str] = set()
-    available_periods: set[str] = set()
+    used_labels = set(key_labels)
+    available_periods = set()
+    shared_periods = None
     group_series = None
     group_period_values = {}
     reference_year = None
@@ -506,7 +529,7 @@ def build_joined_dataset(
     if reference_year == MONTH_ONLY_REFERENCE_YEAR:
         reference_year = None
 
-    if reference_year is None:
+    if has_date and reference_year is None:
         explicit_years: list[int] = []
         for selection in ordered_selections:
             dataset_id = int(selection["dataset_id"])
@@ -561,7 +584,7 @@ def build_joined_dataset(
                 year=reference_year
             ).date().isoformat()
 
-    if (
+    if join_type == "inner" and (
         str(start_date or "").strip()
         or clean_period in JOIN_PERIOD_MONTHS
     ):
@@ -616,19 +639,15 @@ def build_joined_dataset(
             raise ValueError("One of the selected datasets is unavailable")
 
         dataset, dataframe, metadata = frame_by_id[dataset_id]
-        date_column = selection.get("date_column") or metadata.get(
-            "default_date_column"
-        )
-        if not date_column:
-            raise ValueError(
-                f"{dataset.file_name} does not have a usable date column"
-            )
-
-        date_column = resolve_column(
-            dataframe,
-            date_column,
-            f"Date column for {dataset.file_name}",
-        )
+        date_column = None
+        if has_date:
+            date_column = resolve_column(dataframe, selection.get("date_column") or metadata.get("default_date_column"),
+                                         f"Date column for {dataset.file_name}")
+        source_keys = [resolve_column(dataframe, key, f"Match column for {dataset.file_name}")
+                       for key in selection.get("key_columns", [])]
+        if len(set(source_keys)) != len(source_keys) or date_column in source_keys:
+            raise ValueError("Use each matching column only once, separate from the join date.")
+        reserved = set(source_keys) | {date_column}
         requested_metric_columns = selection.get("metric_columns")
         if requested_metric_columns is None:
             legacy_metric_column = selection.get("metric_column")
@@ -642,7 +661,7 @@ def build_joined_dataset(
             columns_to_join = [
                 column
                 for column in dataframe.columns
-                if str(column) != str(date_column)
+                if column not in reserved
             ]
         else:
             if not requested_metric_columns:
@@ -656,15 +675,15 @@ def build_joined_dataset(
                     requested_column,
                     f"Metric or column for {dataset.file_name}",
                 )
-                if str(resolved_column) == str(date_column):
+                if resolved_column in reserved:
                     raise ValueError(
-                        f"The join date column cannot also be selected as a metric for {dataset.file_name}"
+                        f"A matching column cannot also be selected as a metric for {dataset.file_name}"
                     )
                 if resolved_column not in columns_to_join:
                     columns_to_join.append(resolved_column)
         if not columns_to_join:
             raise ValueError(
-                f"{dataset.file_name} does not have any columns besides its join date"
+                f"{dataset.file_name} needs a column besides the matching fields"
             )
         numeric_columns = {
             str(column)
@@ -679,23 +698,23 @@ def build_joined_dataset(
                         f"'{column}' is non-additive. Use relationship or multi-metric analysis instead of a physical dataset join."
                     )
 
-        dates = _safe_parse_dates(
-            dataframe[date_column],
-            reference_year=reference_year,
-        )
-        working = pd.DataFrame(
-            {"join_date": dates}
-        ).dropna(subset=["join_date"])
-        working = _apply_window(
-            working,
-            effective_start_date,
-            period_filter,
-            end_date,
-        )
-        working["period"] = _bucket_dates(
-            working["join_date"],
-            period,
-        )
+        working = pd.DataFrame(index=dataframe.index)
+        if has_date:
+            working["join_date"] = _safe_parse_dates(dataframe[date_column], reference_year=reference_year)
+            working = _apply_window(working.dropna(subset=["join_date"]), effective_start_date, period_filter, end_date)
+            working["period"] = _bucket_dates(working["join_date"], period)
+        if keys:
+            for field, column in zip(key_fields, source_keys):
+                working[field] = _matching_values(dataframe[column]).reindex(working.index)
+            # Incomplete IDs never identify one another. Keep each such
+            # row separately on preserved sides, without exposing a fake ID.
+            missing = working[key_fields].eq("").any(axis=1)
+            working["incomplete_key"] = ""
+            if missing.any():
+                if join_type == "outer" or (join_type == "left" and dataset_id == canonical_primary_dataset_id):
+                    working.loc[missing, "incomplete_key"] = [f"{dataset_id}:{i}" for i in range(int(missing.sum()))]
+                else:
+                    working = working.loc[~missing]
 
         dataset_grouped = None
         for column in columns_to_join:
@@ -725,7 +744,7 @@ def build_joined_dataset(
                 label_suffix += 1
             used_labels.add(label)
             grouped_metric = (
-                metric_working.groupby("period", sort=True)[
+                metric_working.groupby(group_fields, sort=True)[
                     "value"
                 ]
                 .agg(
@@ -754,15 +773,16 @@ def build_joined_dataset(
                 if dataset_grouped is None
                 else dataset_grouped.merge(
                     grouped_metric,
-                    on="period",
+                    on=group_fields,
                     how="outer",
+                    validate="one_to_one",
                 )
             )
             details.append(
                 {
                     "dataset_id": dataset.id,
                     "file_name": dataset.file_name,
-                    "date_column": str(date_column),
+                    "date_column": str(date_column) if has_date else None,
                     "metric_column": column_name,
                     "label": label,
                     "column_type": "numeric"
@@ -770,9 +790,7 @@ def build_joined_dataset(
                     else "categorical",
                     "source_rows": int(len(dataframe)),
                     "usable_rows": int(len(working)),
-                    "period_count": int(
-                        grouped_metric["period"].nunique()
-                    ),
+                    "period_count": len(grouped_metric),
                 }
             )
 
@@ -789,11 +807,9 @@ def build_joined_dataset(
             continue
 
         grouped_frames.append(dataset_grouped)
-        period_labels = {
-            _period_label(value)
-            for value in dataset_grouped["period"]
-        }
+        period_labels = set(dataset_grouped[group_fields].itertuples(index=False, name=None))
         available_periods.update(period_labels)
+        shared_periods = period_labels if shared_periods is None else shared_periods & period_labels
 
     if not grouped_frames:
         raise ValueError(
@@ -804,23 +820,23 @@ def build_joined_dataset(
     for grouped in grouped_frames[1:]:
         joined = joined.merge(
             grouped,
-            on="period",
-            how="inner",
+            on=group_fields,
+            how=join_type,
+            validate="one_to_one",
         )
 
-    joined = joined.sort_values("period").reset_index(drop=True)
+    joined = joined.sort_values(group_fields).reset_index(drop=True)
     rows = []
     for _, row in joined.iterrows():
-        item = {
-            "period": _period_label(row["period"]),
-        }
+        item = {"period": _period_label(row["period"])} if has_date else {}
+        item.update({label: row[field] or None for field, label in zip(key_fields, key_labels)})
         for detail in details:
             item[detail["label"]] = _safe_join_value(
                 row[detail["label"]]
             )
         rows.append(item)
 
-    matched_period_count = len(rows)
+    matched_period_count = len(shared_periods or ())
     available_period_count = len(available_periods)
     coverage = (
         round(
@@ -833,6 +849,8 @@ def build_joined_dataset(
         else 0.0
     )
     if not rows:
+        if keys:
+            raise ValueError("No matching rows. Check column order, case and filters, or keep unmatched records.")
         if period == "daily":
             raise ValueError("No shared dates match all selected datasets. Check the date columns and filters, or choose Monthly to compare whole months.")
         raise ValueError(
@@ -841,22 +859,24 @@ def build_joined_dataset(
             "use a wider date range."
         )
 
-    latest = rows[-1]
-    latest_values = "; ".join(
-        f"{detail['label']}: {latest.get(detail['label'])}"
-        for detail in details
-    )
-    column_summary = ", ".join(
-        detail["label"] for detail in details
-    )
-    decision_context = (
-        f"Joined evidence from {len(dataset_frames)} datasets on normalized "
-        f"{'calendar dates' if period == 'daily' else 'month-year periods'} using {clean_aggregation_type} "
-        f"aggregation. Shared periods: {matched_period_count} of "
-        f"{available_period_count} available ({coverage}%). Columns: "
-        f"{column_summary}. Latest shared period ({latest['period']}): "
-        f"{latest_values}."
-    )
+    if keys or join_type != "inner":
+        labels = ([period] if has_date else []) + key_labels
+        decision_context = (
+            f"Joined {len(dataset_frames)} datasets ({join_type}) by {', '.join(labels)} using {clean_aggregation_type} aggregation. "
+            f"{matched_period_count} of {available_period_count} groups shared by all sources. Saved {len(rows)} rows."
+        )
+    else:
+        latest = rows[-1]
+        latest_values = "; ".join(f"{detail['label']}: {latest.get(detail['label'])}" for detail in details)
+        column_summary = ", ".join(detail["label"] for detail in details)
+        decision_context = (
+            f"Joined evidence from {len(dataset_frames)} datasets on normalized "
+            f"{'calendar dates' if period == 'daily' else 'month-year periods'} using {clean_aggregation_type} "
+            f"aggregation. Shared periods: {matched_period_count} of "
+            f"{available_period_count} available ({coverage}%). Columns: "
+            f"{column_summary}. Latest shared period ({latest['period']}): "
+            f"{latest_values}."
+        )
 
     return {
         "join_version": JOIN_RESULT_VERSION,
@@ -867,8 +887,9 @@ def build_joined_dataset(
             int(selection["dataset_id"])
             for selection in ordered_selections
         ],
-        "join_key": "normalized_date",
-        "join_type": "inner",
+        "join_key": "columns" if not has_date else "date_and_columns" if keys else "normalized_date",
+        "join_type": join_type,
+        **({"key_columns": key_labels} if keys else {}),
         "period": period,
         "aggregation_type": clean_aggregation_type,
         "start_date": effective_start_date,

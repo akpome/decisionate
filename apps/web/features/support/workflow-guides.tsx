@@ -54,7 +54,8 @@ function ArticleGuide({ article, expanded }: { article: GuideArticle; expanded: 
 const datasetGuideSections = [
   ["when-should-i-use-merge-join-or-entity-matching", "Which tool should I use?"],
   ["create-name-and-reopen-a-combined-dataset", "Create, name and edit datasets"],
-  ["join-datasets-by-month", "Join datasets"],
+  ["join-datasets-by-month-or-day", "Join datasets"],
+  ["how-do-i-join-datasets-by-sku-order-id-or-another-column", "Join by SKU or order ID"],
   ["merge-datasets-by-stacking-rows", "Merge datasets"],
   ["match-customer-or-product-identities", "Entity Matching"],
 ] as const

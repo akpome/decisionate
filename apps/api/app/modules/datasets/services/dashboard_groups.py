@@ -132,6 +132,10 @@ def joined_dashboard_group_series(dataset, frame, selection: DashboardGroupReque
     definition = parse_dataset_source_config(dataset).get("join_definition")
     definition = definition if isinstance(definition, dict) else {}
     join_period = definition.get("join_period", "monthly")
+    if any(source.get("key_columns") for source in definition.get("selections", [])):
+        # Several output keys can share one date. Never redistribute their
+        # totals using original rows that were excluded by the join.
+        return dashboard_group_series(dataset, frame, selection)
     if selection.date_column != "period" or selection.aggregation != join_period:
         raise ValueError("Compare joined data using the saved join period.")
     if "period" not in frame or selection.metric not in frame:
@@ -171,6 +175,7 @@ def joined_dashboard_group_series(dataset, frame, selection: DashboardGroupReque
     rebuilt = build_joined_dataset(
         frames, sources, definition.get("start_date"), definition.get("period_filter", "all"),
         join_period, aggregation_type, end_date=definition.get("end_date"),
+        join_type=definition.get("join_type", "inner"),
         group_comparison=(selection.metric, group_filter, group_source_id),
     )
     if not any(item["label"] == selection.metric and item["column_type"] == "numeric" for item in rebuilt["datasets"]):
@@ -261,6 +266,8 @@ def joined_dashboard_dimension_options(db, dataset, frame, metric, column, searc
     config = parse_dataset_source_config(dataset)
     definition = config.get("join_definition")
     sources = (definition.get("selections") or []) if isinstance(definition, dict) else []
+    if any(source.get("key_columns") for source in sources):
+        return joined_result
     legacy_column = column and not is_joined_column and not column.startswith(JOIN_SOURCE_COLUMN_PREFIX)
     metric_sources = config.get("join_metric_sources")
     identity = metric_sources.get(metric) if isinstance(metric_sources, dict) else None

@@ -885,6 +885,8 @@ def materialize_joined_dataset_record(
 ):
     """Persist a join, preserving its ID when the caller edits an existing dataset."""
     derived_dataframe = pd.DataFrame(result["rows"])
+    for key in result.get("key_columns", []):
+        derived_dataframe[key] = derived_dataframe[key].astype("string")
     storage_name = build_joined_dataset_file_name(
         result,
         definition,
@@ -4581,6 +4583,7 @@ def get_dataset_join_cache(
                 definition.get("join_period", "monthly"),
                 definition.get("aggregation_type", "sum"),
                 end_date=definition.get("end_date"),
+                join_type=definition.get("join_type", "inner"),
             )
         else:
             result = cached_result
@@ -4974,6 +4977,7 @@ async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, prese
             matching,
             payload.aggregation_type,
             end_date=str(payload.end_date) if payload.end_date else None,
+            join_type=payload.join_type,
         )
 
         if payload.dashboard_key or standalone:
@@ -4992,6 +4996,7 @@ async def _join_datasets(request: Request, payload: DatasetJoinRequest, *, prese
                 result["period"],
                 payload.aggregation_type,
                 end_date=str(payload.end_date) if payload.end_date else None,
+                join_type=payload.join_type,
             )
 
             # Freeze the resolved precision for edits, filtered copies and

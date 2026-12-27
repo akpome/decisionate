@@ -14,9 +14,11 @@ whether metric values vary together; neither other operation proves causation.
   feed one Net sales column. If the same product is known as P-01 and WEB-01,
   you can give those two SKU values one label without changing product names
   or removing sales rows. If the values already agree, no mapping is needed.
-- **Join datasets** puts different measures side by side for shared dates or months.
+- **Join datasets** puts measures side by side by date, shared values such
+  as SKU or order ID, or a combination such as SKU and date.
   Use it for charts comparing store visits and orders without treating visits
-  as order rows. Only periods present in all selected sources are saved.
+  as order rows. The default keeps only matches present in every source.
+  A left join keeps the first dataset's groups. A full outer join keeps all groups.
 - **Entity Matching** links records that describe the same customer or product.
   Use it for questions such as "Did this customer buy again in another store?"
   or "How many units did this product sell across both systems?" It saves a
@@ -144,6 +146,46 @@ dataset. If you rename or remove a column, update any setup that uses that
 column. Previously generated reports are not rewritten. To keep two separate
 versions, start a new merge from Datasets > Merge datasets instead.
 
+## How do I join datasets by SKU, order ID or another column?
+
+1. Go to **Datasets > Join datasets**. Under Source datasets select two
+   to five datasets. Name the result. Under **Match on** choose **Matching
+   columns** if dates do not matter. This works without a date column.
+2. Select **Records to keep**. **Shared by all datasets (inner join)** keeps
+   only matches found everywhere. **All from the first dataset (left join)**
+   keeps every group from the chosen **First dataset** and adds matches from
+   the others. **All from every dataset (full outer join)** includes groups
+   even if they appear in only one source. Missing matches are blank, not zero.
+3. For **Match column 1** pick the field containing the same identifier in
+   each source. Different names work: sku in one file can match item_code in
+   another. Select one to three matching columns in the same order. Values
+   are compared after trimming outer spaces. Case and leading zeros in
+   text matter. Blank or incomplete keys never match. If kept, each stays
+   on a separate row. Check the original files for missing IDs and lost zeros.
+4. Under **Metrics or columns to include**, select at least one additional
+   field per dataset. Choose **Sum** to total sales. Decisionate groups
+   repeated records in each source before joining; three sales on one side
+   and four on the other produce one comparison row, not twelve. The column
+   called Key uses the first dataset's field name. Click **Create joined
+   dataset** and check Dataset Preview.
+
+To find orders without matching payments, select orders first and payments
+second. Use the left join on order ID. A blank payment means no matching
+amount in these records. Check payment dates, filters and IDs before following up.
+
+For sales by SKU per day, choose **Date and matching columns**, then **Daily**
+under Join by. Set each date column and pick SKU in each first matching
+field. Choose a second column such as store if the same code is reused
+across stores. Both the date and all selected values must agree. Date
+filters are only available when matching dates. Use the saved fields for
+group comparisons. A join without a date does not create a time series.
+
+Try **Sample datasets > Customers and sales**. Add square-product-lines.csv
+and shopify-product-lines.csv. Choose Matching columns, sku for both, Sum
+and only net_sales from each file. The inner join gives four SKUs, a left
+join with Square first gives five, and the full outer join gives six. P-01
+shows 392 and 301. P-00 appears only in Square, P-05 only in Shopify.
+
 ## Join datasets by month or day
 
 1. Open Datasets > Join datasets. Under Source datasets, select two to five
@@ -160,7 +202,8 @@ versions, start a new merge from Datasets > Merge datasets instead.
    Create joined dataset. It saves only periods shared by all selected sources
    and leaves the originals unchanged.
 3. The dataset details page opens automatically. Scroll to Dataset Preview
-   to inspect the shared dates or months. On a dashboard, select the
+   to inspect the dates or months. To include unmatched dates, change
+   **Records to keep** to a left or full outer join. On a dashboard, select the
    saved join under Dataset. Check the shared periods and chart mappings before
    interpreting the result.
 4. To edit, open the joined dataset and click Edit join beside Dataset Preview.
@@ -194,7 +237,7 @@ can prevent a useful joined comparison. A join does not create missing business
 activity or make different currencies equivalent. Use Reports for a broader
 multi-metric review and a frozen analysis snapshot.
 
-In Compare Groups, the dimension dropdown lists available dimensions from
+For joins by date alone, the Compare Groups dropdown lists available dimensions from
 each original dataset first, then columns saved in the join, even before you
 choose a metric. The dataset name identifies the source of each dimension. A dimension from the
 metric's own dataset can split the original rows into groups. A dimension from

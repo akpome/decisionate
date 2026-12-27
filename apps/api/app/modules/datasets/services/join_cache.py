@@ -21,21 +21,22 @@ def build_join_definition(
     aggregation: str,
     aggregation_type: str,
     end_date: str | None = None,
+    *,
+    join_type: str = "inner",
 ):
     return {
         "join_version": JOIN_RESULT_VERSION,
+        "join_type": join_type,
         "selections": [
             {
                 "dataset_id": int(selection["dataset_id"]),
+                **({"key_columns": selection["key_columns"]} if selection.get("key_columns") else {}),
                 "date_column": selection.get("date_column"),
                 "metric_column": selection.get("metric_column"),
                 "metric_columns": selection.get("metric_columns"),
                 **({"dimension_filter": selection["dimension_filter"]} if selection.get("dimension_filter") is not None else {}),
             }
-            for selection in sorted(
-                selections,
-                key=lambda item: int(item["dataset_id"]),
-            )
+            for selection in selections
         ],
         "start_date": start_date,
         **({"end_date": end_date} if end_date else {}),

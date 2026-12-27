@@ -25,6 +25,82 @@ from app.modules.datasets.services.numeric import (
 )
 
 
+class ColumnJoinTests(unittest.TestCase):
+    def join(self, tables, join_type="inner", *, aggregation="columns", extra_keys=(), **options):
+        frames, selections = [], []
+        # Deliberately select the higher ID first.
+        for i, table in enumerate(tables):
+            dataset = SimpleNamespace(id=10-i, file_name=f"Store {i}", row_count=len(table["sales"]))
+            frame = pd.DataFrame(table)
+            frames.append((dataset, frame, build_join_dataset_metadata(dataset, frame)))
+            selections.append(dict(dataset_id=dataset.id, date_column="date" if aggregation != "columns" else None,
+                                   key_columns=[next(iter(table)), *extra_keys], metric_columns=["sales"]))
+        request = DatasetJoinRequest(selections=selections, aggregation=aggregation, join_type=join_type)
+        return build_joined_dataset(frames, request.model_dump()["selections"], aggregation=aggregation, join_type=join_type, **options)
+
+    def test_duplicate_keys_are_aggregated_once_per_source_before_matching(self):
+        a = {"sku": ["A", "A", "A", "B"], "sales": [2, 3, 5, 18]}
+        b = {"item_code": ["A", "A", "A", "A", "C"], "sales": [1, 2, 3, 4, 22]}
+        result = self.join([a, b])
+        self.assertEqual(result["rows"], [{"Key · sku": "A", "Store 0 · sales": 10, "Store 1 · sales": 10}])
+        self.assertEqual(result["matched_period_count"], 1)
+        self.assertEqual(result["available_period_count"], 3)
+        self.assertEqual(result["join_key"], "columns")
+        self.assertIsNone(result["datasets"][0]["date_column"])
+        self.assertEqual(self.join([a, b], aggregation_type="count")["rows"][0]["Store 1 · sales"], 4)
+        self.assertEqual(self.join([a, b], aggregation_type="avg")["rows"][0]["Store 1 · sales"], 2.5)
+
+    def test_left_and_outer_keep_unmatched_keys_without_false_zeros(self):
+        tables = [{"sku": ["A", "B"], "sales": [4, 5]}, {"product": ["B", "C"], "sales": [0, 6]},
+                  {"code": ["C", "B"], "sales": [3, 9]}]
+        for mode, expected in (("inner", ["B"]), ("left", ["A", "B"]), ("outer", ["A", "B", "C"])):
+            result = self.join(tables, mode)
+            self.assertEqual([row["Key · sku"] for row in result["rows"]], expected)
+            self.assertEqual(result["primary_dataset_id"], 10)
+            self.assertEqual(result["matched_period_count"], 1)
+            self.assertEqual(result["coverage_percent"], 33.3)
+            if mode != "inner":
+                self.assertIsNone(result["rows"][0]["Store 1 · sales"])
+                self.assertEqual(result["rows"][1]["Store 1 · sales"], 0)
+            if mode == "outer":
+                self.assertEqual(result["rows"][2], {"Key · sku": "C", "Store 0 · sales": None,
+                                                      "Store 1 · sales": 6, "Store 2 · sales": 3})
+
+    def test_blanks_do_not_match_or_turn_into_a_single_customer(self):
+        left = {"id": [" 001 ", "1", "a", None, " "], "sales": [2, 4, 3, 7, 8]}
+        right = {"code": ["001", "A", None], "sales": [6, 5, 3]}
+        rows = self.join([left, right])["rows"]
+        self.assertEqual(rows, [{"Key · id": "001", "Store 0 · sales": 2, "Store 1 · sales": 6}])
+        result = self.join([left, right], "outer")
+        missing = [row for row in result["rows"] if row["Key · id"] is None]
+        self.assertEqual(len(missing), 3)
+        self.assertTrue(all(row["Store 0 · sales"] is None or row["Store 1 · sales"] is None for row in missing))
+        self.assertEqual(len(self.join([left, right], "left")["rows"]), 5)
+
+    def test_composite_matching_uses_the_complete_tuple_and_calendar_date(self):
+        left = {"sku": ["A", "A", "A"], "date": ["2026-01-02", "2026-01-03", "2026-01-04"],
+                "site": ["east", "west", "east"], "sales": [3, 4, 5]}
+        right = {"code": ["A", "A", "A"], "date": ["2026-01-02", "2026-01-03", "2026-01-05"],
+                 "site": ["east", "east", "east"], "sales": [7, 8, 9]}
+        result = self.join([left, right], aggregation="auto", extra_keys=["site"])
+        self.assertEqual(result["rows"], [{"period": "2026-01-02", "Key · sku": "A", "Key · site": "east",
+                                           "Store 0 · sales": 3, "Store 1 · sales": 7}])
+        monthly = self.join([left, right], aggregation="monthly", extra_keys=["site"])
+        self.assertEqual(monthly["rows"][0]["Store 0 · sales"], 8)
+        self.assertEqual(monthly["rows"][0]["Store 1 · sales"], 24)
+        full = self.join([left, right], "outer", aggregation="daily", start_date="2026-01-02")
+        self.assertEqual(len(full["rows"]), 4)
+        self.assertEqual(full["rows"][-1]["period"], "2026-01-05")
+
+    def test_reject_incomplete_and_ambiguous_definitions(self):
+        selections = [{"dataset_id": i, "key_columns": ["sku"], "metric_columns": ["sales"]} for i in (1, 2)]
+        for changes in ({"join_type": "unknown"}, {"start_date": "2026-01-01"}, {"dashboard_key": "general"},
+                        {"selections": [selections[0], {"dataset_id": 2}]},
+                        {"selections": [dict(item, key_columns=["sku", "sku"]) for item in selections]}):
+            with self.assertRaises(ValidationError):
+                DatasetJoinRequest.model_validate({"selections": selections, "aggregation": "columns", **changes})
+
+
 class DatasetJoinDateRangeTests(unittest.TestCase):
     def setUp(self):
         dates = ["2026-05-17T23:59:00Z", "2026-05-18T00:00:00Z", "2026-05-18T23:59:00Z", "2026-05-19T00:00:00Z", "2026-05-20T00:00:00Z"]
@@ -286,6 +362,24 @@ class FilteredJoinCopyTests(unittest.TestCase):
             with sessions() as db:
                 self.assertEqual(db.query(DatasetJoinCache).count(), 0)
                 self.assertTrue(json.loads(db.get(Dataset, filtered_id).source_config)["standalone_join"])
+
+            ordered = [{"dataset_id": 2, "key_columns": ["spend"], "metric_columns": ["date"]},
+                       {"dataset_id": 1, "key_columns": ["revenue"], "metric_columns": ["region"]}]
+            request = {"selections": ordered, "aggregation": "columns", "join_type": "left", "dataset_name": "By field"}
+            saved = client.post("/datasets/join/save", json=request)
+            self.assertEqual(saved.status_code, 200, saved.text)
+            self.assertEqual(saved.json()["rows"][0]["Key · spend"], "10")
+            self.assertIsNone(saved.json()["rows"][0]["Sales · region"])
+            identity = saved.json()["derived_dataset_id"]
+            with sessions() as db:
+                definition = json.loads(db.get(Dataset, identity).source_config)["join_definition"]
+            self.assertEqual(definition["join_type"], "left")
+            self.assertEqual([item["dataset_id"] for item in definition["selections"]], [2, 1])
+            self.assertEqual(definition["selections"][1]["key_columns"], ["revenue"])
+            updated = client.put(f"/datasets/{identity}/join", json={**request, "join_type": "outer"})
+            self.assertEqual(updated.status_code, 200, updated.text)
+            self.assertEqual(updated.json()["derived_dataset_id"], identity)
+            self.assertEqual(len(updated.json()["rows"]), 3)
 
         with sessions() as db:
             self.assertEqual(db.get(Dataset, original_id).file_path, "join-1.parquet")

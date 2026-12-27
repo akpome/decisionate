@@ -64,7 +64,7 @@ test("creating and editing joins opens dataset details and preserves the edited 
         ? { ...item, original_file_name: item.file_name, file_name: "old-join-3.parquet" } : item)] })
       if (url.pathname === "/api/datasets/join/metadata") return route.fulfill({ json: { datasets: url.searchParams.getAll("dataset_ids").map(value => {
         const id = Number(value), metric = id === 1 ? "sales" : "spend"
-        return { dataset_id: id, file_name: sources[id - 1].file_name, columns: ["date", metric], numeric_columns: [metric],
+        return { dataset_id: id, file_name: sources[id - 1].file_name, columns: ["date", metric, id === 1 ? "sku" : "item_code", "store_id"], numeric_columns: [metric],
           date_columns: ["date"], date_periods: { date: "daily" }, default_date_column: "date", date_range: { start: "2026-01-01", end: "2026-03-31" } }
       }) } })
       if (/^\/api\/datasets\/\d+\/dimensions$/.test(url.pathname)) return route.fulfill({ json: {
@@ -73,6 +73,7 @@ test("creating and editing joins opens dataset details and preserves the edited 
       if (url.pathname === "/api/datasets/join/save" || /^\/api\/datasets\/\d+\/join$/.test(url.pathname)) {
         const id = request.method() === "PUT" ? Number(url.pathname.split("/")[3]) : 4
         const definition = request.postDataJSON()
+        definition.join_period = definition.aggregation === "auto" ? "daily" : definition.aggregation
         const dataset = { id, file_name: definition.dataset_name + ".parquet", source_type: "joined", row_count: 1, column_count: 3,
           source_config: JSON.stringify({ standalone_join: true, join_definition: definition }) }
         joined.set(id, dataset)
@@ -144,6 +145,42 @@ test("creating and editing joins opens dataset details and preserves the edited 
     assert.equal(requests[1][1], "/api/datasets/join/save")
     assert.equal(requests[1][2].dataset_name, "New sales join")
     assert.equal(requests[1][2].aggregation, "auto")
+    await page.getByRole("link", { name: "Edit join", exact: true }).click()
+    await page.getByLabel("Match on", { exact: true }).selectOption("columns")
+    await page.getByLabel("Records to keep").selectOption("left")
+    await page.getByLabel("First dataset").selectOption("2")
+    assert.equal(await page.getByLabel("Start date").count(), 0)
+    assert.ok(await save.isDisabled())
+    const store = page.getByRole("group", { name: "store.csv", exact: true })
+    const ads = page.getByRole("group", { name: "ads.csv", exact: true })
+    await store.getByLabel("Match column 1").selectOption("sku")
+    await ads.getByLabel("Match column 1").selectOption("item_code")
+    assert.equal(await store.getByRole("checkbox", { name: "sku" }).count(), 0)
+    assert.ok(await save.isEnabled())
+    await save.click()
+    await page.waitForURL(`${base}/datasets/4`)
+    assert.equal(requests[2][2].aggregation, "columns")
+    assert.equal(requests[2][2].join_type, "left")
+    assert.deepEqual(requests[2][2].selections.map(s => [s.dataset_id, s.key_columns, s.date_column]),
+      [[2, ["item_code"], undefined], [1, ["sku"], undefined]])
+    await page.getByRole("link", { name: "Edit join", exact: true }).click()
+    await store.getByLabel("Match column 1").waitFor()
+    assert.equal(await page.getByLabel("Match on", { exact: true }).inputValue(), "columns")
+    assert.equal(await page.getByLabel("First dataset").inputValue(), "2")
+    assert.equal(await store.getByLabel("Match column 1").inputValue(), "sku")
+    await page.getByLabel("Match on", { exact: true }).selectOption("both")
+    await page.getByLabel("Number of matching columns").selectOption("2")
+    await page.getByLabel("Records to keep").selectOption("outer")
+    assert.ok(await save.isDisabled())
+    for (const source of [store, ads]) await source.getByLabel("Match column 2").selectOption("store_id")
+    await page.getByLabel("Join by").selectOption("daily")
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await save.click()
+    await page.waitForURL(`${base}/datasets/4`)
+    assert.equal(requests[3][2].join_type, "outer")
+    assert.equal(requests[3][2].aggregation, "daily")
+    assert.deepEqual(requests[3][2].selections.map(s => [s.key_columns, s.date_column]),
+      [[["item_code", "store_id"], "date"], [["sku", "store_id"], "date"]])
     assert.equal(joined.get(3).file_name, "Revised joined sales.parquet")
     assert.deepEqual(errors, [])
   } finally {

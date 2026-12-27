@@ -482,6 +482,7 @@ export type DatasetJoinMetadata = {
 }
 
 export type DatasetJoinSelection = {
+  key_columns?: string[]
   dataset_id: number
   dimension_filter?: DimensionFilter
   date_column?: string
@@ -497,8 +498,9 @@ export type DatasetJoinResult = {
   derived_dataset?: DatasetSummary | null
   dataset_ids: number[]
   join_key: string
-  join_type: "inner"
-  period: DashboardAggregation
+  join_type: "inner" | "left" | "outer"
+  key_columns?: string[]
+  period: DashboardAggregation | "columns"
   aggregation_type: DashboardValueAggregation
   start_date?: string | null
   end_date?: string | null
@@ -509,7 +511,7 @@ export type DatasetJoinResult = {
   datasets: Array<{
     dataset_id: number
     file_name: string
-    date_column: string
+    date_column: string | null
     metric_column: string
     label: string
     column_type: "numeric" | "categorical"
@@ -518,8 +520,8 @@ export type DatasetJoinResult = {
     period_count: number
   }>
   rows: Array<{
-    period: string
-    [key: string]: string | number | null
+    period?: string
+    [key: string]: string | number | null | undefined
   }>
   decision_context: string
 }
@@ -3852,7 +3854,8 @@ export async function getDatasetJoinMetadata(
 
 export async function saveJoinedDataset(
   payload: {
-    aggregation: "auto" | "daily" | "monthly"
+    aggregation: "auto" | "daily" | "monthly" | "columns"
+    join_type?: DatasetJoinResult["join_type"]
     selections: DatasetJoinSelection[]
     dataset_name?: string
     start_date?: string

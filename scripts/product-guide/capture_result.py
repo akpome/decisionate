@@ -44,10 +44,10 @@ def main(fixture):
                      str(request.start_date) if request.start_date else None, request.period_filter,
                      request.aggregation, request.aggregation_type)
         end = str(request.end_date) if request.end_date else None
-        result = build_joined_dataset(frames, *arguments, end_date=end)
+        result = build_joined_dataset(frames, *arguments, end_date=end, join_type=request.join_type)
         history = pd.DataFrame(result["rows"])
         name = request.dataset_name + ".parquet"
-        config = {"standalone_join": True, "join_definition": {**build_join_definition(*arguments, end_date=end), "join_period": result["period"]},
+        config = {"standalone_join": True, "join_definition": {**build_join_definition(*arguments, end_date=end, join_type=request.join_type), "join_period": result["period"]},
                   "derived_from_dataset_ids": result["dataset_ids"], "stored_file_format": "parquet",
                   "ingestion_mode": "joined_dataset", "join_metric_sources": {
                       column["label"]: column["dataset_id"] for column in result["datasets"] if column["column_type"] == "numeric"}}
