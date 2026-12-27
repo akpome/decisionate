@@ -2819,6 +2819,12 @@
           "Can I join by date and product together?",
           "How can I keep orders with no matching payments?"
         ],
+        "Which dates does a join include by default?": [
+          "How do I join the entire history of my datasets?",
+          "How do I select a custom date range for a join?",
+          "Which overlapping dates are included in a join?",
+          "How do I clear the start and end dates on a join?"
+        ],
         "Join datasets by month or day": [
           "Can I join datasets by year, month and day?",
           "How do I join by full date instead of monthly totals?",
@@ -2885,6 +2891,7 @@
         "When should I use Merge, Join or Entity Matching?": "/datasets",
         "Create, name and reopen a combined dataset": "/datasets",
         "How do I join datasets by SKU, order ID or another column?": "/datasets/join",
+        "Which dates does a join include by default?": "/datasets/join",
         "Join datasets by month or day": "/datasets/join",
         "How do I name or edit a joined dataset?": "/datasets",
         "Match customer or product identities": "/datasets/entity-matching",

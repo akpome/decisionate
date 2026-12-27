@@ -1267,6 +1267,13 @@ try {
     await group.getByRole("checkbox", { name: "net_sales", exact: true }).check()
   }
   await fill("Dataset name", "Monthly store and online sales")
+  assert.equal(await field("Date range").inputValue(), "all")
+  await field("Date range").selectOption("custom")
+  await fill("Start date", "2025-01-02")
+  await fill("End date", "2025-01-02")
+  await field("Join by").selectOption("daily")
+  await shot("join-custom-dates", field("Date range"), "start", -160)
+  await field("Date range").selectOption("all")
   await field("Join by").selectOption("monthly")
   await shot("join-datasets", role("button", "Create joined dataset"))
   await role("button", "Create joined dataset").click()

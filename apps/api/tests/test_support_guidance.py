@@ -330,6 +330,7 @@ class GuidanceTests(unittest.TestCase):
             ("What is the difference between Merge and Entity Matching?", "/datasets", ("one longer table", "shared identity", "A left join")),
             ("Can I join datasets by another column besides date?", "/datasets/join", ("Match on", "Matching columns", "Records to keep", "left join", "full outer join")),
             ("Can I join datasets by year, month and day?", "/datasets/join", ("Join by", "Automatic", "Daily", "Monthly")),
+            ("How do I join the entire history of my datasets?", "/datasets/join", ("Full history", "Custom date range", "Start date", "End date")),
             ("Can I map SKU values and keep the other columns unchanged?", "/datasets/merge", ("Keep original values", "Exact matches", "Mapped value name", "source_dataset")),
         ):
             with self.subTest(question=question):

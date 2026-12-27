@@ -334,9 +334,15 @@ GUIDES = {
             ], "Different column names are fine. Match values in the same order. Blank identifiers never match. To keep this example separate, start a new join instead of editing the saved monthly one."),
             ("Align sales on a dashboard by month", "Datasets > Join datasets", [
                 ("Choose two sources", "Under Source datasets, select square-product-lines.csv and shopify-product-lines.csv. For both sources, set Date column to date and keep only net_sales under Metrics or columns to include."),
-                ("Create and open the join", "Enter Monthly store and online sales. Set Join by to Monthly. Leave both dates blank and keep Sum under Aggregate. Click Create joined dataset. Scroll to Dataset Preview on the details page."),
+                ("Create and open the join", "Enter Monthly store and online sales. Set Join by to Monthly. Keep Full history under Date range and Sum under Aggregate. Click Create joined dataset. Scroll to Dataset Preview on the details page."),
                 ("Check the saved data", "The joined dataset has two shared months and separate net_sales columns for Square and Shopify. The totals are 1,776 and 1,392, respectively. February is incomplete."),
             ], "Try a separate Automatic join. It keeps 31 shared days, January 2 to February 1. On January 2, Square has 41 and Shopify has 28. Days missing from either file are left out."),
+            ("How much history does a join use?", "Datasets > Join datasets", [
+                ("Start with Full history", "Add square-product-lines.csv and shopify-product-lines.csv. Select date and only net_sales for both. Leave Date range on Full history and select Daily under Join by. No recent-year limit applies."),
+                ("Find the overlap", "Keep Shared by all datasets. The two files share 31 days from January 2 through February 1, 2025. A missing day in either file is skipped. Left keeps the first file's dates. Full outer keeps dates from either file."),
+                ("Check one day", "Name the join One day. Set Date range to Custom date range. Enter 2025-01-02 as both Start date and End date. Choose Sum and click Create joined dataset. Dataset Preview shows one day: 41 in Square and 28 in Shopify."),
+                ("Go back to all dates", "Click Edit join. Select Full history and Save changes. The result returns to 31 days. For a date-free SKU comparison, a custom range filters each source before totaling by SKU."),
+            ], "The date range includes both endpoints. Full history uses all the records in the selected datasets, not older records still in the original sales system."),
             ("Chart the joined monthly sales", BUSINESS_OVERVIEW, [
                 ("Open the saved join", f"Create the joined dataset in the previous exercise first. {OPEN_OVERVIEW} Under Dataset, select the saved joined dataset."),
                 ("Choose its date column", "Click Filters and inspect Date column. Select the joined dataset's period date field, then click Filters again to close."),
@@ -691,6 +697,7 @@ WORKFLOW_SCREENS = {
                                            ("conversion-results", "Read the drop-off and compare groups")],
     "Which products appear in only one store?": [("join-sku-setup", "Match the SKU in each source and keep all products"),
                                                  ("join-sku-result", "Check separate store totals for each SKU")],
+    "How much history does a join use?": [("join-custom-dates", "Compare January 2 only, then restore Full history")],
     "Align sales on a dashboard by month": [("join-datasets", "Name the join and choose its sources and measures"),
                                             ("join-dataset", "The joined dataset keeps separate sales totals")],
     "Rename a joined dataset without creating a copy": [("join-edit-name", "Rename the join and click Save changes")],

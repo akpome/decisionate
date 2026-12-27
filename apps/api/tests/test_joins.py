@@ -119,6 +119,42 @@ class DatasetJoinDateRangeTests(unittest.TestCase):
         self.assertEqual([item["file_name"] for item in result], ["Sales-3.parquet", "Sales-4.parquet"])
         self.assertEqual([item["original_file_name"] for item in result], ["Sales.parquet", "Sales.parquet"])
 
+    def test_full_history_matches_every_shared_date_across_years_and_gaps(self):
+        periods = (["2017-01-01", "2019-03-04", "2020-06-01", "2025-12-31", "2026-01-10"],
+                   ["2019-03-04", "2019-05-04", "2023-06-01", "2025-12-31", "2027-01-10"])
+        for (_, frame, _), dates in zip(self.frames, periods):
+            frame["date"] = dates
+        result = build_joined_dataset(self.frames, self.selections)
+        self.assertEqual([row["period"] for row in result["rows"]], ["2019-03-04", "2025-12-31"])
+        self.assertIsNone(result["start_date"])
+        self.assertNotIn("end_date", result)
+        for mode, size in (("left", 5), ("outer", 8)):
+            preserved = build_joined_dataset(self.frames, self.selections, join_type=mode)
+            self.assertEqual(len(preserved["rows"]), size)
+        with self.assertRaisesRegex(ValueError, "No shared dates"):
+            build_joined_dataset(self.frames, self.selections, "2019-03-05", end_date="2025-12-30")
+
+    def test_custom_window_filters_before_monthly_grouping_without_losing_earlier_sales(self):
+        self.frames[1][1]["date"] = ["2026-05-19"] * 5
+        result = build_joined_dataset(self.frames, self.selections, "2026-05-18", aggregation="monthly", end_date="2026-05-19")
+        self.assertEqual(result["rows"][0][result["datasets"][0]["label"]], 60)
+        self.assertEqual(result["start_date"], "2026-05-18")
+
+    def test_date_range_can_filter_before_matching_only_on_id(self):
+        for i, (dataset, frame, _) in enumerate(self.frames):
+            frame["other_date"] = ["2020-01-01", "2020-02-01", "2020-03-01", "2020-04-01", "2020-05-01"]
+            frame["sku"] = ["A"] * 5
+            frame["date"] = ["2026-05-17", "2026-05-18", "2026-05-18", "2026-05-18" if i else "2026-05-19", "2026-05-20"]
+            metadata = build_join_dataset_metadata(dataset, frame)
+            self.assertEqual(metadata["date_ranges"]["other_date"], {"start": "2020-01-01", "end": "2020-05-01"})
+        request = DatasetJoinRequest(aggregation="columns", start_date="2026-05-18", end_date="2026-05-19",
+                                     selections=[{**s, "key_columns": ["sku"]} for s in self.selections])
+        result = build_joined_dataset(self.frames, request.model_dump()["selections"], aggregation="columns",
+                                      start_date=str(request.start_date), end_date=str(request.end_date))
+        self.assertEqual(len(result["rows"]), 1)
+        self.assertNotIn("period", result["rows"][0])
+        self.assertEqual([result["rows"][0][metric["label"]] for metric in result["datasets"]], [60, 60])
+
     def test_explicit_dates_exclude_both_outside_boundaries_before_joining(self):
         result = build_joined_dataset(self.frames, self.selections, "2026-05-18", end_date="2026-05-19")
         self.assertEqual(result["period"], "daily")

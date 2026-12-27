@@ -176,8 +176,9 @@ amount in these records. Check payment dates, filters and IDs before following u
 For sales by SKU per day, choose **Date and matching columns**, then **Daily**
 under Join by. Set each date column and pick SKU in each first matching
 field. Choose a second column such as store if the same code is reused
-across stores. Both the date and all selected values must agree. Date
-filters are only available when matching dates. Use the saved fields for
+across stores. Both the date and all selected values must agree. To limit
+records without matching dates, use Matching columns with Custom date
+range. Use the saved fields for
 group comparisons. A join without a date does not create a time series.
 
 Try **Sample datasets > Customers and sales**. Add square-product-lines.csv
@@ -185,6 +186,37 @@ and shopify-product-lines.csv. Choose Matching columns, sku for both, Sum
 and only net_sales from each file. The inner join gives four SKUs, a left
 join with Square first gives five, and the full outer join gives six. P-01
 shows 392 and 301. P-00 appears only in Square, P-05 only in Shopify.
+
+## Which dates does a join include by default?
+
+In **Datasets > Join datasets**, **Date range** defaults to **Full history**.
+There is no cutoff based on today's date. A date join with the default inner
+join keeps every day or month present in all selected sources, across all
+years. The overlapping date range shows where their histories overlap,
+not a guarantee of records on every date. Missing dates are skipped.
+Source filters and matching columns can also reduce the matches.
+
+For example, if sales cover 2021 to 2025 and ads cover 2023 to 2026, the
+inner join compares shared dates in 2023 to 2025. A left join with sales
+first keeps its 2021 to 2025 history. A full outer join keeps all recorded
+dates across 2021 to 2026. Neither fills unmatched revenue or spending with zero.
+
+To narrow the history, select **Custom date range**. Choose the **Date column**
+in each dataset and enter **Start date** and **End date**. Both dates count.
+Filters apply before totals are calculated, so a partial month includes only
+the selected days. For one day enter the same date twice. For example, with
+the Square and Shopify product lines samples, set both dates to 2025-01-02.
+With Daily and Sum, net_sales shows 41 and 28 respectively.
+
+With **Matching columns**, Full history uses all rows regardless of date.
+If each source has a date column, a custom range limits rows before grouping
+by the identifier. A sale and a payment can then match on order ID even if
+they happened on different days in that range.
+
+Saved joins reopen with their existing dates or saved period. To remove
+the limits, choose **Edit join > Date range > Full history > Save changes**.
+The join uses records in the source datasets when saved. It is a snapshot,
+not an automatic refresh or a request to fetch older connector history.
 
 ## Join datasets by month or day
 
@@ -197,8 +229,8 @@ shows 392 and 301. P-00 appears only in Square, P-05 only in Shopify.
    every selected date column contains daily dates. A month-only source
    switches the join to **Monthly**. Choose **Daily** to require exact dates
    or **Monthly** to compare monthly totals. Set Aggregate to Sum for amounts
-   you want to total. Use
-   Start date and End date if you want to narrow the source records. Choose
+   you want to total. Leave **Date range** on **Full history**, or choose
+   **Custom date range** and enter Start date and End date. Choose
    Create joined dataset. It saves only periods shared by all selected sources
    and leaves the originals unchanged.
 3. The dataset details page opens automatically. Scroll to Dataset Preview
@@ -215,7 +247,7 @@ shows 392 and 301. P-00 appears only in Square, P-05 only in Shopify.
 To practise, open Datasets > Sample datasets > Customers and sales. Choose
 Add to workspace for square-product-lines.csv and shopify-product-lines.csv.
 In Join datasets select both, set Date column to date, and keep only net_sales
-under Metrics or columns to include for each. Leave both dates blank and set
+under Metrics or columns to include for each. Keep Full history and set
 Aggregate to Sum. With Automatic, **Create joined dataset** gives 31 shared
 dates from January 2 through February 1, 2025. The January 2 row shows 41
 for Square and 28 for Shopify. January 1 is missing from Shopify, so Square's

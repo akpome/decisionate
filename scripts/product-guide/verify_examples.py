@@ -153,6 +153,8 @@ class PracticeExamplesTest(unittest.TestCase):
         daily = build_joined_dataset(sources, selections)
         self.assertEqual(daily["period"], "daily")
         self.assertEqual(daily["matched_period_count"], 31)
+        one_day = build_joined_dataset(sources, selections, "2025-01-02", end_date="2025-01-02")
+        self.assertEqual(one_day["rows"], daily["rows"][:1])
         self.assertEqual([row["period"] for row in daily["rows"]], pd.date_range("2025-01-02", "2025-02-01").strftime("%Y-%m-%d").tolist())
         self.assertEqual([daily["rows"][0][item["label"]] for item in daily["datasets"]], [41, 28])
         result = build_joined_dataset(sources, selections, aggregation="monthly")

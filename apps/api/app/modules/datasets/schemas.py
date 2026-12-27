@@ -94,13 +94,17 @@ class DatasetJoinRequest(BaseModel):
         size = len(self.selections[0].key_columns)
         if any(len(source.key_columns) != size for source in self.selections):
             raise ValueError("Choose the same number of matching columns in every dataset.")
-        if self.aggregation == "columns" and (not size or self.start_date or self.end_date or self.period_filter != "all"):
-            raise ValueError("Column-only joins need a matching column in each dataset and no date filters.")
+        if self.aggregation == "columns":
+            if not size or self.period_filter != "all":
+                raise ValueError("Choose matching columns and a full history or custom date range.")
+            if self.start_date or self.end_date:
+                if not (self.start_date and self.end_date and all(source.date_column for source in self.selections)):
+                    raise ValueError("Choose both dates and a date column in every dataset to filter by date.")
+            elif any(source.date_column for source in self.selections):
+                raise ValueError("Choose date and columns to include a date.")
         for source in self.selections:
             if any(not key.strip() or len(key) > 500 for key in source.key_columns) or len(set(source.key_columns)) != size:
                 raise ValueError("Choose different matching columns in each dataset.")
-            if self.aggregation == "columns" and source.date_column:
-                raise ValueError("Choose date and columns to include a date.")
         if self.dashboard_key and (size or self.join_type != "inner"):
             raise ValueError("Create this join in Datasets first, then open the saved dataset on your dashboard.")
         if self.start_date and self.end_date and self.start_date > self.end_date:

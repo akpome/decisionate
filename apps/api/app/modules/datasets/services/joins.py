@@ -298,17 +298,14 @@ def build_join_dataset_metadata(
         if not is_identifier_column(column)
     ]
 
-    date_range = {
-        "start": None,
-        "end": None,
-    }
+    date_ranges = {}
     date_periods = {}
     for column in date_columns:
         parsed = _safe_parse_dates(dataframe[column]).dropna()
         date_periods[column] = ("monthly" if is_summary_dataframe(dataframe)
                                 else _date_precision(dataframe[column], column, parsed))
-        if column == date_columns[0] and not parsed.empty:
-            date_range = {
+        if not parsed.empty:
+            date_ranges[column] = {
                 "start": parsed.min().date().isoformat(),
                 "end": parsed.max().date().isoformat(),
             }
@@ -324,7 +321,8 @@ def build_join_dataset_metadata(
         "default_date_column": date_columns[0]
         if date_columns
         else None,
-        "date_range": date_range,
+        "date_ranges": date_ranges,
+        "date_range": date_ranges[date_columns[0]] if date_columns and date_columns[0] in date_ranges else {"start": None, "end": None},
     }
 
 
@@ -451,9 +449,11 @@ def build_joined_dataset(
     if not 2 <= len(selections) <= 5:
         raise ValueError("Select two to five datasets.")
     keys = selections[0].get("key_columns") or []
-    if (not has_date and (not keys or start_date or end_date or period_filter not in (None, "all"))
+    filter_by_date = has_date or bool(start_date or end_date)
+    if (not has_date and (not keys or period_filter not in (None, "all")
+                          or (filter_by_date and not (start_date and end_date and all(s.get("date_column") for s in selections))))
             or len(keys) > 3 or any(len(item.get("key_columns") or []) != len(keys) for item in selections)):
-        raise ValueError("Choose corresponding fields in each dataset. Date filters require a date join.")
+        raise ValueError("Choose corresponding fields in each dataset. For a date range, choose both dates and a date column in every dataset.")
     if keys and group_comparison:
         raise ValueError("Use saved columns to compare groups in a column join.")
     key_fields = [f"key_{i}" for i in range(len(keys))]
@@ -529,7 +529,7 @@ def build_joined_dataset(
     if reference_year == MONTH_ONLY_REFERENCE_YEAR:
         reference_year = None
 
-    if has_date and reference_year is None:
+    if filter_by_date and reference_year is None:
         explicit_years: list[int] = []
         for selection in ordered_selections:
             dataset_id = int(selection["dataset_id"])
@@ -584,10 +584,10 @@ def build_joined_dataset(
                 year=reference_year
             ).date().isoformat()
 
-    if join_type == "inner" and (
-        str(start_date or "").strip()
-        or clean_period in JOIN_PERIOD_MONTHS
-    ):
+    # A month can overlap even when the first transaction dates differ.
+    # Clip each source only to the requested dates; the inner join itself
+    # intersects the actual buckets, including gaps in the middle of history.
+    if join_type == "inner" and clean_period in JOIN_PERIOD_MONTHS:
         dataset_starts: list[pd.Timestamp] = []
         for selection in ordered_selections:
             dataset_id = int(selection["dataset_id"])
@@ -640,7 +640,7 @@ def build_joined_dataset(
 
         dataset, dataframe, metadata = frame_by_id[dataset_id]
         date_column = None
-        if has_date:
+        if filter_by_date:
             date_column = resolve_column(dataframe, selection.get("date_column") or metadata.get("default_date_column"),
                                          f"Date column for {dataset.file_name}")
         source_keys = [resolve_column(dataframe, key, f"Match column for {dataset.file_name}")
@@ -699,9 +699,10 @@ def build_joined_dataset(
                     )
 
         working = pd.DataFrame(index=dataframe.index)
-        if has_date:
+        if filter_by_date:
             working["join_date"] = _safe_parse_dates(dataframe[date_column], reference_year=reference_year)
             working = _apply_window(working.dropna(subset=["join_date"]), effective_start_date, period_filter, end_date)
+        if has_date:
             working["period"] = _bucket_dates(working["join_date"], period)
         if keys:
             for field, column in zip(key_fields, source_keys):
@@ -782,7 +783,7 @@ def build_joined_dataset(
                 {
                     "dataset_id": dataset.id,
                     "file_name": dataset.file_name,
-                    "date_column": str(date_column) if has_date else None,
+                    "date_column": str(date_column) if filter_by_date else None,
                     "metric_column": column_name,
                     "label": label,
                     "column_type": "numeric"

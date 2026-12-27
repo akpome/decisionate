@@ -443,6 +443,7 @@ const referenceChapters: ReferenceChapter[] = [
           "Open Datasets > Join datasets and select two to five original datasets under Source datasets. Keep or edit Dataset name.",
           "Choose the datasets, source metrics, and date columns used for normalization. Each source has its own dimension filter; choose its Unique values before joining if you need a segment-specific comparison.",
           "Under Match on, choose Date, Matching columns or Date and matching columns. Pair fields in the same order, such as sku with item_code. For dates, Automatic uses full dates when available in every source.",
+          "Date range defaults to Full history. The inner join keeps all shared dates or months. To narrow it, choose Custom date range and enter both dates. With Matching columns, dates filter the records but do not have to match.",
           "Under Records to keep, choose only shared groups, all groups in the first dataset or all groups in every dataset. Use Sum for sales totals. Repeated values are grouped before matching. Click Create joined dataset.",
           "The dataset details page opens automatically. Scroll to Dataset Preview, then select the joined dataset under Dataset on a dashboard and review its chart mappings.",
         ],

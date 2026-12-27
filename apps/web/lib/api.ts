@@ -466,6 +466,7 @@ export type DatasetMetricSelectionResponse = {
 }
 
 export type DatasetJoinMetadata = {
+  date_ranges?: Record<string, { start: string; end: string }>
   date_periods?: Record<string, "daily" | "monthly">
   dataset_id: number
   file_name: string

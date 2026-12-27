@@ -47,7 +47,12 @@ export function DatasetJoinPanel({ datasets, from, userId, workspaceId }: {
   const usesDate = !keyCount || includeDate
   const first = sources.find(source => source.id === ids[0])
   const [aggregation, setAggregation] = useState<DashboardValueAggregation>(initial?.aggregation_type || "sum")
-  const [periodFilter, setPeriodFilter] = useState(initial?.period_filter ?? "all")
+  const savedPeriod = initial?.period_filter ?? "all"
+  const legacyRange = savedPeriod !== "all" || Boolean(initial?.start_date) !== Boolean(initial?.end_date)
+  const [dateMode, setDateMode] = useState<"all" | "custom" | "saved">(legacyRange ? "saved" : initial?.start_date ? "custom" : "all")
+  const filterDates = usesDate || dateMode === "custom"
+  const custom = dateMode === "custom"
+  const periodFilter = dateMode === "saved" ? savedPeriod : "all"
   const [nameOverride, setNameOverride] = useState<string>()
   const [metadata, setMetadata] = useState<DatasetJoinMetadata[]>([])
   const [loading, setLoading] = useState(false)
@@ -100,10 +105,20 @@ export function DatasetJoinPanel({ datasets, from, userId, workspaceId }: {
 
   const chosen = ids.map(id => selections[id]).filter(Boolean).map(item => {
     const key_columns = Array.from({ length: keyCount }, (_, index) => item.key_columns?.[index] ?? "")
-    const date_column = usesDate ? item.date_column : undefined
+    const date_column = filterDates ? item.date_column : undefined
     return { ...item, date_column, key_columns: keyCount ? key_columns : undefined,
       metric_columns: item.metric_columns?.filter(column => column !== date_column && !key_columns.includes(column)) }
   })
+  const ranges = chosen.map(item => {
+    const source = metadata.find(source => source.dataset_id === item.dataset_id)
+    return source?.date_ranges?.[item.date_column || ""] ??
+      (item.date_column === source?.default_date_column ? source?.date_range : undefined)
+  })
+  const starts = ranges.flatMap(range => range?.start || []).sort()
+  const ends = ranges.flatMap(range => range?.end || []).sort()
+  const allRanges = ids.length >= 2 && !loading && starts.length === ids.length && ends.length === ids.length
+  const overlapStart = starts.at(-1)!
+  const overlapEnd = ends[0]
   const precision = chosen.map(item => metadata.find(source => source.dataset_id === item.dataset_id)?.date_periods?.[item.date_column || ""])
   const monthlySource = precision.includes("monthly")
   const automatic = monthlySource ? "monthly" : precision.length >= 2 && precision.every(value => value === "daily") ? "daily" : null
@@ -111,10 +126,10 @@ export function DatasetJoinPanel({ datasets, from, userId, workspaceId }: {
   const conflict = usesDate && match === "daily" && monthlySource
   const complete = ids.length >= 2 && chosen.length === ids.length && !loading &&
     ids.every(id => metadata.some(item => item.dataset_id === id)) &&
-    chosen.every(item => (!usesDate || item.date_column) && item.metric_columns?.length &&
+    chosen.every(item => (!filterDates || item.date_column) && item.metric_columns?.length &&
       (!item.key_columns || (item.key_columns.every(value => value && value !== item.date_column) && new Set(item.key_columns).size === keyCount)) &&
       (!item.dimension_filter || item.dimension_filter.values.length))
-  const validDates = !usesDate || !start || !end || start <= end
+  const validDates = !custom || Boolean(start && end && start <= end)
   const automaticName = editId ? (from?.original_file_name ?? from?.file_name)?.replace(/\.parquet$/i, "") ?? ""
     : ids.length >= 2 ? `joined-${[...ids].sort((a, b) => a - b).join("-")}` : ""
   const datasetName = nameOverride?.trim() || automaticName
@@ -128,7 +143,8 @@ export function DatasetJoinPanel({ datasets, from, userId, workspaceId }: {
     try {
       const joined = await saveJoinedDataset({ selections: chosen, dataset_name: datasetName || undefined, aggregation: usesDate ? match : "columns",
         ...(joinType !== "inner" || initial?.join_type ? { join_type: joinType } : {}),
-        start_date: usesDate && start || undefined, end_date: usesDate && end || undefined,
+        start_date: custom ? start : dateMode === "saved" ? initial?.start_date : undefined,
+        end_date: custom ? end : dateMode === "saved" ? initial?.end_date : undefined,
         period_filter: usesDate ? periodFilter : "all", aggregation_type: aggregation }, userId, workspaceId, editId)
       const id = joined.derived_dataset_id ?? joined.derived_dataset?.id
       if (!id || (editId !== undefined && id !== editId)) throw new Error(t("The joined dataset was not saved."))
@@ -173,6 +189,7 @@ export function DatasetJoinPanel({ datasets, from, userId, workspaceId }: {
           <select aria-label={t("Match on")} className={input} value={!keyCount ? "date" : includeDate ? "both" : "columns"}
             onChange={event => {
               setKeyCount(event.target.value === "date" ? 0 : keyCount || 1)
+              if ((event.target.value !== "columns") !== usesDate) setDateMode("all")
               setIncludeDate(event.target.value !== "columns")
             }}>
             <option value="date">{t("Date")}</option>
@@ -204,33 +221,52 @@ export function DatasetJoinPanel({ datasets, from, userId, workspaceId }: {
       {keyCount > 0 && <p className="max-w-4xl text-sm text-gray-600">{t("Match columns in the same order in each dataset. Values must match exactly, including capitals. Blank keys never match. Repeated records are grouped before joining.")}</p>}
       {joinType === "left" && first && <p className="break-words text-sm text-gray-600">{t("Keep all groups from")}: <strong>{first.file_name}</strong></p>}
       {joinType !== "inner" && <p className="text-sm text-gray-600">{t("Missing matches stay blank, not zero.")}</p>}
-      <div className={usesDate ? "grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-4" : "max-w-xs"}>
-        {usesDate && <>
-        <label className="text-xs font-medium text-gray-600">{t("Join by")}
+      <div className="grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="min-w-0 text-xs font-medium text-gray-600">{t("Date range")}
+          <select aria-label={t("Date range")} className={input} value={dateMode}
+            onChange={event => setDateMode(event.target.value as typeof dateMode)}>
+            <option value="all">{t("Full history")}</option>
+            <option value="custom">{t("Custom date range")}</option>
+            {legacyRange && <option value="saved">{t("Saved period")}</option>}
+          </select>
+        </label>
+        {usesDate && <label className="text-xs font-medium text-gray-600">{t("Join by")}
           <select aria-label={t("Join by")} className={input} value={match} onChange={event => setMatch(event.target.value as typeof match)}>
             <option value="auto">{t("Automatic")}</option>
             <option value="daily">{t("Daily")}</option>
             <option value="monthly">{t("Monthly")}</option>
           </select>
-        </label>
-        <label className="text-xs font-medium text-gray-600">{t("Start date")}<input className={input} type="date" value={start} max={end || undefined} onChange={event => setStart(event.target.value)} /></label>
-        <label className="text-xs font-medium text-gray-600">{t("End date")}<input className={input} type="date" value={end} min={start || undefined} onChange={event => setEnd(event.target.value)} /></label>
+        </label>}
+        {custom && <>
+        <label className="text-xs font-medium text-gray-600">{t("Start date")}<input className={input} type="date" required value={start} max={end || undefined} onChange={event => setStart(event.target.value)} /></label>
+        <label className="text-xs font-medium text-gray-600">{t("End date")}<input className={input} type="date" required value={end} min={start || undefined} onChange={event => setEnd(event.target.value)} /></label>
         </>}
         <label className="text-xs font-medium text-gray-600">{t("Aggregate")}<select aria-label={t("Aggregate")} className={input} value={aggregation} onChange={event => setAggregation(event.target.value as DashboardValueAggregation)}>
           {Object.entries(aggregationOptions).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
         </select></label>
-        {usesDate && initial?.period_filter && initial.period_filter !== "all" && <label className="text-xs font-medium text-gray-600">{t("Period")}
-          <select className={input} value={periodFilter} onChange={event => setPeriodFilter(event.target.value as ForecastPeriodFilter | "all")}>
-            {Object.entries({ all: "All dates", "1m": "1 month", "1q": "1 quarter", "6m": "6 months", "1y": "1 year", "2y": "2 years", "3y": "3 years", "5y": "5 years" }).map(([value, label]) =>
-              <option key={value} value={value}>{t(label)}</option>)}
-          </select></label>}
       </div>
+      {dateMode === "saved" && <p className="text-sm text-gray-600">
+        {t("Saved period")}: {initial?.start_date ?? t("Unknown start")} {t("to")} {initial?.end_date ?? t("unknown end")}
+        {savedPeriod !== "all" && ` / ${t({ "1m": "1 month", "1q": "1 quarter", "6m": "6 months", "1y": "1 year", "2y": "2 years", "3y": "3 years", "5y": "5 years" }[savedPeriod])}`}
+      </p>}
+      {!usesDate && <p className="text-sm text-gray-600">{t(custom
+        ? "Filter each dataset by date before matching columns. The dates do not have to match."
+        : "All records are included before matching columns. No date is required.")}</p>}
+      {usesDate && dateMode === "all" && <p className="text-sm text-gray-600" role="status">
+        {t(joinType === "left" ? "Full history of the first dataset, including dates without a match."
+          : joinType === "outer" ? "Full history of every dataset, including dates without a match."
+          : "Full history: only dates or months shared by all datasets.")}
+        {joinType === "inner" && allRanges && daily && (overlapStart <= overlapEnd
+          ? <span className="block font-medium">{t("Overlapping date range")}: {overlapStart} {t("to")} {overlapEnd}</span>
+          : <span className="block text-amber-800">{t("The selected date columns have no overlapping dates.")}</span>)}
+      </p>}
+      {custom && <p className="text-sm text-gray-600">{t("Both dates are included. Filters apply before matching.")}</p>}
       {conflict ? <p role="alert" className="text-sm text-red-700">{t("Daily matching needs a full date in every source. Choose another date column or select Monthly.")}</p>
         : !keyCount && joinType === "inner" && ids.length >= 2 && !loading && (match !== "auto" || automatic) && <p role="status" className="text-sm text-gray-600">
           {t(daily ? "Daily: one row for each year, month and day shared by all sources."
             : "Monthly: one row for each year and month shared by all sources.")}
         </p>}
-      {!validDates && <p role="status" className="text-sm text-red-700">{t("Start date must be on or before end date.")}</p>}
+      {!validDates && start && end && <p role="status" className="text-sm text-red-700">{t("Start date must be on or before end date.")}</p>}
       {ids.length > 0 && loading && <p role="status" className="text-sm text-gray-600">{t("Inspecting dataset columns...")}</p>}
       <div className="grid min-w-0 gap-5 lg:grid-cols-2">
         {ids.map(id => {
@@ -238,7 +274,7 @@ export function DatasetJoinPanel({ datasets, from, userId, workspaceId }: {
           const current = selections[id]
           if (!item || !current) return null
           const keys = Array.from({ length: keyCount }, (_, index) => current.key_columns?.[index] || "")
-          const columns = item.columns.filter(column => (!usesDate || column !== current.date_column) && !keys.includes(column))
+          const columns = item.columns.filter(column => (!filterDates || column !== current.date_column) && !keys.includes(column))
           return <fieldset disabled={loading} className="min-w-0 space-y-3 border-t border-gray-200 pt-3" key={id}>
             <legend className="max-w-full break-words text-sm font-semibold">{item.file_name}</legend>
             {keyCount > 0 && keys.map((value, index) => <label key={index} className="block min-w-0 text-xs font-medium text-gray-600">
@@ -248,13 +284,13 @@ export function DatasetJoinPanel({ datasets, from, userId, workspaceId }: {
                 updateSource(id, { key_columns: next, metric_columns: current.metric_columns?.filter(name => !next.includes(name)) })
               }}>
                 <option value="">{t("Choose column")}</option>
-                {item.columns.filter(column => (!usesDate || column !== current.date_column) && (!keys.includes(column) || value === column))
+                {item.columns.filter(column => (!filterDates || column !== current.date_column) && (!keys.includes(column) || value === column))
                   .map(column => <option key={column}>{column}</option>)}
               </select>
             </label>)}
-            {usesDate && <p className="text-xs text-gray-500">{item.date_range?.start ?? t("Unknown start")} {t("to")} {item.date_range?.end ?? t("unknown end")}</p>}
+            {filterDates && <p className="text-xs text-gray-500">{ranges[ids.indexOf(id)]?.start ?? t("Unknown start")} {t("to")} {ranges[ids.indexOf(id)]?.end ?? t("unknown end")}</p>}
             <div className="grid min-w-0 items-start gap-3 sm:grid-cols-2">
-              {usesDate && <label className="block text-xs font-medium text-gray-600">{t("Date column")}
+              {filterDates && <label className="block text-xs font-medium text-gray-600">{t("Date column")}
                 <select className={input} value={current.date_column || ""} onChange={event => updateSource(id, { date_column: event.target.value,
                   metric_columns: current.metric_columns?.filter(column => column !== event.target.value) })}>
                   <option value="">{t("Choose date")}</option>
