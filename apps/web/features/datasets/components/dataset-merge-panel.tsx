@@ -7,6 +7,7 @@ import { useDecisionateText } from "@/app/use-decisionate-language"
 import { SearchableSelect } from "@/components/searchable-select"
 import { resolveMergeValueDraft, type MergeValueDraft } from "@/features/datasets/lib/merge-value-draft"
 import { getDatasetJoinMetadata, saveMergedDataset, type DatasetJoinMetadata, type DatasetMergeColumn, type DatasetMergeDefinition, type DatasetMergeSource, type DatasetMergeValuePair, type DatasetSummary } from "@/lib/api"
+import { HistoryRange, type HistoryDates } from "./history-range"
 import { MergeValueMapping } from "./merge-value-mapping"
 
 const input = "mt-1 min-h-10 w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 text-sm text-gray-950"
@@ -67,6 +68,8 @@ function MergeFields({ ids, initial, datasetName, editId, userId, workspaceId, b
   const [orders, setOrders] = useState<Record<Side, DatasetMergeSource["date_order"]>>(() => ({
     left: initial?.left.date_order || "month_first", right: initial?.right.date_order || "month_first",
   }))
+  const [range, setRange] = useState<HistoryDates>(initial?.start_date || initial?.end_date
+    ? { start: initial.start_date ?? "", end: initial.end_date ?? "" } : null)
   const [dateName, setDateName] = useState(initial?.date_name ?? "")
   const [pairs, setPairs] = useState<ColumnPair[]>(() => initial?.columns.map((pair, key) => ({
     ...pair, key, mapValues: !!pair.value_mappings?.length,
@@ -109,7 +112,9 @@ function MergeFields({ ids, initial, datasetName, editId, userId, workspaceId, b
   const unfinishedMapping = mappingResults.some(mapping => mapping && (!mapping.entries.length || (mapping.active && !mapping.complete)))
   const overPairLimit = mappingResults.some(mapping => mapping && mapping.entries.length > 200)
   const overMappingLimit = mappingResults.reduce((count, mapping) => count + (mapping?.entries.length ?? 0), 0) > 1000
-  const canSave = ready && !duplicateName && !unfinishedMapping && !overPairLimit && !overMappingLimit
+  const rangeIssue = !range ? "" : !range.start || !range.end ? "Choose both a start date and an end date."
+    : range.start > range.end ? "Start date must be on or before end date." : ""
+  const canSave = ready && !rangeIssue && !duplicateName && !unfinishedMapping && !overPairLimit && !overMappingLimit
 
   function changed() {
     setSaveError("")
@@ -155,6 +160,7 @@ function MergeFields({ ids, initial, datasetName, editId, userId, workspaceId, b
     try {
       const source = (side: Side) => ({ dataset_id: Number(ids[side]), date_column: dates[side], date_order: orders[side] })
       const result = await saveMergedDataset({
+        ...(range && { start_date: range.start, end_date: range.end }),
         left: source("left"), right: source("right"), date_name: outputNames[0], dataset_name: datasetName,
         columns: pairs.map(({ left_column, right_column, output_name }, index) => ({
           left_column, right_column, output_name: output_name?.trim() || undefined,
@@ -202,6 +208,8 @@ function MergeFields({ ids, initial, datasetName, editId, userId, workspaceId, b
           </label>
         </fieldset>)}
       </div>
+      <HistoryRange value={range} onChange={next => { setRange(next); changed() }} />
+      {rangeIssue && <p role="alert" className="text-sm text-red-700">{t(rangeIssue)}</p>}
       <div className="max-w-sm">
         <label htmlFor={dateNameId} className="text-xs font-medium text-gray-600">{t("Combined date column name")}</label>
         <input id={dateNameId} className={input} value={dateName} placeholder="date" maxLength={500}
@@ -250,7 +258,7 @@ function MergeFields({ ids, initial, datasetName, editId, userId, workspaceId, b
           <Plus size={16} aria-hidden="true" />{t("Add column pair")}
         </button>
       </fieldset>
-      <p className="text-sm text-gray-600">{t("Dates use YYYY-MM-DD, oldest first. Rows without dates appear last.")}</p>
+      {!range && <p className="text-sm text-gray-600">{t("Dates use YYYY-MM-DD, oldest first. Rows without dates appear last.")}</p>}
       {ready && duplicateName && <p role="alert" className="text-sm text-red-700">{t("Use a different name for each output column. source_dataset is reserved.")}</p>}
       {unfinishedMapping && <p role="status" className="text-sm text-amber-800">{t("Finish the value mappings, or choose Keep original values for those column pairs.")}</p>}
       {overPairLimit && <p role="alert" className="text-sm text-red-700">{t("A column pair can contain at most 200 value mappings.")}</p>}

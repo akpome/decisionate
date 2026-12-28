@@ -577,6 +577,7 @@ def build_weekly_report_digest(
     report_definition: dict | None = None,
     analysis_date: date | None = None,
     db=None,
+    source_loader=None,
 ) -> WeeklyReportDigestResponse:
     if report_definition:
         selected = {item["dataset_id"] for item in report_definition["metrics"]}
@@ -613,9 +614,7 @@ def build_weekly_report_digest(
         )
 
         try:
-            dataframe = load_dataframe_from_dataset(
-                dataset
-            )
+            dataframe = (source_loader or load_dataframe_from_dataset)(dataset)
             report_dataset, dataframe = prepare_report_source(dataset, dataframe)
             catalog = metric_catalog(report_dataset, dataframe)
             report_frames[int(dataset.id)] = (report_dataset, dataframe)
@@ -935,7 +934,9 @@ def build_weekly_report_relationships(
     preference: WeeklyReportPreferenceResponse,
     datasets,
     workspace_id: str,
+    *, source_loader=None,
 ):
+    load = source_loader or load_dataframe_from_dataset
     relationships = get_alert_relationships(
         db,
         workspace_id,
@@ -967,8 +968,7 @@ def build_weekly_report_relationships(
                 raw = definition[side].get("dimension_filter") is not None
                 cache_key = (dataset.id, raw)
                 if cache_key not in cached_frames:
-                    cached_frames[cache_key] = (load_dataframe_from_dataset(dataset, apply_metric_selection=False)
-                                                if raw else load_dataframe_from_dataset(dataset))
+                    cached_frames[cache_key] = load(dataset, apply_metric_selection=False) if raw else load(dataset)
                 frames.append((dataset, scoped_frame(cached_frames[cache_key], definition[side]["date_column"], history_window, reporting_timezone())[0]))
             result = build_dataset_relationship(
                 frames,
@@ -1099,16 +1099,21 @@ def build_weekly_report_digest_for_workspace(
     if template and template.get("impact"):
         from app.modules.reports.decision_reviews import bind_decision_review
         bind_decision_review(db, template, user_id, workspace_id)
-    datasets = get_alert_datasets(
-        db,
-        workspace_id,
-        {item["dataset_id"] for item in template["metrics"]} if template else None,
-    )
+    from app.modules.reports.weekly import report_source_ids, weekly_context
+    from app.modules.reports.weekly_sources import RECIPES, WeeklySources, weekly_dependencies
+
+    datasets = get_alert_datasets(db, workspace_id, report_source_ids(template) if template else None)
+    sources = None
+    if any(item.source_type in RECIPES for item in datasets):
+        dependencies = weekly_dependencies(db, user_id, workspace_id, {item.id: item for item in datasets})
+        end = weekly_context(analysis_date, (template or {}).get("reporting_timezone"))["window"]["end"]
+        sources = WeeklySources(dependencies, end)
     relationship_results = [] if template else build_weekly_report_relationships(
         db,
         preference_response,
         datasets,
         workspace_id,
+        source_loader=sources.load if sources else None,
     )
     branding = get_weekly_report_branding(
         db,
@@ -1136,6 +1141,7 @@ def build_weekly_report_digest_for_workspace(
         include_ai_analysis=include_ai_analysis,
         analysis_date=analysis_date,
         db=db,
+        source_loader=sources.load if sources else None,
     )
     report_id = preference.business_report_id if preference and template_override is None else None
     digest.cross_dataset_report["decision_report_id"] = report_id
@@ -1145,7 +1151,8 @@ def build_weekly_report_digest_for_workspace(
     )
     if template and template.get("weekly_tools"):
         from app.modules.reports.weekly_tools import attach_weekly_tools
-        attach_weekly_tools(digest, template, db, user_id, workspace_id, analysis_date, preference_response.include_recommendations)
+        attach_weekly_tools(digest, template, db, user_id, workspace_id, analysis_date, preference_response.include_recommendations,
+                            sources=sources)
     return digest
 
 

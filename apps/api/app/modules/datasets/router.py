@@ -4821,7 +4821,7 @@ def _write_merged_dataset(request: Request, payload: DatasetMergeRequest, *, dat
                 dataframe, workspace_id, storage_name, kind="merged",
             )
             config = parse_dataset_source_config(existing) if existing is not None else {}
-            definition = payload.model_dump()
+            definition = payload.model_dump(mode="json")
             saved_definition = config.get("merge_definition")
             if not payload.dataset_name and isinstance(saved_definition, dict):
                 definition["dataset_name"] = saved_definition.get("dataset_name")

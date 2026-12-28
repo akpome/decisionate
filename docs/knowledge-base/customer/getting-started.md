@@ -175,8 +175,8 @@ select a year of dates or daily grouping. More historical data may be needed.
    This stacks records, including duplicate rows, rather than combining dates.
 4. For "Which records belong to the same customer or product?", open Datasets >
    Entity Matching. Select the source datasets, customer or product, identifier and
-   date columns, and measures to include. Set Date range only if you want to
-   limit the saved history; leave both dates blank for all records. Prefer a shared customer identifier
+   date columns, and measures to include. Keep Full history in Entity Matching and Merge datasets, or
+   choose Custom date range and enter both dates. Prefer a shared customer identifier
    or SKU to names that two different people or products might share.
 5. Click Create matched dataset to open the linked dataset. Review uncertain groups
    if requested, then click Create matched dataset again. Unmatched rows remain

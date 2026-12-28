@@ -24,7 +24,7 @@ from app.modules.decisions.schemas import MetricPlan
 from .decision_drafts import is_report_decision_draft
 from .models import BusinessReport, CurrentWeeklyReport
 from .payloads import payload_metadata, read_payload, read_named_report, store_payload, with_report_name
-from .catalog import prepare_report_source, report_metric_catalog, require_report_sources
+from .catalog import prepare_report_source, report_metric_catalog, reportable_join, require_report_sources
 from .schemas import ReportDecision, ReportDefinition, ReportName, WeeklyReportSettings
 from .service import attach_report_decisions, build_report, report_analysis_facts, report_anomalies, report_dates, report_summary
 from .relationships import report_test_count
@@ -165,25 +165,30 @@ def catalog(request: Request, db=Depends(database), offset: int = Query(0, ge=0)
     user, workspace = identity(request)
     query = db.query(Dataset).filter(dataset_scope(user, workspace))
     if scope is not None:
-        query = query.filter(or_(Dataset.source_type.is_(None), func.lower(func.trim(Dataset.source_type)) != "joined"))
+        query = query.filter(or_(Dataset.source_type.is_(None), func.lower(func.trim(Dataset.source_type)) != "joined",
+                                 Dataset.source_config.contains('"standalone_join"')))
     if dataset_id is not None:
         query = query.filter(Dataset.id == dataset_id)
     if search.strip():
         query = query.filter(or_(Dataset.file_name.icontains(search.strip(), autoescape=True),
                                  Dataset.source_type.icontains(search.strip(), autoescape=True)))
     if metadata_only:
-        query = query.with_entities(Dataset.id, Dataset.file_name, Dataset.source_type)
+        query = query.with_entities(Dataset.id, Dataset.file_name, Dataset.source_type, Dataset.source_config)
     page_size = 1 if dataset_id is not None else 25
     rows = query.order_by(Dataset.id).offset(offset).limit(page_size + 1).all()
     datasets = rows[:page_size]
     result = []
     for dataset in datasets:
+        joined = str(dataset.source_type or "").strip().lower() == "joined"
+        if joined and scope and not reportable_join(dataset):
+            continue
+        flags = {"reportable_join": True} if joined and reportable_join(dataset) else {}
         if metadata_only:
             result.append({"dataset_id": dataset.id, "dataset_label": dataset.file_name, "connector": dataset.source_type,
-                           "date_columns": [], "metrics": [], "availability": {}, "catalog_status": "pending"})
+                           "date_columns": [], "metrics": [], "availability": {}, "catalog_status": "pending", **flags})
             continue
         try:
-            result.append(report_metric_catalog(dataset, load_dataframe_from_dataset(dataset)))
+            result.append({**report_metric_catalog(dataset, load_dataframe_from_dataset(dataset)), **flags})
         except Exception:
             logger.warning("Report catalogue dataset %s unavailable", dataset.id, exc_info=True)
             result.append({"dataset_id": dataset.id, "dataset_label": dataset.file_name, "connector": dataset.source_type,

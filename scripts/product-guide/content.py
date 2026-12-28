@@ -249,11 +249,17 @@ GUIDES = {
                 ("Keep the examples separate", "The standard Shopify file and its SKU-alias version contain the same sales. Use one or the other with Square, never both together."),
             ], "Merge can standardize known labels manually. It does not discover identities or remove duplicate sales."),
             ("Stack store and online sales by SKU", "Datasets > Merge datasets", [
-                ("Choose both files and their dates", "Choose square-product-lines.csv under First dataset and shopify-product-lines.csv under Second dataset. Set Date column to date for each. The sample dates are year-first."),
+                ("Choose both files and their dates", "Choose square-product-lines.csv under First dataset and shopify-product-lines.csv under Second dataset. Set Date column to date for each. Keep Full history to include dates found in only one file."),
                 ("Pair the SKUs without remapping", "Choose sku under First dataset column and Second dataset column. Leave Combined column name blank and Value handling on Keep original values."),
                 ("Keep the other sales fields", "Click Add column pair for product_name, quantity and net_sales. Select the same field from each file. Leave their names unchanged and keep original values for the product names."),
                 ("Name and create the merge", "Under Dataset name, keep the suggestion or enter Store and online product sales. Click Create merged dataset. Scroll to Dataset Preview at the bottom of the details page. Check for 64 rows."),
             ], "Identical SKUs already share one column. No value mappings are needed to report on those SKUs."),
+            ("How do I limit a merge to certain dates?", "Datasets > saved merged dataset", [
+                ("Open the existing merge", "Select Store and online product sales from the last exercise. Click Edit merge beside Dataset Preview. Check the date column in each file."),
+                ("Choose a period", "Under Date range select Custom date range. Set Start date to 2025-01-02 and End date to 2025-02-01. Both days count. Records without dates are left out."),
+                ("Count the rows", "Click Save changes. Expect 62 rows. January 1 was only in Square and February 2 only in Shopify. These two sales fall outside your dates."),
+                ("Bring all records back", "Click Edit merge. Choose Full history under Date range and click Save changes. Check for 64 rows. The original files never changed."),
+            ], "A merge stacks records. The two stores do not have to sell on the same day."),
             ("Map only the SKU that differs", "Datasets > Merge datasets", [
                 ("Use the alias version instead", "Choose square-product-lines.csv first and shopify-product-sku-aliases.csv second. Use date for both. The alias version records P-01 as WEB-01; it is not extra sales."),
                 ("Pair SKUs and turn on mapping", "Select sku from both sources. Under Value handling choose Map values. P-02, P-03 and P-04 match exactly and are not listed for mapping."),
@@ -274,7 +280,7 @@ GUIDES = {
             ], "Saving changes updates the merged dataset only. The source datasets are unchanged."),
             ("Match shop and online products by SKU", "Datasets > Entity Matching", [
                 ("Choose the two product files", "Set Entity type to Products. Under Datasets remove other selections with the X, then select square-product-lines.csv and shopify-product-lines.csv. Keep or edit Dataset name."),
-                ("Choose the identifiers and dates", "Set Identity column to sku and Record date column to date for both files. Date range can limit matching to a period; Use shared dates selects the overlap. For this exercise keep All dates."),
+                ("Choose the identifiers and dates", "Set Identity column to sku and Record date column to date for both files. Leave Date range on Full history. Matching uses all records from both shops, including dates found in only one file."),
                 ("Set the first total", "In Combine totals, enter Units sold under Total name. Select quantity under BOTH filenames. This puts the two stores' quantities into one measure."),
                 ("Add sales as a second measure", "Click Add another total, name it Net sales, then select net_sales for BOTH files. Confirm the same-unit and no-double-counting statement."),
             ], "Use separate totals for units and dollars. Neither total changes which SKUs match."),
@@ -286,15 +292,15 @@ GUIDES = {
             ], "P-00 occurs only in Square and P-05 only in Shopify. A missing store contribution is not an observed zero."),
             ("Update a saved entity match", "Datasets > linked product dataset", [
                 ("Open the saved dataset", "In Datasets select the linked product dataset from the preceding exercise. Scroll to Dataset Preview at the bottom and click Edit match."),
-                ("Review the saved setup", "Check Entity type, Datasets, Identity column, Record date column and the two totals. Adjust Start date and End date to limit the records, or keep All dates for this exercise."),
+                ("Review the saved setup", "Check Entity type, Datasets, Identity column, Record date column and the two totals. Keep Full history for this exercise. To limit records, choose Custom date range and enter both dates."),
                 ("Rename the dataset", "Under Dataset name enter Store and online products - revised. Confirm the same-unit and no-double-counting statement."),
                 ("Save the edited dataset", "Click Save changes. Confirm uncertain identities if requested and click Save changes again. The renamed dataset reopens at the same link."),
             ], "You can also change sources or mappings during editing. Reselect any renamed metrics in existing reports or dashboards."),
             ("Limit matching dates and restore the full history", "Datasets > linked product dataset", [
                 ("Reopen the saved product match", "Open the dataset from Datasets and click Edit match beside Dataset Preview. Keep the SKU, date columns and combined totals from the earlier exercise."),
-                ("Choose the shared dates", "Under Date range click Use shared dates. Start date becomes 2025-01-02 and End date becomes 2025-02-01. Confirm the totals and click Save changes."),
+                ("Choose the shared dates", "Under Date range select Custom date range, then click Use shared dates. Start date becomes 2025-01-02 and End date becomes 2025-02-01. Confirm the totals and click Save changes."),
                 ("Verify the restricted dataset", "The same dataset opens with 62 rows. Under Source check Matching dates. The two original source files still contain all 64 records."),
-                ("Restore the complete history", "Click Edit match, then All dates. Confirm the totals and click Save changes. Check that the same dataset again contains 64 rows and all source dates. Keep this full history for the next exercise."),
+                ("Restore the complete history", "Click Edit match, then select Full history under Date range. Confirm the totals and click Save changes. Check that the same dataset again contains 64 rows and all source dates. Keep this full history for the next exercise."),
             ], "Use dates in Product sales to restrict an individual ranking without changing the saved matched history."),
             ("Display linked product history on a dashboard", "Dashboards > General Business Overview", [
                 ("Choose your linked records", f"{OPEN_OVERVIEW} Under Dataset, select the linked product dataset from the preceding exercise. Open Filters and choose record_date under Date column."),
@@ -310,7 +316,7 @@ GUIDES = {
             ], "Square covers Jan 1 to Feb 1, 2025; Shopify covers Jan 2 to Feb 2. This exercise uses only their shared dates."),
             ("Match customers who bought in store and online", "Datasets > Entity Matching", [
                 ("Select the purchase extracts", "Set Entity type to Customers. Under Datasets remove unrelated files, then search for and select store-member-purchases.csv and web-member-purchases.csv."),
-                ("Set the customer identity", "For each dataset choose email under Identity column and date under Record date column. Leave Date range and Combine totals blank: this exercise needs the full purchase history."),
+                ("Set the customer identity", "For each dataset choose email under Identity column and date under Record date column. Keep Full history and leave Combine totals blank: this exercise needs the full purchase history."),
                 ("Save the customer match", "Click Create matched dataset. If confirmation is requested, review uncertain identities and click Create matched dataset again. On the resulting dataset click Compare repeat purchases."),
                 ("Identify purchases", "In Customer retention, choose Customers matched across sources under Purchase records. Select the saved history under Linked customers. For each source select its order_id under Purchase ID."),
             ], "Use only these two extracts together. The separate square-customer-purchases sample already contains those transactions."),
@@ -344,7 +350,7 @@ GUIDES = {
                 ("Go back to all dates", "Click Edit join. Select Full history and Save changes. The result returns to 31 days. For a date-free SKU comparison, a custom range filters each source before totaling by SKU."),
             ], "The date range includes both endpoints. Full history uses all the records in the selected datasets, not older records still in the original sales system."),
             ("Chart the joined monthly sales", BUSINESS_OVERVIEW, [
-                ("Open the saved join", f"Create the joined dataset in the previous exercise first. {OPEN_OVERVIEW} Under Dataset, select the saved joined dataset."),
+                ("Open the saved join", f"First create Monthly store and online sales in the monthly join exercise. {OPEN_OVERVIEW} Under Dataset, select the saved joined dataset."),
                 ("Choose its date column", "Click Filters and inspect Date column. Select the joined dataset's period date field, then click Filters again to close."),
                 ("Select both sales measures", "Click Edit dashboard > Select Metrics. Check the separate sales measures from the two sources, then click Done editing."),
                 ("Choose the recorded months", "Set Start date to 2025-01-01, End date to 2025-02-28, Group by to Monthly and Aggregate to Sum. Compare January and February, remembering February is incomplete."),
@@ -547,10 +553,22 @@ GUIDES = {
             ], "The member file is a subset of purchases. Do not count new members as lost before they have had 30 days to return."),
             ("Which gift boxes sold most across both shops?", "Datasets > Entity Matching", [
                 ("Add and match two sources", "In Planning and weekly review add weekly-shop-counter.csv and weekly-shop-web.csv. Open Entity Matching. Choose Products and those files, then sku as Identity column and date as Record date column for both."),
-                ("Combine only the quantities", "Use All dates. Name the dataset Weekly boxes. In Combine totals enter Units sold and select quantity from each file. Confirm the units and distinct records. Click Create matched dataset."),
+                ("Combine only the quantities", "Keep Full history for all 12 weeks. Name the dataset Weekly boxes. In Combine totals enter Units sold and select quantity from each file. Confirm the units and distinct records. Click Create matched dataset."),
                 ("Save a ranking", "In Business Analysis > Product sales select Weekly boxes and rank by Units sold. Set From and To to the report week's Monday and Sunday. Confirm coverage, click Show results and Save report."),
                 ("Check the weekly table", "Select Product sales and that setup in Weekly Reports. Click Preview report. The 380 units include 172 Classic, 122 Seasonal and 86 Mini. Check margin and available stock before reordering."),
             ], "These two files contain distinct orders. In this exercise one order equals one box. The weekly table shows up to five products."),
+            ("How does the weekly report stay up to date?", "Weekly Reports > Report setup", [
+                ("Check the sources", "Use the saved Product sales report from the last exercise. The counter and web samples contain 12 weeks. In your business, sync or update the original sources before the weekly report runs."),
+                ("Compare the two weeks", "Select Product sales and the saved report. Click Preview report. Expect 380 boxes for the last completed week and 351 for the previous week, not the total for all 12 weeks."),
+                ("What refreshes?", "Each preview or email rebuilds matches, merges and daily joins from the latest records in the workspace. It uses the report week and earlier history even if the saved dataset covers a shorter period."),
+                ("Keep your saved work", "Your saved dataset and old reports do not change. The weekly copy keeps the selected columns, mappings and filters. If a source or column is missing, check it in Datasets before relying on the report."),
+            ], "The refresh does not fetch missing sales from a provider. A new upload with a different dataset ID does not replace an old source."),
+            ("One sales total or two store totals?", "Datasets > Merge datasets or Join datasets", [
+                ("Use the same two shop files", "Select the weekly-shop-counter and weekly-shop-web copies for the same Monday. Choose date for each. Keep Full history. Try either exercise, not both in the same total."),
+                ("One total", "In Merge datasets choose both sources and pair quantity with quantity. Click Create merged dataset. Check that quantity is selected on the details page."),
+                ("Separate totals", "In Join datasets choose both sources, match by date and select Daily and Sum. Choose only quantity in each file and click Create joined dataset. Check both quantity columns on the details page."),
+                ("Check the week", "In Business Analysis > Performance Insights select the new dataset and quantities, preview and save. In Weekly Reports choose that saved report and preview. Expect 380 combined, or 244 counter and 136 web."),
+            ], "Do not add the combined number to its parts. The previous week had 225 counter and 126 web sales, or 351 combined."),
             ("Will cash fall below our minimum?", "Business Analysis > Cash flow planning", [
                 ("Add the scheduled payments", "Add weekly-shop-cash.csv from Planning and weekly review. Choose Both in the same dataset and its newest copy. Set Expected payment date column to date, money in to expected_revenue and money out to expected_expenses."),
                 ("Start on the first payment date", "Use the first payment date in the records for Plan starts, two weeks after the Monday in the name. Set Plan length to 4 weeks, opening cash to 3000. Check for CAD after selecting the amounts."),
@@ -702,6 +720,7 @@ WORKFLOW_SCREENS = {
                                             ("join-dataset", "The joined dataset keeps separate sales totals")],
     "Rename a joined dataset without creating a copy": [("join-edit-name", "Rename the join and click Save changes")],
     "Stack store and online sales by SKU": [("merge-keep-values", "Pair the columns and keep their original values")],
+    "How do I limit a merge to certain dates?": [("merge-custom-dates", "Choose both dates, then save the updated merge")],
     "Map only the SKU that differs": [("merge-map-sku", "Map P-01 and WEB-01 to a shared SKU")],
     "Check the merged sales records": [("merge-records", "Check dates, product names and the source of each row")],
     "Update a saved merge": [("merge-edit-name", "Change Dataset name in the saved merge setup")],

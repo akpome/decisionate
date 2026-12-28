@@ -147,6 +147,16 @@ def build_merged_dataset(
         columns[SOURCE_DATASET] = pd.Series(pd.Categorical.from_codes(
             np.full(len(frame), names.index(name), dtype=np.int8), categories=names,
         ), index=frame.index)
-    merged = pd.concat([pd.DataFrame(left_columns), pd.DataFrame(right_columns)], ignore_index=True)
+    # Validate mappings against each complete source, even if one of the
+    # mapped values only occurs outside the requested window.
+    parts = [pd.DataFrame(left_columns), pd.DataFrame(right_columns)]
+    if payload.start_date is not None:
+        for index, (part, label) in enumerate(zip(parts, (left_name, right_name))):
+            included = part[date_name].between(str(payload.start_date), str(payload.end_date))
+            if not included.any():
+                raise ValueError(f"{label} has no records in the selected dates. Choose a range containing records from both sources.")
+            parts[index] = part.loc[included]
+        missing_dates = 0
+    merged = pd.concat(parts, ignore_index=True)
     check_dataframe_size(merged)
     return merged.sort_values(date_name, kind="stable", na_position="last", ignore_index=True), missing_dates

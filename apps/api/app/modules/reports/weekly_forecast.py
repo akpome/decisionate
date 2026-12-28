@@ -12,14 +12,14 @@ from app.modules.forecasting.services import generate_forecast
 from .weekly_tools import unavailable
 
 
-def project(db, user, workspace, setup, end):
+def project(db, user, workspace, setup, end, *, source_loader=None):
     from app.modules.forecasting.router import load_forecast_dataframe
 
     dataset = authorize_datasets(db, user, workspace, [setup["dataset_id"]])[setup["dataset_id"]]
     metric, column = setup["metric"], setup["date_column"]
     grain = setup["aggregation"]
     dimension = setup.get("dimension_filter")
-    frame = load_forecast_dataframe(dataset, apply_metric_selection=not dimension)
+    frame = (source_loader or load_forecast_dataframe)(dataset, apply_metric_selection=not dimension)
     if dimension:
         try:
             profile = build_metric_selection_profile(dataset, frame)

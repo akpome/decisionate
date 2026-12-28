@@ -44,13 +44,12 @@ source rows or infer which metric caused another to change.
 Copying a report with correlation disabled to Weekly Reports preserves its metric-only
 setting; automatic weekly dates and weekly history still apply.
 
-Joined datasets are excluded from Performance Insights. Choose original datasets instead.
-This rule applies to new single- and multi-dataset report
-calculations and weekly setups, not to reading existing saved snapshots. If an
-older setup contains joined sources, Remove joined datasets clears only those
-sources and their dimension filters; the remaining selections are kept. Preview
-again before saving a replacement. Dataset names are not used to decide whether
-a source is joined.
+For a joined dataset, use a saved daily join with Sum and select period
+as the date. A join by date and SKU works too. If you have only monthly
+totals, a join without dates or an older dashboard join, choose the original
+sources or create a daily join in Datasets. Weekly previews and sends
+rebuild the combined data from those sources for the report week and earlier
+history without changing the saved dataset.
 
 To start over in Performance Insights, click New report beside the report actions.
 This opens Build analysis with a fresh name, no selected datasets or metrics, and

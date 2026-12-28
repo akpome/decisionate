@@ -4,7 +4,7 @@ export type CatalogPage = { datasets: CatalogDataset[]; next_offset: number | nu
 type CatalogRequest = <T>(path: string, init: RequestInit) => Promise<T>
 type CatalogScope = "single" | "multi"
 
-export const isJoinedReportDataset = (dataset: CatalogDataset) => String(dataset.connector || "").trim().toLowerCase() === "joined"
+export const isJoinedReportDataset = (dataset: CatalogDataset) => String(dataset.connector || "").trim().toLowerCase() === "joined" && !dataset.reportable_join
 
 export function mergeReportCatalog(current: CatalogDataset[], added: CatalogDataset[]) {
   const result = new Map(current.map(dataset => [dataset.dataset_id, dataset]))

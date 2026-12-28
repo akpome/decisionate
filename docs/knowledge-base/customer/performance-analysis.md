@@ -197,8 +197,8 @@ across your locations or website.
 
 1. Under Linked products, choose a saved product match. To set one up, choose
    Match product datasets. Match the same product codes (such as SKUs), select
-   each record date, and name a total under Combine totals. Leave Date range
-   blank to retain all source history, or set it to limit the saved match.
+   each record date, and name a total under Combine totals. Keep Full history
+   or choose Custom date range and enter both dates to limit the saved match.
    Choose an
    equivalent column from each dataset, such as quantity and units_sold.
    Confirm the units and that the sources do
@@ -232,7 +232,7 @@ is not a profit ranking. Use Profitability to compare money left after costs.
 To practise, create a product match from square-product-lines.csv and
 shopify-product-lines.csv with sku as the identity, date as the record date,
 and a combined total named Units sold using quantity from both sources. Keep
-All dates when creating the match. The saved dataset has 64 rows. Under
+Full history when creating the match. The saved dataset has 64 rows. Under
 Product sales, choose that linked dataset and Units sold. Use available dates
 sets From to 2025-01-02 and To to 2025-02-01, the period covered by both sources.
 Confirm the records and click Show results. The Total row shows 186 units:

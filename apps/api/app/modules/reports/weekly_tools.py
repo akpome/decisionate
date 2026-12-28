@@ -119,7 +119,7 @@ def _comparable_breakdown(current, previous):
             and signature(current) == signature(previous))
 
 
-def _comparison(db, user, workspace, setup, report, anchor):
+def _comparison(db, user, workspace, setup, report, anchor, *, source_loader=None):
     from app.modules.performance.service import calculate, load_frames
     from app.modules.performance.growth_service import calculate_growth
 
@@ -132,7 +132,7 @@ def _comparison(db, user, workspace, setup, report, anchor):
             return unavailable(f"The cash plan ended on {end}. Save a new plan with an updated opening balance.")
         notes.append(f"Scenario for {setup.start_date} to {end}, using opening cash of "
                      f"{_number(setup.opening_balance, setup.currency)} on {setup.start_date}, not today's bank balance.")
-    frames = load_frames(db, setup, user, workspace)
+    frames = load_frames(db, setup, user, workspace, source_loader=source_loader)
 
     def run(window):
         if kind == "cashflow":
@@ -229,7 +229,7 @@ def _summary(results):
     return " ".join(highlights)
 
 
-def attach_weekly_tools(digest_report, template, db, user, workspace, analysis_date, include_actions):
+def attach_weekly_tools(digest_report, template, db, user, workspace, analysis_date, include_actions, *, sources=None):
     report = digest_report.cross_dataset_report
     zone = report["definition"]["reporting_timezone"]
     anchor = analysis_date or datetime.now(ZoneInfo(zone)).date()
@@ -240,14 +240,19 @@ def attach_weekly_tools(digest_report, template, db, user, workspace, analysis_d
             if kind not in LABELS:
                 raise HTTPException(409, "A weekly analysis is no longer available. Preview the updated setup.")
             try:
+                loader = sources.load if sources else None
+                if sources and kind == "cashflow":
+                    # Cash plans need scheduled future payments, not just closed weeks.
+                    from .weekly_sources import WeeklySources
+                    loader = WeeklySources(sources.datasets, None).load
                 selected, setup = resolve_selection(db, user, workspace, tool)
                 if selected != tool:
                     section = unavailable("This setup changed. Preview and save the weekly report again.")
                 elif kind == "forecast":
                     from .weekly_forecast import project
-                    section = project(db, user, workspace, setup, report["window"]["end"])
+                    section = project(db, user, workspace, setup, report["window"]["end"], source_loader=loader)
                 else:
-                    section = _comparison(db, user, workspace, setup, report, anchor)
+                    section = _comparison(db, user, workspace, setup, report, anchor, source_loader=loader)
             except HTTPException as error:
                 if error.status_code in {401, 403} or error.status_code >= 500:
                     raise

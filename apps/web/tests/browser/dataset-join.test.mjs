@@ -394,6 +394,12 @@ test("merge opens the table, updates the same dataset when edited, and preserves
 
     await second.getByRole("radio", { name: "Map values" }).check()
     await row.waitFor()
+    const mergeRange = page.getByLabel("Date range", { exact: true })
+    assert.equal(await mergeRange.inputValue(), "all")
+    await mergeRange.selectOption("custom")
+    assert.equal(await create.isDisabled(), true)
+    await page.getByLabel("Start date", { exact: true }).fill("2025-01-01")
+    await page.getByLabel("End date", { exact: true }).fill("2025-01-31")
     await shared.fill("Custom cup")
     await create.click()
     await page.waitForURL(`${base}/datasets/3`)
@@ -402,7 +408,7 @@ test("merge opens the table, updates the same dataset when edited, and preserves
     assert.equal(await page.getByRole("cell", { name: "Custom cup", exact: true }).count(), 2)
     await page.getByText("1 row kept without a date.").waitFor()
     assert.deepEqual(requests[1], ["POST", "/api/datasets/merge", {
-      ...expected,
+      ...expected, start_date: "2025-01-01", end_date: "2025-01-31",
       columns: [expected.columns[0], {
         ...expected.columns[1], value_dictionary: [{ left_value: "Tumbler", right_value: "Glass cup", output_value: "Custom cup" }],
       }, expected.columns[2]],
@@ -412,6 +418,10 @@ test("merge opens the table, updates the same dataset when edited, and preserves
     await page.getByRole("heading", { name: "Edit merge" }).waitFor()
     await row.waitFor()
     assert.equal(await page.getByRole("link", { name: "Back to merged dataset" }).getAttribute("href"), "/datasets/3")
+    assert.equal(await mergeRange.inputValue(), "custom")
+    assert.equal(await page.getByLabel("End date", { exact: true }).inputValue(), "2025-01-31")
+    await mergeRange.selectOption("all")
+    assert.equal(await page.getByLabel("Start date", { exact: true }).count(), 0)
     assert.equal(await page.getByLabel("Combined date column name").inputValue(), "Sold on")
     assert.equal(await page.getByRole("group", { name: "store.csv", exact: true }).getByLabel("Date column").inputValue(), "day")
     assert.equal(await page.getByRole("group", { name: "store.csv", exact: true }).getByLabel("Numeric date order").inputValue(), "day_first")
@@ -430,7 +440,7 @@ test("merge opens the table, updates the same dataset when edited, and preserves
     await page.getByRole("columnheader", { name: "Revenue" }).waitFor()
     assert.equal(await page.getByRole("cell", { name: "Tumbler_Glass cup", exact: true }).count(), 2)
     assert.deepEqual(requests[2], ["PUT", "/api/datasets/3/merge", {
-      ...requests[1][2], dataset_name: "Store and online sales revised",
+      ...expected, dataset_name: "Store and online sales revised",
       columns: [{ ...expected.columns[0], output_name: "Revenue" }, {
         ...expected.columns[1], value_dictionary: [{ left_value: "Tumbler", right_value: "Glass cup", output_value: "Tumbler_Glass cup" }],
       }, expected.columns[2]],

@@ -907,7 +907,7 @@ export function ReportWorkspace({ userId, workspaceId, canManage, canManageEmail
       <form className="@container" onSubmit={event => { event.preventDefault(); void calculate() }}>
         <fieldset disabled={busy || weekly && !canManage || weekly && !weeklySettings} className="min-w-0 space-y-5">
           {joinedSelection && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-amber-500 pl-3 text-sm text-amber-900">
-            <p>{t("Joined datasets are not available in these reports.")}</p>
+            <p>{t("Choose a daily join saved with Sum, or use the original datasets.")}</p>
             <button type="button" className={button} onClick={() => edit({ metrics: definition.metrics.filter(metric => !joinedDatasetIds.has(metric.dataset_id)), dimension_filters: definition.dimension_filters?.filter(filter => !joinedDatasetIds.has(filter.dataset_id)), source_run_id: null })}><X size={16} />{t("Remove joined datasets")}</button>
           </div>}
           {definition.impact && weekly ? <WeeklyAssessmentSetup definition={definition} issue={impactSetupIssue(definition, datasets)} preview={canManage ? previewButton : null} onSwitch={canManage ? () => {

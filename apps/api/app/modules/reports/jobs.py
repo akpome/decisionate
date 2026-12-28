@@ -18,6 +18,7 @@ from app.modules.correlation.service import allowed_run, authorize_datasets, dig
 from .models import BusinessReport, CurrentWeeklyReport, ReportAnalysisJob
 from .payloads import payload_metadata, read_payload, store_payload
 from .catalog import require_report_sources
+from .weekly_sources import weekly_dependencies
 from .relationships import report_test_count
 from .job_constants import ACTIVE, WORKER_NAME
 from .weekly import report_source_ids
@@ -50,6 +51,8 @@ def validate_definition(db, payload, user, workspace):
         definition["weekly_tools"] = [resolve_selection(db, user, workspace, tool)[0] for tool in definition["weekly_tools"]]
     datasets = authorize_datasets(db, user, workspace, report_source_ids(definition))
     require_report_sources(datasets.values())
+    if isinstance(payload, WeeklyReportSettings):
+        datasets = weekly_dependencies(db, user, workspace, datasets)
     bind_decision_review(db, definition, user, workspace, required=True, editable=True)
     return definition, datasets
 
@@ -159,6 +162,7 @@ def enqueue_weekly(db, user, workspace, preference, *, send=False, scheduled=Fal
     authorize_datasets(db, user, workspace, datasets)
     if template:
         require_report_sources(datasets.values())
+    datasets = weekly_dependencies(db, user, workspace, datasets)
     kind = "weekly_owner_send" if owner_only else "weekly_send" if send else "weekly_preview"
     return enqueue(db, user, workspace, kind, definition, datasets, request_key)
 

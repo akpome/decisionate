@@ -28,7 +28,7 @@ from practice_data import MONDAY_ANCHOR, samples
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v4"
 GUIDE_REVISION = 15
-GUIDE_REVISIONS = {"start-here": 94, "commerce": 42, "storefront": 34, "source-formats": 24, "customers": 48, "finance": 25, "planning": 57}
+GUIDE_REVISIONS = {"start-here": 95, "commerce": 42, "storefront": 34, "source-formats": 24, "customers": 49, "finance": 25, "planning": 58}
 SCREENS = Path(__file__).with_name("screens")
 ASSETS = ROOT / f"apps/web/public/practice-library/{VERSION}"
 MANIFEST = ROOT / "apps/web/features/support/practice-library.generated.json"
@@ -116,6 +116,8 @@ def practice_readme(case, rows, extras):
             content.append("Sales conversion: use August 1 to September 30, 2026. Keep June and July for the preceding 61 days.")
         if filename == "new-shop-purchases.csv":
             content.append("Customer retention: use 30 days and September 1 to 10, 2026. Choose Show results, name the report and click Save report. Edit it and extend History through to October 11, 2026. Five of ten returned within 30 days (50%).")
+        if filename == "square-product-lines.csv":
+            content.append("Merge or match with shopify-product-lines.csv: Full history keeps 64 rows. Custom date range 2025-01-02 to 2025-02-01 keeps 62. A daily inner join by date gives 31 shared dates.")
         if filename == "shopify-product-sku-aliases.csv":
             content.append("This file uses WEB-01 for P-01 and repeats the sales in shopify-product-lines.csv. Use one Shopify export only.")
         if filename == "halifax-sync-times.csv":
@@ -379,7 +381,7 @@ def make_owner_deck(logo, entries):
 
 def owner_workbook(logo, entries):
     deck, article = make_owner_deck(logo, entries)
-    document = publish_pdf(deck, "decisionate-owner-questions-r31")
+    document = publish_pdf(deck, "decisionate-owner-questions-r32")
     OWNER_ARTICLE.write_text(article, encoding="utf-8")
     return dict(title=OWNER_TITLE, summary=OWNER_SUMMARY, **document)
 

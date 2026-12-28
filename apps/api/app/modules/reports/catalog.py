@@ -16,9 +16,17 @@ from app.modules.datasets.services.salesforce_metrics import uses_salesforce_def
 from app.modules.datasets.services.sources import IMPLEMENTED_CONNECTOR_TYPES
 
 
+def reportable_join(dataset):
+    config = config_for(dataset)
+    definition = config.get("join_definition") or {}
+    return (config.get("standalone_join") is True and definition.get("join_period") == "daily"
+            and definition.get("aggregation_type") == "sum" and bool(definition.get("selections")))
+
+
 def require_report_sources(datasets):
-    if any(str(dataset.source_type or "").strip().lower() == "joined" for dataset in datasets):
-        raise HTTPException(400, "Joined datasets are not available in these reports. Choose original datasets instead.")
+    if any(str(dataset.source_type or "").strip().lower() == "joined" and not reportable_join(dataset)
+           for dataset in datasets):
+        raise HTTPException(400, "Choose original datasets or a saved daily join with summed metrics for this report.")
 
 
 def _view(dataset, config):

@@ -56,6 +56,27 @@ the weekly report again. If it is removed, select a replacement or deselect
 that analysis. Without Performance Insights, delivery needs at least one usable
 analysis. With Performance Insights, its data coverage requirements still apply.
 
+## Will my joined, merged or matched data refresh each week?
+
+Yes. Each preview, manual send and scheduled report rebuilds a temporary copy
+from the latest source datasets available in this workspace. A short date
+range on the saved table does not limit the weekly copy. The report uses
+the completed Monday through Sunday and earlier records for the previous week,
+trends, forecasts and customer history. Cash plans still use scheduled payments.
+The saved dataset, its date range and past reports are not overwritten.
+
+- **Join datasets:** choose Daily and Sum for weekly comparisons. The join can
+  also match columns such as SKU. An inner join still needs matching dates.
+  Monthly totals or a list of SKUs without dates cannot describe a specific week.
+- **Merge datasets:** the same column pairs, value mappings and source labels apply.
+- **Entity Matching:** the same identity columns and combined totals apply.
+  Unconfirmed uncertain links stay separate. Reopen Edit match to review them.
+
+Sync the original sources before the report runs. For uploads, update the
+same datasets. A separate upload does not replace a selected source. If a
+source is missing or a column changes, check the combination in Datasets,
+then preview again. The report cannot recover records absent from the sources.
+
 ## Configure weekly analysis and sending separately
 
 1. Open Weekly Reports > Report setup. Under Analyses to include, choose the analyses you need. Select
@@ -438,7 +459,12 @@ in your report. Previously imported copies keep their original names and dates.
   to the targets file. The example shows why higher sales left CAD 917 less after costs.
 - **Customer retention:** weekly-shop-members.csv.
 - **Product sales:** match weekly-shop-counter.csv and weekly-shop-web.csv by
-  SKU in Entity Matching first.
+  SKU in Entity Matching first. Keep Full history and combine quantity as Units
+  sold. These two samples cover 12 weeks. Expect 380 units for the report week
+  versus 351 previously. Alternatively merge quantity for a single total, or
+  join by date with Daily and Sum for separate columns in Performance Insights:
+  244 counter and 136 web, versus 225 and 126. These are three views of the
+  same sales. Never add the combined total to its parts.
 - **Cash flow planning:** weekly-shop-cash.csv contains upcoming payments.
 
 To practice importing multiple saved reports, use weekly-shop-economics-history.csv:

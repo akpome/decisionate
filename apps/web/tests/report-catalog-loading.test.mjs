@@ -16,8 +16,9 @@ const page = ids => ({ datasets: ids.map(entry), next_offset: null })
 const deferred = () => { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no }); return { promise, resolve, reject } }
 const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve() }
 
-test("joined classification uses the source type, not a filename or entity matching", () => {
+test("join restrictions respect eligibility from the report catalog, not the filename", () => {
   assert.equal(isJoinedReportDataset({ ...entry(1), connector: " Joined " }), true)
+  assert.equal(isJoinedReportDataset({ ...entry(1), connector: "joined", reportable_join: true }), false)
   assert.equal(isJoinedReportDataset({ ...entry(1), dataset_label: "joined-sales.csv" }), false)
   assert.equal(isJoinedReportDataset({ ...entry(1), connector: "entity_matching" }), false)
   assert.equal(isJoinedReportDataset({ ...entry(1), connector: null }), false)

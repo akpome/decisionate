@@ -114,7 +114,7 @@ def add_shop_comparisons(report, frames, anchor=MONDAY_ANCHOR):
         tool["source_ids"] = sorted({item.dataset_id for item in references(setup)})
         return tool, setup
 
-    def selected_files(db, setup, user, workspace):
+    def selected_files(db, setup, user, workspace, *, source_loader=None):
         return {item.dataset_id: frames[item.dataset_id] for item in references(setup)}
 
     digest = SimpleNamespace(cross_dataset_report=report)
@@ -189,6 +189,9 @@ class PracticeExamplesTest(unittest.TestCase):
                 self.assertEqual(set(merged["sku"]), {"P-00", "P-01", "P-02", "P-03", "P-04", "P-05"})
                 names = merged.loc[merged["sku"] == "P-01", "product_name"]
                 self.assertEqual(len(names), 14)
+                custom = DatasetMergeRequest.model_validate({**request.model_dump(), "start_date": "2025-01-02", "end_date": "2025-02-01"})
+                limited, _ = build_merged_dataset(store, online, square.file_name, shopify.file_name, custom)
+                self.assertEqual((len(limited), limited.date.iloc[0], limited.date.iloc[-1]), (62, "2025-01-02", "2025-02-01"))
                 self.assertEqual(set(names), {"Kitchen item 1", "Kitchen item 1 (web)"} if mappings else {"Kitchen item 1"})
 
     def test_published_pdfs_have_each_page_and_link_to_the_sample_library(self):
@@ -501,6 +504,11 @@ class PracticeExamplesTest(unittest.TestCase):
                 self.assertTrue(public["record_date"].is_monotonic_increasing)
                 common = dict(source=dict(dataset_id=3, date_column="record_date"), amounts_confirmed=True)
                 if pack is None:
+                    lines = pd.concat([data for _, data in frames])
+                    expected = uploaded(None, "weekly-shop-targets.csv")[1].tail(84)
+                    self.assertEqual(lines.groupby("date").quantity.sum().to_dict(), dict(zip(expected.date, expected.orders)))
+                    for (_, data), counts in zip(frames, ((225, 244), (126, 136))):
+                        self.assertEqual(tuple(data.groupby("date").quantity.sum().tail(14).to_numpy().reshape(2, 7).sum(axis=1)), counts)
                     window = weekly_context(MONDAY_ANCHOR)["window"]
                     report = dict(window=window, previous_window=previous_window(window))
                     setup = definition_adapter.validate_python(dict(common, kind="product_sales", date_range=window, total_name="Units sold"))

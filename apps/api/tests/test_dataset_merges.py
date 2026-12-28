@@ -61,6 +61,21 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(merged["source_dataset"].tolist(), ["online.csv", "online.csv", "shop.parquet", "shop.parquet", "online.csv"])
         self.assertEqual(missing, 1)
 
+    def test_custom_dates_include_both_ends_exclude_blanks_and_validate_both_sources(self):
+        for end, count in [("2026-03-04", 3), ("2026-03-31", 4)]:
+            request = merge_request(start_date="2026-03-04", end_date=end)
+            output, missing = build_merged_dataset(*frames(), "online.csv", "shop.csv", request)
+            self.assertEqual((len(output), missing), (count, 0))
+            self.assertEqual(output["Sold on"].iloc[-1], end)
+            self.assertEqual(request.model_dump(mode="json")["end_date"], end)
+        with self.assertRaisesRegex(ValueError, "online.csv has no records"):
+            build_merged_dataset(*frames(), "online.csv", "shop.csv",
+                                 merge_request(start_date="2026-03-05", end_date="2026-03-31"))
+        for dates in ({"start_date": "2026-03-01"}, {"end_date": "2026-03-01"},
+                      {"start_date": "2026-03-02", "end_date": "2026-03-01"}):
+            with self.assertRaises(ValidationError):
+                merge_request(**dates)
+
     def test_sorts_rows_across_sources_and_accepts_year_first_dates_on_either_side(self):
         left, right = frames()
         left["day"] = ["20261231", "2026/3/2", None]

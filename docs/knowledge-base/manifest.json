@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "Decisionate",
   "language": "en",
-  "reviewed_on": "2026-12-27",
+  "reviewed_on": "2026-12-28",
   "verification_scope": "Current source and selected regression contracts; no production configuration or provider-account certification",
   "default_export_audience": "customer",
   "guide_groups": [
@@ -2185,6 +2185,12 @@
       "title": "Configure a meaningful weekly report",
       "path": "customer/weekly-reports.md",
       "direct_questions": {
+        "Will my joined, merged or matched data refresh each week?": [
+          "Will my joined, merged or matched data refresh each week?",
+          "Does the weekly report refresh merged datasets?",
+          "Will Weekly Reports include new sales in a matched dataset?",
+          "Does Weekly Reports refresh joins and use earlier history?"
+        ],
         "Which analyses can I include in Weekly Reports?": [
           "Which analyses can I include in Weekly Reports?",
           "How do I add Profitability or Return on spend to my weekly report?",
@@ -2281,6 +2287,7 @@
         "apps/api/app/modules/reports/router.py",
         "apps/api/app/modules/reports/weekly.py",
         "apps/api/app/modules/reports/weekly_tools.py",
+        "apps/api/app/modules/reports/weekly_sources.py",
         "apps/web/features/reports/weekly-tools.tsx",
         "apps/web/features/support/practice-library.generated.json",
         "apps/web/features/datasets/components/sample-datasets.tsx",
@@ -2789,6 +2796,7 @@
         ],
         "Merge datasets by stacking rows": [
           "How do I merge two datasets?",
+          "How do I set the date range for Merge datasets?",
           "How do I stack rows from two datasets?",
           "How do I union all two datasets?",
           "How is merging different from joining datasets?",
@@ -2877,6 +2885,7 @@
         "apps/api/app/modules/datasets/services/merges.py",
         "apps/web/features/datasets/components/dataset-product-guidance.tsx",
         "apps/web/features/datasets/components/dataset-merge-panel.tsx",
+        "apps/web/features/datasets/components/history-range.tsx",
         "apps/web/features/datasets/components/merge-value-mapping.tsx",
         "apps/web/features/datasets/lib/merge-value-draft.ts",
         "apps/web/features/datasets/components/dataset-join-panel.tsx",

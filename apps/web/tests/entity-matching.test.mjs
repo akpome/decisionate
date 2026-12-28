@@ -47,6 +47,7 @@ function harness(updates = {}, canManage = true) {
       }
       if (name === "next/link") return { __esModule: true, default: "a" }
       if (name === "next/navigation") return { useSearchParams: () => new URLSearchParams(), useRouter: () => ({ replace: path => navigations.push(path), push: path => navigations.push(path) }) }
+      if (name.endsWith("/history-range")) return { HistoryRange: "history-range" }
       if (name.includes("entity-matching-definition")) return { savedEntityMatchingDefinition: () => undefined }
       if (name.includes("dashboard-page-header")) return { DashboardPageHeader: () => null }
       if (name.includes("workspace-access-notice")) return { WorkspaceAccessNotice: () => null }
@@ -99,14 +100,16 @@ test("matching dates scope the payload and invalidate review, and all dates rest
   const h = harness({ review, approvedMatches: ["weak"], columnMetadata: metadata.map((item, i) => ({
     ...item, date_ranges: { date: { start: i ? "2025-01-02" : "2025-01-01", end: i ? "2025-02-02" : "2025-02-01" } },
   })) })
-  h.button("Use shared dates").props.onClick()
+  const picker = () => h.nodes(node => node.type === "history-range")[0].props
+  assert.equal(picker().value, null)
+  picker().onChange(picker().shared)
   assert.equal(h.states.review, null)
   assert.equal(h.states.approvedMatches.length, 0)
   assert.equal(h.states.dateRange.start, "2025-01-02")
   assert.equal(h.states.dateRange.end, "2025-02-01")
-  h.button("All dates").props.onClick()
-  assert.equal(h.states.dateRange.start, "")
-  h.button("Use shared dates").props.onClick()
+  picker().onChange(null)
+  assert.equal(h.states.dateRange, null)
+  picker().onChange(picker().shared)
   await h.button("Create matched dataset").props.onClick()
   assert.equal(h.writes[0].start_date, "2025-01-02")
   assert.equal(h.writes[0].end_date, "2025-02-01")

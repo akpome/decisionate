@@ -178,7 +178,7 @@ def rolling():
 
 
 def weekly_shop(weekly):
-    """Daily sales economics and detailed records of the latest two weeks."""
+    """Daily sales economics and twelve weeks of individual counter and web orders."""
     daily, store_lines, web_lines = [], [], []
     # Retain the full sales history for saved multi-week Performance Insights
     # reports. Keep the worked two-week costs and conversion counts unchanged.
@@ -197,6 +197,11 @@ def weekly_shop(weekly):
         daily.append(dict(date=day, enquiry_leads=(180 if i < 7 else 200) + (i % 7 - 3) * 8,
                           orders=orders, net_sales=row["net_sales"], inventory_cost=orders * (14 if i < 7 else 16),
                           ad_spend=spend, currency="CAD"))
+
+    # Preserve the original mix in the latest two weeks and supply ten
+    # earlier weeks for testing joins, merges and matches on the same sales.
+    for i, row in enumerate(weekly[-84:], start=-70):
+        day, orders = row["date"], row["orders"]
         online = round(orders * (.32 + .03 * (i % 4)))
         for channel, lines, count in (("POS", store_lines, orders - online), ("WEB", web_lines, online)):
             classic, seasonal = round(count * .45), round(count * .32)

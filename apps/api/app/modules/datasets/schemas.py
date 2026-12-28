@@ -183,6 +183,8 @@ def validate_derived_dataset_name(value: str | None) -> str | None:
 
 
 class DatasetMergeRequest(BaseModel):
+    start_date: date | None = None
+    end_date: date | None = None
     left: DatasetMergeSource
     right: DatasetMergeSource
     date_name: str = Field(default="date", min_length=1, max_length=500)
@@ -196,6 +198,10 @@ class DatasetMergeRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_distinct_sources(self):
+        if bool(self.start_date) != bool(self.end_date):
+            raise ValueError("Choose both a start date and an end date.")
+        if self.start_date and self.start_date > self.end_date:
+            raise ValueError("Start date must be on or before end date.")
         if self.left.dataset_id == self.right.dataset_id:
             raise ValueError("Choose two different datasets")
         if sum(len(pair.value_mappings) for pair in self.columns) > 1000:

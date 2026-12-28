@@ -18,12 +18,13 @@ from .schemas import PerformanceDefinition
 from .growth_schemas import ProductSalesDefinition, RetentionDefinition, references
 
 
-def load_frames(db, definition, user, workspace):
+def load_frames(db, definition, user, workspace, *, source_loader=None):
     datasets = authorize_datasets(db, user, workspace, [item.dataset_id for item in references(definition)])
     linked = isinstance(definition, ProductSalesDefinition) or (
         isinstance(definition, RetentionDefinition) and definition.linked_order_columns is not None
     )
-    return {key: prepare_report_source(dataset, load_dataframe_from_dataset(
+    load = source_loader or load_dataframe_from_dataset
+    return {key: prepare_report_source(dataset, load(
         dataset, apply_metric_selection=False, include_linked_lineage=linked))
               for key, dataset in datasets.items()}
 

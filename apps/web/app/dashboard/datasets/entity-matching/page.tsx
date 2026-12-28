@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react"
+import { HistoryRange, type HistoryDates } from "@/features/datasets/components/history-range"
 import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -67,7 +68,7 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
   const [columnMetadata, setColumnMetadata] = useState<EntityMatchingDatasetMetadata[]>([])
   const [selectedKeyColumns, setSelectedKeyColumns] = useState<Record<string, string>>({})
   const [dateColumns, setDateColumns] = useState<Record<string, string>>({})
-  const [dateRange, setDateRange] = useState({ start: "", end: "" })
+  const [dateRange, setDateRange] = useState<HistoryDates>(null)
   const [approvedMatches, setApprovedMatches] = useState<string[]>([])
   const [totalDrafts, setTotalDrafts] = useState<TotalDraft[]>([FIRST_TOTAL])
   const [confirmedTotals, setConfirmedTotals] = useState(false)
@@ -123,7 +124,8 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
           setSelectedIds(definition.dataset_ids)
           setSelectedKeyColumns(Object.fromEntries(Object.entries(definition.key_columns ?? {}).map(([id, columns]) => [id, columns[0]])))
           setDateColumns(definition.date_columns ?? {})
-          setDateRange({ start: definition.start_date ?? "", end: definition.end_date ?? "" })
+          setDateRange(definition.start_date || definition.end_date
+            ? { start: definition.start_date ?? "", end: definition.end_date ?? "" } : null)
           setApprovedMatches(definition.approved_match_keys ?? [])
           const totals = (definition.metric_totals ?? []).map((total, id) => ({ ...total, id }))
           setTotalDrafts(totals.length ? totals : [FIRST_TOTAL])
@@ -199,15 +201,13 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
   const sharedStart = datedRanges.map(range => range.start).sort().at(-1) ?? ""
   const sharedEnd = datedRanges.map(range => range.end).sort()[0] ?? ""
   const hasSharedDates = supportsDateRange && datedRanges.length === selectedIds.length && selectedIds.length >= 2 && sharedStart <= sharedEnd
-  const hasDateFilter = Boolean(dateRange.start || dateRange.end)
-  const dateIssue = dateRange.start && dateRange.end && dateRange.start > dateRange.end
-    ? "Start date must be on or before end date."
-    : hasDateFilter && !supportsDateRange ? "Date filtering is temporarily unavailable. Try again shortly."
-    : hasDateFilter && selectedIds.some(id => !dateColumns[id])
-      ? "Choose a record date column for every dataset to filter by date."
-      : hasDateFilter && sourceRanges.some(range => range && (!range.start || !range.end ||
-        (dateRange.start && dateRange.start > range.end) || (dateRange.end && dateRange.end < range.start)))
-        ? "Choose dates containing records from every selected dataset." : ""
+  const dateIssue = !dateRange ? ""
+    : !dateRange.start || !dateRange.end ? "Choose both a start date and an end date."
+    : dateRange.start > dateRange.end ? "Start date must be on or before end date."
+    : !supportsDateRange ? "Date filtering is temporarily unavailable. Try again shortly."
+    : selectedIds.some(id => !dateColumns[id]) ? "Choose a record date column for every dataset to filter by date."
+    : sourceRanges.some(range => range && (!range.start || !range.end || dateRange.start > range.end || dateRange.end < range.start))
+      ? "Choose dates containing records from every selected dataset." : ""
   const datasetOptions = useMemo(() => datasets.filter(dataset => !selectedIds.includes(dataset.id)).map(dataset => ({
     value: String(dataset.id), label: dataset.file_name,
   })), [datasets, selectedIds])
@@ -322,8 +322,8 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
         key_columns: getMatchingKeyColumns(),
         metric_columns: includedMetrics,
         date_columns: dateColumns,
-        start_date: dateRange.start || null,
-        end_date: dateRange.end || null,
+        start_date: dateRange?.start || null,
+        end_date: dateRange?.end || null,
         approved_match_keys: approvedMatches,
         review_uncertain_matches: true,
         reviewed_match_keys: review?.review_groups.map(group => group.review_key) ?? [],
@@ -504,25 +504,8 @@ function EntityMatchingWorkspace({ from, initialType }: { from: string | null; i
 
         {selectedDatasets.length >= 2 && !columnMetadataLoading && !metadataFailed && (
           <section className="mt-5 border-t border-gray-200 pt-4">
-            <h3 className="text-sm font-semibold">{t("Date range")}</h3>
-            <div className="mt-3 flex flex-wrap items-end gap-3">
-              <label className="min-w-0 w-full max-w-56 text-sm text-gray-700">{t("Start date")}
-                <input type="date" value={dateRange.start} max={dateRange.end || undefined} disabled={!supportsDateRange}
-                  onChange={event => changeDateRange({ ...dateRange, start: event.target.value })}
-                  className="mt-1 h-10 w-full rounded-md border border-gray-200 bg-white px-3" />
-              </label>
-              <label className="min-w-0 w-full max-w-56 text-sm text-gray-700">{t("End date")}
-                <input type="date" value={dateRange.end} min={dateRange.start || undefined} disabled={!supportsDateRange}
-                  onChange={event => changeDateRange({ ...dateRange, end: event.target.value })}
-                  className="mt-1 h-10 w-full rounded-md border border-gray-200 bg-white px-3" />
-              </label>
-              <button type="button" disabled={!hasSharedDates} onClick={() => changeDateRange({ start: sharedStart, end: sharedEnd })}
-                className="h-10 rounded-md border border-gray-200 bg-white px-3 text-sm disabled:opacity-50">{t("Use shared dates")}</button>
-              <button type="button" disabled={!hasDateFilter} onClick={() => changeDateRange({ start: "", end: "" })}
-                className="h-10 rounded-md border border-gray-200 bg-white px-3 text-sm disabled:opacity-50">{t("All dates")}</button>
-            </div>
-            <p className="mt-2 text-xs text-gray-600">{t(!supportsDateRange ? "Date filtering is temporarily unavailable. Try again shortly."
-              : hasDateFilter ? "Undated records are excluded from the selected period." : "All records, including undated records")}</p>
+            <HistoryRange value={dateRange} onChange={changeDateRange} supported={supportsDateRange}
+              shared={hasSharedDates ? { start: sharedStart, end: sharedEnd } : null} />
           </section>
         )}
 

@@ -66,6 +66,11 @@ up rows that share a date.
    Day / Month / Year if it means April 3. Year-first dates such as 2026-03-04
    work with either choice. A timestamp keeps its written calendar day. Use
    Combined date column name to override the default name, date.
+   Leave Date range on **Full history** for every row in both sources,
+   even if their dates differ. Or select **Custom date range** and enter
+   Start date and End date. Both dates count. Each file must contain at
+   least one record in the range. Rows without a date are excluded only
+   when you choose a range.
 3. Under Column pairs, select the matching fields under First dataset column
    and Second dataset column. Enter Combined column name to rename the output;
    leave it blank to use the first source's column name. Choose Add column pair
@@ -114,7 +119,9 @@ Add to workspace for square-product-lines.csv and shopify-product-lines.csv.
 In Merge datasets choose date for both dates. Pair sku with sku and use Add
 column pair for product_name, quantity and net_sales. Keep original values for
 SKU and product name. Create merged dataset should give 64 rows: 32 from each
-source. To practise mapping, use shopify-product-sku-aliases.csv **instead of**
+source. Try Edit merge > Custom date range from 2025-01-02 to 2025-02-01.
+Save changes leaves 62 rows. Choose Full history and save again to restore all 64.
+To practise mapping, use shopify-product-sku-aliases.csv **instead of**
 shopify-product-lines.csv. In the SKU pair, map P-01 and WEB-01 to P-01.
 The two Shopify files contain the same sales, so never count both.
 
@@ -215,8 +222,8 @@ they happened on different days in that range.
 
 Saved joins reopen with their existing dates or saved period. To remove
 the limits, choose **Edit join > Date range > Full history > Save changes**.
-The join uses records in the source datasets when saved. It is a snapshot,
-not an automatic refresh or a request to fetch older connector history.
+The saved join is a snapshot. Weekly Reports rebuilds a separate copy of eligible
+joins using the latest available sources; it does not fetch older connector history.
 
 ## Join datasets by month or day
 
@@ -281,10 +288,18 @@ For example, to compare Online and Store sales in a month, choose the original
 sales dataset's Channel, not the Channel labeled "joined months". Use the
 latter only to group whole periods by their saved labels.
 
-Joined datasets are excluded from Performance Insights in
-Business Analysis and from Weekly Reports. Use original datasets instead.
-Existing saved report snapshots remain readable. An older report setup
-with joined sources must remove them before running again.
+For Performance Insights and weekly comparisons, use a join saved in Datasets
+with Daily and Sum. It can also match on columns such as SKU. Select **period**
+as the date and check the measures. A monthly total or a match by SKU alone
+cannot tell you how much sold in a particular week.
+
+Weekly previews and emails rebuild joined, merged and entity-matched data from
+the original datasets in your workspace. The weekly copy uses the report week
+and the history needed for comparisons, even if you saved a shorter range.
+Your saved table, its dates and earlier reports do not change. The report
+keeps the matching rules, value mappings, join type and non-date filters.
+Update the original sources first. Uploading a new file as a different dataset
+does not replace a source in a saved setup.
 
 ## How do I name or edit a joined dataset?
 
@@ -319,8 +334,8 @@ Business Analysis > Performance Insights without matching identities first.
    Keep the automatic Dataset name or enter your own.
 2. In Identity columns by dataset, choose one Identity column for each source
    such as email or SKU. Select each Record date column separately.
-   Under Date range, set Start date and End date, click Use shared dates,
-   or keep All dates to retain the entire source history.
+   Under Date range, keep Full history to retain all source records. Or choose
+   Custom date range and enter both dates or click Use shared dates.
    Under Combine totals, name a total and select equivalent columns. Click
    Add another total if needed. For Products, choose a comparable sales or
    quantity column from every dataset. Customers can be matched without
@@ -349,7 +364,7 @@ and select each source's purchase ID to see where the same buyers return.
 To practise product matching, add square-product-lines.csv and
 shopify-product-lines.csv from Datasets > Sample datasets > Customers and sales.
 Choose Products, sku as both Identity columns, and date as both Record date
-columns. Keep All dates for this exercise. Under Combine totals, name the
+columns. Keep Full history for this exercise. Under Combine totals, name the
 first total Units sold and choose
 quantity for both files. Use Add another total to add Net sales with net_sales
 from both files. Confirm the totals and click Create matched dataset. The sample has 6
@@ -391,7 +406,7 @@ but not assigned to an entity summary.
 Saving again with the same sources and entity type updates the linked output.
 Use Edit match on the dataset to change its name or matching settings. Rerun
 matching to include source updates because the output is a snapshot, not a
-live sync.
+live sync. Weekly Reports refreshes its own copy automatically.
 Rebuild older legacy summaries from the original records before using them
 as dated history. Reselect changed metric names in saved dashboards or reports.
 
@@ -403,19 +418,20 @@ Keep personal identifiers inside authorized workspace tools, not public chats.
    click Edit match beside Dataset Preview.
 2. Choose a Record date column for each dataset. Check its available dates
    displayed under the selector.
-3. Under Date range, set Start date and End date, or click Use shared dates
-   to select the overlap of the sources' recorded dates. Both boundaries
-   are inclusive. Leaving either blank removes that boundary.
+3. Under Date range, keep **Full history** to use every record in each source,
+   including dates outside the overlap. To limit matching, choose **Custom date range**
+   and enter Start date and End date, or click Use shared dates to fill in the
+   overlapping period. Both dates count.
 4. Confirm combined totals if selected. Click Create matched dataset for a new match
    or Save changes when editing. Only records within the range participate
-   in matching and totals. Undated records are excluded. Each source must
+   in matching and totals. A custom range excludes undated records. Each source must
    have some records in the chosen period.
 5. On the linked dataset check Matching dates in the Source section.
    To restore all records, including undated rows, click Edit match,
-   All dates, confirm the totals, then click Save changes.
+   select Full history, confirm the totals, then click Save changes.
 
 For the Square and Shopify product samples, Use shared dates selects
-2025-01-02 to 2025-02-01. This keeps 62 rows, compared with 64 for All dates.
+2025-01-02 to 2025-02-01. This keeps 62 rows, compared with 64 for Full history.
 Changing the scope updates the existing linked dataset without modifying
 either original file. Keep all available purchase history when measuring
 repeat customers so that earlier purchases are not unnecessarily excluded.
@@ -428,7 +444,7 @@ dataset, use the From and To fields in Business Analysis > Product sales.
 2. Scroll to Dataset Preview at the bottom and click Edit match. The saved sources, identity
    columns, date columns, date range and combined totals reopen.
 3. Under Dataset name change the name if needed. Review the saved column
-   selections and adjust Start date and End date or click All dates. Older matches may require
+   selections and choose Custom date range or Full history. Older matches may require
    confirming recovered mappings.
 4. Confirm the same-unit and no-double-counting statement when totals are
    selected. Click Save changes. Verify any matches needing confirmation and
